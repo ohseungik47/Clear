@@ -25,7 +25,8 @@
           if (game) {
             w.openGames();
             w.openGame(game);
-            if (game === 'diff' && stage) { w.diffStage = stage; w.diffLives = 3; w.nextDiff(); }
+            if (game === 'diff' && stage) { w.eval('diffStage = ' + stage + '; diffLives = 3; nextDiff();'); }
+            if (game === 'memory' && stage) { w.eval('setLevel && setLevel(\'master\')'); }
             if (q.get('banner') === '1') setTimeout(function () { try { w.stageBanner('스테이지 20 클리어!', '다음: 스테이지 21/25'); } catch (e) {} }, 400);
           }
         } catch (e) {}
