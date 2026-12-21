@@ -1130,6 +1130,7 @@
   /* 주변 시야·처리속도 (Speed Spot) */
   .sp-stage { position: relative; width: min(320px, calc(100vw - 72px)); aspect-ratio: 1; margin: 4px auto 14px; transition: width .26s cubic-bezier(.2,.8,.2,1); }
   @media (max-width: 759px) { .sp-stage.answering { width: min(236px, calc(100vw - 110px), 32vh); } }
+  @media (min-width: 760px) { .sp-stage.answering { width: min(300px, 25vh); } }
   .sp-ring { position: absolute; inset: 0; }
   .sp-slot { position: absolute; width: 44px; height: 44px; transform: translate(-50%, -50%); padding: 0; border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--accent) 36%, var(--line)); background: color-mix(in srgb, var(--surface) 72%, transparent); pointer-events: none; opacity: .85; transition: opacity .18s, background .2s, box-shadow .2s, border-color .2s; }
   .sp-ring.flash .sp-slot { opacity: 0; }
