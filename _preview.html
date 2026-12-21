@@ -1,0 +1,37 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>preview harness (temporary)</title>
+<style>
+  html, body { margin: 0; background: #0b1411; }
+  iframe { display: block; border: 0; background: #fff; }
+</style>
+</head>
+<body>
+<script>
+  var q = new URLSearchParams(location.search);
+  var w = +(q.get('w') || 390), h = +(q.get('h') || 844);
+  var state = q.get('state') || 'gate';
+  var lang = q.get('lang') || 'ko';
+  try {
+    localStorage.removeItem('mindgarden_intro');
+    localStorage.removeItem('brainfit_lang');
+    localStorage.removeItem('ttoryeot_lang');
+    if (state === 'home') {
+      localStorage.setItem('mindgarden_intro', '1');
+      localStorage.setItem('brainfit_lang', lang);
+      localStorage.setItem('ttoryeot_lang', lang);
+    } else if (state === 'intro') {
+      localStorage.setItem('brainfit_lang', lang);
+      localStorage.setItem('ttoryeot_lang', lang);
+    }
+    sessionStorage.clear();
+  } catch (e) {}
+  var f = document.createElement('iframe');
+  f.width = w; f.height = h;
+  f.src = './index.html' + (q.get('extra') || '');
+  document.body.appendChild(f);
+</script>
+</body>
+</html>
