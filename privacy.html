@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="light dark">
-<title>또렷 개인정보처리방침</title>
+<title>브레인핏 개인정보처리방침</title>
 <style>
   body { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Manrope', sans-serif; line-height: 1.75; font-size: 16.5px; }
   h1 { font-size: 26px; margin: 0 0 4px; }
@@ -25,11 +25,11 @@
 </div>
 
 <section id="ko" lang="ko">
-<h1>또렷 개인정보처리방침</h1>
+<h1>브레인핏 개인정보처리방침</h1>
 <p class="date">시행일: 2026년 12월 3일</p>
 
 <h2>1. 수집하는 개인정보</h2>
-<p>또렷은 이름, 연락처, 위치 등 어떠한 개인정보도 수집하지 않으며, 입력한 내용을 서버로 전송하지 않아요.</p>
+<p>브레인핏은 이름, 연락처, 위치 등 어떠한 개인정보도 수집하지 않으며, 입력한 내용을 서버로 전송하지 않아요.</p>
 
 <h2>2. 기록의 저장</h2>
 <p>운동 시간, 식단·사회활동·인지활동 체크, 게임 기록은 사용자의 기기(앱 또는 브라우저 저장공간)에만 저장돼요. 개발자는 이 기록을 볼 수 없어요.</p>
@@ -48,11 +48,11 @@
 </section>
 
 <section id="en" lang="en" hidden>
-<h1>Ttoryeot Privacy Policy</h1>
+<h1>BrainFit Privacy Policy</h1>
 <p class="date">Effective: December 3, 2026</p>
 
 <h2>1. Personal information we collect</h2>
-<p>Ttoryeot does not collect any personal information such as your name, contact details, or location, and nothing you enter is sent to a server.</p>
+<p>BrainFit does not collect any personal information such as your name, contact details, or location, and nothing you enter is sent to a server.</p>
 
 <h2>2. How your records are stored</h2>
 <p>Exercise time, diet, social and cognitive activity checks, and game records are stored only on your device (the app or your browser's local storage). The developer cannot see these records.</p>
@@ -72,11 +72,11 @@
 
 
 <section id="zh" lang="zh-CN" hidden>
-<h1>Ttoryeot 隐私政策</h1>
+<h1>BrainFit 隐私政策</h1>
 <p class="date">生效日期：2026年12月3日</p>
 
 <h2>1. 我们收集的个人信息</h2>
-<p>Ttoryeot 不收集姓名、联系方式、位置等任何个人信息，也不会把你输入的内容发送到服务器。</p>
+<p>BrainFit 不收集姓名、联系方式、位置等任何个人信息，也不会把你输入的内容发送到服务器。</p>
 
 <h2>2. 记录的保存</h2>
 <p>运动时间、饮食·社交活动·认知活动的勾选以及游戏记录，只保存在你的设备上（应用或浏览器的本地存储）。开发者无法查看这些记录。</p>
@@ -96,19 +96,20 @@
 
 <script>
   (function () {
-    var KEY = 'ttoryeot_lang';
+    var KEY = 'brainfit_lang';
+    var LEGACY_KEY = 'ttoryeot_lang';
     var lang = 'ko';
-    try { var v = localStorage.getItem(KEY); if (v === 'en' || v === 'ko' || v === 'zh') lang = v; } catch (e) {}
+    try { var v = localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY); if (v === 'en' || v === 'ko' || v === 'zh') lang = v; } catch (e) {}
     function apply(l) {
       document.documentElement.lang = l === 'zh' ? 'zh-CN' : l;
-      document.title = l === 'en' ? 'Ttoryeot Privacy Policy' : l === 'zh' ? 'Ttoryeot 隐私政策' : '또렷 개인정보처리방침';
+      document.title = l === 'en' ? 'BrainFit Privacy Policy' : l === 'zh' ? 'BrainFit 隐私政策' : '브레인핏 개인정보처리방침';
       document.getElementById('ko').hidden = l !== 'ko';
       document.getElementById('en').hidden = l !== 'en';
       document.getElementById('zh').hidden = l !== 'zh';
       document.querySelectorAll('.lang-sw button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.l === l)); });
     }
     document.querySelectorAll('.lang-sw button').forEach(function (b) {
-      b.addEventListener('click', function () { lang = b.dataset.l; try { localStorage.setItem(KEY, lang); } catch (e) {} apply(lang); });
+      b.addEventListener('click', function () { lang = b.dataset.l; try { localStorage.setItem(KEY, lang); localStorage.setItem(LEGACY_KEY, lang); } catch (e) {} apply(lang); });
     });
     apply(lang);
   })();
