@@ -703,7 +703,7 @@
 
   /* ===== PC·데스크톱 웹 반응형 ===== */
   @media (min-width: 760px) {
-    .wrap { max-width: 960px; padding: 36px 32px 150px; }
+    .wrap { max-width: 960px; padding: 36px 32px calc(132px + var(--ad-h) + var(--ad-gap)); }
     .intro-card { max-width: 440px; }
     .intro-card h2 { font-size: 30px; }
     .intro-card p { font-size: 17.5px; }
@@ -742,10 +742,15 @@
     .week { padding: 22px 20px; }
     .week h2 { font-size: 19px; }
     .wstats { gap: 8px; }
-    .ws { padding: 12px 4px; }
+    .ws { padding: 12px 2px; }
     .ws span { font-size: 20px; }
-    .ws b { font-size: 15.5px; }
-    .ws small { font-size: 12px; }
+    .ws b { font-size: 15.5px; white-space: nowrap; }
+    .ws small { font-size: 12px; white-space: nowrap; letter-spacing: -.02em; }
+    html[lang="en"] .ws b { font-size: 14px; }
+    html[lang="en"] .ws small { font-size: 11px; }
+    html[lang="en"] .menu p span { width: 92px; }
+    html[lang="en"] .menu p { display: flex; gap: 6px; align-items: baseline; }
+    .risk-btn { padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); font: inherit; font-size: 15.5px; font-weight: 700; cursor: pointer; }
     .week-grid { grid-template-columns: 70px repeat(7, 1fr); gap: 8px; }
     .week-grid .row-label { font-size: 13.5px; }
     .week-grid .day-label { font-size: 13px; }
@@ -845,6 +850,7 @@
   .hub-done { position: absolute; top: 12px; right: 12px; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 10px; background: var(--accent); color: var(--bg); }
   .hub-card.done { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
 
+  .risk-btn { padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); font: inherit; font-size: 15.5px; font-weight: 700; cursor: pointer; }
   .gpick { display: inline-flex; align-items: center; gap: 5px; }
   .gpick svg { width: 15px; height: 15px; flex: none; }
   .g-hud { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
@@ -868,7 +874,7 @@
   .stbtns .game-btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; font-size: 16px; border-radius: 16px; font-weight: 700; }
   .color-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
   .seq-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; max-width: 320px; margin: 6px auto 4px; }
-  .pad { aspect-ratio: 1; border: 0; border-radius: 22px; background: linear-gradient(150deg, var(--c1), var(--c2)); opacity: .55; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: opacity .15s, transform .15s cubic-bezier(.2,.8,.2,1), box-shadow .2s; box-shadow: 0 8px 18px -12px rgba(0,0,0,.5); }
+  .pad { aspect-ratio: 1; border: 0; border-radius: 22px; background: linear-gradient(150deg, var(--c1), var(--c2)); opacity: .68; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: opacity .15s, transform .15s cubic-bezier(.2,.8,.2,1), box-shadow .2s; box-shadow: 0 8px 18px -12px rgba(0,0,0,.5); }
   .pad svg { width: 46%; height: 46%; color: #fff; opacity: .85; pointer-events: none; }
   .pad:hover { opacity: .75; }
   .pad.lit { opacity: 1; transform: scale(1.04); box-shadow: 0 0 0 4px var(--ink), 0 12px 26px -10px var(--c1); }
@@ -881,6 +887,7 @@
   .game-btn:active { transform: scale(.96); }
   .game-btn.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 700; }
   .res-card { margin: 0 0 16px; padding: 20px 18px 16px; border-radius: 24px; background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 18%, var(--surface)), var(--surface) 75%); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); text-align: center; }
+  .game-result, .gscreen .game-result { padding: 0; border: 0; background: transparent; margin: 0 0 16px; }
   .game-result.pop { animation: resIn .5s cubic-bezier(.34,1.56,.64,1); }
   @keyframes resIn { from { opacity: 0; transform: translateY(12px) scale(.96); } }
   .res-badge svg { width: 46px; height: 46px; }
@@ -1427,7 +1434,7 @@
   function setBestRec(id, v) { try { localStorage.setItem('mindgarden_gb_' + id, JSON.stringify(v)); } catch (e) {} }
   function isGameDoneToday(id) {
     const e = getEntry(todayKeyStr);
-    if (Array.isArray(e.games) && e.games.includes(id)) return true;
+    if (Array.isArray(e.games)) return e.games.includes(id);
     return id === 'memory' && (e.cognitive || []).includes('puzzle');
   }
   function markGameDone(id) {
@@ -1764,11 +1771,11 @@
     const odd = Math.floor(Math.random() * n * n);
     box.innerHTML = diffHud() +
       '<p class="alt-hint">' + L('같은 그림들 사이에서 다른 하나를 찾아 누르세요', 'Find the one that is different and tap it') + ' · ' + (diffRound + 1) + '/10</p>' +
-      '<div class="num-grid" id="diffGrid" style="grid-template-columns:repeat(' + n + ',1fr);max-width:' + (n * 96) + 'px"></div>';
+      '<div class="num-grid" id="diffGrid" style="grid-template-columns:repeat(' + n + ',1fr);max-width:' + (n * 110) + 'px"></div>';
     const g = document.getElementById('diffGrid');
     for (let i = 0; i < n * n; i++) {
       const c = document.createElement('button');
-      c.type = 'button'; c.className = 'numcell diffcell'; c.innerHTML = DIFF_GLYPH[i === odd ? b : a];
+      c.type = 'button'; c.className = 'numcell diffcell'; c.setAttribute('aria-label', L('그림 ' + (i + 1), 'Tile ' + (i + 1))); c.innerHTML = DIFF_GLYPH[i === odd ? b : a];
       c.addEventListener('click', () => {
         if (i === odd) { diffRound++; beep(880, .09, 0); nextDiff(); }
         else {
@@ -2255,7 +2262,7 @@
       if (hasActivity(x)) act++;
     });
     const S = lang === 'en'
-      ? [['🏃', ex + ' min', 'Exercise'], ['🥗', (Math.round(diet / 7 * 10) / 10) + '/day', 'Diet avg'], ['👥', soc + ' days', 'Social'], ['🧠', cog + ' checks', 'Cognitive'], ['📅', act + '/7', 'Days logged']]
+      ? [['🏃', ex + ' min', 'Exercise'], ['🥗', (Math.round(diet / 7 * 10) / 10) + '/day', 'Diet avg'], ['👥', soc + ' days', 'Social'], ['🧠', String(cog), 'Cognitive'], ['📅', act + '/7', 'Days logged']]
       : [['🏃', ex + '분', '운동'], ['🥗', (Math.round(diet / 7 * 10) / 10) + '개', '일평균 식단'], ['👥', soc + '일', '사회활동'], ['🧠', cog + '회', '인지활동'], ['📅', act + '/7일', '기록한 날']];
     document.getElementById('wstats').innerHTML = S.map(s => '<div class="ws"><span>' + s[0] + '</span><b>' + s[1] + '</b><small>' + s[2] + '</small></div>').join('');
   }
