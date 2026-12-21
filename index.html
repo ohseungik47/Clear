@@ -1207,7 +1207,7 @@
   /* --- 상단 빠른 컨트롤(날짜 이동 줄) --- */
   .daynav { display: flex; align-items: center; justify-content: center; gap: 6px; padding-right: 0; }
   .daynav #todayDate { flex: 1 1 auto; min-width: 0; text-align: center; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.16; }
-  .daynav #todayDate .wd { display: inline-block; white-space: nowrap; }
+  .daynav #todayDate .wd, .daynav #todayDate .dpart { display: inline-block; white-space: nowrap; }
   .daynav .dn { width: 44px; height: 44px; flex: none; font-size: 22px; transition: transform .18s var(--spring), background .2s, border-color .2s, box-shadow .2s; }
   .daynav .dn:hover { border-color: var(--ink-muted); }
   .daynav .dn:active { transform: scale(.9); }
@@ -4502,44 +4502,45 @@
   function viewDate() { const d = new Date(todayD); d.setDate(d.getDate() + dayOffset); return d; }
   function viewLabel() {
     const d = viewDate();
+    const dp = t => '<span class="dpart">' + t + '</span>';
     const wd = t => '<span class="wd">' + t + '</span>';
     if (lang === 'en') {
       const pre = dayOffset === 0 ? 'Today · ' : dayOffset === -1 ? 'Yesterday · ' : '';
-      return pre + MONTH_SHORT[d.getMonth()] + ' ' + d.getDate() + ' ' + wd('(' + DAY_LABELS[d.getDay()] + ')');
+      return pre + dp(MONTH_SHORT[d.getMonth()] + ' ' + d.getDate()) + ' ' + wd('(' + DAY_LABELS[d.getDay()] + ')');
     }
     if (lang === 'zh') {
       const pre = dayOffset === 0 ? '今天 · ' : dayOffset === -1 ? '昨天 · ' : '';
-      return pre + (d.getMonth() + 1) + '月' + d.getDate() + '日' + wd('（周' + DAY_LABELS[d.getDay()] + '）');
+      return pre + dp((d.getMonth() + 1) + '月' + d.getDate() + '日') + wd('（周' + DAY_LABELS[d.getDay()] + '）');
     }
     if (lang === 'ja') {
       const pre = dayOffset === 0 ? '今日 · ' : dayOffset === -1 ? '昨日 · ' : '';
-      return pre + (d.getMonth() + 1) + '月' + d.getDate() + '日' + wd('（' + DAY_LABELS[d.getDay()] + '）');
+      return pre + dp((d.getMonth() + 1) + '月' + d.getDate() + '日') + wd('（' + DAY_LABELS[d.getDay()] + '）');
     }
     if (lang === 'ru') {
       const pre = dayOffset === 0 ? 'Сегодня · ' : dayOffset === -1 ? 'Вчера · ' : '';
-      return pre + d.getDate() + ' ' + RU_MONTHS_SHORT[d.getMonth()] + ' ' + wd('(' + DAY_LABELS[d.getDay()] + ')');
+      return pre + dp(d.getDate() + ' ' + RU_MONTHS_SHORT[d.getMonth()]) + ' ' + wd('(' + DAY_LABELS[d.getDay()] + ')');
     }
     if (lang === 'es') {
       const pre = dayOffset === 0 ? 'Hoy · ' : dayOffset === -1 ? 'Ayer · ' : '';
-      return pre + d.getDate() + ' ' + ES_MONTHS_SHORT[d.getMonth()] + ' ' + wd('(' + DAY_LABELS[d.getDay()] + ')');
+      return pre + dp(d.getDate() + ' ' + ES_MONTHS_SHORT[d.getMonth()]) + ' ' + wd('(' + DAY_LABELS[d.getDay()] + ')');
     }
     if (lang === 'fr') {
       const pre = dayOffset === 0 ? 'Aujourd\'hui · ' : dayOffset === -1 ? 'Hier · ' : '';
-      return pre + d.getDate() + ' ' + FR_MONTHS_SHORT[d.getMonth()] + ' ' + wd('(' + DAY_LABELS[d.getDay()] + ')');
+      return pre + dp(d.getDate() + ' ' + FR_MONTHS_SHORT[d.getMonth()]) + ' ' + wd('(' + DAY_LABELS[d.getDay()] + ')');
     }
     if (lang === 'de') {
       const pre = dayOffset === 0 ? 'Heute · ' : dayOffset === -1 ? 'Gestern · ' : '';
-      return pre + d.getDate() + '. ' + DE_MONTHS_SHORT[d.getMonth()] + ' ' + wd('(' + DAY_LABELS[d.getDay()] + ')');
+      return pre + dp(d.getDate() + '. ' + DE_MONTHS_SHORT[d.getMonth()]) + ' ' + wd('(' + DAY_LABELS[d.getDay()] + ')');
     }
     if (lang === 'pt') {
       const pre = dayOffset === 0 ? 'Hoje · ' : dayOffset === -1 ? 'Ontem · ' : '';
-      return pre + d.getDate() + ' ' + PT_MONTHS_SHORT[d.getMonth()] + ' ' + wd('(' + DAY_LABELS[d.getDay()] + ')');
+      return pre + dp(d.getDate() + ' ' + PT_MONTHS_SHORT[d.getMonth()]) + ' ' + wd('(' + DAY_LABELS[d.getDay()] + ')');
     }
     if (lang === 'hi') {
       const pre = dayOffset === 0 ? 'आज · ' : dayOffset === -1 ? 'कल · ' : '';
-      return pre + d.getDate() + ' ' + HI_MONTHS_SHORT[d.getMonth()] + ' ' + wd('(' + DAY_LABELS[d.getDay()] + ')');
+      return pre + dp(d.getDate() + ' ' + HI_MONTHS_SHORT[d.getMonth()]) + ' ' + wd('(' + DAY_LABELS[d.getDay()] + ')');
     }
-    return (dayOffset === 0 ? '오늘 ' : dayOffset === -1 ? '어제 ' : '') + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + wd('(' + DAY_LABELS[d.getDay()] + ')');
+    return (dayOffset === 0 ? '오늘 ' : dayOffset === -1 ? '어제 ' : '') + dp((d.getMonth() + 1) + '월 ' + d.getDate() + '일') + ' ' + wd('(' + DAY_LABELS[d.getDay()] + ')');
   }
   function shiftDay(n) {
     dayOffset = Math.min(0, Math.max(-6, dayOffset + n));
