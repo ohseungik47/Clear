@@ -52,6 +52,7 @@
       else if (sc) setTimeout(function(){ win.scrollTo(0, Number(sc)); }, 900);
       var act = p.get('act');
       if (act === 'sweep') setTimeout(function(){ try { window.__qa.sweep(); } catch (e) { window.__qa.errs.push({ t: 'sweep', m: String(e) }); } }, 2500);
+      else if (act === 'dump') setTimeout(function(){ try { window.__qa.dump(); } catch (e) { window.__qa.errs.push({ t: 'dump', m: String(e) }); } }, 2500);
       else if (act) setTimeout(function(){ try { win[act](); } catch (e) { window.__qa.errs.push({ t: 'act', m: String(e) }); } }, 1200);
     } catch (e) { window.__qa.errs.push({ t: 'attach', m: String(e) }); }
   });
@@ -133,6 +134,32 @@
     win.showCat('home');
     window.__qa.sweepResult = out;
     return 'done';
+  };
+  window.__qa.dump = function () {
+    var win = window.__qa.win, d = window.__qa.doc;
+    if (!win || !d) return null;
+    var out = { lang: d.documentElement.lang, tabs: {} };
+    ['exercise', 'diet', 'social', 'cognitive', 'health'].forEach(function (c) {
+      win.showCat(c);
+      var el = d.querySelector('.category[data-cat="' + c + '"]');
+      if (!el) return;
+      var seen = {}, arr = [];
+      var walker = d.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+      var n;
+      while ((n = walker.nextNode())) {
+        var t = (n.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!t || t.length > 220) continue;
+        var pe = n.parentElement;
+        if (!pe || pe.closest('[hidden]')) continue;
+        var st = win.getComputedStyle(pe);
+        if (st.display === 'none' || st.visibility === 'hidden') continue;
+        if (seen[t]) continue; seen[t] = 1; arr.push(t);
+      }
+      out.tabs[c] = arr;
+    });
+    win.showCat('home');
+    window.__qa.dumpResult = out;
+    return out;
   };
   window.__qa.scrollBottom = function () {
     var win = window.__qa.win, d = window.__qa.doc;
