@@ -11,7 +11,8 @@
   h2 { font-size: 18px; margin: 28px 0 6px; }
   p, li { margin: 6px 0; }
   .date { color: #777; font-size: 14px; }
-  .lang-sw { display: inline-flex; gap: 6px; margin-bottom: 18px; }
+  .lang-sw { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+  .lang-sw button { min-height: 40px; }
   .lang-sw button { border: 1px solid #ccc; background: transparent; color: inherit; border-radius: 14px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
   .lang-sw button[aria-pressed="true"] { background: #2B3821; color: #F6F0E0; border-color: #2B3821; font-weight: 700; }
   section[hidden] { display: none; }
@@ -22,6 +23,9 @@
   <button type="button" data-l="ko">한국어</button>
   <button type="button" data-l="en">English</button>
   <button type="button" data-l="zh">中文</button>
+  <button type="button" data-l="ja">日本語</button>
+  <button type="button" data-l="ru">Русский</button>
+  <button type="button" data-l="es">Español</button>
 </div>
 
 <section id="ko" lang="ko">
@@ -94,18 +98,89 @@
 <p>请通过 Google Play 商店应用详情中显示的开发者联系方式与我们联系。</p>
 </section>
 
+
+<section id="ja" lang="ja" hidden>
+<h1>BrainFit プライバシーポリシー</h1>
+<p class="date">施行日: 2026年12月3日</p>
+
+<h2>1. 収集する個人情報</h2>
+<p>BrainFit は氏名、連絡先、位置情報などの個人情報を一切収集せず、入力した内容をサーバーに送信しません。</p>
+
+<h2>2. 記録の保存</h2>
+<p>運動時間、食事・社会活動・認知活動のチェック、ゲームの記録は、お使いの端末（アプリまたはブラウザの保存領域）にのみ保存されます。開発者がこれらの記録を見ることはできません。</p>
+
+<h2>3. 記録の削除</h2>
+<p>アプリ下部の「全記録をリセット」を押すか、アプリまたはブラウザの保存データを削除すると、すべての記録が消えます。</p>
+
+<h2>4. 外部サービス</h2>
+<p>画面のフォントは Google Fonts から読み込みます。その際、端末の IP アドレスなど基本的な接続情報が Google に送信されることがあります。</p>
+
+<h2>5. 健康情報に関する注意</h2>
+<p>このアプリの内容は一般的な研究に基づく情報であり、医学的な診断・治療・助言の代わりになるものではありません。健康に心配がある場合は医師に相談してください。</p>
+
+<h2>6. お問い合わせ</h2>
+<p>Google Play ストアのアプリ情報に表示されている開発者連絡先までお問い合わせください。</p>
+</section>
+
+<section id="ru" lang="ru" hidden>
+<h1>Политика конфиденциальности BrainFit</h1>
+<p class="date">Дата вступления в силу: 3 декабря 2026 г.</p>
+
+<h2>1. Какую личную информацию мы собираем</h2>
+<p>BrainFit не собирает никакой личной информации (имя, контакты, местоположение), и введённые данные не отправляются на сервер.</p>
+
+<h2>2. Как хранятся записи</h2>
+<p>Время упражнений, отметки о питании, социальной и когнитивной активности, записи игр хранятся только на вашем устройстве (в приложении или локальном хранилище браузера). Разработчик не может видеть эти записи.</p>
+
+<h2>3. Удаление записей</h2>
+<p>Нажмите «Сбросить все записи» внизу приложения или удалите данные приложения/браузера — все записи будут стёрты.</p>
+
+<h2>4. Внешние сервисы</h2>
+<p>Шрифты загружаются из Google Fonts. При этом базовая информация о подключении, например IP-адрес устройства, может передаваться в Google.</p>
+
+<h2>5. Информация о здоровье</h2>
+<p>Содержание приложения носит общий научно-информационный характер и не заменяет медицинскую диагностику, лечение или консультацию. Если вас беспокоит здоровье, обратитесь к врачу.</p>
+
+<h2>6. Контакты</h2>
+<p>Свяжитесь с нами по контактам разработчика, указанным в магазине Google Play.</p>
+</section>
+
+<section id="es" lang="es" hidden>
+<h1>Política de privacidad de BrainFit</h1>
+<p class="date">Vigente desde: 3 de diciembre de 2026</p>
+
+<h2>1. Información personal que recopilamos</h2>
+<p>BrainFit no recopila ningún dato personal como nombre, contacto o ubicación, y lo que escribes no se envía a ningún servidor.</p>
+
+<h2>2. Cómo se guardan tus registros</h2>
+<p>El tiempo de ejercicio, las marcas de dieta, actividad social y cognitiva, y los registros de juegos se guardan solo en tu dispositivo (la app o el almacenamiento local del navegador). El desarrollador no puede ver estos registros.</p>
+
+<h2>3. Eliminar tus registros</h2>
+<p>Pulsa «Borrar todos los registros» al final de la app, o borra los datos guardados de la app o del navegador, y todos los registros se eliminarán.</p>
+
+<h2>4. Servicios externos</h2>
+<p>Las fuentes de pantalla se cargan desde Google Fonts. En ese proceso, información básica de conexión, como la dirección IP del dispositivo, puede enviarse a Google.</p>
+
+<h2>5. Aviso sobre información de salud</h2>
+<p>El contenido de esta app es información general basada en estudios y no sustituye el diagnóstico, tratamiento o consejo médico. Si te preocupa tu salud, consulta a un médico.</p>
+
+<h2>6. Contacto</h2>
+<p>Ponte en contacto a través del contacto del desarrollador que aparece en la ficha de Google Play.</p>
+</section>
+
 <script>
   (function () {
     var KEY = 'brainfit_lang';
     var LEGACY_KEY = 'ttoryeot_lang';
+    var LANGS = ['ko', 'en', 'zh', 'ja', 'ru', 'es'];
+    var TITLES = { ko: '브레인핏 개인정보처리방침', en: 'BrainFit Privacy Policy', zh: 'BrainFit 隐私政策', ja: 'BrainFit プライバシーポリシー', ru: 'Политика конфиденциальности BrainFit', es: 'Política de privacidad de BrainFit' };
+    var HTML_LANG = { ko: 'ko', en: 'en', zh: 'zh-CN', ja: 'ja', ru: 'ru', es: 'es' };
     var lang = 'ko';
-    try { var v = localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY); if (v === 'en' || v === 'ko' || v === 'zh') lang = v; } catch (e) {}
+    try { var v = localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY); if (LANGS.indexOf(v) >= 0) lang = v; } catch (e) {}
     function apply(l) {
-      document.documentElement.lang = l === 'zh' ? 'zh-CN' : l;
-      document.title = l === 'en' ? 'BrainFit Privacy Policy' : l === 'zh' ? 'BrainFit 隐私政策' : '브레인핏 개인정보처리방침';
-      document.getElementById('ko').hidden = l !== 'ko';
-      document.getElementById('en').hidden = l !== 'en';
-      document.getElementById('zh').hidden = l !== 'zh';
+      document.documentElement.lang = HTML_LANG[l] || l;
+      document.title = TITLES[l] || TITLES.ko;
+      LANGS.forEach(function (k) { var el = document.getElementById(k); if (el) el.hidden = l !== k; });
       document.querySelectorAll('.lang-sw button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.l === l)); });
     }
     document.querySelectorAll('.lang-sw button').forEach(function (b) {

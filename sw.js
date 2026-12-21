@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mindgarden-v40';
+const CACHE_NAME = 'mindgarden-v41';
 const ASSETS = ['./', './index.html', './manifest.json', './privacy.html', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
