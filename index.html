@@ -2722,7 +2722,7 @@
     markGameDone(curGame);
     const doneCount = HUB_ORDER.filter(id => isGameDoneToday(id)).length;
     const nextId = HUB_ORDER.find(id => id !== curGame && !isGameDoneToday(id));
-    const shortFocus = (FOCUS[curGame] || '').split(/[ (（]/)[0];
+    const shortFocus = (FOCUS[curGame] || '').split(/ [(（]/)[0];
     const donePct = Math.round(doneCount / HUB_ORDER.length * 100);
     const todayTxt = L('오늘 ' + doneCount + '/' + HUB_ORDER.length + ' 게임 완료', 'Today ' + doneCount + '/' + HUB_ORDER.length + ' games done', '今日 ' + doneCount + '/' + HUB_ORDER.length + ' 个游戏完成');
     box.innerHTML = '<div class="res-card"><div class="res-badge">' + MEDAL_SVG + '</div>' +
