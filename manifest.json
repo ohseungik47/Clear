@@ -1,5 +1,5 @@
 {
-  "name": "클리어 · 뇌 건강 습관 기록",
+  "name": "클리어 - 하루 5분 뇌 건강 습관",
   "short_name": "클리어",
   "start_url": "./",
   "scope": "./",
@@ -8,7 +8,7 @@
   "orientation": "portrait",
   "background_color": "#1E3B33",
   "theme_color": "#1E3B33",
-  "description": "운동, 식단(MIND), 사회활동, 인지활동을 매일 기록하는 뇌 건강 습관 트래커",
+  "description": "하루 5분, 운동·식단(MIND)·사회활동·인지활동·건강 다섯 가지 뇌 건강 습관을 기록하는 트래커",
   "lang": "ko",
   "icons": [
     {
