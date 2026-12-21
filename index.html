@@ -827,6 +827,9 @@
   }
 
   /* ===== 두뇌 게임 허브 · 게임 UI (v2 고도화) ===== */
+  .gs-bar { gap: 10px; flex-wrap: nowrap; }
+  .gs-back { white-space: nowrap; padding: 10px 14px; font-size: 15px; flex: none; }
+  .gs-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 19px; }
   #gamesHub, #gameView { display: none; }
   #gamesHub.active, #gameView.active { display: block; animation: fadeUp .28s cubic-bezier(.2,.8,.2,1); }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } }
@@ -939,6 +942,7 @@
     .pad { border-radius: 28px; }
     .stroop-word { font-size: 84px; }
     .gscreen .game-label { font-size: 22px; }
+    .gs-title { font-size: 23px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .hub-card, .numcell, .pad, .mcard-inner, .game-btn { transition: none !important; }
