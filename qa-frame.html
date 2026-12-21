@@ -45,6 +45,11 @@
       window.__qa.win = win; window.__qa.doc = f.contentDocument;
       win.addEventListener('error', function(e){ window.__qa.errs.push({ t: 'error', m: e.message, src: String(e.filename).slice(-50), l: e.lineno }); });
       win.addEventListener('unhandledrejection', function(e){ window.__qa.errs.push({ t: 'rejection', m: String(e.reason) }); });
+      var sc = p.get('scroll');
+      if (sc === 'bottom') setTimeout(function(){ win.scrollTo(0, win.document.documentElement.scrollHeight); }, 900);
+      else if (sc) setTimeout(function(){ win.scrollTo(0, Number(sc)); }, 900);
+      var act = p.get('act');
+      if (act) setTimeout(function(){ try { win[act](); } catch (e) { window.__qa.errs.push({ t: 'act', m: String(e) }); } }, 1200);
     } catch (e) { window.__qa.errs.push({ t: 'attach', m: String(e) }); }
   });
   document.body.appendChild(f);
