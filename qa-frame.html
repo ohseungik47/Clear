@@ -12,6 +12,7 @@
 <body>
 <script>
 (function(){
+  var DEMO = "{\"2026-12-16\":{\"exercise\":0,\"diet\":[\"leafy\",\"berries\"],\"social\":false,\"cognitive\":[\"reading\"],\"health\":[\"sleep\"],\"exerciseTypes\":[\"walk\"],\"socialTypes\":[\"call\"],\"sleepH\":7,\"mood\":4,\"note\":\"\",\"custom\":[],\"games\":[],\"breath\":false},\"2026-12-17\":{\"exercise\":20,\"diet\":[\"leafy\",\"nuts\",\"grains\"],\"social\":true,\"cognitive\":[\"puzzle\"],\"health\":[\"bp\",\"sleep\"],\"exerciseTypes\":[\"walk\",\"stretch\"],\"socialTypes\":[\"family\",\"call\"],\"sleepH\":7.5,\"mood\":5,\"note\":\"\",\"custom\":[],\"games\":[],\"breath\":false},\"2026-12-18\":{\"exercise\":35,\"diet\":[\"fish\",\"oil\"],\"social\":false,\"cognitive\":[\"reading\",\"writing\"],\"health\":[\"nosmoke\"],\"exerciseTypes\":[\"walk\"],\"socialTypes\":[\"club\"],\"sleepH\":6.5,\"mood\":3,\"note\":\"오늘 산책\",\"custom\":[],\"games\":[],\"breath\":false},\"2026-12-19\":{\"exercise\":10,\"diet\":[],\"social\":true,\"cognitive\":[\"music\"],\"health\":[],\"exerciseTypes\":[],\"socialTypes\":[],\"sleepH\":0,\"mood\":0,\"note\":\"\",\"custom\":[],\"games\":[],\"breath\":false},\"2026-12-20\":{\"exercise\":30,\"diet\":[\"leafy\",\"berries\",\"nuts\",\"grains\",\"oil\",\"fish\",\"veg\",\"poultry\"],\"social\":false,\"cognitive\":[\"puzzle\",\"learning\"],\"health\":[\"sleep\",\"alcohol\",\"safe\"],\"exerciseTypes\":[\"run\"],\"socialTypes\":[\"meal\"],\"sleepH\":8,\"mood\":5,\"note\":\"\",\"custom\":[],\"games\":[\"memory\"],\"breath\":true},\"2026-12-21\":{\"exercise\":15,\"diet\":[\"leafy\",\"nuts\"],\"social\":true,\"cognitive\":[\"reading\"],\"health\":[\"bp\"],\"exerciseTypes\":[\"walk\"],\"socialTypes\":[\"volunteer\"],\"sleepH\":7,\"mood\":4,\"note\":\"\",\"custom\":[],\"games\":[],\"breath\":false},\"2026-12-22\":{\"exercise\":20,\"diet\":[\"leafy\",\"berries\",\"nuts\",\"grains\"],\"social\":false,\"cognitive\":[\"writing\"],\"health\":[\"sleep\",\"nosmoke\"],\"exerciseTypes\":[\"stretch\"],\"socialTypes\":[\"call\"],\"sleepH\":7.5,\"mood\":4,\"note\":\"\",\"custom\":[],\"games\":[],\"breath\":false},\"_brain\":{\"date\":\"2026-12-20\",\"a\":{\"bp\":1,\"sleep\":1}},\"_habits\":[{\"id\":\"h1\",\"t\":\"혈압약 먹기\"}],\"_checkups\":{\"checkup\":\"2025-11-01\",\"hearing\":\"2026-03-10\"}}";
   var p = new URLSearchParams(location.search);
   var w = Number(p.get('w') || 390), h = Number(p.get('h') || 844), v = p.get('v') || '50qa';
   window.__qa = { errs: [] };
@@ -26,6 +27,7 @@
       if (p.has('hc')) cur.hc = p.get('hc') === '1';
       localStorage.setItem('mindgarden_prefs', JSON.stringify(cur));
     }
+    if (p.get('demo') === '1') localStorage.setItem('mindgarden_v1', DEMO);
     if (p.has('seed')) localStorage.setItem('mindgarden_v1', p.get('seed'));
     if (p.get('clearstore') === '1') localStorage.removeItem('mindgarden_v1');
     if (p.get('clearbrain') === '1') {
