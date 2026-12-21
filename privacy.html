@@ -6,14 +6,24 @@
 <meta name="color-scheme" content="light dark">
 <title>또렷 개인정보처리방침</title>
 <style>
-  body { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; line-height: 1.75; font-size: 16.5px; }
+  body { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Manrope', sans-serif; line-height: 1.75; font-size: 16.5px; }
   h1 { font-size: 26px; margin: 0 0 4px; }
   h2 { font-size: 18px; margin: 28px 0 6px; }
   p, li { margin: 6px 0; }
   .date { color: #777; font-size: 14px; }
+  .lang-sw { display: inline-flex; gap: 6px; margin-bottom: 18px; }
+  .lang-sw button { border: 1px solid #ccc; background: transparent; color: inherit; border-radius: 14px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .lang-sw button[aria-pressed="true"] { background: #2B3821; color: #F6F0E0; border-color: #2B3821; font-weight: 700; }
+  section[hidden] { display: none; }
 </style>
 </head>
 <body>
+<div class="lang-sw" role="group" aria-label="Language">
+  <button type="button" data-l="ko">한국어</button>
+  <button type="button" data-l="en">English</button>
+</div>
+
+<section id="ko" lang="ko">
 <h1>또렷 개인정보처리방침</h1>
 <p class="date">시행일: 2026년 12월 3일</p>
 
@@ -34,5 +44,48 @@
 
 <h2>6. 문의</h2>
 <p>Google Play 스토어 앱 정보에 표시된 개발자 연락처로 문의해 주세요.</p>
+</section>
+
+<section id="en" lang="en" hidden>
+<h1>Ttoryeot Privacy Policy</h1>
+<p class="date">Effective: December 3, 2026</p>
+
+<h2>1. Personal information we collect</h2>
+<p>Ttoryeot does not collect any personal information such as your name, contact details, or location, and nothing you enter is sent to a server.</p>
+
+<h2>2. How your records are stored</h2>
+<p>Exercise time, diet, social and cognitive activity checks, and game records are stored only on your device (the app or your browser's local storage). The developer cannot see these records.</p>
+
+<h2>3. Deleting your records</h2>
+<p>Tap "Reset all records" at the bottom of the app, or delete the app's or browser's stored data, and all records will be erased.</p>
+
+<h2>4. External services</h2>
+<p>Screen fonts are loaded from Google Fonts. In this process, basic connection information such as your device's IP address may be sent to Google.</p>
+
+<h2>5. Health information notice</h2>
+<p>The content of this app is general, research-based information and does not replace medical diagnosis, treatment, or advice. If you have concerns about your health, talk with a doctor.</p>
+
+<h2>6. Contact</h2>
+<p>Please contact us through the developer contact shown in the app's Google Play Store listing.</p>
+</section>
+
+<script>
+  (function () {
+    var KEY = 'ttoryeot_lang';
+    var lang = 'ko';
+    try { var v = localStorage.getItem(KEY); if (v === 'en' || v === 'ko') lang = v; } catch (e) {}
+    function apply(l) {
+      document.documentElement.lang = l;
+      document.title = l === 'en' ? 'Ttoryeot Privacy Policy' : '또렷 개인정보처리방침';
+      document.getElementById('ko').hidden = l !== 'ko';
+      document.getElementById('en').hidden = l !== 'en';
+      document.querySelectorAll('.lang-sw button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.l === l)); });
+    }
+    document.querySelectorAll('.lang-sw button').forEach(function (b) {
+      b.addEventListener('click', function () { lang = b.dataset.l; try { localStorage.setItem(KEY, lang); } catch (e) {} apply(lang); });
+    });
+    apply(lang);
+  })();
+</script>
 </body>
 </html>
