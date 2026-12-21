@@ -15,7 +15,7 @@
   var DEMO = "{\"2026-12-16\":{\"exercise\":0,\"diet\":[\"leafy\",\"berries\"],\"social\":false,\"cognitive\":[\"reading\"],\"health\":[\"sleep\"],\"exerciseTypes\":[\"walk\"],\"socialTypes\":[\"call\"],\"sleepH\":7,\"mood\":4,\"note\":\"\",\"custom\":[],\"games\":[],\"breath\":false},\"2026-12-17\":{\"exercise\":20,\"diet\":[\"leafy\",\"nuts\",\"grains\"],\"social\":true,\"cognitive\":[\"puzzle\"],\"health\":[\"bp\",\"sleep\"],\"exerciseTypes\":[\"walk\",\"stretch\"],\"socialTypes\":[\"family\",\"call\"],\"sleepH\":7.5,\"mood\":5,\"note\":\"\",\"custom\":[],\"games\":[],\"breath\":false},\"2026-12-18\":{\"exercise\":35,\"diet\":[\"fish\",\"oil\"],\"social\":false,\"cognitive\":[\"reading\",\"writing\"],\"health\":[\"nosmoke\"],\"exerciseTypes\":[\"walk\"],\"socialTypes\":[\"club\"],\"sleepH\":6.5,\"mood\":3,\"note\":\"오늘 산책\",\"custom\":[],\"games\":[],\"breath\":false},\"2026-12-19\":{\"exercise\":10,\"diet\":[],\"social\":true,\"cognitive\":[\"music\"],\"health\":[],\"exerciseTypes\":[],\"socialTypes\":[],\"sleepH\":0,\"mood\":0,\"note\":\"\",\"custom\":[],\"games\":[],\"breath\":false},\"2026-12-20\":{\"exercise\":30,\"diet\":[\"leafy\",\"berries\",\"nuts\",\"grains\",\"oil\",\"fish\",\"veg\",\"poultry\"],\"social\":false,\"cognitive\":[\"puzzle\",\"learning\"],\"health\":[\"sleep\",\"alcohol\",\"safe\"],\"exerciseTypes\":[\"run\"],\"socialTypes\":[\"meal\"],\"sleepH\":8,\"mood\":5,\"note\":\"\",\"custom\":[],\"games\":[\"memory\"],\"breath\":true},\"2026-12-21\":{\"exercise\":15,\"diet\":[\"leafy\",\"nuts\"],\"social\":true,\"cognitive\":[\"reading\"],\"health\":[\"bp\"],\"exerciseTypes\":[\"walk\"],\"socialTypes\":[\"volunteer\"],\"sleepH\":7,\"mood\":4,\"note\":\"\",\"custom\":[],\"games\":[],\"breath\":false},\"2026-12-22\":{\"exercise\":20,\"diet\":[\"leafy\",\"berries\",\"nuts\",\"grains\"],\"social\":false,\"cognitive\":[\"writing\"],\"health\":[\"sleep\",\"nosmoke\"],\"exerciseTypes\":[\"stretch\"],\"socialTypes\":[\"call\"],\"sleepH\":7.5,\"mood\":4,\"note\":\"\",\"custom\":[],\"games\":[],\"breath\":false},\"_brain\":{\"date\":\"2026-12-20\",\"a\":{\"bp\":1,\"sleep\":1}},\"_habits\":[{\"id\":\"h1\",\"t\":\"혈압약 먹기\"}],\"_checkups\":{\"checkup\":\"2025-11-01\",\"hearing\":\"2026-03-10\"}}";
   var p = new URLSearchParams(location.search);
   var w = Number(p.get('w') || 390), h = Number(p.get('h') || 844), v = p.get('v') || '50qa';
-  window.__qa = { errs: [] };
+  window.__qa = { errs: [], lang: (p.get('lang') || 'ko') };
   try {
     if (p.get('clean') === '1') localStorage.clear();
     if (p.has('lang')) { localStorage.setItem('brainfit_lang', p.get('lang')); localStorage.setItem('ttoryeot_lang', p.get('lang')); }
@@ -51,7 +51,8 @@
       if (sc === 'bottom') setTimeout(function(){ win.scrollTo(0, win.document.documentElement.scrollHeight); }, 900);
       else if (sc) setTimeout(function(){ win.scrollTo(0, Number(sc)); }, 900);
       var act = p.get('act');
-      if (act) setTimeout(function(){ try { win[act](); } catch (e) { window.__qa.errs.push({ t: 'act', m: String(e) }); } }, 1200);
+      if (act === 'sweep') setTimeout(function(){ try { window.__qa.sweep(); } catch (e) { window.__qa.errs.push({ t: 'sweep', m: String(e) }); } }, 2500);
+      else if (act) setTimeout(function(){ try { win[act](); } catch (e) { window.__qa.errs.push({ t: 'act', m: String(e) }); } }, 1200);
     } catch (e) { window.__qa.errs.push({ t: 'attach', m: String(e) }); }
   });
   document.body.appendChild(f);
@@ -90,6 +91,48 @@
       overflowX: d.documentElement.scrollWidth > win.innerWidth ? d.documentElement.scrollWidth : 0,
       errs: window.__qa.errs
     };
+  };
+  window.__qa.sweep = function () {
+    var win = window.__qa.win, d = window.__qa.doc;
+    if (!win || !d) return null;
+    var out = { lang: d.documentElement.lang, tabs: {}, errs: window.__qa.errs };
+    var cats = ['exercise', 'diet', 'social', 'cognitive', 'health'];
+    var hangul = /[\uAC00-\uD7A3]/;
+    cats.forEach(function (c) {
+      win.showCat(c);
+      var el = d.querySelector('.category[data-cat="' + c + '"]');
+      var res = { overflow: [], clipped: [], hangul: [] };
+      if (!el) { out.tabs[c] = { missing: true }; return; }
+      var cr = el.getBoundingClientRect();
+      var nodes = el.querySelectorAll('*');
+      for (var i = 0; i < nodes.length; i++) {
+        var n = nodes[i];
+        var tag = n.tagName;
+        if (tag === 'SCRIPT' || tag === 'STYLE') continue;
+        var st = win.getComputedStyle(n);
+        if (st.display === 'none' || st.visibility === 'hidden') continue;
+        var r = n.getBoundingClientRect();
+        if (r.width === 0 && r.height === 0) continue;
+        // 화면 밖으로 넘친 요소 (오른쪽)
+        if (r.right > cr.right + 2 || r.left < cr.left - 2) {
+          if (n.children.length === 0 || (n.textContent || '').trim()) {
+            res.overflow.push({ t: tag + '.' + (n.className || ''), l: Math.round(r.left - cr.left), rr: Math.round(r.right - cr.right), x: (n.textContent || '').trim().slice(0, 40) });
+          }
+        }
+        // 잘린 텍스트
+        if ((st.overflow === 'hidden' || st.textOverflow === 'ellipsis') && n.scrollWidth > n.clientWidth + 2 && (n.textContent || '').trim()) {
+          res.clipped.push({ c: String(n.className || ''), sw: n.scrollWidth, cw: n.clientWidth, x: (n.textContent || '').trim().slice(0, 40) });
+        }
+        // 한글 잔존
+        if (window.__qa.lang !== 'ko' && n.children.length === 0 && hangul.test(n.textContent || '')) {
+          res.hangul.push((n.textContent || '').trim().slice(0, 40));
+        }
+      }
+      out.tabs[c] = res;
+    });
+    win.showCat('home');
+    window.__qa.sweepResult = out;
+    return 'done';
   };
   window.__qa.scrollBottom = function () {
     var win = window.__qa.win, d = window.__qa.doc;
