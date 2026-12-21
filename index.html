@@ -1,0 +1,2455 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<title>또렷 · 뇌 건강 습관 기록</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="또렷">
+<meta name="theme-color" content="#3B4A2E">
+<style>
+  :root {
+    --bg: #FAF6EC;
+    --surface: #F1EAD8;
+    --ink: #21261D;
+    --ink-muted: #5B6152;
+    --line: #DDD4BC;
+    --exercise: #5B7247;
+    --diet: #B8862E;
+    --social: #A8462F;
+    --cognitive: #5B3A6B;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1B1F17;
+      --surface: #242920;
+      --ink: #EDE7D6;
+      --ink-muted: #A6A290;
+      --line: #3A4032;
+      --exercise: #8FAE72;
+      --diet: #D9A94A;
+      --social: #D1725A;
+      --cognitive: #9575AC;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1B1F17;
+    --surface: #242920;
+    --ink: #EDE7D6;
+    --ink-muted: #A6A290;
+    --line: #3A4032;
+    --exercise: #8FAE72;
+    --diet: #D9A94A;
+    --social: #D1725A;
+    --cognitive: #9575AC;
+  }
+  * { box-sizing: border-box; }
+  html, body { background: var(--bg); }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Pretendard', sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 36px 20px 64px; }
+
+  header h1 {
+    font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Pretendard', sans-serif;
+    font-size: 30px;
+    font-weight: 700;
+    margin: 0 0 8px;
+    letter-spacing: -0.01em;
+  }
+  header .tagline { margin: 0; color: var(--ink-muted); font-size: 14px; }
+
+  .streak {
+    margin: 20px 0 0;
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+  .streak strong { color: var(--ink); }
+
+  .week {
+    margin-top: 18px;
+    padding: 18px 16px;
+    background: var(--surface);
+    border-radius: 16px;
+  }
+  .week h2 {
+    font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Pretendard', sans-serif;
+    font-size: 15px;
+    margin: 0 0 14px;
+    font-weight: 700;
+  }
+  .week-grid {
+    display: grid;
+    grid-template-columns: 40px repeat(7, 1fr);
+    gap: 6px;
+    align-items: center;
+  }
+  .week-grid .day-label {
+    font-size: 11px;
+    color: var(--ink-muted);
+    text-align: center;
+  }
+  .week-grid .day-label.today { color: var(--ink); font-weight: 700; }
+  .week-grid .row-label { font-size: 12px; color: var(--ink-muted); }
+  .cell {
+    aspect-ratio: 1;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: transparent;
+  }
+
+  section.today { margin-top: 32px; }
+  section.today > h2 {
+    font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Pretendard', sans-serif;
+    font-size: 19px;
+    margin: 0 0 18px;
+    font-weight: 700;
+  }
+
+  .category {
+    border-left: 3px solid var(--accent);
+    padding: 2px 0 2px 16px;
+    margin-bottom: 30px;
+  }
+  .category h3 {
+    font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Pretendard', sans-serif;
+    font-size: 17px;
+    color: var(--accent);
+    margin: 0 0 6px;
+    font-weight: 700;
+  }
+  .category .note {
+    font-size: 13px;
+    color: var(--ink-muted);
+    margin: 0 0 16px;
+    line-height: 1.55;
+    max-width: 34ch;
+  }
+
+  .stepper { display: flex; align-items: center; gap: 18px; margin-bottom: 12px; }
+  .stepper button {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--accent);
+    background: transparent;
+    color: var(--accent);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .stepper button:active { background: var(--accent); color: var(--bg); }
+  .stepper-value { font-size: 20px; min-width: 56px; text-align: center; }
+
+  .progress-track {
+    position: relative;
+    height: 8px;
+    background: var(--line);
+    border-radius: 4px;
+    margin-bottom: 8px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    border-radius: 4px;
+    transition: width 0.25s ease;
+  }
+  .progress-marker {
+    position: absolute;
+    top: -3px;
+    width: 2px;
+    height: 14px;
+    background: var(--ink-muted);
+  }
+  .progress-label { font-size: 12px; color: var(--ink-muted); margin: 0; }
+  .progress-label strong { color: var(--ink); }
+
+  .check-grid { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+  .check-item {
+    display: flex; align-items: center; gap: 9px;
+    min-height: 44px;
+    cursor: pointer;
+    font-size: 14.5px;
+  }
+  .check-item input { width: 19px; height: 19px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+
+  .toggle-row {
+    display: flex; align-items: center; gap: 10px;
+    min-height: 44px;
+    cursor: pointer;
+    font-size: 15px;
+  }
+  .toggle-row input { width: 21px; height: 21px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+
+  .game-box { margin-top: 20px; padding-top: 18px; border-top: 1px dashed var(--line); }
+  .game-label {
+    display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px;
+    font-size: 14px; font-weight: 700; color: var(--ink); margin: 0 0 12px;
+  }
+  .game-stats { font-size: 12px; color: var(--ink-muted); font-weight: 400; }
+  .game-stats strong { color: var(--ink); }
+
+  .memory-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 320px; margin: 0 0 16px; }
+  .mcard { aspect-ratio: 1; perspective: 600px; cursor: pointer; }
+  .mcard-inner { position: relative; width: 100%; height: 100%; transition: transform 0.35s ease; transform-style: preserve-3d; }
+  .mcard.flipped .mcard-inner, .mcard.matched .mcard-inner { transform: rotateY(180deg); }
+  .mcard-face {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    border-radius: 8px; backface-visibility: hidden; font-size: 22px;
+  }
+  .mcard-back { background: var(--accent); opacity: 0.82; }
+  .mcard-back::after { content: '?'; color: var(--bg); font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Pretendard', sans-serif; font-size: 17px; opacity: 0.7; }
+  .mcard-front { background: var(--surface); border: 1px solid var(--line); transform: rotateY(180deg); }
+  .mcard.matched .mcard-front { background: var(--accent); opacity: 0.22; border-color: var(--accent); }
+
+  .game-footer { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; min-height: 36px; }
+  .game-btn {
+    border: 1px solid var(--accent); color: var(--accent); background: transparent;
+    padding: 8px 16px; border-radius: 20px; font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Pretendard', sans-serif;
+    font-size: 13px; cursor: pointer;
+  }
+  .game-btn:active { background: var(--accent); color: var(--bg); }
+  .game-complete { display: none; font-size: 13px; color: var(--accent); font-weight: 700; }
+  .mcard { padding: 0; border: 0; background: none; font: inherit; }
+  .mcard-inner { display: block; }
+  .mcard.wrong .mcard-inner { animation: shake .35s; }
+  .mcard.matched .mcard-inner { animation: pop .4s; }
+  @keyframes shake { 25% { transform: rotateY(180deg) translateX(-4px); } 75% { transform: rotateY(180deg) translateX(4px); } }
+  @keyframes pop { 50% { transform: rotateY(180deg) scale(1.1); } }
+  .levels { display: flex; gap: 6px; margin: 0 0 12px; }
+  .level { border: 1px solid var(--line); background: transparent; color: var(--ink-muted); border-radius: 16px; padding: 5px 13px; font: inherit; font-size: 12.5px; cursor: pointer; }
+  .level[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .game-result { display: none; margin: 0 0 14px; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--surface); font-size: 13px; line-height: 1.5; }
+
+  .tabs { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 22px; padding-bottom: 2px; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .gpicks { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+  .gpick { border: 1px solid var(--line); background: transparent; color: var(--ink-muted); border-radius: 16px; padding: 5px 13px; font: inherit; font-size: 12.5px; cursor: pointer; }
+  .gpick[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .numcell { aspect-ratio: 1; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 18px; cursor: pointer; }
+  .numcell.done { background: var(--accent); color: var(--bg); opacity: .3; border-color: var(--accent); }
+  .numcell.wrongnum { animation: shake2 .3s; border-color: var(--social); }
+  @keyframes shake2 { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+  .alt-hint { font-size: 13px; color: var(--ink-muted); margin: 0 0 12px; }
+  .check-item { flex-wrap: wrap; }
+  [data-cat="diet"] .check-grid { flex-direction: column; gap: 0; }
+  [data-cat="diet"] .check-item { padding: 6px 0 4px; min-height: 0; row-gap: 2px; }
+  .why { flex-basis: 100%; margin: 0 0 6px 28px; font-size: 12px; line-height: 1.5; color: var(--ink-muted); }
+  .why-note { font-size: 11.5px; line-height: 1.5; color: var(--ink-muted); margin: 10px 0 0; max-width: 40ch; }
+  /* 가독성 + 아이콘 */
+  :root { --ink-muted: #4B5144; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink-muted: #CFCBB9; } }
+  :root[data-theme="dark"] { --ink-muted: #CFCBB9; }
+  body { font-size: 16.5px; }
+  header .tagline, .streak { font-size: 15.5px; }
+  .week-grid { grid-template-columns: 64px repeat(7, 1fr); }
+  .week-grid .day-label { font-size: 13px; }
+  .week-grid .row-label { font-size: 13.5px; color: var(--ink); }
+  .tab, .level, .gpick, .game-btn { font-size: 14.5px; }
+  .category { background: var(--surface); border-radius: 16px; border-left-width: 5px; padding: 18px 16px 14px 18px; margin-bottom: 22px; }
+  .category h3 { font-size: 21px; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .cico { font-size: 24px; }
+  .category .note { font-size: 14.5px; color: var(--ink); max-width: none; line-height: 1.6; margin-bottom: 14px; }
+  .progress-label, .alt-hint, .game-stats { font-size: 14px; }
+  .game-label { font-size: 16px; }
+  .toggle-row { font-size: 16.5px; }
+  .toggle-row input { width: 26px; height: 26px; }
+  .stepper button { width: 48px; height: 48px; font-size: 24px; }
+  .stepper-value { font-size: 24px; }
+  .check-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .check-item { position: relative; flex-direction: column; justify-content: center; text-align: center; gap: 4px; min-height: 78px; padding: 10px 4px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); font-size: 14.5px; line-height: 1.3; }
+  .check-item input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .ico { font-size: 26px; line-height: 1; }
+  .check-item:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--bg)); font-weight: 700; }
+  .check-item:has(input:checked)::after { content: '✓'; position: absolute; top: 4px; right: 8px; color: var(--accent); font-size: 15px; }
+  .check-item:has(input:focus-visible) { outline: 2px solid var(--cognitive); outline-offset: 2px; }
+  [data-cat="diet"] .check-grid { grid-template-columns: 1fr; gap: 8px; }
+  [data-cat="diet"] .check-item { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: center; text-align: left; gap: 4px 12px; padding: 12px 36px 12px 14px; min-height: 0; font-size: 16.5px; font-weight: 700; }
+  [data-cat="diet"] .ico { font-size: 30px; }
+  [data-cat="diet"] .why { margin: 0 0 0 42px; font-size: 13.5px; font-weight: 400; color: var(--ink-muted); }
+  #diffGrid .numcell { font-size: 26px; }
+  .stbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .stbtns .game-btn { padding: 12px 18px; font-size: 16px; }
+  .seqpads { grid-template-columns: repeat(2, 1fr); max-width: 240px; }
+  .pad { aspect-ratio: 1; border: 0; border-radius: 16px; opacity: .4; cursor: pointer; transition: opacity .1s; }
+  .pad.lit { opacity: 1; box-shadow: 0 0 0 4px var(--ink); }
+  [data-cat="diet"] .foods { flex-basis: 100%; margin: 2px 0 0 42px; font-size: 14px; font-weight: 400; color: var(--ink); line-height: 1.5; }
+  [data-cat="diet"] .why { margin-top: 2px; }
+  .avoid { margin-top: 14px; padding: 14px; border: 1.5px dashed var(--social); border-radius: 12px; }
+  .avoid-title { font-size: 16.5px; font-weight: 700; }
+  .avoid-title small { display: block; font-size: 13px; font-weight: 400; color: var(--ink-muted); margin-top: 2px; }
+  .avoid ul { margin: 8px 0 0; padding: 0; }
+  .avoid li { list-style: none; margin-top: 10px; font-size: 15px; }
+  .avoid li em { font-style: normal; color: var(--social); font-weight: 700; margin-left: 8px; }
+  .avoid li span { display: block; font-size: 13.5px; color: var(--ink-muted); }
+  /* 좌측 카테고리 메뉴 */
+  section.today { display: grid; grid-template-columns: 74px minmax(0, 1fr); column-gap: 12px; align-items: start; }
+  section.today > h2 { grid-column: 1 / -1; }
+  .tabs { grid-column: 1; grid-row: 2; flex-direction: column; overflow: visible; margin: 0; gap: 8px; position: sticky; top: 12px; }
+  .tab[data-tab="all"] { display: none; }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 4px; border-radius: 16px; line-height: 1.25; text-align: center; word-break: keep-all; }
+  .tab .tico { font-size: 26px; line-height: 1; }
+  .tab span:last-child { font-size: 12.5px; }
+  section.today > .category { grid-column: 2; grid-row: 2; margin-bottom: 0; min-width: 0; animation: fadein .2s ease; }
+  @keyframes fadein { from { opacity: 0; transform: translateX(8px); } }
+  .gscreen { display: none; position: fixed; inset: 0; z-index: 50; background: var(--bg); overflow-y: auto; --accent: var(--cognitive); }
+  .gscreen.open { display: block; }
+  .gs-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 14px; padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .gs-back { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 22px; padding: 10px 16px; font: inherit; font-size: 16px; cursor: pointer; min-height: 44px; }
+  .gs-title { font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Pretendard', sans-serif; font-size: 21px; font-weight: 700; }
+  .gs-body { max-width: 560px; margin: 0 auto; padding: 18px 16px calc(40px + env(safe-area-inset-bottom, 0px)); }
+  .gscreen .game-box { margin: 0; padding: 0; border: 0; }
+  .gscreen .gpicks { gap: 10px; }
+  .gscreen .gpick, .gscreen .level { font-size: 16px; padding: 10px 16px; }
+  .gscreen .alt-hint { font-size: 15.5px; }
+  .gscreen .game-label { font-size: 20px; }
+  .gscreen .game-stats { font-size: 15px; }
+  .gscreen .memory-grid { max-width: 460px; gap: 10px; margin: 0 auto 18px; }
+  .gscreen .mcard-face { font-size: 36px; border-radius: 12px; }
+  .gscreen .mcard-back::after { font-size: 24px; }
+  .gscreen .numcell { font-size: 26px; border-radius: 12px; }
+  .gscreen #diffGrid .numcell { font-size: 38px; }
+  .gscreen .digits { font-size: 52px; }
+  .gscreen .digit-input { font-size: 30px; }
+  .gscreen .seqpads { max-width: 340px; gap: 12px; }
+  .gscreen .game-btn { font-size: 16px; padding: 12px 24px; }
+  .gscreen .game-result { font-size: 16px; padding: 14px; }
+  .gscreen .game-complete { font-size: 15px; }
+  :root { --health: #2F6F73; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --health: #7FBFC4; } }
+  :root[data-theme="dark"] { --health: #7FBFC4; }
+  [data-cat="health"] .check-grid { grid-template-columns: 1fr; gap: 8px; }
+  [data-cat="health"] .check-item { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: center; text-align: left; gap: 4px 12px; padding: 12px 36px 12px 14px; min-height: 0; font-size: 16.5px; font-weight: 700; }
+  [data-cat="health"] .ico { font-size: 30px; }
+  [data-cat="health"] .check-item .why { margin: 2px 0 0 42px; font-size: 13.5px; font-weight: 400; color: var(--ink-muted); }
+  .chk-title { font-size: 17px; font-weight: 700; margin: 22px 0 4px; }
+  .chk { padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); margin-top: 8px; }
+  .chk-head { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; }
+  .chk-head .ico { font-size: 28px; }
+  .chk .why { flex: none; margin: 4px 0 8px 38px; font-size: 13.5px; color: var(--ink-muted); }
+  .chk-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: 38px; }
+  .chk input[type="date"] { font: inherit; font-size: 15px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+  .chk-status { font-size: 14px; color: var(--ink-muted); }
+  .chk-late { color: var(--social); font-weight: 700; }
+  /* 프리미엄 히어로 + 링 + 배지 */
+  .hero { display: grid; grid-template-columns: 1fr 100px; column-gap: 12px; align-items: center; padding: 22px 20px 18px; border-radius: 24px; background: linear-gradient(145deg, #4A5C3A, #2B3821); color: #F6F0E0; box-shadow: 0 16px 32px -18px rgba(43,56,33,.8); }
+  .hero h1 { grid-column: 1; margin: 0 0 4px; color: #F6F0E0; font-size: 36px; }
+  .hero .tagline { grid-column: 1; color: #D9D3BE; font-size: 14.5px; }
+  .hero .streak { grid-column: 1; margin: 10px 0 0; color: #F6F0E0; }
+  .hero .streak strong { color: #F2C14E; }
+  .ring { grid-column: 2; grid-row: 1 / span 3; position: relative; width: 100px; height: 100px; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 9; }
+  .ring-bg { stroke: rgba(255,255,255,.18); }
+  .ring-fg { stroke: #F2C14E; stroke-linecap: round; stroke-dasharray: 264; stroke-dashoffset: 264; transition: stroke-dashoffset .6s ease; }
+  .ring-txt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+  .ring-txt b { font-size: 28px; font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Pretendard', sans-serif; }
+  .badges { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .badge { padding: 6px 12px; border-radius: 16px; background: rgba(255,255,255,.16); font-size: 13.5px; }
+  .badge.off { opacity: .38; }
+  .week, .category { box-shadow: 0 10px 30px -18px rgba(0,0,0,.35); }
+  .tab[aria-pressed="true"] { background: linear-gradient(160deg, var(--accent), color-mix(in srgb, var(--accent) 68%, #000)); box-shadow: 0 8px 16px -8px var(--accent); }
+  .check-item:has(input:checked) { box-shadow: 0 6px 14px -8px var(--accent); }
+  .hero h1 { grid-row: 1; }
+  .hero .tagline { grid-row: 2; }
+  .hero .streak { grid-row: 3; }
+  .hero-msg { grid-column: 1 / -1; grid-row: 4; margin: 14px 0 0; font-size: 15px; font-weight: 700; color: #F2C14E; }
+  .badges { grid-row: 5; }
+  .tip { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; padding: 14px 16px; border-radius: 16px; background: var(--surface); font-size: 14.5px; line-height: 1.55; }
+  .tip b { font-size: 13.5px; color: var(--ink-muted); }
+  .tip-next { align-self: flex-start; margin-top: 4px; padding: 6px 0; border: 0; background: none; color: var(--ink-muted); font: inherit; font-size: 13.5px; text-decoration: underline; cursor: pointer; }
+  .toast { position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); opacity: 0; z-index: 60; padding: 12px 20px; border-radius: 24px; background: #2B3821; color: #F6F0E0; font-size: 15px; box-shadow: 0 12px 28px -10px rgba(0,0,0,.5); transition: all .35s ease; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  /* 폴리시 */
+  body { background-image: radial-gradient(900px 380px at 50% -80px, color-mix(in srgb, var(--exercise) 16%, transparent), transparent); background-repeat: no-repeat; }
+  .tabs { background: color-mix(in srgb, var(--surface) 72%, transparent); padding: 8px 6px; border-radius: 22px; backdrop-filter: blur(6px); }
+  .check-item, .tab, .game-btn, .gpick, .level { transition: transform .12s ease, background .2s, box-shadow .2s; }
+  .check-item:active, .tab:active { transform: scale(.96); }
+  .ring-fg { filter: drop-shadow(0 0 6px rgba(242,193,78,.55)); }
+  .week h2 { font-size: 17px; }
+  .wstats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 0 0 14px; }
+  .ws { text-align: center; padding: 9px 2px; border-radius: 12px; background: var(--bg); }
+  .ws span { display: block; font-size: 18px; }
+  .ws b { display: block; font-size: 14.5px; }
+  .ws small { font-size: 11.5px; color: var(--ink-muted); }
+  .quick { display: flex; gap: 8px; margin: 0 0 12px; flex-wrap: wrap; }
+  .quick button { border: 1px solid var(--accent); background: transparent; color: var(--accent); border-radius: 18px; padding: 8px 14px; font: inherit; font-size: 14.5px; cursor: pointer; }
+  .intro { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 24px; background: linear-gradient(160deg, #4A5C3A, #1F2A18); }
+  .intro-card { max-width: 360px; text-align: center; color: #F6F0E0; }
+  .intro-ico { font-size: 72px; line-height: 1.2; }
+  .intro-card h2 { font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Pretendard', sans-serif; font-size: 26px; margin: 12px 0 8px; }
+  .intro-card p { font-size: 16.5px; line-height: 1.6; color: #D9D3BE; margin: 0 0 24px; }
+  .intro-dots { display: flex; gap: 8px; justify-content: center; margin-bottom: 22px; }
+  .intro-dots i { width: 8px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.3); }
+  .intro-dots i.on { width: 22px; background: #F2C14E; }
+  .intro-btn { border: 0; border-radius: 28px; padding: 14px 40px; background: #F2C14E; color: #2B3821; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+  .daynav { display: flex; align-items: center; gap: 12px; }
+  .dn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer; }
+  .cf { position: fixed; top: -14px; width: 8px; height: 14px; border-radius: 2px; z-index: 90; pointer-events: none; animation: cfall 1.8s ease-in forwards; }
+  @keyframes cfall { to { transform: translate(var(--dx), 105vh) rotate(540deg); } }
+  .sheet { display: none; position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.5); align-items: flex-end; justify-content: center; }
+  .sheet.open { display: flex; }
+  .sheet-card { width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto; background: var(--bg); border-radius: 24px 24px 0 0; padding: 22px 20px calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .sheet-card h3 { font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Pretendard', sans-serif; font-size: 22px; margin: 0 0 6px; }
+  .sheet-p { font-size: 14.5px; color: var(--ink-muted); margin: 6px 0 12px; }
+  .sheet-btn { width: 100%; padding: 14px; border-radius: 14px; border: 0; background: var(--ink); color: var(--bg); font: inherit; font-size: 16px; cursor: pointer; margin-bottom: 12px; }
+  #restoreTxt { width: 100%; min-height: 90px; margin: 0 0 12px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
+  .sheet-link { display: block; margin: 8px 0; color: var(--ink-muted); font-size: 14.5px; }
+  .sheet-close { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: transparent; color: var(--ink); font: inherit; font-size: 16px; cursor: pointer; }
+  /* 하이퀄리티 마감 */
+  * { -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body { overscroll-behavior-y: none; font-variant-numeric: tabular-nums; }
+  button, .check-item, .tab, .mcard, .numcell, .pad { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+  ::selection { background: color-mix(in srgb, var(--exercise) 35%, transparent); }
+  h1, h2, h3 { text-wrap: balance; }
+  .tip span, .category .note, .why, .hero .tagline { text-wrap: pretty; }
+  .hero { background-image: repeating-radial-gradient(circle at 92% 14%, rgba(255,255,255,.07) 0 2px, transparent 2px 24px), linear-gradient(145deg, #4A5C3A, #2B3821); box-shadow: 0 22px 40px -22px rgba(43,56,33,.9), inset 0 1px 0 rgba(255,255,255,.12); }
+  .hero h1 { letter-spacing: -.02em; text-shadow: 0 2px 12px rgba(0,0,0,.25); }
+  .badge { border: 1px solid rgba(255,255,255,.14); }
+  .week, .category, .tip, .ws { border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+  .category { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, var(--surface)), var(--surface) 160px); }
+  .category h3 { letter-spacing: -.01em; }
+  .check-item { box-shadow: 0 1px 0 rgba(0,0,0,.04); }
+  .tab, .tab[aria-pressed="true"] { border-color: transparent; }
+  .gscreen.open, .sheet.open .sheet-card { animation: slideup .28s cubic-bezier(.2,.8,.2,1); }
+  @keyframes slideup { from { transform: translateY(28px); opacity: 0; } }
+  .hero, .tip, .week, section.today { animation: rise .55s cubic-bezier(.2,.8,.2,1) both; }
+  .tip { animation-delay: .06s; }
+  .week { animation-delay: .12s; }
+  section.today { animation-delay: .18s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+  .tab { position: relative; }
+  .tab.done::after { content: '✓'; position: absolute; top: 5px; right: 8px; font-size: 12px; font-weight: 700; color: var(--accent); }
+  .tab[aria-pressed="true"].done::after { color: #fff; }
+  .hero-go { margin-left: 6px; padding: 5px 12px; border: 0; border-radius: 14px; background: #F2C14E; color: #2B3821; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+  .week h2 { display: flex; justify-content: space-between; align-items: center; }
+  .share { padding: 5px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+  .hero { position: relative; }
+  .fs-btn { position: absolute; top: 10px; right: 10px; z-index: 2; min-width: 38px; height: 34px; padding: 0 10px; border: 1px solid rgba(255,255,255,.3); border-radius: 17px; background: rgba(255,255,255,.14); color: #F6F0E0; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  html.hc { --ink-muted: var(--ink); --line: color-mix(in srgb, var(--ink) 55%, transparent); }
+  .hcard { margin-top: 14px; padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--bg); }
+  .hcard > b { font-size: 16.5px; }
+  .hcard p { margin: 6px 0 10px; font-size: 14.5px; line-height: 1.55; }
+  .hcard small { display: block; margin-top: 8px; font-size: 13px; color: var(--ink-muted); }
+  .hcard .sheet-btn { margin: 0; }
+  .hcard .stepper { margin: 10px 0 0; }
+  .call-btn { display: block; text-align: center; padding: 13px; border-radius: 14px; background: var(--accent); color: var(--bg); font-weight: 700; font-size: 16px; text-decoration: none; }
+  .rk { display: flex; gap: 10px; align-items: flex-start; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.5; cursor: pointer; }
+  .rk input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--health); }
+  .risk-ul { margin: 6px 0 10px; padding-left: 20px; font-size: 14.5px; line-height: 1.6; }
+  .breath-card { text-align: center; }
+  .breath { width: 170px; height: 170px; margin: 26px auto; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #A9D6C1, #2F6F73); transform: scale(.6); transition: transform 4s ease-in-out; }
+  .breath.in { transform: scale(1); }
+  .breath.out { transition-duration: 6s; }
+  .breath-t { font-size: 20px; font-weight: 700; min-height: 30px; margin-bottom: 14px; }
+  .cat-count { margin-left: auto; padding: 3px 11px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-family: inherit; font-size: 13.5px; font-weight: 700; }
+  .wbtns { display: flex; gap: 6px; }
+  .mh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 17px; }
+  .mg { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; margin-bottom: 8px; }
+  .mg span { font-size: 12px; color: var(--ink-muted); }
+  .mg .mc { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 9px; font-size: 13px; font-weight: 400; background: color-mix(in srgb, var(--exercise) var(--s), var(--surface)); }
+  .mg .mc.td { outline: 2px solid var(--ink); }
+  .dn:disabled { opacity: .3; }
+  .moods { display: flex; gap: 8px; margin: 10px 0; }
+  .moods button { flex: 1; padding: 8px 0; font-size: 26px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); cursor: pointer; }
+  .moods button[aria-pressed="true"] { border-color: var(--health); background: color-mix(in srgb, var(--health) 18%, var(--bg)); transform: scale(1.06); }
+  #noteIn { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; }
+  .wgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 0 0 14px; }
+  .wcell { aspect-ratio: auto; padding: 14px 4px; font-size: 18px; }
+  .wcell.sel { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .remind { margin-top: 14px; padding: 14px 16px; border-radius: 16px; font-size: 14.5px; line-height: 1.55; background: color-mix(in srgb, var(--social) 14%, var(--surface)); }
+  .hb { display: flex; align-items: center; gap: 10px; padding: 10px 4px; font-size: 15.5px; }
+  .hb input { width: 20px; height: 20px; accent-color: var(--health); flex: none; }
+  .hb span { flex: 1; }
+  .hx { border: 0; background: none; color: var(--ink-muted); font-size: 16px; padding: 4px 8px; cursor: pointer; }
+  .hadd { display: flex; gap: 8px; margin-top: 8px; }
+  .hadd input { flex: 1; min-width: 0; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; }
+  .hadd button { padding: 0 16px; border: 0; border-radius: 12px; background: var(--health); color: var(--bg); font: inherit; font-weight: 700; cursor: pointer; }
+  .tr { display: grid; grid-template-columns: 52px 1fr 42px; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
+  .tr i { display: block; height: 10px; border-radius: 5px; background: var(--exercise); }
+  .tr em { font-style: normal; text-align: right; }
+  .tsel { display: flex; gap: 8px; margin: 0 0 14px; }
+  .tsel button { flex: 1; padding: 11px; border-radius: 12px; border: 1.5px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; }
+  .tsel button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .call-btn { white-space: nowrap; font-size: 15.5px; }
+  .numin { width: 4.4em; padding: 6px 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: inherit; text-align: center; -moz-appearance: textfield; }
+  .numin::-webkit-outer-spin-button, .numin::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .stepper button { flex: none; }
+  .stepper-value { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .numin { width: 3.8em; }
+  .hcard .stepper { gap: 10px; }
+  .hcard .stepper-value { font-size: 20px; }
+  .hcard .numin { width: 3.2em; }
+  /* 하단 탭 레이아웃 */
+  .wrap { padding-bottom: 120px; }
+  section.today { display: block; margin-top: 0; }
+  section.today > .category { margin-bottom: 0; }
+  .daynav { margin: 0 0 14px; font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Pretendard', sans-serif; font-size: 19px; font-weight: 700; justify-content: center; }
+  .tabs.bottombar { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 40; display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; margin: 0; padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px)); border-radius: 22px 22px 0 0; background: color-mix(in srgb, var(--bg) 84%, transparent); border-top: 1px solid var(--line); box-shadow: 0 -12px 30px -20px rgba(0,0,0,.5); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .bottombar .tab { padding: 6px 0 4px; gap: 2px; border-radius: 14px; color: var(--ink-muted); background: transparent; box-shadow: none; }
+  .bottombar .tab .tico { font-size: 22px; }
+  .bottombar .tab span:last-child { font-size: 11.5px; }
+  .bottombar .tab[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--ink); box-shadow: none; font-weight: 700; }
+  .bottombar .tab.done::after { top: 1px; right: 10px; font-size: 11px; }
+  body:not([data-view="home"]) header.hero, body:not([data-view="home"]) .tip, body:not([data-view="home"]) .chal, body:not([data-view="home"]) .remind, body:not([data-view="home"]) .week, body:not([data-view="home"]) #homeQuick, body:not([data-view="home"]) footer { display: none; }
+  body[data-view="home"] section.today { display: none; }
+  .hq { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+  .qc { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 4px 12px; border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: 18px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; box-shadow: 0 10px 30px -18px rgba(0,0,0,.35); }
+  .qi { font-size: 28px; line-height: 1.2; }
+  .qc b { font-size: 15px; }
+  .qc small { font-size: 12.5px; color: var(--ink-muted); min-height: 1.2em; }
+  .qc:active { transform: scale(.96); }
+  .week { margin-top: 14px; }
+  .toggle-row { margin-bottom: 12px; }
+  .tabs.bottombar { left: 50%; right: auto; width: min(100%, 560px); transform: translateX(-50%); }
+  @media (min-width: 600px) { .tabs.bottombar { border-radius: 22px; bottom: 10px; border: 1px solid var(--line); } }
+  .toast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+  /* 차분하고 세련된 배경 (줄무늬·그레인 제거, 중성 톤) */
+  :root { --bg: #F4F5F0; --surface: #FFFFFF; --line: #E1E4D9; --ink: #1B2119; --ink-muted: #5D6558; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0E120F; --surface: #171C17; --line: #283028; --ink: #ECEBE1; --ink-muted: #A8AE9E; } }
+  :root[data-theme="dark"] { --bg: #0E120F; --surface: #171C17; --line: #283028; --ink: #ECEBE1; --ink-muted: #A8AE9E; }
+  html::before, body::after { display: none; }
+  body::before { background: radial-gradient(90vmax 46vmax at 50% -18%, color-mix(in srgb, var(--exercise) 15%, transparent), transparent 70%); }
+  .hero { background-image: radial-gradient(90% 120% at 100% 0%, rgba(242,193,78,.20), transparent 60%), linear-gradient(155deg, #3E5130, #1F2B19); box-shadow: 0 24px 44px -26px rgba(20,30,16,.7), inset 0 1px 0 rgba(255,255,255,.10); }
+
+  .daynav { position: relative; gap: 8px; font-size: 17px; padding-right: 44px; }
+  .daynav .fs-btn { position: absolute; right: 0; top: 50%; transform: translateY(-50%); min-width: 34px; height: 34px; padding: 0 8px; background: var(--surface); color: var(--ink); border-color: var(--line); z-index: 1; }
+  .hero-go { padding: 9px 16px; font-size: 14.5px; }
+  .x-close { position: sticky; top: 0; float: right; z-index: 5; width: 40px; height: 40px; margin: -8px -8px 0 10px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--ink); font: inherit; font-size: 17px; line-height: 1; cursor: pointer; box-shadow: 0 6px 16px -8px rgba(0,0,0,.4); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .gs-bar .x-close { position: static; float: none; margin: 0 0 0 auto; flex: none; }
+  /* 2026 트렌드 마감: 산세리프 + 큼직한 라운드 + 떠 있는 필 네비 */
+  body { letter-spacing: -0.012em; font-weight: 400; }
+  h1, h2, h3, .daynav, .gs-title, .sheet-card h3, .intro-card h2, .rk-card h4 { font-weight: 800; letter-spacing: -0.03em; }
+  .hero h1 { font-size: 40px; letter-spacing: -0.04em; }
+  .ring-txt b, .digits, .xpbar + small { font-family: 'Manrope', 'Noto Sans KR', sans-serif; font-weight: 800; }
+  .category h3 { font-size: 22px; }
+  .hero { border-radius: 30px; }
+  .category, .week, .tip, .chal, .insight, .remind, .hcard, .rk-card, .qc, .ws { border-radius: 24px; }
+  .week, .category, .tip, .chal, .insight, .qc { box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 14px 34px -18px rgba(0,0,0,.28); }
+  .check-item, .chk, .rk { border-radius: 18px; }
+  .tabs.bottombar { left: 50%; right: auto; width: min(calc(100% - 24px), 560px); transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); padding: 6px; border-radius: 30px; border: 1px solid color-mix(in srgb, var(--line) 80%, transparent); background: color-mix(in srgb, var(--surface) 78%, transparent); box-shadow: 0 18px 40px -14px rgba(0,0,0,.45); }
+  .bottombar .tab { border-radius: 22px; padding: 7px 0 5px; }
+  .bottombar .tab .tico { display: flex; justify-content: center; line-height: 1; }
+  .bottombar .tab .tico svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .bottombar .tab[aria-pressed="true"] .tico { color: var(--accent); }
+  .bottombar .tab[aria-pressed="true"] { color: var(--ink); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+  .wrap { padding-bottom: 132px; }
+  .toast { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+
+  .gsteps { margin: 6px 0; padding-left: 20px; }
+  .gsteps li { margin: 3px 0; }
+  .tm.gd { border-style: solid; color: var(--ink); border-color: var(--line); background: var(--surface); }
+  #guideChips { margin: 12px 0; }
+  #guideSheet { --accent: var(--exercise); }
+  .rk-h { margin: 16px 0 6px; font-size: 14px; font-weight: 700; color: var(--ink-muted); }
+  .rk { align-items: flex-start; }
+  .rk input { margin-top: 4px; }
+  .rk span { font-size: 14px; line-height: 1.5; }
+  .rk-card { margin: 10px 0; padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; line-height: 1.6; }
+  .rk-card h4 { display: flex; justify-content: space-between; align-items: center; margin: 0 0 6px; font-size: 16px; }
+  .rk-card em { font-style: normal; font-size: 12.5px; padding: 2px 9px; border-radius: 10px; background: color-mix(in srgb, var(--health) 20%, transparent); }
+  .rk-card p { margin: 6px 0; }
+  .rk-care { color: var(--social); }
+  .insight { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; padding: 14px 16px; border-radius: 16px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); font-size: 14.5px; line-height: 1.55; }
+  .insight b { font-size: 15.5px; }
+  body:not([data-view="home"]) #insight { display: none; }
+  .menu { margin: 0 0 14px; padding: 14px 16px; border-radius: 16px; background: var(--bg); border: 1px solid var(--line); }
+  .menu b { display: block; margin-bottom: 8px; font-size: 16px; }
+  .menu p { margin: 6px 0; font-size: 14.5px; line-height: 1.5; }
+  .menu p span { display: inline-block; width: 58px; color: var(--ink-muted); }
+  .menu button { border: 0; background: none; color: var(--ink-muted); font: inherit; font-size: 13.5px; text-decoration: underline; padding: 6px 0; cursor: pointer; }
+  .menu small { display: block; margin-top: 2px; color: var(--ink-muted); font-size: 12px; }
+  .tm { width: 100%; margin: 0 0 12px; padding: 14px; border: 1.5px dashed var(--accent); border-radius: 14px; background: transparent; color: var(--accent); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .tm.on { background: var(--accent); color: var(--bg); border-style: solid; }
+  .bd-btn { width: 100%; margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); font: inherit; font-size: 15.5px; font-weight: 700; cursor: pointer; }
+  body:not([data-view="home"]) .bd-btn { display: none; }
+  .bd { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
+  .bd.off { opacity: .42; }
+  .bd i { font-style: normal; font-size: 28px; }
+  .bd b { display: block; font-size: 15.5px; }
+  .bd small { color: var(--ink-muted); font-size: 12.5px; }
+  .mic { display: block; margin-top: 8px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+  @media (max-width: 400px) { .check-grid { grid-template-columns: repeat(3, 1fr); } .category { padding: 16px 14px 14px 16px; } }
+  /* 세련된 배경: 은은한 오로라 + 초점 동심원 + 필름 그레인 */
+  html { background-color: var(--bg); }
+  body { background: transparent; background-image: none; position: relative; }
+  body::before {
+    content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+    background:
+      radial-gradient(62vmax 42vmax at 6% -10%, color-mix(in srgb, var(--exercise) 26%, transparent), transparent 64%),
+      radial-gradient(52vmax 38vmax at 108% 22%, color-mix(in srgb, var(--cognitive) 16%, transparent), transparent 62%),
+      radial-gradient(56vmax 42vmax at -12% 82%, color-mix(in srgb, var(--health) 17%, transparent), transparent 64%),
+      radial-gradient(46vmax 36vmax at 104% 108%, color-mix(in srgb, var(--diet) 19%, transparent), transparent 62%);
+  }
+  html::before {
+    content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: repeating-radial-gradient(circle at 112% 4%, color-mix(in srgb, var(--ink) 9%, transparent) 0 1.5px, transparent 1.5px 38px);
+    -webkit-mask-image: radial-gradient(circle at 112% 4%, #000 0, transparent 58%);
+    mask-image: radial-gradient(circle at 112% 4%, #000 0, transparent 58%);
+  }
+  body::after {
+    content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1.1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+
+  .badge.lv { background: rgba(242,193,78,.22); border-color: rgba(242,193,78,.5); }
+  .chal { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; padding: 14px 16px; border-radius: 16px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); font-size: 15px; }
+  .chal b { font-size: 13.5px; color: var(--ink-muted); }
+  .cbar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+  .cbar i { display: block; height: 100%; width: 0; border-radius: 4px; background: linear-gradient(90deg, #8FAE72, #F2C14E); transition: width .5s ease; }
+  .chal small { font-size: 13px; color: var(--ink-muted); }
+  .routine-btn { width: 100%; margin: 0 0 12px; padding: 13px; border-radius: 14px; border: 0; background: var(--accent); color: var(--bg); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .rname { text-align: center; font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Pretendard', sans-serif; font-size: 26px; font-weight: 700; margin: 8px 0; }
+  .rcount { text-align: center; font-size: 64px; font-weight: 700; color: var(--exercise); font-variant-numeric: tabular-nums; }
+  .dhint { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 12%, transparent); font-size: 14.5px; line-height: 1.5; }
+  @media (max-width: 400px) {
+    .wrap { padding-left: 12px; padding-right: 12px; }
+    section.today { grid-template-columns: 64px minmax(0, 1fr); column-gap: 8px; }
+    .category { padding: 14px 10px 12px 12px; }
+    .check-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .digits { font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Pretendard', sans-serif; font-size: 36px; letter-spacing: .25em; margin: 8px 0 16px; color: var(--accent); }
+  .digit-input { font: inherit; font-size: 22px; letter-spacing: .2em; width: 9em; max-width: 100%; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 10px; background: var(--bg); color: var(--ink); margin-right: 10px; }
+  .tab { flex: none; border: 1px solid var(--line); background: transparent; color: var(--ink-muted); border-radius: 18px; padding: 7px 14px; font: inherit; font-size: 13.5px; cursor: pointer; }
+  .tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+
+  footer { margin-top: 36px; text-align: center; }
+  footer button {
+    background: none; border: none;
+    color: var(--ink-muted);
+    font-size: 12px;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 10px;
+  }
+
+  /* ===== 하단 광고 자리 (AdSense · AdFit) =====
+     떠 있는 하단 탭 바 바로 위에 놓이는 고정 배너예요.
+     안전영역(env(safe-area-inset-bottom)) 계산은 기존처럼 탭 바가 맡고,
+     광고 자리는 탭 바 높이(--nav-h)·자기 높이(--ad-h)만큼만 위로 올라가요.
+     광고를 잠시 끄려면 <aside id="ad-banner-slot" ...> 에 hidden 속성을 추가하세요. */
+  :root { --nav-h: 69px; --ad-h: 64px; --ad-gap: 8px; }
+  .ad-slot {
+    position: fixed;
+    left: 50%;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px) + var(--nav-h) + var(--ad-gap));
+    z-index: 39;
+    width: min(calc(100% - 24px), 560px);
+    transform: translateX(-50%);
+    padding: 10px 16px;
+    border: 1px dashed var(--line);
+    border-radius: 20px;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 12px 28px -18px rgba(0,0,0,.35);
+    text-align: center;
+  }
+  .ad-slot[hidden] { display: none; }
+  .ad-slot-inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    overflow: hidden;
+  }
+  .ad-placeholder {
+    margin: 0;
+    font-size: 12.5px;
+    letter-spacing: .02em;
+    color: var(--ink-muted);
+    opacity: .72;
+  }
+  /* 광고(<ins> · <iframe>)가 들어오면 자리 표시 문구를 자동으로 숨겨요 */
+  .ad-slot-inner:has(ins, iframe) .ad-placeholder { display: none; }
+  .ad-slot-inner:has(ins, iframe) { min-height: 0; }
+  .ad-slot:has(ins, iframe) { padding: 4px; border-style: solid; }
+  /* 광고 높이만큼 본문 아래 여백과 토스트 위치를 밀어 올려 겹치지 않게 해요 */
+  .wrap { padding-bottom: calc(132px + var(--ad-h) + var(--ad-gap)); }
+  .toast { bottom: calc(104px + var(--ad-h) + var(--ad-gap) + env(safe-area-inset-bottom, 0px)); }
+
+  :focus-visible { outline: 2px solid var(--cognitive); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>또렷</h1>
+      <p class="tagline">하루 한 걸음, 생각이 또렷해지는 습관</p>
+    </header>
+
+    <p class="streak" id="streakText"></p>
+
+    <section class="week">
+      <h2>이번 주</h2>
+      <div class="week-grid" id="weekGrid"></div>
+    </section>
+
+    <section class="today">
+      <h2 class="daynav"><button type="button" class="dn" onclick="shiftDay(-1)" aria-label="이전 날">‹</button><span id="todayDate"></span><button type="button" class="dn" onclick="shiftDay(1)" aria-label="다음 날">›</button></h2>
+
+      <div class="tabs" role="group" aria-label="항목 선택">
+        <button type="button" class="tab" data-tab="all" aria-pressed="true" style="--accent: var(--ink)" onclick="showCat('all')">전체</button>
+        <button type="button" class="tab" data-tab="exercise" aria-pressed="false" style="--accent: var(--exercise)" onclick="showCat('exercise')">운동</button>
+        <button type="button" class="tab" data-tab="diet" aria-pressed="false" style="--accent: var(--diet)" onclick="showCat('diet')">식단</button>
+        <button type="button" class="tab" data-tab="social" aria-pressed="false" style="--accent: var(--social)" onclick="showCat('social')">사회활동</button>
+        <button type="button" class="tab" data-tab="cognitive" aria-pressed="false" style="--accent: var(--cognitive)" onclick="showCat('cognitive')">인지활동</button>
+        <button type="button" class="tab" data-tab="games" aria-pressed="false" style="--accent: var(--cognitive)" onclick="openGames()">게임</button>
+      </div>
+
+      <div class="category" data-cat="exercise" style="--accent: var(--exercise)">
+        <h3>운동</h3>
+        <p class="note">주 35분의 가벼운 운동만으로도 치매 위험이 41% 낮아진다는 연구 결과가 있어요.</p>
+        <div class="stepper">
+          <button type="button" onclick="updateExercise(-5)" aria-label="5분 줄이기">−</button>
+          <div class="stepper-value"><input type="number" id="exerciseVal" class="numin" inputmode="numeric" min="0" max="999" step="1" value="0" onfocus="this.select()" onchange="setExercise(this.value)" aria-label="운동 시간(분)">분</div>
+          <button type="button" onclick="updateExercise(5)" aria-label="5분 늘리기">+</button>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="exerciseProgress"></div>
+          <div class="progress-marker" style="left: 25%" title="주 35분"></div>
+        </div>
+        <p class="progress-label">이번 주 <strong id="exerciseWeekTotal">0</strong>분 · 최소 목표 35분</p>
+        <div class="check-grid" id="opt-exercise" style="margin-top:8px"></div>
+      </div>
+
+      <div class="category" data-cat="diet" style="--accent: var(--diet)">
+        <h3>식단</h3>
+        <p class="note">지중해식·MIND 식단을 잘 지킬수록 치매 위험이 14~21% 낮았어요.</p>
+        <div class="check-grid">
+          <label class="check-item"><input type="checkbox" id="diet-leafy" onchange="toggleDiet('leafy')"> 녹색잎채소</label>
+          <label class="check-item"><input type="checkbox" id="diet-berries" onchange="toggleDiet('berries')"> 베리류</label>
+          <label class="check-item"><input type="checkbox" id="diet-nuts" onchange="toggleDiet('nuts')"> 견과류</label>
+          <label class="check-item"><input type="checkbox" id="diet-oil" onchange="toggleDiet('oil')"> 올리브오일</label>
+          <label class="check-item"><input type="checkbox" id="diet-grains" onchange="toggleDiet('grains')"> 통곡물</label>
+          <label class="check-item"><input type="checkbox" id="diet-fish" onchange="toggleDiet('fish')"> 생선·콩류</label>
+        </div>
+      </div>
+
+      <div class="category" data-cat="social" style="--accent: var(--social)">
+        <h3>사회활동</h3>
+        <p class="note">사회활동이 활발한 그룹은 치매 발병이 평균 5년 늦었어요.</p>
+        <label class="toggle-row">
+          <input type="checkbox" id="socialToggle" onchange="toggleSocial()">
+          오늘 사람들과 교류했어요
+        </label>
+        <div class="check-grid" id="opt-social"></div>
+      </div>
+
+      <div class="category" data-cat="cognitive" style="--accent: var(--cognitive)">
+        <h3>인지활동</h3>
+        <p class="note">독서·퍼즐 등 인지활동은 치매 위험을 23% 낮췄다는 메타분석이 있어요.</p>
+        <div class="check-grid">
+          <label class="check-item"><input type="checkbox" id="cog-reading" onchange="toggleCognitive('reading')"> 독서</label>
+          <label class="check-item"><input type="checkbox" id="cog-puzzle" onchange="toggleCognitive('puzzle')"> 퍼즐·게임</label>
+          <label class="check-item"><input type="checkbox" id="cog-learning" onchange="toggleCognitive('learning')"> 새로운 것 배우기</label>
+          <label class="check-item"><input type="checkbox" id="cog-writing" onchange="toggleCognitive('writing')"> 글쓰기</label>
+        </div>
+
+        <div class="game-box">
+          <div class="gpicks" role="group" aria-label="게임 선택">
+            <button type="button" class="gpick" data-game="memory" aria-pressed="true" onclick="setGame('memory')">짝 맞추기</button>
+            <button type="button" class="gpick" data-game="touch" aria-pressed="false" onclick="setGame('touch')">숫자 터치</button>
+            <button type="button" class="gpick" data-game="digits" aria-pressed="false" onclick="setGame('digits')">숫자 기억</button>
+            <button type="button" class="gpick" data-game="diff" aria-pressed="false" onclick="setGame('diff')">다른 하나 찾기</button>
+            <button type="button" class="gpick" data-game="stroop" aria-pressed="false" onclick="setGame('stroop')">색깔 맞추기</button>
+            <button type="button" class="gpick" data-game="seq" aria-pressed="false" onclick="setGame('seq')">순서 기억</button>
+            <button type="button" class="gpick" data-game="words" aria-pressed="false" onclick="setGame('words')">단어 기억</button>
+            <button type="button" class="gpick" data-game="calc" aria-pressed="false" onclick="setGame('calc')">빠른 암산</button>
+          </div>
+          <p class="alt-hint" id="gameFocus" style="margin:0 0 10px">🎯 훈련 영역: 시각 기억·집중</p>
+          <p class="game-label">오늘의 기억력 게임
+            <span class="game-stats">이동 <strong id="gameMoves">0</strong>회 · <strong id="gameMatched">0/8</strong>쌍 · <strong id="gameTime">0:00</strong></span>
+          </p>
+          <div class="levels" role="group" aria-label="난이도">
+            <button type="button" class="level" data-level="easy" aria-pressed="false" onclick="setLevel('easy')">쉬움</button>
+            <button type="button" class="level" data-level="normal" aria-pressed="true" onclick="setLevel('normal')">보통</button>
+            <button type="button" class="level" data-level="hard" aria-pressed="false" onclick="setLevel('hard')">어려움</button>
+          </div>
+          <div class="memory-grid" id="memoryGrid"></div>
+          <div class="game-result" id="gameResult" aria-live="polite"></div>
+          <div id="gameAlt" style="display:none"></div>
+          <div class="game-footer">
+            <button type="button" class="game-btn" onclick="setGame(curGame)">새 게임</button>
+            <span class="game-complete" id="gameCompleteMsg">✓ 오늘 인지활동에 기록됐어요</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <button type="button" onclick="resetAll()">전체 기록 초기화</button>
+    </footer>
+  </div>
+
+  <!-- ══════════ 하단 광고 자리 (Google AdSense · 카카오 AdFit) ══════════
+       · 화면 아래 떠 있는 탭 바 바로 위에 고정 배너로 보여요.
+       · 지금은 '광고 준비 중' 자리 표시만 조용히 보이고, 실제 광고 코드를 넣으면 자동으로 사라져요.
+       · 광고를 잠시 끄려면 아래 <aside id="ad-banner-slot" ...> 태그에 hidden 속성을 추가하세요.
+       · 넣을 때는 .ad-slot-inner 안의 <p class="ad-placeholder">광고 준비 중</p> 줄을 지우고,
+         아래 ① 또는 ② 코드를 그 자리에 붙여넣으세요. (스크립트 태그는 <head>에 한 번만!)
+         XXXXXXXXXXXXXXXXX 대신 본인의 ID를 적으세요.
+
+       ── ① Google AdSense (사이트 승인 후 AdSense > 광고 > 광고 단위에서 코드 복사) ──
+       <head> 안에 한 번:
+         <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
+       광고 자리 안(.ad-slot-inner)에:
+         <ins class="adsbygoogle"
+              style="display:block"
+              data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+              data-ad-slot="0000000000"
+              data-ad-format="auto"
+              data-full-width-responsive="true"></ins>
+         <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+       ※ ads.txt 파일의 안내도 함께 확인하세요.
+
+       ── ② 카카오 AdFit (AdFit > 매체 > 광고 단위 등록 후 코드 복사) ──
+       <head> 안에 한 번:
+         <script async src="https://t1.kakaocdn.net/kas/static/ba.min.js"></script>
+       광고 자리 안(.ad-slot-inner)에:
+         <ins class="kakao_ad_area" style="display:none;"
+              data-ad-unit="DAN-XXXXXXXXXXXXXXXX"
+              data-ad-width="320"
+              data-ad-height="50"></ins>
+
+       ※ 광고를 붙인 뒤에는 privacy.html '외부 서비스' 항목에 광고 서비스와 쿠키 이용 안내를 추가하는 게 좋아요.
+  ══════════════════════════════════════════════════════════════════════ -->
+  <aside id="ad-banner-slot" class="ad-slot" role="complementary" aria-label="광고">
+    <div class="ad-slot-inner">
+      <p class="ad-placeholder">광고 준비 중</p>
+      <!-- ↑ 이 줄을 지우고, 위 안내의 AdSense 또는 AdFit 광고 코드를 여기에 붙여넣으세요 -->
+    </div>
+  </aside>
+
+<script>
+  const STORAGE_KEY = 'mindgarden_v1';
+  const DIET_TOTAL = 8;
+  const COGNITIVE_TOTAL = 9;
+  const DAY_LABELS = ['일','월','화','수','목','금','토'];
+
+  let store = {};
+  const todayD = new Date();
+  let todayKeyStr = dateKey(todayD);
+
+  function dateKey(d) {
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+
+  function sanitizeStore(d) {
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return {};
+    Object.keys(d).forEach(k => {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k)) {
+        const e = (d[k] && typeof d[k] === 'object') ? d[k] : {};
+        d[k] = Object.assign({}, e, { exercise: Math.max(0, Number(e.exercise) || 0), diet: Array.isArray(e.diet) ? e.diet : [], social: !!e.social, cognitive: Array.isArray(e.cognitive) ? e.cognitive : [], health: Array.isArray(e.health) ? e.health : [], custom: Array.isArray(e.custom) ? e.custom : [] });
+      }
+    });
+    if (!Array.isArray(d._habits)) delete d._habits; else d._habits = d._habits.filter(x => x && typeof x.id === 'string' && typeof x.t === 'string');
+    if (d._checkups && (typeof d._checkups !== 'object' || Array.isArray(d._checkups))) delete d._checkups;
+    if (d._risk && !Array.isArray(d._risk)) delete d._risk;
+    return d;
+  }
+
+  function loadStore() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      store = sanitizeStore(raw ? JSON.parse(raw) : {});
+    } catch (e) {
+      store = {};
+    }
+  }
+
+  function saveStore() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    } catch (e) {
+      console.error('저장 실패', e);
+    }
+  }
+
+  function getEntry(key) {
+    if (!store[key]) {
+      store[key] = { exercise: 0, diet: [], social: false, cognitive: [] };
+    }
+    return store[key];
+  }
+
+  function last7Dates() {
+    const arr = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(todayD);
+      d.setDate(d.getDate() - i);
+      arr.push(d);
+    }
+    return arr;
+  }
+
+  function hasActivity(entry) {
+    return !!entry && (entry.exercise > 0 || entry.diet.length > 0 || entry.social || entry.cognitive.length > 0 || (entry.health || []).length > 0);
+  }
+
+  function computeStreak() {
+    let streak = 0, rests = [];
+    for (let i = 0; i < 365; i++) {
+      const d = new Date(todayD);
+      d.setDate(d.getDate() - i);
+      if (hasActivity(store[dateKey(d)])) { streak++; continue; }
+      if (i === 0) continue;
+      rests = rests.filter(r => i - r < 7);
+      if (rests.length >= 1) break;
+      rests.push(i);
+    }
+    return streak;
+  }
+
+  function render() {
+    const entry = getEntry(todayKeyStr);
+
+    document.getElementById('todayDate').textContent =
+      viewLabel();
+
+    const streak = computeStreak();
+    const streakEl = document.getElementById('streakText');
+    streakEl.innerHTML = streak > 0
+      ? '🔥 연속 <strong>' + streak + '일째</strong> 기록 중이에요'
+      : '기록을 시작하면 연속 기록이 쌓여요';
+
+    { const ex = document.getElementById('exerciseVal'); if (document.activeElement !== ex) ex.value = entry.exercise; }
+    const weekDates = last7Dates();
+    let weekExerciseTotal = 0;
+    weekDates.forEach(d => {
+      const e = store[dateKey(d)];
+      if (e) weekExerciseTotal += (e.exercise || 0);
+    });
+    document.getElementById('exerciseWeekTotal').textContent = weekExerciseTotal;
+    document.getElementById('exerciseProgress').style.width = Math.min(weekExerciseTotal / 140, 1) * 100 + '%';
+
+    ['leafy','berries','nuts','oil','grains','fish'].forEach(id => {
+      document.getElementById('diet-' + id).checked = entry.diet.includes(id);
+    });
+    document.getElementById('socialToggle').checked = entry.social;
+    document.querySelectorAll('input[data-f]').forEach(cb => { cb.checked = (entry[cb.dataset.f] || []).includes(cb.value); });
+    renderHero();
+    renderMore();
+    renderCheckups();
+    document.getElementById('gameCompleteMsg').style.display = entry.cognitive.includes('puzzle') ? 'inline' : 'none';
+    ['reading','puzzle','learning','writing'].forEach(id => {
+      document.getElementById('cog-' + id).checked = entry.cognitive.includes(id);
+    });
+
+    renderWeekGrid();
+  }
+
+  function renderWeekGrid() {
+    const grid = document.getElementById('weekGrid');
+    grid.innerHTML = '';
+    grid.appendChild(document.createElement('div'));
+
+    const weekDates = last7Dates();
+    weekDates.forEach(d => {
+      const lbl = document.createElement('div');
+      lbl.className = 'day-label' + (dateKey(d) === todayKeyStr ? ' today' : '');
+      lbl.textContent = DAY_LABELS[d.getDay()];
+      grid.appendChild(lbl);
+    });
+
+    const categories = [
+      { label: '운동', color: 'var(--exercise)', calc: e => Math.min((e.exercise||0)/30, 1) },
+      { label: '식단', color: 'var(--diet)', calc: e => (e.diet||[]).length / DIET_TOTAL },
+      { label: '사회', color: 'var(--social)', calc: e => e.social ? 1 : 0 },
+      { label: '인지', color: 'var(--cognitive)', calc: e => (e.cognitive||[]).length / COGNITIVE_TOTAL },
+      { label: '건강', color: 'var(--health)', calc: e => (e.health||[]).length / HEALTH_TOTAL }
+    ];
+
+    categories.forEach(cat => {
+      const rowLabel = document.createElement('div');
+      rowLabel.className = 'row-label';
+      rowLabel.textContent = (ROW_ICON[cat.label] || '') + ' ' + cat.label;
+      grid.appendChild(rowLabel);
+
+      weekDates.forEach(d => {
+        const entry = store[dateKey(d)];
+        const intensity = entry ? cat.calc(entry) : 0;
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        if (intensity > 0) {
+          cell.style.background = cat.color;
+          cell.style.opacity = Math.max(0.28, intensity);
+          cell.style.borderColor = 'transparent';
+        }
+        grid.appendChild(cell);
+      });
+    });
+  }
+
+  function updateExercise(delta) {
+    const entry = getEntry(todayKeyStr);
+    entry.exercise = Math.max(0, entry.exercise + delta);
+    saveStore();
+    render();
+  }
+
+  function toggleDiet(id) {
+    const entry = getEntry(todayKeyStr);
+    const idx = entry.diet.indexOf(id);
+    if (idx >= 0) entry.diet.splice(idx, 1); else entry.diet.push(id);
+    saveStore();
+    render();
+  }
+
+  function toggleSocial() {
+    const entry = getEntry(todayKeyStr);
+    entry.social = !entry.social;
+    saveStore();
+    render();
+  }
+
+  function toggleCognitive(id) {
+    const entry = getEntry(todayKeyStr);
+    const idx = entry.cognitive.indexOf(id);
+    if (idx >= 0) entry.cognitive.splice(idx, 1); else entry.cognitive.push(id);
+    saveStore();
+    render();
+  }
+
+  function resetAll() {
+    if (confirm('모든 기록을 삭제할까요? 되돌릴 수 없어요.')) {
+      store = {};
+      saveStore();
+      render();
+    }
+  }
+
+  // ---- 오늘의 기억력 게임 ----
+  const GAME_EMOJIS = ['🍃','🌻','🍓','🌰','🫒','🌾','🦋','🐌','🍄','🐝'];
+  const LEVELS = { easy: 6, normal: 8, hard: 10 };
+  let gameSeq = 0, level = 'normal', gameCards = [], firstIdx = null, matchedCount = 0, moveCount = 0, locked = false, startTime = 0, timerId = null;
+
+  function getBest() { try { return JSON.parse(localStorage.getItem('mindgarden_best_' + level)); } catch (e) { return null; } }
+  function setBest(v) { try { localStorage.setItem('mindgarden_best_' + level, JSON.stringify(v)); } catch (e) {} }
+  function fmt(s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  function cardEl(i) { return document.getElementById('memoryGrid').children[i]; }
+  function updateStats() {
+    document.getElementById('gameMoves').textContent = moveCount;
+    document.getElementById('gameMatched').textContent = matchedCount + '/' + LEVELS[level];
+  }
+  function setLevel(l) {
+    level = l;
+    document.querySelectorAll('.level').forEach(b => b.setAttribute('aria-pressed', b.dataset.level === l ? 'true' : 'false'));
+    newGame();
+  }
+  function newGame() {
+    clearInterval(timerId); timerId = null; startTime = 0; gameSeq++;
+    const n = LEVELS[level];
+    gameCards = shuffle(GAME_EMOJIS.slice(0, n).concat(GAME_EMOJIS.slice(0, n))).map(e => ({ emoji: e, flipped: false, matched: false }));
+    firstIdx = null; matchedCount = 0; moveCount = 0; locked = false;
+    document.getElementById('gameResult').style.display = 'none';
+    document.getElementById('gameTime').textContent = '0:00';
+    const grid = document.getElementById('memoryGrid');
+    grid.innerHTML = '';
+    gameCards.forEach((c, i) => {
+      const el = document.createElement('button');
+      el.type = 'button'; el.className = 'mcard'; el.setAttribute('aria-label', '카드 ' + (i + 1));
+      el.innerHTML = '<span class="mcard-inner"><span class="mcard-face mcard-back"></span><span class="mcard-face mcard-front">' + c.emoji + '</span></span>';
+      el.addEventListener('click', () => flipCard(i));
+      grid.appendChild(el);
+    });
+    updateStats();
+  }
+  function flipCard(i) {
+    const c = gameCards[i];
+    if (locked || c.flipped || c.matched) return;
+    if (!startTime) { startTime = Date.now(); timerId = setInterval(() => { document.getElementById('gameTime').textContent = fmt(Math.floor((Date.now() - startTime) / 1000)); }, 1000); }
+    c.flipped = true; cardEl(i).classList.add('flipped');
+    if (firstIdx === null) { firstIdx = i; return; }
+    const a = firstIdx, b = i, gs = gameSeq;
+    firstIdx = null; moveCount++; locked = true;
+    if (gameCards[a].emoji === c.emoji) {
+      [a, b].forEach(k => { gameCards[k].matched = true; cardEl(k).classList.add('matched'); });
+      matchedCount++; locked = false; updateStats();
+      if (matchedCount === LEVELS[level]) finishGame();
+    } else {
+      updateStats();
+      [a, b].forEach(k => cardEl(k).classList.add('wrong'));
+      setTimeout(() => {
+        if (gs !== gameSeq) return;
+        [a, b].forEach(k => { gameCards[k].flipped = false; cardEl(k).classList.remove('flipped', 'wrong'); });
+        locked = false;
+      }, 800);
+    }
+  }
+  function finishGame() {
+    chime();
+    clearInterval(timerId); timerId = null;
+    const sec = Math.floor((Date.now() - startTime) / 1000);
+    const best = getBest();
+    const better = !best || moveCount < best.moves || (moveCount === best.moves && sec < best.sec);
+    if (better) setBest({ moves: moveCount, sec: sec });
+    const box = document.getElementById('gameResult');
+    box.innerHTML = '🎉 <strong>' + moveCount + '회</strong> · ' + fmt(sec) + ' 만에 완료!' + (better ? ' 새 최고 기록이에요.' : ' (최고 ' + best.moves + '회 · ' + fmt(best.sec) + ')');
+    box.style.display = 'block';
+    const entry = getEntry(todayKeyStr);
+    if (!entry.cognitive.includes('puzzle')) { entry.cognitive.push('puzzle'); saveStore(); render(); }
+  }
+
+  // ---- 선택지 추가 ----
+  const OPTIONS = {
+    diet: [['veg','기타 채소'],['poultry','닭고기·가금류']],
+    cognitive: [['music','악기·노래'],['language','외국어 공부'],['crossword','낱말·숫자 퍼즐'],['craft','그림·공예'],['boardgame','보드게임·카드']],
+    exerciseTypes: [['walk','걷기'],['run','달리기'],['strength','근력'],['stretch','요가·스트레칭'],['swim','수영'],['bike','자전거'],['dance','댄스·체조']],
+    socialTypes: [['family','가족·친구 만남'],['call','전화·영상통화'],['club','모임·동호회'],['volunteer','봉사·종교활동'],['meal','함께 식사·산책']]
+  };
+  const OPT_BOX = { diet: '[data-cat="diet"] .check-grid', cognitive: '[data-cat="cognitive"] .check-grid', exerciseTypes: '#opt-exercise', socialTypes: '#opt-social' };
+  function buildOptions() {
+    Object.keys(OPTIONS).forEach(f => {
+      const box = document.querySelector(OPT_BOX[f]);
+      OPTIONS[f].forEach(([id, label]) => {
+        const l = document.createElement('label');
+        l.className = 'check-item';
+        l.innerHTML = '<input type="checkbox" data-f="' + f + '" value="' + id + '"> ' + label;
+        l.firstChild.addEventListener('change', () => toggleItem(f, id));
+        box.appendChild(l);
+      });
+    });
+  }
+  function toggleItem(f, id) {
+    const e = getEntry(todayKeyStr);
+    e[f] = e[f] || [];
+    const i = e[f].indexOf(id);
+    if (i >= 0) e[f].splice(i, 1); else e[f].push(id);
+    if (f === 'socialTypes' && e[f].length) e.social = true;
+    saveStore(); render();
+  }
+
+  // ---- 게임 추가: 숫자 터치 · 숫자 기억 ----
+  let altDone = false, curGame = 'memory', schNext = 1, schStart = 0, schTimer = null, span = 3, digitTimer = null;
+  function finishAlt(msg) {
+    if (altDone) return;
+    altDone = true;
+    document.querySelectorAll('#gameAlt button, #gameAlt input').forEach(el => { el.disabled = true; });
+    chime();
+    const box = document.getElementById('gameResult');
+    box.innerHTML = '🎉 ' + msg; box.style.display = 'block';
+    const e = getEntry(todayKeyStr);
+    if (!e.cognitive.includes('puzzle')) { e.cognitive.push('puzzle'); saveStore(); render(); }
+  }
+  function setGame(g) {
+    curGame = g; altDone = false;
+    clearInterval(schTimer); clearInterval(timerId); clearTimeout(digitTimer);
+    document.querySelectorAll('.gpick').forEach(b => b.setAttribute('aria-pressed', b.dataset.game === g ? 'true' : 'false'));
+    const mem = g === 'memory';
+    ['.levels', '#memoryGrid', '.game-stats'].forEach(s => { document.querySelector(s).style.display = mem ? '' : 'none'; });
+    document.getElementById('gameAlt').style.display = mem ? 'none' : 'block';
+    document.getElementById('gameResult').style.display = 'none';
+    document.querySelector('.game-label').firstChild.nodeValue = { memory: '오늘의 기억력 게임', touch: '숫자 순서 터치', digits: '숫자 기억하기', diff: '다른 하나 찾기', stroop: '색깔 맞추기', seq: '순서 기억하기', words: '단어 기억하기', calc: '빠른 암산' }[g] + ' ';
+    document.getElementById('gameFocus').textContent = '🎯 훈련 영역: ' + FOCUS[g];
+    if (mem) newGame(); else if (g === 'touch') startTouch(); else if (g === 'digits') { span = 3; startDigits(); } else ({ diff: startDiff, stroop: startStroop, seq: startSeq, words: startWords, calc: startCalc }[g])();
+  }
+  function startTouch() {
+    const n = 16, box = document.getElementById('gameAlt');
+    schNext = 1; schStart = 0;
+    box.innerHTML = '<p class="alt-hint">1부터 16까지 순서대로 눌러보세요 · <strong id="schTime">0.0</strong>초</p><div class="memory-grid" id="schGrid"></div>';
+    const g = document.getElementById('schGrid');
+    shuffle(Array.from({ length: n }, (_, i) => i + 1)).forEach(v => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'numcell'; b.textContent = v;
+      b.addEventListener('click', () => {
+        if (v !== schNext) { b.classList.add('wrongnum'); setTimeout(() => b.classList.remove('wrongnum'), 300); return; }
+        if (v === 1) { schStart = Date.now(); schTimer = setInterval(() => { document.getElementById('schTime').textContent = ((Date.now() - schStart) / 1000).toFixed(1); }, 100); }
+        b.classList.add('done'); schNext++;
+        if (v === n) { clearInterval(schTimer); finishAlt(((Date.now() - schStart) / 1000).toFixed(1) + '초 만에 완료!'); }
+      });
+      g.appendChild(b);
+    });
+  }
+  function startDigits() {
+    const box = document.getElementById('gameAlt');
+    const seq = Array.from({ length: span }, () => Math.floor(Math.random() * 10)).join('');
+    box.innerHTML = '<p class="alt-hint">잠깐 보여드리는 숫자를 기억하세요 (' + span + '자리)</p><div class="digits">' + seq + '</div>';
+    digitTimer = setTimeout(() => {
+      box.innerHTML = '<p class="alt-hint">방금 본 숫자를 입력하세요</p><input class="digit-input" id="digitIn" type="text" inputmode="numeric" autocomplete="off"><button type="button" class="game-btn" id="digitOk">확인</button>';
+      const inp = document.getElementById('digitIn');
+      inp.focus();
+      inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') document.getElementById('digitOk').click(); });
+      document.getElementById('digitOk').onclick = () => {
+        if (inp.value.trim() === seq) { span++; startDigits(); }
+        else finishAlt(span > 3 ? '최대 ' + (span - 1) + '자리까지 기억했어요!' : '아쉬워요, 다시 도전해보세요!');
+      };
+    }, 1200 + span * 600);
+  }
+
+  // ---- 식품별 효과 (MIND 식단 가이드 기준) ----
+  const WHY = {
+    leafy: '엽산·비타민 E·카로티노이드가 풍부해요. 주 6회 이상이 MIND 기준이에요.',
+    veg: '항산화 성분과 식이섬유가 풍부해요. 하루 1회 이상을 권장해요.',
+    berries: '안토시아닌 같은 항염 색소가 풍부해요. 주 2회 이상이 기준이에요.',
+    nuts: '비타민 E와 좋은 지방이 풍부해요. 주 5회 이상, 칼로리는 적당히요.',
+    oil: '버터 대신 주된 조리용 기름으로 쓰는 게 핵심이에요.',
+    grains: '식이섬유가 풍부하고 흰쌀·흰빵보다 염증 부담이 적어요. 하루 3회 정도가 기준이에요.',
+    fish: '생선은 오메가-3, 콩류는 식이섬유·단백질이 풍부해요. 생선 주 1회, 콩류 주 3~4회 이상이에요.',
+    poultry: '포화지방이 많은 붉은 고기 대신 먹는 단백질이에요. 주 2회 이상이 기준이에요.',
+    limit: '튀김·단것·붉은 고기·치즈·버터는 포화지방과 당이 많아 혈관에 부담이 돼요. 줄일수록 좋아요.'
+  };
+  const FOODS = {
+    leafy: '시금치 · 케일 · 상추 · 깻잎 · 쑥갓 · 근대',
+    veg: '당근 · 브로콜리 · 토마토 · 파프리카 · 양파 · 호박 · 가지',
+    berries: '블루베리 · 딸기 · 라즈베리 · 블랙베리 · 복분자',
+    nuts: '호두 · 아몬드 · 땅콩 · 잣 · 캐슈넛',
+    oil: '엑스트라 버진 올리브오일 (무침·샐러드·볶음)',
+    grains: '현미 · 귀리 · 보리 · 통밀빵 · 잡곡밥',
+    fish: '생선: 연어 · 고등어 · 꽁치 · 정어리 / 콩류: 검은콩 · 렌틸콩 · 병아리콩 · 강낭콩',
+    poultry: '닭가슴살 · 닭다리살 · 오리고기 · 칠면조 (튀기지 않은 것)'
+  };
+  const AVOID = [
+    ['튀김·패스트푸드', '주 1회 미만', '치킨, 감자튀김, 튀김류, 햄버거'],
+    ['단 음식·과자', '주 5회 미만', '케이크, 쿠키, 과자, 사탕, 아이스크림, 도넛'],
+    ['붉은 고기·가공육', '주 4회 미만', '소고기, 돼지고기, 양고기, 햄, 소시지, 베이컨'],
+    ['치즈', '주 1회 미만', '슬라이스 치즈, 피자, 크림치즈'],
+    ['버터·마가린', '하루 1큰술 미만', '버터, 마가린, 쇼트닝이 든 빵·과자']
+  ];
+  function addWhy() {
+    document.querySelectorAll('[data-cat="diet"] .check-item').forEach(l => {
+      const cb = l.querySelector('input');
+      const id = cb.dataset.f ? cb.value : cb.id.replace('diet-', '');
+      if (!WHY[id]) return;
+      const s = document.createElement('span');
+      if (FOODS[id]) { const f = document.createElement('span'); f.className = 'foods'; f.textContent = '예) ' + FOODS[id]; l.appendChild(f); }
+      s.className = 'why'; s.textContent = WHY[id];
+      l.appendChild(s);
+    });
+    const av = document.createElement('div');
+    av.className = 'avoid';
+    av.innerHTML = '<div class="avoid-title">🍟 줄이면 좋은 음식<small>권고 · MIND 식단 기준 · 체크하지 않아도 돼요</small></div><ul>' + AVOID.map(a => '<li><b>' + a[0] + '</b><em>' + a[1] + '</em><span>' + a[2] + '</span></li>').join('') + '</ul>';
+    document.querySelector('[data-cat="diet"]').appendChild(av);
+    const n = document.createElement('p');
+    n.className = 'why-note';
+    n.textContent = '※ MIND 식단 연구·가이드 기준의 일반 정보예요. 복용 중인 약이나 질환, 알레르기가 있다면 의사·영양사와 상의하세요.';
+    document.querySelector('[data-cat="diet"]').appendChild(n);
+  }
+
+  // ---- 아이콘 ----
+  const ICONS = { leafy:'🥬', veg:'🥕', berries:'🫐', nuts:'🥜', oil:'🫒', grains:'🌾', fish:'🐟', poultry:'🍗', limit:'🍟',
+    reading:'📖', puzzle:'🧩', learning:'💡', writing:'✏️', music:'🎵', language:'🗣️', crossword:'🔤', craft:'🎨', boardgame:'🎲',
+    walk:'🚶', run:'🏃', strength:'🏋️', stretch:'🧘', swim:'🏊', bike:'🚴', dance:'💃',
+    family:'👪', call:'📞', club:'🤝', volunteer:'💝', meal:'🍽️' };
+  const CAT_ICON = { exercise:'🏃', diet:'🥗', social:'👥', cognitive:'🧠' };
+  const ROW_ICON = { '운동':'🏃', '식단':'🥗', '사회':'👥', '인지':'🧠', '건강':'🩺' };
+  function addIcons() {
+    document.querySelectorAll('.check-item').forEach(l => {
+      const cb = l.querySelector('input');
+      const id = cb.dataset.f ? cb.value : cb.id.replace(/^(diet|cog)-/, '');
+      if (!ICONS[id]) return;
+      const s = document.createElement('span');
+      s.className = 'ico'; s.setAttribute('aria-hidden', 'true'); s.textContent = ICONS[id];
+      cb.after(s);
+    });
+    document.querySelectorAll('.category').forEach(c => {
+      c.querySelector('h3').insertAdjacentHTML('afterbegin', '<span class="cico" aria-hidden="true">' + CAT_ICON[c.dataset.cat] + '</span>');
+    });
+    document.querySelectorAll('.tab').forEach(b => {
+      const i = Object.assign({ all: '✨', games: '🎮' }, CAT_ICON)[b.dataset.tab];
+      b.innerHTML = '<span class="tico">' + i + '</span><span>' + b.textContent + '</span>';
+    });
+  }
+
+  // ---- 게임 추가: 다른 하나 찾기 · 색깔 맞추기 · 순서 기억 ----
+  const FOCUS = { memory: '시각 기억·집중', touch: '처리 속도·시각 탐색', digits: '작업 기억', diff: '처리 속도·주의력 (속도 훈련이 치매 위험 감소와 연관됐다는 ACTIVE 연구가 있어요)', stroop: '주의 조절·판단력', seq: '작업 기억·순서 기억', words: '기억력(지연 회상)', calc: '처리 속도·계산력' };
+  let diffRound = 0, diffWrong = 0, diffStart = 0;
+  function startDiff() { diffRound = 0; diffWrong = 0; diffStart = Date.now(); nextDiff(); }
+  function nextDiff() {
+    if (diffRound >= 10) { finishAlt(((Date.now() - diffStart) / 1000).toFixed(1) + '초 만에 10라운드 완료! (틀린 횟수 ' + diffWrong + '회)'); return; }
+    const box = document.getElementById('gameAlt');
+    const n = 3 + Math.floor(diffRound / 4);
+    const P = [['🍎','🍅'], ['🐶','🐺'], ['🌻','🌼'], ['🍓','🍒'], ['🐱','🐯'], ['🍋','🍌']];
+    const [a, b] = shuffle(P[Math.floor(Math.random() * P.length)]);
+    const odd = Math.floor(Math.random() * n * n);
+    box.innerHTML = '<p class="alt-hint">다른 하나를 찾아 누르세요 · ' + (diffRound + 1) + '/10</p><div class="memory-grid" id="diffGrid" style="grid-template-columns:repeat(' + n + ',1fr)"></div>';
+    const g = document.getElementById('diffGrid');
+    for (let i = 0; i < n * n; i++) {
+      const c = document.createElement('button');
+      c.type = 'button'; c.className = 'numcell'; c.textContent = i === odd ? b : a;
+      c.addEventListener('click', () => {
+        if (i === odd) { diffRound++; nextDiff(); }
+        else { diffWrong++; c.classList.add('wrongnum'); setTimeout(() => c.classList.remove('wrongnum'), 300); }
+      });
+      g.appendChild(c);
+    }
+  }
+  let stRound = 0, stScore = 0, stStart = 0;
+  const STC = [['빨강', '#d33'], ['파랑', '#27c'], ['초록', '#2a2'], ['노랑', '#d9a000']];
+  function startStroop() { stRound = 0; stScore = 0; stStart = Date.now(); nextStroop(); }
+  function nextStroop() {
+    if (stRound >= 10) { finishAlt('10문제 중 ' + stScore + '개 정답 · ' + ((Date.now() - stStart) / 1000).toFixed(1) + '초'); return; }
+    const box = document.getElementById('gameAlt');
+    const w = Math.floor(Math.random() * 4);
+    let c = Math.floor(Math.random() * 4);
+    if (c === w) c = (c + 1) % 4;
+    box.innerHTML = '<p class="alt-hint">글자의 <strong>색깔</strong>을 고르세요 (글자 뜻이 아니에요) · ' + (stRound + 1) + '/10</p><div class="digits" style="color:' + STC[c][1] + '">' + STC[w][0] + '</div><div class="stbtns"></div>';
+    const row = box.querySelector('.stbtns');
+    STC.forEach((x, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'game-btn'; b.textContent = x[0];
+      b.addEventListener('click', () => { if (i === c) stScore++; stRound++; nextStroop(); });
+      row.appendChild(b);
+    });
+  }
+  let seqArr = [], seqPos = 0, seqLock = true;
+  const PAD = ['#d33', '#27c', '#2a2', '#d9a000'];
+  function startSeq() { seqArr = [0, 0, 0].map(() => Math.floor(Math.random() * 4)); seqPlay(); }
+  function seqPlay() {
+    const box = document.getElementById('gameAlt');
+    seqPos = 0; seqLock = true;
+    box.innerHTML = '<p class="alt-hint" id="seqMsg">불이 켜지는 순서를 잘 보세요 (' + seqArr.length + '단계)</p><div class="memory-grid seqpads" id="seqPads"></div>';
+    const g = document.getElementById('seqPads');
+    PAD.forEach((col, i) => {
+      const p = document.createElement('button');
+      p.type = 'button'; p.className = 'pad'; p.style.background = col; p.setAttribute('aria-label', '패드 ' + (i + 1));
+      p.addEventListener('click', () => seqTap(i));
+      g.appendChild(p);
+    });
+    let k = 0;
+    const step = () => {
+      if (k >= seqArr.length) { seqLock = false; document.getElementById('seqMsg').textContent = '이제 같은 순서로 눌러보세요'; return; }
+      const p = g.children[seqArr[k]];
+      p.classList.add('lit');
+      digitTimer = setTimeout(() => { p.classList.remove('lit'); k++; digitTimer = setTimeout(step, 250); }, 550);
+    };
+    digitTimer = setTimeout(step, 600);
+  }
+  function seqTap(i) {
+    if (seqLock) return;
+    const p = document.getElementById('seqPads').children[i];
+    p.classList.add('lit'); setTimeout(() => p.classList.remove('lit'), 200);
+    if (i !== seqArr[seqPos]) { seqLock = true; finishAlt(seqArr.length > 3 ? '최대 ' + (seqArr.length - 1) + '단계까지 기억했어요!' : '아쉬워요, 다시 도전해보세요!'); return; }
+    seqPos++;
+    if (seqPos === seqArr.length) { seqArr.push(Math.floor(Math.random() * 4)); seqLock = true; digitTimer = setTimeout(seqPlay, 700); }
+  }
+
+  // ---- 게임 전체 화면 ----
+  function buildGameScreen() {
+    const box = document.querySelector('.game-box');
+    const ov = document.createElement('div');
+    ov.id = 'gameScreen'; ov.className = 'gscreen';
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '두뇌 게임');
+    ov.innerHTML = '<div class="gs-bar"><button type="button" class="gs-back" onclick="closeGames()">← 돌아가기</button><span class="gs-title">🎮 두뇌 게임</span></div><div class="gs-body"></div>';
+    ov.querySelector('.gs-body').appendChild(box);
+    document.body.appendChild(ov);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeGames(); closeSettings(); } });
+  }
+  function openGames() {
+    if (dayOffset !== 0) shiftDay(-dayOffset);
+    document.getElementById('gameScreen').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    document.querySelector('.tab[data-tab="games"]').setAttribute('aria-pressed', 'true');
+    setGame(curGame);
+  }
+  function closeGames() {
+    document.getElementById('gameScreen').classList.remove('open');
+    document.body.style.overflow = '';
+    document.querySelector('.tab[data-tab="games"]').setAttribute('aria-pressed', 'false');
+    clearInterval(schTimer); clearInterval(timerId); clearTimeout(digitTimer);
+  }
+
+  // ---- 건강 체크 ----
+  const HEALTH = [
+    ['sleep', '충분한 수면 (7~8시간)', '수면이 너무 짧거나 길면 인지 점수가 낮았다는 연구가 있어요. 규칙적인 수면이 좋아요.'],
+    ['nosmoke', '금연', '금연이 치매 위험을 낮출 수 있다는 근거가 늘고 있어요.'],
+    ['alcohol', '과음하지 않기', '과음은 치매 위험 요인이에요. 줄일수록 좋아요.'],
+    ['bp', '혈압·혈당·약 챙기기', '고혈압·당뇨·높은 LDL 콜레스테롤은 치매 위험과 연관돼요. 처방약은 거르지 마세요.'],
+    ['safe', '머리 보호·낙상 조심', '머리 부상도 위험 요인이에요. 자전거·운동 땐 헬멧, 미끄러운 곳은 조심하세요.']
+  ];
+  const HEALTH_TOTAL = HEALTH.length;
+  const CHECKUPS = [
+    ['checkup', '🏥', '정기 건강검진 (혈압·혈당·콜레스테롤)', '40세 전후부터 LDL 콜레스테롤을 찾아 관리하라고 권해요.', 12],
+    ['hearing', '👂', '청력 검사', '청력 저하는 가장 큰 위험요인 중 하나예요. 불편하면 보청기 상담을 받아보세요.', 12],
+    ['eye', '👁️', '안과 검진 (시력·백내장·망막)', '교정하지 않은 시력 저하가 위험요인이에요. 정기 검진을 권해요.', 12],
+    ['zoster', '💉', '대상포진 접종', '접종자의 치매 발생이 낮았다는 연구가 있지만 원인은 확실하지 않아요. 의사와 상담하세요.', 0]
+  ];
+  Object.assign(ICONS, { sleep: '😴', nosmoke: '🚭', alcohol: '🍺', bp: '🩺', safe: '🦺', mood: '🙂' });
+  CAT_ICON.health = '🩺';
+  function buildHealth() {
+    const cat = document.createElement('div');
+    cat.className = 'category'; cat.dataset.cat = 'health'; cat.style.setProperty('--accent', 'var(--health)');
+    cat.innerHTML = '<h3>건강 체크</h3><p class="note">치매 위험 요인 중 앱에서 챙길 수 있는 것들이에요. 매일 체크하고, 검진은 날짜를 기록해두세요.</p><div class="check-grid" id="opt-health"></div><div class="chk-title">🏥 정기 검진 기록</div><div id="checkups"></div>';
+    document.querySelector('[data-cat="cognitive"]').after(cat);
+    const box = cat.querySelector('#opt-health');
+    HEALTH.forEach(([id, label, why]) => {
+      const l = document.createElement('label');
+      l.className = 'check-item';
+      l.innerHTML = '<input type="checkbox" data-f="health" value="' + id + '"> ' + label + '<span class="why">' + why + '</span>';
+      l.firstChild.addEventListener('change', () => toggleItem('health', id));
+      box.appendChild(l);
+    });
+    const cu = cat.querySelector('#checkups');
+    CHECKUPS.forEach(([id, ico, name, why]) => {
+      const d = document.createElement('div');
+      d.className = 'chk';
+      d.innerHTML = '<div class="chk-head"><span class="ico" aria-hidden="true">' + ico + '</span><span>' + name + '</span></div><p class="why">' + why + '</p><div class="chk-row"><input type="date" id="chk-' + id + '" aria-label="' + name + ' 날짜"><span class="chk-status" id="chks-' + id + '"></span></div>';
+      d.querySelector('input').addEventListener('change', e => {
+        store._checkups = store._checkups || {};
+        store._checkups[id] = e.target.value;
+        saveStore(); renderCheckups();
+      });
+      cu.appendChild(d);
+    });
+    cat.insertAdjacentHTML('beforeend', '<p class="why-note">※ 일반적인 연구 기반 정보예요. 검진 주기·약·접종은 의사와 상담해서 정하세요.</p>');
+    const tab = document.createElement('button');
+    tab.type = 'button'; tab.className = 'tab'; tab.dataset.tab = 'health'; tab.setAttribute('aria-pressed', 'false');
+    tab.style.setProperty('--accent', 'var(--health)');
+    tab.setAttribute('onclick', "showCat('health')");
+    tab.textContent = '건강';
+    document.querySelector('.tab[data-tab="games"]').before(tab);
+  }
+  function renderCheckups() {
+    const c = store._checkups || {};
+    CHECKUPS.forEach(([id, , , , months]) => {
+      const inp = document.getElementById('chk-' + id), st = document.getElementById('chks-' + id);
+      if (!inp) return;
+      inp.value = c[id] || '';
+      if (!c[id]) { st.textContent = '기록 없음'; st.className = 'chk-status'; return; }
+      const d = new Date(c[id] + 'T00:00:00');
+      let m = (todayD.getFullYear() - d.getFullYear()) * 12 + (todayD.getMonth() - d.getMonth());
+      if (todayD.getDate() < d.getDate()) m--;
+      m = Math.max(0, m);
+      const late = months && m >= months;
+      st.className = 'chk-status' + (late ? ' chk-late' : '');
+      st.textContent = (m < 1 ? '이번 달' : m + '개월 전') + (late ? ' · 검진할 시기가 지났을 수 있어요' : '');
+    });
+  }
+
+  // ---- 히어로: 오늘 달성도 링 + 배지 ----
+  function buildHero() {
+    const h = document.querySelector('header');
+    h.classList.add('hero');
+    h.insertAdjacentHTML('beforeend', '<div class="ring" role="img" aria-label="오늘 달성도"><svg viewBox="0 0 100 100"><circle class="ring-bg" cx="50" cy="50" r="42"/><circle class="ring-fg" id="ringFg" cx="50" cy="50" r="42"/></svg><div class="ring-txt"><span><b id="ringPct">0</b>%</span></div></div><p class="hero-msg" id="heroMsg"></p><div class="badges" id="badges"></div>');
+    h.appendChild(document.getElementById('streakText'));
+  }
+  function renderHero() {
+    const e = getEntry(todayKeyStr);
+    const parts = [Math.min(e.exercise / 30, 1), Math.min(e.diet.length / 5, 1), e.social ? 1 : 0, Math.min(e.cognitive.length / 2, 1), Math.min((e.health || []).length / 4, 1)];
+    const pct = Math.round(parts.reduce((a, b) => a + b, 0) / parts.length * 100);
+    document.getElementById('ringFg').style.strokeDashoffset = 264 * (1 - pct / 100);
+    countTo(pct);
+    const done = { exercise: e.exercise > 0, diet: e.diet.length > 0, social: !!e.social, cognitive: e.cognitive.length > 0, health: (e.health || []).length > 0 };
+    Object.keys(done).forEach(k => { const t = document.querySelector('.tab[data-tab="' + k + '"]'); if (t) t.classList.toggle('done', done[k]); });
+    const CC = { exercise: e.exercise + '분', diet: e.diet.length + '/' + DIET_TOTAL, social: e.social ? '완료' : '0/1', cognitive: e.cognitive.length + '/' + COGNITIVE_TOTAL, health: (e.health || []).length + '/' + HEALTH_TOTAL };
+    Object.keys(CC).forEach(k => {
+      const h = document.querySelector('[data-cat="' + k + '"] h3');
+      if (!h) return;
+      let s = h.querySelector('.cat-count');
+      if (!s) { s = document.createElement('small'); s.className = 'cat-count'; h.appendChild(s); }
+      s.textContent = CC[k];
+    });
+    let weekEx = 0, days = 0;
+    last7Dates().forEach(d => { const x = store[dateKey(d)]; if (x) weekEx += x.exercise || 0; });
+    Object.keys(store).forEach(k => { if (/^\d{4}-/.test(k) && hasActivity(store[k])) days++; });
+    const streak = computeStreak();
+    const B = [['🔥', '3일 연속', streak >= 3], ['🏅', '7일 연속', streak >= 7], ['🏃', '주 140분 운동', weekEx >= 140], ['🧩', '오늘 게임 완료', e.cognitive.includes('puzzle')], ['🌟', '누적 30일', days >= 30]];
+    document.getElementById('badges').innerHTML = B.map(b => '<span class="badge' + (b[2] ? '' : ' off') + '">' + b[0] + ' ' + b[1] + '</span>').join('') + '<span class="badge lv">' + levelText() + '</span>';
+    const hr = new Date().getHours();
+    const hi = hr < 6 ? '늦은 밤이에요' : hr < 12 ? '좋은 아침이에요' : hr < 18 ? '좋은 오후예요' : '오늘 하루 수고했어요';
+    document.getElementById('heroMsg').textContent = pct >= 100 ? '오늘 목표를 모두 채웠어요 🎉' : pct >= 60 ? '거의 다 왔어요, 조금만 더!' : pct > 0 ? '좋은 시작이에요. 이어서 해볼까요?' : hi + ' — 오늘 첫 기록을 남겨볼까요?';
+    const NAMES = [['exercise', '🏃 운동'], ['diet', '🥗 식단'], ['social', '👥 사회활동'], ['cognitive', '🧠 인지활동'], ['health', '🩺 건강']];
+    const next = NAMES.find(n => !done[n[0]]);
+    if (pct < 100 && next) {
+      const gb = document.createElement('button');
+      gb.type = 'button'; gb.className = 'hero-go'; gb.textContent = next[1] + ' ›';
+      gb.onclick = () => goCat(next[0]);
+      document.getElementById('heroMsg').append(' ', gb);
+    }
+    if (pct >= 100 && lastPct >= 0 && lastPct < 100) { toast('오늘 목표를 모두 채웠어요 🎉'); confetti(); }
+    lastPct = pct;
+    renderWeekStats();
+    renderMood();
+    renderChallenge();
+    renderDietHint();
+  }
+
+  // ---- 오늘의 팁 · 토스트 ----
+  let lastPct = -1;
+  const TIPS_BASIC = [
+    '주 35분의 가벼운 운동만으로도 치매 위험이 낮아졌다는 연구가 있어요.',
+    '녹색 잎채소는 주 6회 이상이 MIND 식단 기준이에요.',
+    '친구와의 전화 한 통도 사회활동이에요.',
+    '수면은 너무 짧거나 너무 길면 인지 점수가 낮았어요. 규칙적으로 주무세요.',
+    '작은 소리가 자꾸 안 들리면 청력 검사를 받아보세요.',
+    '독서·퍼즐 같은 인지활동은 치매 위험을 낮췄다는 메타분석이 있어요.',
+    '자전거를 탈 땐 헬멧을! 머리 부상도 위험 요인이에요.',
+    '일 년에 한 번 안과 검진을 받아보세요. 시력 저하도 위험 요인이에요.',
+    '기분이 2주 넘게 가라앉으면 혼자 견디지 말고 상담받아 보세요.',
+    '베리류를 주 2회 이상, 견과류는 주 5회 이상 드시는 게 MIND 식단 기준이에요.'
+  ];
+  function buildTip() {
+    const t = document.createElement('div');
+    t.className = 'tip';
+    t.id = 'tipBox';
+    showTip(t, 0);
+    document.querySelector('header').after(t);
+  }
+  function toast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast'; t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.classList.add('show'), 20);
+    setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, 2600);
+  }
+
+  // ---- 추가 폴리시: 주간 요약 · 빠른 운동 추가 · 진동 · 환영 화면 ----
+  function buildExtras() {
+    document.querySelector('.week h2').insertAdjacentHTML('afterend', '<div class="wstats" id="wstats"></div>');
+    document.querySelector('.week h2').insertAdjacentHTML('beforeend', '<span class="wbtns"><button type="button" class="share" onclick="shareCard()">카드</button><button type="button" class="share" onclick="openMonth()">월간</button><button type="button" class="share" onclick="shareWeek()">공유</button></span>');
+    document.querySelector('.stepper').insertAdjacentHTML('afterend', '<div class="quick"><button type="button" onclick="updateExercise(10)">+10분</button><button type="button" onclick="updateExercise(30)">+30분</button><button type="button" onclick="updateExercise(-999)">0으로</button></div>');
+    document.addEventListener('change', e => { if (e.target.matches('input[type=checkbox]') && navigator.vibrate) navigator.vibrate(12); });
+  }
+  function renderWeekStats() {
+    let ex = 0, soc = 0, cog = 0, act = 0, diet = 0;
+    last7Dates().forEach(d => {
+      const x = store[dateKey(d)];
+      if (!x) return;
+      ex += x.exercise || 0; if (x.social) soc++;
+      cog += (x.cognitive || []).length; diet += (x.diet || []).length;
+      if (hasActivity(x)) act++;
+    });
+    const S = [['🏃', ex + '분', '운동'], ['🥗', (Math.round(diet / 7 * 10) / 10) + '개', '일평균 식단'], ['👥', soc + '일', '사회활동'], ['🧠', cog + '회', '인지활동'], ['📅', act + '/7일', '기록한 날']];
+    document.getElementById('wstats').innerHTML = S.map(s => '<div class="ws"><span>' + s[0] + '</span><b>' + s[1] + '</b><small>' + s[2] + '</small></div>').join('');
+  }
+  function buildIntro() {
+    try { if (localStorage.getItem('mindgarden_intro')) return; } catch (e) { return; }
+    const S = [['🎯', '또렷에 오신 걸 환영해요', '매일 조금씩, 생각이 또렷해지는 습관을 만들어요.'], ['🧩', '다섯 가지를 챙겨요', '운동 · 식단 · 사회활동 · 인지활동 · 건강. 왼쪽 메뉴에서 골라 기록하세요.'], ['🔒', '기록은 내 기기에만', '개인정보를 수집하지 않고, 기록은 이 기기에만 저장돼요.']];
+    let i = 0;
+    const ov = document.createElement('div');
+    ov.className = 'intro';
+    const draw = () => {
+      ov.innerHTML = '<div class="intro-card"><div class="intro-ico">' + S[i][0] + '</div><h2>' + S[i][1] + '</h2><p>' + S[i][2] + '</p><div class="intro-dots">' + S.map((_, k) => '<i' + (k === i ? ' class="on"' : '') + '></i>').join('') + '</div><button type="button" class="intro-btn">' + (i < S.length - 1 ? '다음' : '시작하기') + '</button></div>';
+      ov.querySelector('.intro-btn').onclick = () => {
+        if (i < S.length - 1) { i++; draw(); }
+        else { try { localStorage.setItem('mindgarden_intro', '1'); } catch (e) {} ov.remove(); }
+      };
+    };
+    draw();
+    document.body.appendChild(ov);
+  }
+
+  // ---- 오늘의 팁 확장 (카테고리별 순환) ----
+  const TIPS_NEW = [
+    ['운동', '주 35분 안팎의 운동만으로도 치매 위험이 낮아졌다는 연구가 있어요. 오늘은 동네 한 바퀴 어때요?'],
+    ['식단', '시금치·케일·상추 같은 녹색잎채소는 주 6회 이상이 MIND 식단 기준이에요. 쌈 채소도 좋아요.'],
+    ['사회', '안부 전화 한 통도 사회활동이에요. 오늘 오래 못 본 사람에게 연락해볼까요?'],
+    ['인지', '새로운 걸 배우는 건 좋은 인지활동이에요. 오늘은 모르는 단어 하나를 찾아보세요.'],
+    ['건강', '청력이 불편하면 미루지 말고 검사받아 보세요. 청력 저하는 치매의 주요 위험요인 중 하나예요.'],
+    ['마음', '요즘 마음은 어때요? 우울은 치매 위험 요인이라 마음 돌봄도 예방이에요.'],
+    ['운동', '계단 오르기, 걸어서 장보기도 운동이에요. 오늘은 한 정거장 먼저 내려 걸어보세요.'],
+    ['식단', '블루베리·딸기 같은 베리류는 주 2회 이상이 MIND 기준이에요. 요거트에 올려 드셔보세요.'],
+    ['사회', '산책을 누군가와 함께하면 운동과 사회활동을 한 번에 챙길 수 있어요.'],
+    ['인지', '낱말·숫자 퍼즐은 부담 없는 두뇌 운동이에요. 앱의 게임도 한 판 해보세요.'],
+    ['건강', '안과 검진은 1년에 한 번쯤 받아보세요. 시력 저하도 치매 위험 요인이에요.'],
+    ['마음', '하루 10분이라도 좋아하는 음악을 들어보세요. 마음이 편해지면 몸도 따라와요.'],
+    ['운동', '앉아 있는 시간이 길었다면 지금 일어나 스트레칭 1분! 자주 일어나는 게 좋아요.'],
+    ['식단', '호두·아몬드 같은 견과류는 주 5회 이상이 MIND 기준이에요. 한 줌이면 충분해요.'],
+    ['사회', '사회활동이 활발한 사람들은 치매 발병이 평균 5년 늦었다는 연구가 있어요. 모임에 나가볼까요?'],
+    ['인지', '독서는 쉬운 인지활동이에요. 하루 10쪽만 읽어도 좋아요.'],
+    ['건강', '혈압은 집에서 재서 기록해두면 좋아요. 고혈압은 치매 위험과 연관돼요.'],
+    ['마음', '감사한 일 한 가지를 떠올려 보세요. 작은 습관이 하루를 바꿔요.'],
+    ['운동', '근력운동도 챙기세요. 스쿼트·벽 짚고 팔굽혀펴기처럼 집에서 할 수 있는 것부터요.'],
+    ['식단', '버터 대신 올리브오일로 요리해보세요. MIND 식단의 핵심 습관이에요.'],
+    ['사회', '이웃에게 먼저 인사를 건네보세요. 작은 대화도 사회적 교류예요.'],
+    ['인지', '새로운 길로 산책하거나 처음 가보는 가게에 가보세요. 새로운 자극은 두뇌에 좋아요.'],
+    ['건강', '가능하면 매일 비슷한 시간에 자고 일어나세요. 수면은 너무 짧아도 너무 길어도 인지 점수가 낮았어요.'],
+    ['마음', '숨을 천천히 5번 쉬어보세요. 마음이 한결 가벼워질 거예요.'],
+    ['운동', '자전거를 탈 땐 꼭 헬멧을 쓰세요. 머리 부상도 치매 위험 요인이에요.'],
+    ['식단', '현미·귀리·보리 같은 통곡물을 흰쌀에 섞어보세요. 통곡물은 하루 3회가 MIND 기준이에요.'],
+    ['사회', '가족과 함께 식사하는 시간을 가져보세요. 대화가 있는 식사는 최고의 사회활동이에요.'],
+    ['인지', '악기나 노래처럼 손과 귀를 함께 쓰는 취미는 좋은 인지활동이에요.'],
+    ['건강', '과음은 치매 위험 요인이에요. 오늘은 술 대신 차 한 잔 어때요?'],
+    ['마음', '오늘 한 일 중 잘한 것 하나를 칭찬해주세요. 꾸준함은 작은 칭찬에서 시작돼요.'],
+    ['운동', '걷기 전에 가벼운 스트레칭을 하면 몸이 한결 편해요. 무리하지 말고 천천히 시작하세요.'],
+    ['식단', '생선은 주 1회 이상! 튀기지 말고 구이나 조림으로 드세요.'],
+    ['사회', '봉사활동이나 취미 모임은 꾸준히 사람을 만날 수 있는 좋은 방법이에요.'],
+    ['인지', '외국어 단어를 하루 3개씩 외워보세요. 작은 도전이 쌓여요.'],
+    ['건강', '대상포진 예방접종과 치매의 연관성을 다룬 연구가 있어요. 접종은 의사와 상담해보세요.'],
+    ['마음', '완벽하지 않아도 괜찮아요. 오늘 한 가지만 체크해도 성공이에요.'],
+    ['운동', '주 140분 운동 배지를 노려보세요. 하루 20분씩 걷으면 일주일에 140분이에요.'],
+    ['식단', '당근·브로콜리·토마토 같은 채소는 매일 한 접시씩. 색깔을 다양하게 담아보세요.'],
+    ['사회', '오늘 누군가를 웃게 만들어 보세요. 안부 한마디면 충분해요.'],
+    ['인지', '그림 그리기, 뜨개질, 공예 같은 손 활동도 좋은 인지활동이에요.'],
+    ['건강', '정기 건강검진에서 콜레스테롤도 확인하세요. 높은 LDL 콜레스테롤도 위험 요인이에요.'],
+    ['마음', '혼자라고 느껴지면 오늘 연락할 사람을 떠올려 보세요. 안부를 전하면 마음이 가벼워져요.'],
+    ['운동', '운동은 꾸준함이 전부예요. 오늘 5분이라도 움직이면 연속 기록이 이어져요!'],
+    ['식단', '콩류는 주 3~4회 이상 드셔보세요. 렌틸콩·검은콩·병아리콩이 좋아요.'],
+    ['사회', '함께 하는 보드게임이나 카드게임은 인지활동과 사회활동을 한 번에 챙겨요.'],
+    ['인지', '숫자 터치 게임은 빠르게 찾아내는 연습이에요. 처리 속도를 쓰는 훈련이에요.'],
+    ['건강', '약을 드신다면 알람을 맞춰두세요. 처방약은 거르지 않는 게 중요해요.'],
+    ['마음', '오늘 하루도 잘 해냈어요. 내일도 또렷하게!']
+  ];
+  const ALL_TIPS = TIPS_NEW.concat(TIPS_BASIC.map(t => ['건강', t]));
+  const TIP_ICON = { '운동': '🏃', '식단': '🥗', '사회': '👥', '인지': '🧠', '건강': '🩺', '마음': '🙂' };
+  let tipShift = 0;
+  function showTip(box, step) {
+    tipShift += step;
+    const n = ALL_TIPS.length;
+    const idx = (((Math.floor(todayD.getTime() / 86400000) + tipShift) % n) + n) % n;
+    const [c, text] = ALL_TIPS[idx];
+    box.innerHTML = '<b>💡 오늘의 팁 · ' + (TIP_ICON[c] || '') + ' ' + c + '</b><span>' + text + '</span><button type="button" class="tip-next" onclick="nextTip()">다른 팁 보기 ›</button><button type="button" class="tip-next" onclick="speakTip()">🔊 읽어주기</button>';
+  }
+  function nextTip() { showTip(document.getElementById('tipBox'), 1); }
+
+  // ---- 지난 날 기록 · 설정/백업 · 좌우 효과 ----
+  let dayOffset = 0;
+  function viewDate() { const d = new Date(todayD); d.setDate(d.getDate() + dayOffset); return d; }
+  function viewLabel() {
+    const d = viewDate();
+    return (dayOffset === 0 ? '오늘 ' : dayOffset === -1 ? '어제 ' : '') + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + DAY_LABELS[d.getDay()] + ')';
+  }
+  function shiftDay(n) {
+    dayOffset = Math.min(0, Math.max(-6, dayOffset + n));
+    todayKeyStr = dateKey(viewDate());
+    lastPct = -1;
+    render();
+  }
+  function confetti() {
+    chime();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const c = ['#F2C14E', '#8FAE72', '#D1725A', '#9575AC', '#6FB3B8'];
+    for (let i = 0; i < 36; i++) {
+      const p = document.createElement('i');
+      p.className = 'cf';
+      p.style.cssText = 'left:' + Math.random() * 100 + 'vw;background:' + c[i % c.length] + ';animation-delay:' + Math.random() * .4 + 's;--dx:' + (Math.random() * 120 - 60) + 'px';
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 2400);
+    }
+  }
+  function buildSettings() {
+    document.querySelector('footer').insertAdjacentHTML('afterbegin', '<button type="button" onclick="openSettings()">⚙️ 설정·백업</button> ');
+    const ov = document.createElement('div');
+    ov.id = 'settings'; ov.className = 'sheet';
+    ov.innerHTML = '<div class="sheet-card"><h3>설정·백업</h3><p class="sheet-p">기록은 이 기기에만 저장돼요. 폰을 바꾸거나 앱을 지우기 전에 백업해두세요.</p><p class="sheet-p">화면 모드</p><div class="tsel"><button type="button" data-theme-btn="auto" onclick="setTheme(&quot;auto&quot;)">자동</button><button type="button" data-theme-btn="light" onclick="setTheme(&quot;light&quot;)">라이트</button><button type="button" data-theme-btn="dark" onclick="setTheme(&quot;dark&quot;)">다크</button></div><button type="button" class="sheet-btn" id="sfxBtn" onclick="toggleSfx()"></button><button type="button" class="sheet-btn" id="installBtn" style="display:none" onclick="installApp()">📲 홈 화면에 설치하기</button><button type="button" class="sheet-btn" onclick="copyBackup()">📋 백업 복사하기</button><textarea id="restoreTxt" placeholder="백업한 내용을 여기에 붙여넣고 복원하세요"></textarea><button type="button" class="sheet-btn" onclick="restoreBackup()">♻️ 복원하기</button><p class="sheet-p" id="sheetMsg"></p><a class="sheet-link" href="./privacy.html" target="_blank" rel="noopener">개인정보처리방침</a><p class="sheet-p">또렷 v1.0</p><button type="button" class="sheet-close" onclick="closeSettings()">닫기</button></div>';
+    document.body.appendChild(ov);
+  }
+  function openSettings() { document.getElementById('settings').classList.add('open'); }
+  function closeSettings() { document.getElementById('settings').classList.remove('open'); }
+  function copyBackup() {
+    const txt = JSON.stringify(store), msg = document.getElementById('sheetMsg');
+    const manual = () => { document.getElementById('restoreTxt').value = txt; msg.textContent = '아래 칸의 내용을 직접 복사해 보관하세요.'; };
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => { msg.textContent = '복사했어요. 메모장이나 메시지에 붙여넣어 보관하세요.'; }, manual);
+    else manual();
+  }
+  function restoreBackup() {
+    const msg = document.getElementById('sheetMsg');
+    try {
+      const raw = JSON.parse(document.getElementById('restoreTxt').value);
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('bad');
+      const d = sanitizeStore(raw);
+      if (!confirm('현재 기록을 백업 내용으로 바꿀까요?')) return;
+      store = d; saveStore(); render();
+      msg.textContent = '복원했어요.';
+    } catch (e) { msg.textContent = '백업 내용이 올바르지 않아요.'; }
+  }
+
+  let shownPct = 0;
+  function countTo(p) {
+    const el = document.getElementById('ringPct'), from = shownPct, t0 = performance.now();
+    shownPct = p;
+    const step = t => {
+      const k = Math.min((t - t0) / 500, 1);
+      el.textContent = Math.round(from + (p - from) * k);
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function goCat(k) {
+    showCat(k);
+    document.querySelector('section.today').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function shareWeek() {
+    const s = Array.from(document.querySelectorAll('.ws')).map(w => w.querySelector('small').textContent + ' ' + w.querySelector('b').textContent).join(' · ');
+    const text = '이번 주 또렷 기록 🎯\n' + s;
+    if (navigator.share) navigator.share({ title: '또렷', text: text }).catch(() => {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('기록을 복사했어요'), () => toast('복사할 수 없어요. 직접 선택해 복사해 주세요'));
+  }
+
+  // ---- 치매안심센터 · 큰 글씨 · 위험요인 점검 · 수면 일기 · 호흡 ----
+  CHECKUPS.push(['screen', '🏛️', '치매 선별검사 (치매안심센터)', '만 60세 이상은 치매안심센터·보건소에서 무료로 받을 수 있어요.', 12]);
+  const FS = [1, 1.15, 1.3], FS_LABEL = ['가', '가+', '가++'];
+  let fsIdx = 0, breathTimer = null;
+  const RISKS = [
+    ['🎓', '교육·평생 학습', '초년기', 5, '학교 교육 기간이 짧았고, 성인이 된 뒤 배우는 활동이 거의 없어요', '어린 시절 교육 부족은 치매 사례의 약 5%와 연관돼요. 중년 이후의 인지활동이 이를 보완한다는 근거가 있어요.', '독서·글쓰기·외국어·악기처럼 머리를 쓰는 취미를 매주 이어가세요.', '학력은 바꿀 수 없지만 이후의 배움이 위험을 낮출 수 있어요. 학력이 낮다고 치매에 걸리는 것은 아니에요.'],
+    ['👂', '청력 저하', '중년기', 7, '대화 중 자주 되묻거나 TV 소리를 크게 키워요', '청력 저하는 가장 큰 위험요인(약 7%)이에요. 보청기 사용의 근거가 이전보다 강해졌고, 다른 위험이 있는 분께 특히 효과적이었어요.', '이비인후과·청력 검사를 받고 필요하면 보청기를 착용하세요. 큰 소음 노출도 줄이세요.', '보청기는 적응 기간이 필요해요. 한쪽 귀가 갑자기 안 들리면 응급이니 바로 진료받으세요.'],
+    ['🧈', '높은 LDL 콜레스테롤', '중년기', 7, '검진에서 LDL(나쁜 콜레스테롤)이 높다고 들었거나, 40세 이후 지질 검사를 받은 적이 없어요', '중년기의 높은 LDL은 치매 사례의 약 7%와 연관돼요. 랜싯 위원회는 40세 전후부터 찾아서 치료하라고 권고해요.', '건강검진 지질검사로 수치를 확인하고, 식단·운동과 필요시 약물 치료를 의사와 정하세요.', '스타틴 같은 약은 임의로 끊거나 용량을 바꾸지 마세요. 목표 수치는 개인의 위험도에 따라 달라요.'],
+    ['🤕', '머리 부상', '중년기', 3, '머리를 크게 다친 적이 있거나(의식 소실·입원), 최근 낙상이 잦아요', '외상성 뇌손상은 약 3%와 연관돼요. 반복되는 머리 충격은 특히 위험해요.', '자전거·킥보드·운동 때 헬멧을 쓰고, 집 안 미끄럼·문턱·조명을 점검하세요.', '머리를 다친 뒤 심한 두통·구토·혼동·졸림이 있으면 바로 응급실에 가세요. 고령자는 며칠 뒤에 증상이 나타나기도 해요.'],
+    ['🩸', '고혈압', '중년기', 2, '혈압이 높다는 말을 들었거나, 혈압을 재본 적이 거의 없어요', '고혈압은 약 2%와 연관되고 뇌졸중·혈관성 치매와도 이어져요. 중년기 관리가 특히 중요해요.', '집에서 같은 시간에 재서 기록하고, 저염식·운동과 처방약 복용을 이어가세요.', '목표 혈압은 나이·질환에 따라 달라요(많은 지침이 130/80~140/90 미만). 어지러워도 약을 임의로 줄이지 마세요.'],
+    ['🍺', '과음', '중년기', 1, '술을 많이 마셔요 (연구 기준: 주당 알코올 약 170g 이상, 소주 약 3~4병 안팎)', '지나친 음주는 약 1%와 연관돼요. 연구에서는 주 21유닛(영국 기준)을 넘길 때 위험이 커졌어요.', '마신 양을 기록하고 술 없는 날을 정하세요. 줄일수록 좋아요.', '오래 많이 마셨다면 갑자기 끊을 때 금단 증상(떨림·불안·수면 장애)이 올 수 있어 의사와 상담이 필요해요.'],
+    ['⚖️', '비만', '중년기', 1, '중년기에 BMI가 25 이상이에요 (한국 기준 비만)', '중년기 비만은 약 1%와 연관돼요. 당뇨·고혈압과도 함께 오는 경우가 많아요.', '식단 개선과 주 150분 안팎의 활동으로 서서히 줄이세요.', '급격한 절식은 근육 손실·영양 불균형 위험이 있어요. 의사·영양사와 목표를 정하세요.'],
+    ['🚬', '흡연', '노년기', 2, '현재 담배를 피워요', '흡연은 약 2%와 연관돼요. 금연이 위험을 낮출 수 있다는 근거도 있어요.', '보건소 금연클리닉·니코틴 대체요법 같은 지원을 이용하세요. 늦게 끊어도 이득이 있어요.', '금연 중에는 불안·수면 변화가 올 수 있어요. 금연 약물은 의사와 상의하세요.'],
+    ['😔', '우울', '노년기', 3, '최근 2주 이상 기분이 가라앉거나 흥미·즐거움이 줄었어요', '지속되는 우울은 약 3%와 연관돼요. 우울 치료가 위험을 낮출 수 있다는 근거가 있어요. 다만 노년의 우울은 치매의 초기 신호일 수도 있어요.', '수면·활동·사람 만나기를 챙기고, 2주 넘게 이어지면 정신건강의학과나 지역 정신건강복지센터에서 상담받으세요.', '자해나 죽음에 대한 생각이 들면 혼자 두지 말고 즉시 119 또는 자살예방상담전화 109로 연락하세요.'],
+    ['🏠', '사회적 고립', '노년기', 5, '일주일 동안 가족·친구와 만나거나 통화하는 일이 거의 없어요', '사회적 고립은 약 5%와 연관돼요. 사회활동이 활발한 그룹은 발병이 늦었다는 연구도 있어요.', '정해진 요일의 안부 전화·모임·봉사처럼 반복되는 약속을 만드세요.', '외로움은 우울·청력 저하와 함께 오는 일이 많아요. 함께 점검해보세요.'],
+    ['🛋️', '신체활동 부족', '노년기', 2, '일주일 동안 숨이 약간 찰 정도의 활동이 거의 없어요', '운동 부족은 약 2%와 연관돼요. 주 35분 안팎의 중강도 운동에서도 위험이 낮아졌다는 연구가 있어요.', '하루 20분 걷기부터 시작해 주 150분을 목표로 늘리고, 근력운동도 주 2회 해보세요.', '흉통·어지러움·숨참이 있거나 만성질환이 있으면 운동 전에 의사와 상의하세요. 낙상 위험이 있으면 안전한 곳에서 하세요.'],
+    ['🍬', '당뇨', '노년기', 2, '당뇨 진단을 받았거나, 공복혈당이 100 이상이라는 말을 들었어요', '당뇨는 약 2%와 연관돼요. 혈당 관리는 혈관과 뇌 건강 모두에 중요해요.', '정기 진료와 당화혈색소 확인, 식단·운동을 꾸준히 이어가세요.', '저혈당(식은땀·떨림·혼동)은 위험해요. 약 용량은 임의로 바꾸지 마세요.'],
+    ['😷', '대기오염', '노년기', 3, '미세먼지가 심한 날에도 마스크 없이 오래 야외 활동을 해요', '대기오염은 약 3%와 연관돼요. 줄이면 위험이 낮아진다는 근거가 새로 보고됐어요.', '미세먼지 \'나쁨\' 이상인 날은 KF 인증 마스크를 쓰고, 실외 운동은 줄이고 실내 환기·공기청정기를 활용하세요.', '마스크 때문에 숨이 차면 무리하지 마세요. 호흡기·심장 질환이 있으면 의사와 상의하세요.'],
+    ['👁️', '시력 저하', '노년기', 2, '시력이 불편한데 최근 1년 안에 안과 검진을 받지 않았어요', '교정되지 않은 시력 저하는 약 2%와 연관돼요.', '안과 검진(시력·백내장·녹내장·망막)을 받고 안경 교정이나 백내장 수술을 상담하세요.', '갑자기 시야가 가려지거나 번쩍임·떠다니는 점이 늘면 응급이에요. 바로 진료받으세요.']
+  ];
+  function applyPrefs() {
+    let p = {};
+    try { p = JSON.parse(localStorage.getItem('mindgarden_prefs')) || {}; } catch (e) {}
+    fsIdx = p.fs || 0;
+    document.body.style.zoom = FS[fsIdx];
+    document.documentElement.classList.toggle('hc', !!p.hc);
+    document.getElementById('fsBtn').textContent = FS_LABEL[fsIdx];
+  }
+  function savePrefs() { try { localStorage.setItem('mindgarden_prefs', JSON.stringify({ fs: fsIdx, hc: document.documentElement.classList.contains('hc') })); } catch (e) {} }
+  function cycleFs() { fsIdx = (fsIdx + 1) % 3; document.body.style.zoom = FS[fsIdx]; document.getElementById('fsBtn').textContent = FS_LABEL[fsIdx]; savePrefs(); }
+  function toggleHc() { document.documentElement.classList.toggle('hc'); savePrefs(); }
+  function buildMore() {
+    document.querySelector('header').insertAdjacentHTML('afterbegin', '<button type="button" id="fsBtn" class="fs-btn" onclick="cycleFs()" aria-label="글자 크기 바꾸기">가</button>');
+    document.querySelector('#settings .sheet-p').insertAdjacentHTML('afterend', '<button type="button" class="sheet-btn" onclick="toggleHc()">🌓 고대비 보기 켜기/끄기</button>');
+    document.querySelector('#opt-health').insertAdjacentHTML('afterend',
+      '<div class="hcard"><b>🏛️ 치매안심센터</b><p>만 60세 이상이면 신분증만 가져가면 약 15분 문답식 선별검사를 무료로 받을 수 있어요. 걱정되는 증상이 있다면 미루지 마세요.</p><a class="call-btn" href="tel:18999988" target="_top" rel="noopener">📞 치매상담콜센터 1899-9988</a><small>매일 오전 7시~오후 10시 운영 · 지원 대상은 가까운 치매안심센터에 확인하세요.</small></div>' +
+      '<div class="hcard"><b>🧭 내 위험요인 점검</b><p>해당되는 것만 체크하면 챙길 점을 알려드려요. 진단이 아니에요.</p><button type="button" class="sheet-btn" onclick="openRisk()">점검하기</button></div>' +
+      '<div class="hcard"><b>😴 수면 일기</b><p>어젯밤 잔 시간을 기록해요.</p><div class="stepper"><button type="button" onclick="sleepStep(-0.5)" aria-label="0.5시간 줄이기">−</button><div class="stepper-value"><input type="number" id="sleepVal" class="numin" inputmode="decimal" min="0" max="14" step="0.5" value="0" onfocus="this.select()" onchange="setSleep(this.value)" aria-label="수면 시간">시간</div><button type="button" onclick="sleepStep(0.5)" aria-label="0.5시간 늘리기">+</button></div><small id="sleepAvg"></small></div>' +
+      '<div class="hcard"><b>🧘 1분 호흡</b><p>4초 들이쉬고 6초 내쉬기를 6번 반복해요. 마음을 가라앉히는 데 도움이 돼요.</p><button type="button" class="sheet-btn" onclick="openBreath()">시작하기</button><small id="breathState"></small></div>');
+    const risk = document.createElement('div');
+    risk.id = 'riskSheet'; risk.className = 'sheet';
+    risk.innerHTML = '<div class="sheet-card"><h3>🧭 내 위험요인 점검</h3><p class="sheet-p">치매 위험요인 14가지(랜싯 위원회 2024) 중 해당하는 것만 체크하세요. 진단이 아니라, 생활 속에서 먼저 챙길 것을 찾는 점검이에요.</p>' + ['초년기', '중년기', '노년기'].map(s => '<div class="rk-h">' + s + (s === '초년기' ? ' (어린 시절~청년)' : s === '중년기' ? ' (약 45~65세)' : ' (65세 이후)') + '</div>' + RISKS.map((r, i) => r[2] === s ? '<label class="rk"><input type="checkbox" data-r="' + i + '"> <span><b>' + r[0] + ' ' + r[1] + '</b><br>' + r[4] + '</span></label>' : '').join('')).join('') + '<button type="button" class="sheet-btn" style="margin-top:14px" onclick="showRisk()">결과 보기</button><div id="riskOut"></div><button type="button" class="sheet-close" onclick="closeRisk()">닫기</button></div>';
+    document.body.appendChild(risk);
+    const br = document.createElement('div');
+    br.id = 'breathSheet'; br.className = 'sheet';
+    br.innerHTML = '<div class="sheet-card breath-card"><h3>🧘 1분 호흡</h3><div class="breath"></div><div class="breath-t"></div><button type="button" class="sheet-close" onclick="closeBreath()">닫기</button></div>';
+    document.body.appendChild(br);
+    applyPrefs();
+  }
+  function renderMore() {
+    const v = document.getElementById('sleepVal');
+    if (!v) return;
+    const e = getEntry(todayKeyStr);
+    if (document.activeElement !== v) v.value = e.sleepH || 0;
+    let s = 0, n = 0;
+    last7Dates().forEach(d => { const x = store[dateKey(d)]; if (x && x.sleepH) { s += x.sleepH; n++; } });
+    document.getElementById('sleepAvg').textContent = n ? '최근 7일 평균 ' + (Math.round(s / n * 10) / 10) + '시간 · 7~8시간이 좋아요' : '어젯밤 잔 시간을 기록해보세요';
+    document.getElementById('breathState').textContent = e.breath ? '✓ 오늘 호흡 완료' : '';
+  }
+  function sleepStep(d) {
+    const e = getEntry(todayKeyStr);
+    e.sleepH = Math.min(14, Math.max(0, (e.sleepH || 0) + d));
+    e.health = e.health || [];
+    if (e.sleepH >= 7 && e.sleepH <= 8.5 && !e.health.includes('sleep')) e.health.push('sleep');
+    saveStore(); render();
+  }
+  function openRisk() { document.getElementById('riskSheet').classList.add('open'); }
+  function closeRisk() { document.getElementById('riskSheet').classList.remove('open'); }
+  function showRisk() {
+    const picked = Array.from(document.querySelectorAll('#riskSheet input[data-r]:checked')).map(x => RISKS[Number(x.dataset.r)]).sort((a, b) => b[3] - a[3]);
+    const out = document.getElementById('riskOut');
+    const common = '<div class="rk-card"><h4>공통 유의사항</h4><p>이 점검은 진단이 아니에요. 갑자기 기억·언어 문제가 생기거나, 익숙한 길에서 길을 잃거나, 판단력이 눈에 띄게 떨어지면 가까운 치매안심센터나 신경과에서 평가받으세요.</p><p class="rk-care">⚠️ 갑작스러운 혼동·심한 두통·한쪽 팔다리 힘 빠짐·말 어눌함은 뇌졸중일 수 있어요. 즉시 119에 연락하세요. 복용 중인 약은 임의로 끊거나 바꾸지 마세요.</p></div>';
+    if (!picked.length) { out.innerHTML = '<p class="sheet-p">체크한 항목이 없어요. 지금의 건강 습관을 잘 이어가세요. 걱정되는 증상이 있다면 치매안심센터(1899-9988)에 상담할 수 있어요.</p>' + common; return; }
+    out.innerHTML = '<p class="sheet-p"><b>체크한 항목 ' + picked.length + '개 · 챙길 우선순위</b><br>뒤의 % 는 전 세계 치매 사례 중 해당 요인과 연관된 비중(랜싯 2024 추정)으로, 개인의 위험도가 아니에요. 큰 순서대로 보여드려요.</p>' + picked.map(r => '<div class="rk-card"><h4><span>' + r[0] + ' ' + r[1] + '</span><em>' + r[3] + '%</em></h4><p><b>왜 중요한가</b> ' + r[5] + '</p><p><b>이렇게 해보세요</b> ' + r[6] + '</p><p class="rk-care">⚠️ <b>유의할 점</b> ' + r[7] + '</p></div>').join('') + common;
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function openBreath() {
+    const ov = document.getElementById('breathSheet'), c = ov.querySelector('.breath'), t = ov.querySelector('.breath-t');
+    ov.classList.add('open');
+    clearTimeout(breathTimer);
+    const run = i => {
+      if (i >= 6) {
+        t.textContent = '수고했어요. 마음이 한결 가벼워졌길 바라요'; c.className = 'breath';
+        const e = getEntry(todayKeyStr); e.breath = true; saveStore(); renderMore();
+        return;
+      }
+      t.textContent = '들이쉬세요 (' + (i + 1) + '/6)'; c.className = 'breath in';
+      breathTimer = setTimeout(() => { t.textContent = '내쉬세요'; c.className = 'breath out'; breathTimer = setTimeout(() => run(i + 1), 6000); }, 4000);
+    };
+    t.textContent = '편안하게 앉아 준비해요'; c.className = 'breath';
+    breathTimer = setTimeout(() => run(0), 1200);
+  }
+  function closeBreath() { clearTimeout(breathTimer); document.getElementById('breathSheet').classList.remove('open'); }
+
+  // ---- 월간 달력 · 기분/한 줄 일기 · 게임 2종 추가 ----
+  let monthOffset = 0;
+  function dayScore(x) {
+    const p = [Math.min((x.exercise || 0) / 30, 1), Math.min((x.diet || []).length / 5, 1), x.social ? 1 : 0, Math.min((x.cognitive || []).length / 2, 1), Math.min((x.health || []).length / 4, 1)];
+    return p.reduce((a, b) => a + b, 0) / 5;
+  }
+  function buildMonth() {
+    const o = document.createElement('div');
+    o.id = 'monthSheet'; o.className = 'sheet';
+    o.innerHTML = '<div class="sheet-card"><h3>월간 기록</h3><div id="monthBody"></div><button type="button" class="sheet-close" onclick="closeMonth()">닫기</button></div>';
+    document.body.appendChild(o);
+  }
+  function closeMonth() { document.getElementById('monthSheet').classList.remove('open'); }
+  function openMonth() { monthOffset = 0; renderMonth(); document.getElementById('monthSheet').classList.add('open'); }
+  function renderMonth() {
+    const d0 = new Date(todayD.getFullYear(), todayD.getMonth() + monthOffset, 1);
+    const y = d0.getFullYear(), m = d0.getMonth(), days = new Date(y, m + 1, 0).getDate();
+    let cells = '', rec = 0, sum = 0, run = 0, best = 0;
+    for (let i = 0; i < d0.getDay(); i++) cells += '<i></i>';
+    for (let d = 1; d <= days; d++) {
+      const dt = new Date(y, m, d), x = store[dateKey(dt)], act = !!x && hasActivity(x), sc = act ? dayScore(x) : 0;
+      if (act) { rec++; sum += sc; run++; best = Math.max(best, run); } else run = 0;
+      cells += '<b class="mc' + (dateKey(dt) === dateKey(todayD) ? ' td' : '') + '" style="--s:' + Math.round(sc * 100) + '%">' + d + '</b>';
+    }
+    document.getElementById('monthBody').innerHTML = '<div class="mh"><button type="button" class="dn" onclick="monthOffset--;renderMonth()">‹</button><b>' + y + '년 ' + (m + 1) + '월</b><button type="button" class="dn" onclick="monthOffset++;renderMonth()"' + (monthOffset >= 0 ? ' disabled' : '') + '>›</button></div><div class="mg">' + DAY_LABELS.map(w => '<span>' + w + '</span>').join('') + cells + '</div><p class="sheet-p">기록한 날 <b>' + rec + '일</b> · 평균 달성도 <b>' + (rec ? Math.round(sum / rec * 100) : 0) + '%</b> · 최장 연속 <b>' + best + '일</b></p><p class="sheet-p">색이 짙을수록 그날 달성도가 높았어요.</p>' + trend();
+  }
+  const MOODS = ['😞', '😕', '😐', '🙂', '😄'];
+  function buildMood() {
+    document.querySelector('#opt-health').insertAdjacentHTML('afterend', '<div class="hcard" id="moodCard"><b>🙂 오늘의 기분 · 한 줄 일기</b><div class="moods">' + MOODS.map((m, i) => '<button type="button" data-m="' + (i + 1) + '" aria-label="기분 ' + (i + 1) + '점">' + m + '</button>').join('') + '</div><input type="text" id="noteIn" maxlength="80" placeholder="오늘 감사한 일 한 가지를 적어보세요"><p class="sheet-p" id="moodAvg"></p></div>');
+    document.querySelectorAll('#moodCard .moods button').forEach(b => b.addEventListener('click', () => {
+      const e = getEntry(todayKeyStr), v = Number(b.dataset.m);
+      e.mood = e.mood === v ? 0 : v;
+      saveStore(); renderMood();
+    }));
+    document.getElementById('noteIn').addEventListener('change', ev => { getEntry(todayKeyStr).note = ev.target.value.slice(0, 80); saveStore(); });
+  }
+  function renderMood() {
+    if (!document.getElementById('moodCard')) return;
+    const e = getEntry(todayKeyStr);
+    document.querySelectorAll('#moodCard .moods button').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.m) === e.mood)));
+    const ni = document.getElementById('noteIn');
+    if (document.activeElement !== ni) ni.value = e.note || '';
+    const arr = last7Dates().map(d => (store[dateKey(d)] || {}).mood || 0);
+    const vals = arr.filter(v => v), low = vals.filter(v => v <= 2).length;
+    document.getElementById('moodAvg').textContent = vals.length ? '최근 7일 ' + arr.map(v => v ? MOODS[v - 1] : '·').join(' ') + (low >= 3 ? ' — 힘든 날이 많았어요. 믿을 만한 사람이나 전문가와 이야기해보세요.' : '') : '오늘 기분을 골라보세요';
+  }
+  const WORDS = ['사과', '기차', '바다', '우산', '시계', '나무', '연필', '구름', '자전거', '고양이', '달력', '신발', '라디오', '꽃병', '호수', '공원', '의자', '거울', '가방', '모자'];
+  function startWords() {
+    const box = document.getElementById('gameAlt');
+    const pick = shuffle(WORDS).slice(0, 10), seen = pick.slice(0, 5), opts = shuffle(pick);
+    box.innerHTML = '<p class="alt-hint">8초 동안 5개 단어를 기억하세요</p><div class="digits" style="font-size:30px;letter-spacing:.05em;line-height:1.7">' + seen.join(' · ') + '</div>';
+    digitTimer = setTimeout(() => {
+      box.innerHTML = '<p class="alt-hint">봤던 단어 5개를 고르세요</p><div class="wgrid"></div><button type="button" class="game-btn" id="wOk">확인</button>';
+      const g = box.querySelector('.wgrid'), chosen = new Set();
+      opts.forEach(w => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'numcell wcell'; b.textContent = w;
+        b.onclick = () => {
+          if (chosen.has(w)) { chosen.delete(w); b.classList.remove('sel'); }
+          else if (chosen.size < 5) { chosen.add(w); b.classList.add('sel'); }
+        };
+        g.appendChild(b);
+      });
+      document.getElementById('wOk').onclick = () => {
+        const hit = seen.filter(w => chosen.has(w)).length;
+        finishAlt('5개 중 ' + hit + '개를 기억했어요' + (hit === 5 ? ' 🎉' : ''));
+      };
+    }, 8000);
+  }
+  let calcN = 0, calcOk = 0, calcT = 0;
+  function startCalc() { calcN = 0; calcOk = 0; calcT = Date.now(); nextCalc(); }
+  function nextCalc() {
+    if (calcN >= 10) { finishAlt('10문제 중 ' + calcOk + '개 정답 · ' + ((Date.now() - calcT) / 1000).toFixed(1) + '초'); return; }
+    const box = document.getElementById('gameAlt'), op = ['+', '−', '×'][calcN % 3];
+    let x = op === '×' ? 2 + Math.floor(Math.random() * 8) : 10 + Math.floor(Math.random() * 40);
+    let y = op === '×' ? 2 + Math.floor(Math.random() * 8) : 2 + Math.floor(Math.random() * 18);
+    if (op === '−' && y > x) { const tmp = x; x = y; y = tmp; }
+    const ans = op === '+' ? x + y : op === '−' ? x - y : x * y;
+    const opts = shuffle([ans, ans + 1 + Math.floor(Math.random() * 3), ans - 1 - Math.floor(Math.random() * 3)]);
+    box.innerHTML = '<p class="alt-hint">정답을 고르세요 · ' + (calcN + 1) + '/10</p><div class="digits" style="font-size:44px;letter-spacing:.05em">' + x + ' ' + op + ' ' + y + '</div><div class="stbtns"></div>';
+    const row = box.querySelector('.stbtns');
+    opts.forEach(v => {
+      const bt = document.createElement('button');
+      bt.type = 'button'; bt.className = 'game-btn'; bt.textContent = v;
+      bt.onclick = () => { if (v === ans) calcOk++; calcN++; nextCalc(); };
+      row.appendChild(bt);
+    });
+  }
+
+  // ---- 레벨 · 주간 챌린지 · 5분 따라하기 · 식단 추천 ----
+  function levelText() {
+    let xp = 0;
+    Object.keys(store).forEach(k => { if (/^\d{4}-/.test(k) && hasActivity(store[k])) xp += Math.round(dayScore(store[k]) * 10); });
+    const T = [0, 8, 25, 50, 90, 140, 210, 300, 420], N = ['시작', '꾸준', '또렷', '반짝', '단단', '든든', '빛나는', '마스터', '전설'];
+    let lv = 0;
+    T.forEach((t, i) => { if (xp >= t) lv = i; });
+    return 'Lv.' + (lv + 1) + ' ' + N[lv] + ' · ' + xp + 'XP';
+  }
+  const CHALS = [
+    ['🥬', '녹색잎채소 5일 먹기', 5, x => (x.diet || []).includes('leafy')],
+    ['🏃', '운동 140분 채우기', 140, x => x.exercise || 0],
+    ['📞', '안부 인사 4일 하기', 4, x => x.social],
+    ['🧩', '두뇌 게임 5일 완료하기', 5, x => (x.cognitive || []).includes('puzzle')],
+    ['🙂', '감사 한 줄 5일 적기', 5, x => x.note],
+    ['🍺', '과음하지 않기 6일', 6, x => (x.health || []).includes('alcohol')],
+    ['🫐', '베리류 3일 먹기', 3, x => (x.diet || []).includes('berries')]
+  ];
+  const MENU = { leafy: '시금치나물·쌈채소', veg: '당근·브로콜리 볶음', berries: '요거트에 블루베리', nuts: '호두 한 줌 간식', oil: '올리브오일 샐러드', grains: '잡곡밥·귀리죽', fish: '고등어구이·렌틸콩 수프', poultry: '닭가슴살 샐러드' };
+  const ROUTINE = [['목·어깨 돌리기', 30, '목은 천천히 좌우로, 어깨는 크게 돌려요'], ['팔 벌려 가슴 펴기', 30, '팔을 뒤로 젖히고 가슴을 펴요'], ['제자리 걷기', 60, '무릎을 가볍게 들어 올리며 걷어요'], ['의자에서 앉았다 일어나기', 45, '천천히, 손은 가슴 앞에'], ['벽 짚고 팔굽혀펴기', 30, '벽에서 한 걸음 떨어져 천천히'], ['한 발 서기', 30, '벽이나 의자를 잡고 15초씩 번갈아'], ['종아리 스트레칭', 30, '벽을 밀며 뒤꿈치를 바닥에 붙여요'], ['심호흡 마무리', 45, '코로 깊게 들이쉬고 길게 내쉬어요']];
+  let routT = null;
+  function buildChallenge() {
+    document.querySelector('.tip').insertAdjacentHTML('afterend', '<div class="chal"><b>🏆 이번 주 챌린지</b><span id="chalTxt"></span><div class="cbar"><i id="chalFill"></i></div><small id="chalNum"></small></div>');
+    document.querySelector('.quick').insertAdjacentHTML('afterend', '<button type="button" class="routine-btn" onclick="openRoutine()">▶ 5분 따라하기 (집에서 하는 운동)</button>');
+    document.querySelector('[data-cat="diet"] .check-grid').insertAdjacentHTML('afterend', '<p class="dhint" id="dietHint"></p>');
+    const o = document.createElement('div');
+    o.id = 'routSheet'; o.className = 'sheet';
+    o.innerHTML = '<div class="sheet-card"><h3>5분 따라하기</h3><p class="sheet-p">무리하지 말고 어지러우면 바로 멈추세요. 균형 동작은 벽이나 의자를 잡고 하세요.</p><div id="routBody"></div><button type="button" class="sheet-close" onclick="closeRoutine()">닫기</button></div>';
+    document.body.appendChild(o);
+  }
+  function renderChallenge() {
+    if (!document.getElementById('chalTxt')) return;
+    const c = CHALS[Math.floor(todayD.getTime() / 604800000) % CHALS.length];
+    let v = 0;
+    last7Dates().forEach(d => { const x = store[dateKey(d)]; if (x) { const r = c[3](x); v += typeof r === 'number' ? r : (r ? 1 : 0); } });
+    const pct = Math.min(v / c[2], 1) * 100;
+    document.getElementById('chalTxt').textContent = c[0] + ' ' + c[1];
+    document.getElementById('chalFill').style.width = pct + '%';
+    document.getElementById('chalNum').textContent = pct >= 100 ? '달성했어요! 🎉' : Math.min(v, c[2]) + ' / ' + c[2];
+  }
+  function renderDietHint() {
+    const el = document.getElementById('dietHint');
+    if (!el) return;
+    const e = getEntry(todayKeyStr), r = Math.floor(todayD.getTime() / 86400000);
+    const left = Object.keys(MENU).filter(k => !(e.diet || []).includes(k));
+    const pick = [0, 1].map(i => left[(r + i) % left.length]).filter((k, i, a) => a.indexOf(k) === i);
+    el.textContent = left.length ? '💡 오늘은 ' + pick.map(k => MENU[k]).join(' · ') + ' 어때요?' : '오늘 식단을 모두 챙겼어요. 아주 훌륭해요 👏';
+  }
+  function openRoutine() {
+    if (dayOffset !== 0) shiftDay(-dayOffset);
+    document.getElementById('routSheet').classList.add('open');
+    runRoutine();
+  }
+  function closeRoutine() { clearInterval(routT); document.getElementById('routSheet').classList.remove('open'); }
+  function runRoutine() {
+    clearInterval(routT);
+    let i = 0, left = ROUTINE[0][1];
+    const draw = () => { document.getElementById('routBody').innerHTML = '<p class="alt-hint">' + (i + 1) + ' / ' + ROUTINE.length + '</p><div class="rname">' + ROUTINE[i][0] + '</div><div class="rcount">' + left + '</div><p class="sheet-p">' + ROUTINE[i][2] + '</p>'; };
+    draw();
+    routT = setInterval(() => {
+      left--;
+      if (left <= 0) {
+        i++;
+        if (i >= ROUTINE.length) {
+          clearInterval(routT);
+          document.getElementById('routBody').innerHTML = '<div class="rname">수고했어요 🎉</div><p class="sheet-p">운동 5분이 기록됐어요.</p>';
+          updateExercise(5);
+          return;
+        }
+        left = ROUTINE[i][1];
+      }
+      draw();
+    }, 1000);
+  }
+
+  // ---- 나만의 습관 · 검진 알림 · 4주 추세 · 화면 모드 ----
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const _render = render;
+  render = function () { _render(); renderHabits(); renderReminder(); renderQuick(); renderInsight(); if (document.getElementById('bdBtn')) renderBadges(); };
+  function buildReminder() {
+    document.querySelector('.tip').insertAdjacentHTML('afterend', '<div class="remind" id="remind" style="display:none"></div>');
+  }
+  function renderReminder() {
+    const el = document.getElementById('remind');
+    if (!el) return;
+    const c = store._checkups || {}, late = [];
+    CHECKUPS.forEach(([id, ico, name, , months]) => {
+      if (!months || !c[id]) return;
+      const d = new Date(c[id] + 'T00:00:00');
+      let m = (todayD.getFullYear() - d.getFullYear()) * 12 + todayD.getMonth() - d.getMonth();
+      if (todayD.getDate() < d.getDate()) m--;
+      if (m >= months) late.push(ico + ' ' + name.split(' (')[0]);
+    });
+    el.style.display = late.length ? 'block' : 'none';
+    el.textContent = late.length ? '🔔 검진할 시기가 지났을 수 있어요: ' + late.join(', ') : '';
+  }
+  function buildHabits() {
+    document.querySelector('#moodCard').insertAdjacentHTML('afterend', '<div class="hcard" id="habitCard"><b>✅ 나만의 습관</b><div id="habitList"></div><div class="hadd"><input type="text" id="habitIn" maxlength="20" placeholder="예: 혈압약 먹기"><button type="button" onclick="addHabit()">추가</button></div></div>');
+    const box = document.getElementById('habitList');
+    box.addEventListener('change', ev => {
+      const id = ev.target.dataset.h;
+      if (!id) return;
+      const e = getEntry(todayKeyStr);
+      e.custom = e.custom || [];
+      const i = e.custom.indexOf(id);
+      if (i >= 0) e.custom.splice(i, 1); else e.custom.push(id);
+      saveStore();
+    });
+    box.addEventListener('click', ev => {
+      const id = ev.target.dataset.x;
+      if (!id) return;
+      ev.preventDefault();
+      if (!confirm('이 습관을 삭제할까요?')) return;
+      store._habits = (store._habits || []).filter(x => x.id !== id);
+      saveStore(); renderHabits();
+    });
+  }
+  function addHabit() {
+    const inp = document.getElementById('habitIn'), t = inp.value.trim();
+    if (!t) return;
+    const hs = store._habits = store._habits || [];
+    if (hs.length >= 8) { toast('습관은 8개까지 추가할 수 있어요'); return; }
+    hs.push({ id: Date.now().toString(36), t: t.slice(0, 20) });
+    inp.value = '';
+    saveStore(); renderHabits();
+  }
+  function renderHabits() {
+    const box = document.getElementById('habitList');
+    if (!box) return;
+    const hs = store._habits || [], on = getEntry(todayKeyStr).custom || [];
+    box.innerHTML = hs.length ? hs.map(x => '<label class="hb"><input type="checkbox" data-h="' + esc(x.id) + '"' + (on.includes(x.id) ? ' checked' : '') + '><span>' + esc(x.t) + '</span><button type="button" class="hx" data-x="' + esc(x.id) + '" aria-label="삭제">✕</button></label>').join('') : '<p class="sheet-p">매일 챙기고 싶은 습관을 추가해보세요 (예: 혈압약 먹기)</p>';
+  }
+  function trend() {
+    const rows = [];
+    for (let w = 3; w >= 0; w--) {
+      let s = 0;
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(todayD);
+        d.setDate(d.getDate() - w * 7 - i);
+        const x = store[dateKey(d)];
+        s += x ? dayScore(x) : 0;
+      }
+      rows.push(Math.round(s / 7 * 100));
+    }
+    return '<p class="sheet-p"><b>최근 4주 달성도</b></p>' + rows.map((v, i) => '<div class="tr"><span>' + (i === 3 ? '이번 주' : (3 - i) + '주 전') + '</span><i style="width:' + Math.max(v, 3) + '%"></i><em>' + v + '%</em></div>').join('');
+  }
+  function applyTheme() {
+    let t = 'auto';
+    try { t = localStorage.getItem('mindgarden_theme') || 'auto'; } catch (e) {}
+    if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
+    document.querySelectorAll('[data-theme-btn]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeBtn === t)));
+  }
+  function setTheme(t) {
+    try { localStorage.setItem('mindgarden_theme', t); } catch (e) {}
+    applyTheme();
+  }
+
+  function setExercise(v) {
+    const e = getEntry(todayKeyStr);
+    e.exercise = Math.max(0, Math.min(999, Math.round(Number(v) || 0)));
+    saveStore(); render();
+  }
+  function setSleep(v) {
+    const e = getEntry(todayKeyStr);
+    e.sleepH = Math.max(0, Math.min(14, Math.round((Number(v) || 0) * 10) / 10));
+    e.health = e.health || [];
+    if (e.sleepH >= 7 && e.sleepH <= 8.5 && !e.health.includes('sleep')) e.health.push('sleep');
+    saveStore(); render();
+  }
+  function initTel() {
+    document.addEventListener('click', ev => {
+      const a = ev.target.closest('a[href^="tel:"]');
+      if (!a) return;
+      const num = a.getAttribute('href').replace('tel:', '').replace(/(\d{4})(\d{4})/, '$1-$2');
+      setTimeout(() => {
+        if (!document.hidden && navigator.clipboard) navigator.clipboard.writeText(num).then(() => toast('번호를 복사했어요. 전화 앱에 붙여넣으세요'), () => {});
+      }, 900);
+    });
+  }
+  function buildLayout() {
+    const nav = document.querySelector('.tabs');
+    nav.classList.add('bottombar');
+    nav.insertAdjacentHTML('afterbegin', '<button type="button" class="tab" data-tab="home" aria-pressed="true" style="--accent: var(--ink)" onclick="showCat(&quot;home&quot;)"><span class="tico">🏠</span><span>홈</span></button>');
+    document.body.appendChild(nav);
+    const SV = {
+      home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+      exercise: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
+      diet: '<path d="M5 19c0-8 5-14 14-14 0 9-6 14-14 14z"/><path d="M5 19l8-8"/>',
+      social: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c2.5.3 4 2 4 4.5"/>',
+      cognitive: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+      health: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+      games: '<rect x="3" y="8" width="18" height="10" rx="4"/><path d="M8 11v4M6 13h4"/><circle cx="15.5" cy="12" r=".8"/><circle cx="17.5" cy="14" r=".8"/>'
+    };
+    nav.querySelectorAll('.tab').forEach(t => {
+      const ic = t.querySelector('.tico'), d = SV[t.dataset.tab];
+      if (ic && d) ic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
+    });
+    nav.querySelectorAll('.tab span:last-child').forEach(s => { s.textContent = s.textContent.replace('사회활동', '사회').replace('인지활동', '인지'); });
+    document.querySelector('.wrap').prepend(document.querySelector('.daynav'));
+    document.querySelector('.daynav').appendChild(document.getElementById('fsBtn'));
+    document.querySelector('.week').insertAdjacentHTML('beforebegin', '<div class="hq" id="homeQuick"></div>');
+    const Q = [['exercise', '🏃', '운동'], ['diet', '🥗', '식단'], ['social', '👥', '사회'], ['cognitive', '🧠', '인지'], ['health', '🩺', '건강'], ['games', '🎮', '게임']];
+    const hq = document.getElementById('homeQuick');
+    hq.innerHTML = Q.map(q => '<button type="button" class="qc" data-go="' + q[0] + '"><span class="qi">' + q[1] + '</span><b>' + q[2] + '</b><small data-q="' + q[0] + '"></small></button>').join('');
+    hq.addEventListener('click', ev => {
+      const b = ev.target.closest('.qc');
+      if (!b) return;
+      if (b.dataset.go === 'games') openGames(); else { showCat(b.dataset.go); window.scrollTo(0, 0); }
+    });
+    renderQuick();
+  }
+  function renderQuick() {
+    document.querySelectorAll('[data-q]').forEach(s => {
+      const c = document.querySelector('[data-cat="' + s.dataset.q + '"] .cat-count');
+      s.textContent = c ? c.textContent : (s.dataset.q === 'games' ? '8종' : '');
+    });
+  }
+  function timerStart() { try { return Number(localStorage.getItem('mindgarden_timer')) || 0; } catch (e) { return 0; } }
+  function buildTimer() {
+    document.querySelector('[data-cat="exercise"] .quick').insertAdjacentHTML('afterend', '<button type="button" class="tm" id="tmBtn"></button>');
+    document.getElementById('tmBtn').onclick = toggleTimer;
+    buildGuide();
+    setInterval(renderTimer, 1000);
+    renderTimer();
+  }
+  function toggleTimer() {
+    const s = timerStart();
+    if (!s) { try { localStorage.setItem('mindgarden_timer', String(Date.now())); } catch (e) {} }
+    else {
+      const mins = Math.round((Date.now() - s) / 60000);
+      try { localStorage.removeItem('mindgarden_timer'); } catch (e) {}
+      if (mins >= 1) {
+        const e = getEntry(dateKey(todayD));
+        e.exercise = Math.min(999, (e.exercise || 0) + mins);
+        saveStore(); render(); toast('운동 ' + mins + '분을 오늘 기록에 더했어요 💪');
+      } else toast('1분 미만이라 기록하지 않았어요');
+    }
+    renderTimer();
+  }
+  function renderTimer() {
+    const b = document.getElementById('tmBtn');
+    if (!b) return;
+    const s = timerStart();
+    if (!s) { b.textContent = '⏱ 운동 타이머 시작'; b.classList.remove('on'); return; }
+    const sec = Math.floor((Date.now() - s) / 1000);
+    b.textContent = '⏹ 운동 중 ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') + ' · 눌러서 끝내기';
+    b.classList.add('on');
+  }
+  function speak(text) {
+    if (!('speechSynthesis' in window)) { toast('이 기기는 읽어주기를 지원하지 않아요'); return; }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ko-KR'; u.rate = 0.9;
+    speechSynthesis.speak(u);
+  }
+  function speakTip() { const t = document.querySelector('#tipBox span'); if (t) speak(t.textContent); }
+  let installEv = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; const b = document.getElementById('installBtn'); if (b) b.style.display = ''; });
+  function installApp() { if (installEv) { installEv.prompt(); installEv = null; } }
+  function buildReport() {
+    document.querySelector('[data-cat="health"]').insertAdjacentHTML('beforeend', '<button type="button" class="risk-btn" id="rpBtn" style="width:100%;margin-top:14px">📋 진료 상담용 요약 공유하기</button>');
+    document.getElementById('rpBtn').onclick = shareReport;
+  }
+  function shareReport() {
+    const days = [];
+    for (let i = 0; i < 30; i++) { const d = new Date(todayD); d.setDate(d.getDate() - i); days.push(store[dateKey(d)]); }
+    const sum = f => days.reduce((a, x) => a + (x ? f(x) : 0), 0);
+    const avg = a => a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : '기록 없음';
+    const sl = days.filter(x => x && x.sleepH).map(x => x.sleepH), mo = days.filter(x => x && x.mood).map(x => x.mood);
+    const c = store._checkups || {};
+    const chk = CHECKUPS.filter(x => c[x[0]]).map(x => x[2].split(' (')[0] + ' ' + c[x[0]]).join(', ') || '기록 없음';
+    const text = ['[또렷 · 최근 30일 요약]', '기록한 날: ' + days.filter(x => x && hasActivity(x)).length + '일',
+      '주당 운동: 평균 ' + Math.round(sum(x => x.exercise || 0) / 30 * 7) + '분', '평균 수면: ' + (sl.length ? avg(sl) + '시간' : '기록 없음'), '평균 기분: ' + (mo.length ? avg(mo) + ' / 5' : '기록 없음'),
+      '사회활동: ' + sum(x => x.social ? 1 : 0) + '일', '인지활동: ' + sum(x => (x.cognitive || []).length) + '회', '검진 기록: ' + chk].join('\n');
+    if (navigator.share) navigator.share({ title: '또렷 요약', text: text }).catch(() => {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('요약을 복사했어요. 진료 때 보여주세요'), () => toast('복사할 수 없어요. 직접 선택해 복사해 주세요'));
+  }
+  function achData() {
+    const xs = Object.keys(store).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).map(k => store[k] || {});
+    const cnt = f => xs.filter(f).length, ck = store._checkups || {}, st = computeStreak();
+    return [
+      ['🎯', '첫 기록', '처음으로 하루를 기록했어요', cnt(x => hasActivity(x)) >= 1],
+      ['🔥', '3일 연속', '3일 연속 기록', st >= 3],
+      ['🏅', '7일 연속', '7일 연속 기록', st >= 7],
+      ['👑', '30일 연속', '30일 연속 기록', st >= 30],
+      ['🏃', '운동 600분', '누적 운동 600분', xs.reduce((a, x) => a + (x.exercise || 0), 0) >= 600],
+      ['🥗', '식단 7일', '식단 3가지 이상 챙긴 날 7일', cnt(x => (x.diet || []).length >= 3) >= 7],
+      ['🧩', '게임 5일', '게임을 끝낸 날 5일', cnt(x => (x.cognitive || []).includes('puzzle')) >= 5],
+      ['😴', '숙면 7일', '7~8.5시간 잔 날 7일', cnt(x => x.sleepH >= 7 && x.sleepH <= 8.5) >= 7],
+      ['🙂', '마음 기록 7일', '기분을 기록한 날 7일', cnt(x => x.mood) >= 7],
+      ['👥', '사회활동 10일', '사람들과 교류한 날 10일', cnt(x => x.social) >= 10],
+      ['🏥', '검진 3가지', '검진·접종 날짜 3가지 기록', Object.keys(ck).filter(k => ck[k]).length >= 3],
+      ['🌟', '누적 30일', '기록한 날 누적 30일', cnt(x => hasActivity(x)) >= 30]
+    ];
+  }
+  function buildBadges() {
+    document.getElementById('homeQuick').insertAdjacentHTML('afterend', '<button type="button" class="bd-btn" id="bdBtn"></button>');
+    const o = document.createElement('div');
+    o.id = 'badgeSheet'; o.className = 'sheet';
+    o.innerHTML = '<div class="sheet-card"><h3>🏆 배지 도감</h3><div id="bdList"></div><button type="button" class="sheet-close" onclick="document.getElementById(&quot;badgeSheet&quot;).classList.remove(&quot;open&quot;)">닫기</button></div>';
+    document.body.appendChild(o);
+    document.getElementById('bdBtn').onclick = () => { renderBadges(); o.classList.add('open'); };
+    renderBadges();
+  }
+  function renderBadges() {
+    const A = achData(), n = A.filter(a => a[3]).length;
+    document.getElementById('bdBtn').textContent = '🏆 배지 도감 ' + n + '/' + A.length;
+    document.getElementById('bdList').innerHTML = A.map(a => '<div class="bd' + (a[3] ? '' : ' off') + '"><i>' + a[0] + '</i><div><b>' + a[1] + '</b><small>' + a[2] + (a[3] ? ' · 달성!' : '') + '</small></div></div>').join('');
+  }
+  function buildVoice() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition, ni = document.getElementById('noteIn');
+    if (!SR || !ni) return;
+    ni.insertAdjacentHTML('afterend', '<button type="button" class="mic" id="micBtn">🎤 말로 쓰기</button>');
+    document.getElementById('micBtn').onclick = () => {
+      const r = new SR();
+      r.lang = 'ko-KR'; r.interimResults = false;
+      r.onresult = ev => { ni.value = (ni.value + ' ' + ev.results[0][0].transcript).trim().slice(0, 80); ni.dispatchEvent(new Event('change')); };
+      r.onerror = () => toast('음성 인식을 사용할 수 없어요');
+      toast('말씀해 주세요');
+      try { r.start(); } catch (e) {}
+    };
+  }
+  function initBack() {
+    if (!matchMedia('(display-mode: standalone)').matches) return;
+    let skip = false;
+    history.replaceState({ b: 0 }, '');
+    const sc = showCat;
+    showCat = function (c) {
+      const prev = document.body.dataset.view;
+      sc(c);
+      if (c !== 'home' && prev === 'home') history.pushState({ b: 2 }, '');
+      else if (c === 'home' && history.state && history.state.b === 2) { skip = true; history.back(); }
+    };
+    new MutationObserver(ms => ms.forEach(m => {
+      const was = (m.oldValue || '').includes('open'), now = m.target.classList.contains('open');
+      if (!m.target.matches('.gscreen, .sheet')) return;
+      if (now && !was) history.pushState({ b: 1 }, '');
+      else if (!now && was && history.state && history.state.b === 1) { skip = true; history.back(); }
+    })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+    window.addEventListener('popstate', () => {
+      if (skip) { skip = false; return; }
+      const o = document.querySelectorAll('.gscreen.open, .sheet.open');
+      if (o.length) { o.forEach(e => e.classList.remove('open')); document.body.style.overflow = ''; return; }
+      if (document.body.dataset.view !== 'home') sc('home');
+    });
+  }
+  const MENUS = [
+    ['오트밀 + 블루베리 + 호두', '현미잡곡밥 + 고등어구이 + 시금치나물', '두부 샐러드(올리브오일) + 닭가슴살'],
+    ['통밀토스트 + 삶은 달걀 + 방울토마토', '귀리밥 + 연어구이 + 깻잎쌈', '렌틸콩 채소수프 + 상추 샐러드'],
+    ['그릭요거트 + 딸기 + 아몬드', '보리밥 + 콩나물국 + 청경채볶음(올리브오일)', '닭가슴살 채소볶음 + 현미밥'],
+    ['현미죽 + 김 + 삶은 브로콜리', '잡곡밥 + 꽁치조림 + 쑥갓무침', '병아리콩 샐러드 + 통밀빵'],
+    ['통밀빵 + 아보카도 + 삶은 달걀', '현미 비빔밥(시금치·당근·콩나물)', '연어 샐러드 + 올리브오일'],
+    ['오트밀 + 라즈베리 + 아몬드', '곤드레 현미밥 + 두부구이', '닭가슴살 쌈(상추·깻잎) + 채소'],
+    ['삶은 고구마 + 요거트 + 블루베리', '잡곡밥 + 고등어조림(무) + 시금치국', '검은콩 샐러드 + 방울토마토']
+  ];
+  let menuShift = 0;
+  function buildMenu() {
+    document.querySelector('[data-cat="diet"] .check-grid').insertAdjacentHTML('beforebegin', '<div class="menu" id="menuBox"></div>');
+    renderMenu();
+  }
+  function renderMenu() {
+    const n = MENUS.length, i = (((Math.floor(todayD.getTime() / 86400000) + menuShift) % n) + n) % n, m = MENUS[i];
+    document.getElementById('menuBox').innerHTML = '<b>🍽️ 오늘의 MIND 식단 예시</b><p><span>🌅 아침</span>' + m[0] + '</p><p><span>☀️ 점심</span>' + m[1] + '</p><p><span>🌙 저녁</span>' + m[2] + '</p><button type="button" onclick="menuShift++;renderMenu()">다른 메뉴 보기 ›</button><small>참고용 예시예요. 질환·알레르기가 있다면 의사·영양사와 상의하세요.</small>';
+  }
+  let sfxOn = true;
+  try { sfxOn = localStorage.getItem('mindgarden_sfx') !== '0'; } catch (e) {}
+  function beep(freq, dur, when) {
+    if (!sfxOn) return;
+    try {
+      const A = window.AudioContext || window.webkitAudioContext;
+      if (!A) return;
+      const ctx = beep.ctx || (beep.ctx = new A()), o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + when;
+      o.type = 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t); o.stop(t + dur + 0.05);
+    } catch (e) {}
+  }
+  function chime() { beep(660, .18, 0); beep(880, .22, .12); beep(1175, .3, .26); }
+  function renderSfx() { const b = document.getElementById('sfxBtn'); if (b) b.textContent = sfxOn ? '🔔 효과음 켜짐 (누르면 끄기)' : '🔕 효과음 꺼짐 (누르면 켜기)'; }
+  function toggleSfx() {
+    sfxOn = !sfxOn;
+    try { localStorage.setItem('mindgarden_sfx', sfxOn ? '1' : '0'); } catch (e) {}
+    renderSfx();
+    if (sfxOn) chime();
+  }
+  function makeCard() {
+    const c = document.createElement('canvas');
+    c.width = 1080; c.height = 1350;
+    const g = c.getContext('2d'), e = getEntry(dateKey(todayD));
+    const pct = Math.round(dayScore(e) * 100), streak = computeStreak();
+    const bg = g.createLinearGradient(0, 0, 1080, 1350);
+    bg.addColorStop(0, '#46603A'); bg.addColorStop(1, '#1B2616');
+    g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
+    g.strokeStyle = 'rgba(246,240,224,.09)'; g.lineWidth = 3;
+    for (let r = 140; r < 1000; r += 64) { g.beginPath(); g.arc(1020, 120, r, 0, 7); g.stroke(); }
+    g.fillStyle = '#F6F0E0'; g.textAlign = 'center';
+    g.font = '700 120px "Gowun Batang", "Noto Sans KR", serif'; g.fillText('또렷', 540, 210);
+    g.font = '400 40px "Gowun Dodum", "Noto Sans KR", sans-serif'; g.fillStyle = '#D9D3BE'; g.fillText('하루 한 걸음, 생각이 또렷해지는 습관', 540, 280);
+    g.lineWidth = 46; g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.16)';
+    g.beginPath(); g.arc(540, 700, 250, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = '#F2C14E';
+    if (pct > 0) { g.beginPath(); g.arc(540, 700, 250, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct / 100); g.stroke(); }
+    g.fillStyle = '#F6F0E0'; g.font = '700 170px "Gowun Batang", "Noto Sans KR", serif'; g.fillText(pct + '%', 540, 745);
+    g.font = '400 40px "Gowun Dodum", "Noto Sans KR", sans-serif'; g.fillStyle = '#D9D3BE'; g.fillText('오늘의 달성도', 540, 830);
+    g.fillStyle = '#F2C14E'; g.font = '700 54px "Gowun Dodum", "Noto Sans KR", sans-serif'; g.fillText('🔥 연속 ' + streak + '일', 540, 1080);
+    g.fillStyle = '#F6F0E0'; g.font = '400 42px "Gowun Dodum", "Noto Sans KR", sans-serif';
+    g.fillText((todayD.getMonth() + 1) + '월 ' + todayD.getDate() + '일 · 운동 ' + (e.exercise || 0) + '분 · 인지 ' + (e.cognitive || []).length + '회', 540, 1160);
+    g.fillStyle = 'rgba(246,240,224,.55)'; g.font = '400 34px "Gowun Dodum", "Noto Sans KR", sans-serif'; g.fillText('#또렷 #뇌건강습관', 540, 1260);
+    return c;
+  }
+  function shareCard() {
+    makeCard().toBlob(b => {
+      const f = new File([b], 'ttoryeot.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: '또렷' }).catch(() => {});
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'ttoryeot.png'; a.click(); toast('이미지를 저장했어요'); }
+    });
+  }
+  function buildInsight() {
+    document.getElementById('homeQuick').insertAdjacentHTML('afterend', '<div class="insight" id="insight"></div>');
+  }
+  function renderInsight() {
+    const el = document.getElementById('insight');
+    if (!el) return;
+    const rows = [];
+    for (let i = 0; i < 30; i++) {
+      const d = new Date(todayD); d.setDate(d.getDate() - i);
+      const x = store[dateKey(d)];
+      if (x && hasActivity(x)) rows.push({ d: d, x: x });
+    }
+    if (rows.length < 5) { el.innerHTML = '<b>📈 내 패턴</b><span>기록이 5일 이상 쌓이면 나만의 패턴을 알려드려요.</span>'; return; }
+    const lines = [], wd = [0, 0, 0, 0, 0, 0, 0], wn = [0, 0, 0, 0, 0, 0, 0];
+    rows.forEach(r => { wd[r.d.getDay()] += dayScore(r.x); wn[r.d.getDay()]++; });
+    let bi = -1, bv = 0;
+    wd.forEach((v, i) => { if (wn[i] && v / wn[i] > bv) { bv = v / wn[i]; bi = i; } });
+    if (bi >= 0) lines.push('가장 활발한 요일은 ' + DAY_LABELS[bi] + '요일이에요.');
+    const cats = [['운동', x => x.exercise > 0], ['식단', x => (x.diet || []).length > 0], ['사회활동', x => !!x.social], ['인지활동', x => (x.cognitive || []).length > 0], ['건강 체크', x => (x.health || []).length > 0]].map(c => [c[0], rows.filter(r => c[1](r.x)).length]);
+    cats.sort((a, b) => b[1] - a[1]);
+    lines.push('가장 잘 챙긴 항목은 ' + cats[0][0] + '(' + cats[0][1] + '일), 더 챙기면 좋은 항목은 ' + cats[4][0] + '(' + cats[4][1] + '일)이에요.');
+    const good = rows.filter(r => r.x.sleepH >= 7 && r.x.mood), bad = rows.filter(r => r.x.sleepH > 0 && r.x.sleepH < 7 && r.x.mood);
+    if (good.length >= 3 && bad.length >= 3) {
+      const a = good.reduce((s, r) => s + r.x.mood, 0) / good.length, b = bad.reduce((s, r) => s + r.x.mood, 0) / bad.length;
+      lines.push('잠을 7시간 이상 잔 날은 기분이 평균 ' + Math.abs(a - b).toFixed(1) + '점 ' + (a >= b ? '더 좋았어요.' : '덜 좋았어요.'));
+    }
+    el.innerHTML = '<b>📈 내 패턴 · 최근 30일</b>' + lines.map(l => '<span>' + l + '</span>').join('');
+  }
+  const EXG = [
+    ['유산소', '🚶', '빠르게 걷기', '쉬움', '하루 30분 × 주 5일 (10분씩 나눠도 돼요)', ['등을 펴고 시선은 3~4m 앞을 봐요', '팔을 자연스럽게 흔들며 발뒤꿈치부터 닿고 발끝으로 밀어내요', '숨이 약간 차지만 대화는 가능한 속도를 유지해요'], '무릎이 아프면 평지·쿠션 있는 신발로, 처음엔 10분부터 시작하세요.'],
+    ['유산소', '🦵', '제자리 걷기 (실내)', '쉬움', '1분 × 3세트, 세트 사이 30초 쉬기', ['벽이나 의자 옆에 서서 한 손으로 가볍게 짚어요', '무릎을 허리 높이까지 천천히 번갈아 올려요', '팔도 함께 흔들어 리듬을 만들어요'], '비 오는 날이나 미세먼지 날에 좋아요. 어지러우면 바로 멈추세요.'],
+    ['근력', '🪑', '의자 앉았다 일어서기', '보통', '8~12회 × 2세트, 주 2~3일', ['의자 앞쪽에 앉아 두 팔을 가슴 앞에 교차해요', '숨을 내쉬며 2초에 걸쳐 천천히 일어나요', '3초 동안 천천히 앉아요 (털썩 앉지 않기)'], '무릎이 발끝보다 안쪽을 향하게 하고, 의자가 미끄러지지 않게 벽에 붙이세요.'],
+    ['근력', '🧱', '벽 팔굽혀펴기', '쉬움', '10회 × 2세트, 주 2일', ['벽에서 팔 길이만큼 떨어져 어깨너비로 손을 짚어요', '팔꿈치를 굽혀 가슴을 벽 쪽으로 천천히 가져가요', '숨을 내쉬며 팔을 펴서 밀어내요'], '허리가 꺾이지 않게 배에 힘을 주세요. 어깨가 아프면 각도를 줄이세요.'],
+    ['근력', '🥤', '물병 들기 (팔 운동)', '쉬움', '10회 × 2세트, 주 2일', ['500ml 물병을 양손에 들고 팔꿈치를 몸 옆에 붙여요', '숨을 내쉬며 병을 어깨 쪽으로 천천히 들어요', '2초 멈추고 3초에 걸쳐 내려요'], '반동을 쓰지 말고 천천히 하세요. 손목이 아프면 더 가벼운 것으로 바꾸세요.'],
+    ['근력', '🦶', '발뒤꿈치 들기', '쉬움', '12회 × 2세트, 주 2~3일', ['의자나 벽을 가볍게 잡고 발을 골반 너비로 벌려요', '숨을 내쉬며 발뒤꿈치를 최대한 들어요', '2초 유지한 뒤 천천히 내려요'], '종아리 힘은 걸음과 균형의 기본이에요. 쥐가 나면 멈추고 스트레칭하세요.'],
+    ['균형', '🦩', '한 발 서기', '보통', '10~30초 × 양쪽 3회, 주 3일 이상', ['의자나 벽 옆에 서서 한 손으로 잡아요', '한 발을 들고 시선은 앞의 한 점에 고정해요', '익숙해지면 손을 떼고 시간을 늘려요'], '반드시 잡을 곳 옆에서 하세요. 눈을 감는 동작은 안전할 때만 해보세요.'],
+    ['균형', '📏', '일자 걷기 (탠덤 걷기)', '보통', '10걸음 × 3회, 주 3일 이상', ['벽 옆에 서서 한 줄 위를 걷는다고 생각해요', '앞발 뒤꿈치를 뒷발 발끝에 붙이며 한 걸음씩 걸어요', '시선은 앞을 보고 팔은 벌려 균형을 잡아요'], '낙상 예방에 효과적인 대표 균형운동이에요. 넘어질 것 같으면 벽을 잡으세요.'],
+    ['스트레칭', '🙆', '어깨·목 풀기', '쉬움', '매일 3~5분', ['어깨를 뒤로 천천히 10번, 앞으로 10번 돌려요', '고개를 오른쪽으로 기울여 15초 유지하고 반대쪽도 해요', '숨을 크게 쉬며 어깨의 힘을 빼요'], '목을 크게 돌리지 말고 천천히 기울이기만 하세요. 저림이 있으면 중단하세요.'],
+    ['스트레칭', '🧘', '허벅지 뒤쪽 스트레칭', '쉬움', '20초 × 양쪽 2회, 운동 뒤', ['의자 끝에 앉아 한쪽 다리를 앞으로 펴고 발끝을 몸쪽으로 당겨요', '등을 펴고 상체를 살짝 숙여 허벅지 뒤가 당기는 곳에서 멈춰요', '숨을 천천히 쉬며 20초 유지해요'], '반동을 주지 마세요. 아플 정도로 당기지 않고 \'시원한\' 정도까지만 하세요.'],
+    ['뇌+몸', '🔢', '걸으며 숫자 세기', '보통', '5분, 주 2~3회', ['안전한 평지에서 천천히 걸어요', '걸으면서 100부터 3씩(익숙하면 7씩) 거꾸로 세요', '틀려도 괜찮아요. 멈추지 말고 이어가요'], '몸과 두뇌를 동시에 쓰는 \'이중과제\' 운동이에요. 걸음이 불안정하면 앉아서 하세요.'],
+    ['뇌+몸', '👏', '손뼉·무릎·발 구르기', '보통', '2분 × 3세트', ['의자에 앉아 4박자를 세요', '1 손뼉 → 2 무릎 치기 → 3 손뼉 → 4 발 구르기를 반복해요', '익숙해지면 속도를 올리거나 순서를 바꿔보세요'], '리듬에 맞춰 즐겁게 하는 게 핵심이에요. 좋아하는 음악을 틀어도 좋아요.']
+  ];
+  const EXC = ['유산소', '근력', '균형', '스트레칭', '뇌+몸'];
+  function buildGuide() {
+    document.getElementById('tmBtn').insertAdjacentHTML('afterend', '<button type="button" class="tm gd" onclick="openGuide()">📘 운동 가이드 · 동작 따라하기</button>');
+    const o = document.createElement('div');
+    o.id = 'guideSheet'; o.className = 'sheet';
+    o.innerHTML = '<div class="sheet-card"><h3>📘 운동 가이드</h3><p class="sheet-p">WHO는 성인에게 주 150분 이상의 중강도 유산소 운동과 주 2일 이상의 근력운동을 권해요. 65세 이상은 균형운동을 주 3일 이상 더하라고 해요.</p><div class="rk-card"><h4>이번 주 추천 구성 예시</h4><p>월·수·금: 걷기 30분 + 근력 2~3가지<br>화·목: 걷기 30분 + 균형 2가지 + 스트레칭<br>토: 이중과제 걷기 + 가벼운 율동 · 일: 쉬거나 가벼운 산책</p></div><div class="gpicks" id="guideChips"></div><div id="guideList"></div><div class="rk-card"><h4>안전 수칙</h4><p>운동 전 5분 가볍게 몸을 풀고, 운동 뒤에는 스트레칭으로 마무리하세요. 통증이 생기면 멈추고, 물을 충분히 드세요.</p><p class="rk-care">⚠️ 가슴 통증·심한 어지러움·평소와 다른 숨참이 있으면 즉시 중단하고 진료받으세요. 심장·관절·혈압 질환이 있거나 약을 복용 중이면 시작 전에 의사와 상의하세요.</p></div><button type="button" class="sheet-close" onclick="closeSheet(\'guideSheet\')">닫기</button></div>';
+    document.body.appendChild(o);
+    document.getElementById('guideChips').innerHTML = ['전체'].concat(EXC).map((c, i) => '<button type="button" class="gpick" aria-pressed="' + (i === 0) + '" onclick="renderGuide(\'' + c + '\', this)">' + c + '</button>').join('');
+    renderGuide('전체');
+  }
+  function openGuide() { document.getElementById('guideSheet').classList.add('open'); }
+  function renderGuide(cat, btn) {
+    if (btn) document.querySelectorAll('#guideChips .gpick').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    document.getElementById('guideList').innerHTML = EXG.filter(x => cat === '전체' || x[0] === cat).map(x => '<div class="rk-card"><h4><span>' + x[1] + ' ' + x[2] + '</span><em>' + x[3] + '</em></h4><p><b>' + x[0] + '</b> · ' + x[4] + '</p><ol class="gsteps">' + x[5].map(s => '<li>' + s + '</li>').join('') + '</ol><p class="rk-care">⚠️ ' + x[6] + '</p></div>').join('');
+  }
+  function closeSheet(id) { const e = document.getElementById(id); if (e) e.classList.remove('open'); }
+  function initDayWatch() {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && dateKey(new Date()) !== dateKey(todayD)) location.reload();
+    });
+  }
+  function addXButtons() {
+    const mk = fn => { const x = document.createElement('button'); x.type = 'button'; x.className = 'x-close'; x.setAttribute('aria-label', '닫기'); x.textContent = '✕'; x.onclick = fn; return x; };
+    document.querySelectorAll('.sheet-card').forEach(card => {
+      if (card.querySelector(':scope > .x-close')) return;
+      card.insertBefore(mk(() => {
+        const cs = card.querySelectorAll('.sheet-close');
+        if (cs.length) { cs[cs.length - 1].click(); return; }
+        const sh = card.closest('.sheet'), fb = { routSheet: 'closeRoutine', breathSheet: 'closeBreath' }[sh.id];
+        if (fb && typeof window[fb] === 'function') window[fb](); else sh.classList.remove('open');
+      }), card.firstChild);
+    });
+    const bar = document.querySelector('#gameScreen .gs-bar');
+    if (bar && !bar.querySelector('.x-close')) bar.appendChild(mk(() => closeGames()));
+    if (!window.__xObs) { window.__xObs = new MutationObserver(() => addXButtons()); window.__xObs.observe(document.body, { childList: true }); }
+  }
+  function tidyHealth() {
+    document.getElementById('moodCard').insertAdjacentHTML('beforebegin', '<div class="chk-title">💗 마음 · 나만의 습관</div>');
+    const first = document.querySelector('[data-cat="health"] .hcard:not(#moodCard):not(#habitCard)');
+    if (first) first.insertAdjacentHTML('beforebegin', '<div class="chk-title">🧰 챙겨보기</div>');
+  }
+
+  function showCat(c) {
+    document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === c ? 'true' : 'false'));
+    document.querySelectorAll('.category').forEach(el => { el.hidden = c !== 'all' && el.dataset.cat !== c; });
+    document.body.dataset.view = c;
+    window.scrollTo(0, 0);
+    try { localStorage.setItem('mindgarden_tab', c); } catch (e) {}
+  }
+
+  buildGameScreen();
+  buildHero();
+  buildExtras();
+  buildSettings();
+  buildTip();
+  buildOptions();
+  buildHealth();
+  buildMore();
+  addWhy();
+  addIcons();
+  loadStore();
+  newGame();
+  render();
+  buildMood();
+  buildHabits();
+  tidyHealth();
+  initTel();
+  initDayWatch();
+  buildTimer();
+  buildReport();
+  buildMenu();
+  renderSfx();
+  buildVoice();
+  buildMonth();
+  buildReminder();
+  applyTheme();
+  buildChallenge();
+  renderChallenge();
+  renderDietHint();
+  renderMood();
+  renderHabits();
+  renderReminder();
+  buildLayout();
+  buildBadges();
+  buildInsight();
+  renderInsight();
+  showCat('home');
+  { const hs = location.hash.replace('#', ''); if (hs === 'games') openGames(); else if (['exercise', 'diet', 'social', 'cognitive', 'health'].includes(hs)) showCat(hs); }
+  initBack();
+  addXButtons();
+  buildIntro();
+
+  // ---- 하단 광고 자리: 실제 탭 바·광고 높이에 맞춰 위치(--nav-h)와 여백(--ad-h)을 맞춤 ----
+  function fitAdSlot() {
+    const nav = document.querySelector('.tabs.bottombar'), slot = document.getElementById('ad-banner-slot');
+    if (!nav || !slot) return;
+    const st = document.documentElement.style;
+    st.setProperty('--nav-h', nav.offsetHeight + 'px');
+    st.setProperty('--ad-h', (slot.hidden ? 0 : slot.offsetHeight) + 'px');
+  }
+  window.addEventListener('resize', fitAdSlot);
+  window.addEventListener('load', fitAdSlot);
+  fitAdSlot();
+  if (window.ResizeObserver) {
+    const adRO = new ResizeObserver(fitAdSlot);
+    const navEl = document.querySelector('.tabs.bottombar'), slotEl = document.getElementById('ad-banner-slot');
+    if (navEl) adRO.observe(navEl);
+    if (slotEl) adRO.observe(slotEl);
+  }
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>

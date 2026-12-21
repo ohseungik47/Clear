@@ -1,0 +1,14 @@
+# ads.txt — 또렷 (https://ohseungik47.github.io/ttoryeot/)
+#
+# Google AdSense 승인을 받으면 아래 주석(#)을 지우고,
+# pub-0000000000000000 을 본인의 게시자 ID로 바꾸세요.
+# (AdSense > 사이트 > ads.txt 스니펫에서 정확한 한 줄을 복사할 수 있어요.)
+#
+# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
+#
+# 참고:
+# · 지금은 주석만 있는 자리 표시 파일이라 광고에 아무 영향이 없어요.
+# · AdSense는 ads.txt를 도메인 루트(https://ohseungik47.github.io/ads.txt)에서 찾아요.
+#   이 앱은 https://ohseungik47.github.io/ttoryeot/ 아래의 프로젝트 사이트라서,
+#   AdSense가 루트 파일을 요구하면 ohseungik47.github.io 저장소를 만들어
+#   그 루트에 같은 한 줄을 올려야 할 수 있어요.

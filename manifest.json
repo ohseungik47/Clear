@@ -1,0 +1,83 @@
+{
+  "name": "또렷 - 뇌 건강 습관 기록",
+  "short_name": "또렷",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#3B4A2E",
+  "theme_color": "#3B4A2E",
+  "description": "운동, 식단(MIND), 사회활동, 인지활동을 매일 기록하는 뇌 건강 습관 트래커",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "./icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "오늘 기록",
+      "short_name": "기록",
+      "url": "./#home",
+      "icons": [
+        {
+          "src": "./icon-180.png",
+          "sizes": "180x180",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "운동 기록",
+      "short_name": "운동",
+      "url": "./#exercise",
+      "icons": [
+        {
+          "src": "./icon-180.png",
+          "sizes": "180x180",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "두뇌 게임",
+      "short_name": "게임",
+      "url": "./#games",
+      "icons": [
+        {
+          "src": "./icon-180.png",
+          "sizes": "180x180",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "건강 체크",
+      "short_name": "건강",
+      "url": "./#health",
+      "icons": [
+        {
+          "src": "./icon-180.png",
+          "sizes": "180x180",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}
