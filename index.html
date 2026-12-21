@@ -1670,6 +1670,7 @@
   }
   .intro-card.is-first h2 { font-size: clamp(23px, 6.4vw, 28px); }
   .intro-card p { font-size: 15px; line-height: 1.62; color: #C7DCD1; margin: 0 auto 22px; max-width: 34ch; text-wrap: pretty; }
+  .intro-card h2, .intro-card p { word-break: keep-all; overflow-wrap: anywhere; }
   .intro-dots { display: flex; gap: 7px; justify-content: center; margin: 0 0 20px; }
   .intro-dots i { width: 7px; height: 7px; border-radius: 999px; background: rgba(255,255,255,.22); transition: width .3s var(--spring), background .25s; }
   .intro-dots i.on { width: 26px; background: linear-gradient(90deg, #8FE9C4, #4FC79C); box-shadow: 0 0 14px rgba(112,229,184,.55); }
@@ -3782,12 +3783,13 @@
         '<div class="intro-lang" role="group" aria-label="' + L('언어', 'Language') + '"><button type="button" data-l="ko" aria-pressed="' + (lang === 'ko') + '">한국어</button><button type="button" data-l="en" aria-pressed="' + (lang === 'en') + '">English</button><button type="button" data-l="zh" aria-pressed="' + (lang === 'zh') + '">中文</button><button type="button" data-l="ja" aria-pressed="' + (lang === 'ja') + '">日本語</button><button type="button" data-l="ru" aria-pressed="' + (lang === 'ru') + '">Русский</button><button type="button" data-l="es" aria-pressed="' + (lang === 'es') + '">Español</button></div></div>';
       ov.querySelector('.intro-btn').onclick = () => {
         if (i < S.length - 1) { i++; try { sessionStorage.setItem('mindgarden_intro_step', String(i)); } catch (e) {} draw(); }
-        else { try { localStorage.setItem('mindgarden_intro', '1'); sessionStorage.removeItem('mindgarden_intro_step'); } catch (e) {} ov.remove(); }
+        else { try { localStorage.setItem('mindgarden_intro', '1'); sessionStorage.removeItem('mindgarden_intro_step'); } catch (e) {} ov.remove(); document.body.style.overflow = ''; }
       };
       ov.querySelectorAll('.intro-lang button').forEach(b => { b.onclick = () => setLang(b.dataset.l); });
     };
     draw();
     document.body.appendChild(ov);
+    document.body.style.overflow = 'hidden';
   }
   function buildLangGate() {
     let saved = null, introDone = null;
