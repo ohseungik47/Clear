@@ -1684,11 +1684,11 @@
   }
   .intro-btn:hover { transform: translateY(-2px); box-shadow: 0 20px 40px -14px rgba(242,193,78,.72), inset 0 1px 0 rgba(255,255,255,.65); }
   .intro-btn:active { transform: scale(.96); }
-  .intro-lang { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin: 20px auto 0; max-width: 330px; }
+  .intro-lang { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 20px auto 0; max-width: 300px; }
   .intro-lang button {
-    flex: 0 1 auto; min-width: 0; min-height: 36px; padding: 6px 11px; border-radius: 999px;
+    width: 100%; min-width: 0; min-height: 36px; padding: 6px 4px; border-radius: 999px; white-space: nowrap;
     border: 1px solid rgba(255,255,255,.20); background: rgba(255,255,255,.055); color: #C7DCD1;
-    font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
     transition: background .2s, color .2s, border-color .2s, transform .2s var(--spring);
   }
   .intro-lang button:hover { border-color: rgba(143,241,200,.55); color: #F2FBF6; transform: translateY(-1px); }
@@ -1722,8 +1722,8 @@
     .intro-card.is-first h2 { font-size: 34px; }
     .intro-card p { font-size: 17px; margin-bottom: 28px; max-width: 40ch; }
     .intro-btn { min-height: 56px; padding: 15px 46px; font-size: 17px; }
-    .intro-lang { max-width: 420px; gap: 8px; margin-top: 24px; }
-    .intro-lang button { font-size: 13.5px; padding: 7px 14px; }
+    .intro-lang { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 24px; max-width: 100%; }
+    .intro-lang button { font-size: 12.5px; padding: 7px 4px; }
     .lang-opts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
     .lang-opts .intro-btn { min-height: 64px; font-size: 16.5px; border-radius: 20px; }
     .lo-tag { font-size: 11.5px; }
