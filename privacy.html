@@ -21,6 +21,7 @@
 <div class="lang-sw" role="group" aria-label="Language">
   <button type="button" data-l="ko">한국어</button>
   <button type="button" data-l="en">English</button>
+  <button type="button" data-l="zh">中文</button>
 </div>
 
 <section id="ko" lang="ko">
@@ -69,16 +70,41 @@
 <p>Please contact us through the developer contact shown in the app's Google Play Store listing.</p>
 </section>
 
+
+<section id="zh" lang="zh-CN" hidden>
+<h1>Ttoryeot 隐私政策</h1>
+<p class="date">生效日期：2026年12月3日</p>
+
+<h2>1. 我们收集的个人信息</h2>
+<p>Ttoryeot 不收集姓名、联系方式、位置等任何个人信息，也不会把你输入的内容发送到服务器。</p>
+
+<h2>2. 记录的保存</h2>
+<p>运动时间、饮食·社交活动·认知活动的勾选以及游戏记录，只保存在你的设备上（应用或浏览器的本地存储）。开发者无法查看这些记录。</p>
+
+<h2>3. 删除记录</h2>
+<p>点击应用底部的“重置全部记录”，或者删除应用或浏览器中的存储数据，所有记录都会被清除。</p>
+
+<h2>4. 外部服务</h2>
+<p>画面字体从 Google Fonts 加载。在此过程中，设备的 IP 地址等基本连接信息可能会传送给 Google。</p>
+
+<h2>5. 健康信息说明</h2>
+<p>本应用的内容是一般性的研究信息，不能替代医学诊断、治疗或建议。如对健康有担忧，请咨询医生。</p>
+
+<h2>6. 联系方式</h2>
+<p>请通过 Google Play 商店应用详情中显示的开发者联系方式与我们联系。</p>
+</section>
+
 <script>
   (function () {
     var KEY = 'ttoryeot_lang';
     var lang = 'ko';
-    try { var v = localStorage.getItem(KEY); if (v === 'en' || v === 'ko') lang = v; } catch (e) {}
+    try { var v = localStorage.getItem(KEY); if (v === 'en' || v === 'ko' || v === 'zh') lang = v; } catch (e) {}
     function apply(l) {
-      document.documentElement.lang = l;
-      document.title = l === 'en' ? 'Ttoryeot Privacy Policy' : '또렷 개인정보처리방침';
+      document.documentElement.lang = l === 'zh' ? 'zh-CN' : l;
+      document.title = l === 'en' ? 'Ttoryeot Privacy Policy' : l === 'zh' ? 'Ttoryeot 隐私政策' : '또렷 개인정보처리방침';
       document.getElementById('ko').hidden = l !== 'ko';
       document.getElementById('en').hidden = l !== 'en';
+      document.getElementById('zh').hidden = l !== 'zh';
       document.querySelectorAll('.lang-sw button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.l === l)); });
     }
     document.querySelectorAll('.lang-sw button').forEach(function (b) {
