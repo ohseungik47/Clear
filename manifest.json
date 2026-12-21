@@ -6,14 +6,20 @@
   "id": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#3B4A2E",
-  "theme_color": "#3B4A2E",
+  "background_color": "#1E3B33",
+  "theme_color": "#1E3B33",
   "description": "운동, 식단(MIND), 사회활동, 인지활동을 매일 기록하는 뇌 건강 습관 트래커",
   "lang": "ko",
   "icons": [
     {
       "src": "./icon-180.png",
       "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
