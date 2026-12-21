@@ -2300,6 +2300,7 @@
     ov.innerHTML = '<div class="intro-card"><div class="intro-ico">🌐</div><h2>' + L('사용할 언어를 선택해 주세요', 'Choose your language') + '</h2><p>' + L('언제든 설정에서 바꿀 수 있어요.', 'You can change this anytime in Settings.') + '</p><div class="lang-opts"><button type="button" class="intro-btn" data-l="ko">한국어</button><button type="button" class="intro-btn alt" data-l="en">English</button></div></div>';
     ov.querySelectorAll('[data-l]').forEach(b => { b.onclick = () => setLang(b.dataset.l); });
     document.body.appendChild(ov);
+    document.body.style.overflow = 'hidden';
   }
 
   // ---- 오늘의 팁 확장 (카테고리별 순환) ----
@@ -2429,7 +2430,7 @@
     if (l !== lang) { location.reload(); return; }
     applyLangButtons();
     const gate = document.querySelector('.lang-gate');
-    if (gate) gate.remove();
+    if (gate) { gate.remove(); document.body.style.overflow = ''; }
   }
   function openSettings() { document.getElementById('settings').classList.add('open'); applyLangButtons(); }
   function closeSettings() { const s = document.getElementById('settings'); if (s) s.classList.remove('open'); }
