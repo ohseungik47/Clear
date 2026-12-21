@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="light dark">
-<title>브레인핏 개인정보처리방침</title>
+<title>Clear Privacy Policy</title>
 <link rel="icon" type="image/png" sizes="32x32" href="./icon-32.png">
 <style>
   body { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Manrope', sans-serif; line-height: 1.75; font-size: 16.5px; }
@@ -12,55 +12,37 @@
   h2 { font-size: 18px; margin: 28px 0 6px; }
   p, li { margin: 6px 0; }
   .date { color: #777; font-size: 14px; }
-  .lang-sw { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+  .lang-sw { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 18px; max-width: 460px; }
   .lang-sw button { min-height: 40px; }
-  .lang-sw button { border: 1px solid #ccc; background: transparent; color: inherit; border-radius: 14px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .lang-sw button { border: 1px solid #ccc; background: transparent; color: inherit; border-radius: 14px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lang-sw button[aria-pressed="true"] { background: #2B3821; color: #F6F0E0; border-color: #2B3821; font-weight: 700; }
   section[hidden] { display: none; }
+  @media (min-width: 600px) { .lang-sw { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 640px; } }
 </style>
 </head>
 <body>
 <div class="lang-sw" role="group" aria-label="Language">
-  <button type="button" data-l="ko">한국어</button>
   <button type="button" data-l="en">English</button>
   <button type="button" data-l="zh">中文</button>
-  <button type="button" data-l="ja">日本語</button>
-  <button type="button" data-l="ru">Русский</button>
+  <button type="button" data-l="hi">हिन्दी</button>
   <button type="button" data-l="es">Español</button>
+  <button type="button" data-l="fr">Français</button>
+  <button type="button" data-l="pt">Português</button>
+  <button type="button" data-l="ru">Русский</button>
+  <button type="button" data-l="de">Deutsch</button>
+  <button type="button" data-l="ja">日本語</button>
+  <button type="button" data-l="ko">한국어</button>
 </div>
 
-<section id="ko" lang="ko">
-<h1>브레인핏 개인정보처리방침</h1>
-<p class="date">시행일: 2026년 12월 3일</p>
-
-<h2>1. 수집하는 개인정보</h2>
-<p>브레인핏은 이름, 연락처, 위치 등 어떠한 개인정보도 수집하지 않으며, 입력한 내용을 서버로 전송하지 않아요.</p>
-
-<h2>2. 기록의 저장</h2>
-<p>운동 시간, 식단·사회활동·인지활동 체크, 게임 기록은 사용자의 기기(앱 또는 브라우저 저장공간)에만 저장돼요. 개발자는 이 기록을 볼 수 없어요.</p>
-
-<h2>3. 기록 삭제</h2>
-<p>앱 하단의 '전체 기록 초기화'를 누르거나, 앱 또는 브라우저의 저장 데이터를 삭제하면 모든 기록이 지워져요.</p>
-
-<h2>4. 외부 서비스</h2>
-<p>화면 글꼴을 Google Fonts에서 불러와요. 이 과정에서 기기의 IP 주소 등 기본적인 접속 정보가 Google에 전달될 수 있어요.</p>
-
-<h2>5. 건강 정보 관련 안내</h2>
-<p>이 앱의 내용은 일반적인 연구 기반 정보이며, 의학적 진단·치료·조언을 대체하지 않아요. 건강에 대한 걱정이 있다면 의사와 상담하세요.</p>
-
-<h2>6. 문의</h2>
-<p>Google Play 스토어 앱 정보에 표시된 개발자 연락처로 문의해 주세요.</p>
-</section>
-
-<section id="en" lang="en" hidden>
-<h1>BrainFit Privacy Policy</h1>
+<section id="en" lang="en">
+<h1>Clear Privacy Policy</h1>
 <p class="date">Effective: December 3, 2026</p>
 
 <h2>1. Personal information we collect</h2>
-<p>BrainFit does not collect any personal information such as your name, contact details, or location, and nothing you enter is sent to a server.</p>
+<p>Clear does not collect any personal information such as your name, contact details, or location, and nothing you enter is sent to a server.</p>
 
 <h2>2. How your records are stored</h2>
-<p>Exercise time, diet, social and cognitive activity checks, and game records are stored only on your device (the app or your browser's local storage). The developer cannot see these records.</p>
+<p>Exercise time, diet, social and cognitive activity checks, game records, and brain health check answers are stored only on your device (the app or your browser's local storage). The developer cannot see these records.</p>
 
 <h2>3. Deleting your records</h2>
 <p>Tap "Reset all records" at the bottom of the app, or delete the app's or browser's stored data, and all records will be erased.</p>
@@ -75,16 +57,15 @@
 <p>Please contact us through the developer contact shown in the app's Google Play Store listing.</p>
 </section>
 
-
 <section id="zh" lang="zh-CN" hidden>
-<h1>脑力健隐私政策</h1>
+<h1>清朗隐私政策</h1>
 <p class="date">生效日期：2026年12月3日</p>
 
 <h2>1. 我们收集的个人信息</h2>
-<p>脑力健不收集姓名、联系方式、位置等任何个人信息，也不会把你输入的内容发送到服务器。</p>
+<p>清朗不收集姓名、联系方式、位置等任何个人信息，也不会把你输入的内容发送到服务器。</p>
 
 <h2>2. 记录的保存</h2>
-<p>运动时间、饮食·社交活动·认知活动的勾选以及游戏记录，只保存在你的设备上（应用或浏览器的本地存储）。开发者无法查看这些记录。</p>
+<p>运动时间、饮食·社交活动·认知活动的勾选、游戏记录以及脑健康检查的回答，只保存在你的设备上（应用或浏览器的本地存储）。开发者无法查看这些记录。</p>
 
 <h2>3. 删除记录</h2>
 <p>点击应用底部的“重置全部记录”，或者删除应用或浏览器中的存储数据，所有记录都会被清除。</p>
@@ -99,62 +80,32 @@
 <p>请通过 Google Play 商店应用详情中显示的开发者联系方式与我们联系。</p>
 </section>
 
-
-<section id="ja" lang="ja" hidden>
-<h1>ブレインフィット プライバシーポリシー</h1>
-<p class="date">施行日: 2026年12月3日</p>
-
-<h2>1. 収集する個人情報</h2>
-<p>ブレインフィットは氏名、連絡先、位置情報などの個人情報を一切収集せず、入力した内容をサーバーに送信しません。</p>
-
-<h2>2. 記録の保存</h2>
-<p>運動時間、食事・社会活動・認知活動のチェック、ゲームの記録は、お使いの端末（アプリまたはブラウザの保存領域）にのみ保存されます。開発者がこれらの記録を見ることはできません。</p>
-
-<h2>3. 記録の削除</h2>
-<p>アプリ下部の「全記録をリセット」を押すか、アプリまたはブラウザの保存データを削除すると、すべての記録が消えます。</p>
-
-<h2>4. 外部サービス</h2>
-<p>画面のフォントは Google Fonts から読み込みます。その際、端末の IP アドレスなど基本的な接続情報が Google に送信されることがあります。</p>
-
-<h2>5. 健康情報に関する注意</h2>
-<p>このアプリの内容は一般的な研究に基づく情報であり、医学的な診断・治療・助言の代わりになるものではありません。健康に心配がある場合は医師に相談してください。</p>
-
-<h2>6. お問い合わせ</h2>
-<p>Google Play ストアのアプリ情報に表示されている開発者連絡先までお問い合わせください。</p>
-</section>
-
-<section id="ru" lang="ru" hidden>
-<h1>Политика конфиденциальности БрейнФит</h1>
-<p class="date">Дата вступления в силу: 3 декабря 2026 г.</p>
-
-<h2>1. Какую личную информацию мы собираем</h2>
-<p>БрейнФит не собирает никакой личной информации (имя, контакты, местоположение), и введённые данные не отправляются на сервер.</p>
-
-<h2>2. Как хранятся записи</h2>
-<p>Время упражнений, отметки о питании, социальной и когнитивной активности, записи игр хранятся только на вашем устройстве (в приложении или локальном хранилище браузера). Разработчик не может видеть эти записи.</p>
-
-<h2>3. Удаление записей</h2>
-<p>Нажмите «Сбросить все записи» внизу приложения или удалите данные приложения/браузера — все записи будут стёрты.</p>
-
-<h2>4. Внешние сервисы</h2>
-<p>Шрифты загружаются из Google Fonts. При этом базовая информация о подключении, например IP-адрес устройства, может передаваться в Google.</p>
-
-<h2>5. Информация о здоровье</h2>
-<p>Содержание приложения носит общий научно-информационный характер и не заменяет медицинскую диагностику, лечение или консультацию. Если вас беспокоит здоровье, обратитесь к врачу.</p>
-
-<h2>6. Контакты</h2>
-<p>Свяжитесь с нами по контактам разработчика, указанным в магазине Google Play.</p>
+<section id="hi" lang="hi" hidden>
+<h1>क्लियर गोपनीयता नीति</h1>
+<p class="date">प्रभावी तिथि: 3 दिसंबर 2026</p>
+<h2>1. व्यक्तिगत जानकारी एकत्रित की गई</h2>
+<p>क्लियर नाम, संपर्क विवरण या स्थान जैसी कोई भी व्यक्तिगत जानकारी एकत्र नहीं करता, और आप जो दर्ज करते हैं वह किसी सर्वर पर नहीं भेजा जाता।</p>
+<h2>2. अभिलेखों का भंडारण</h2>
+<p>व्यायाम का समय, आहार/सामाजिक गतिविधि/संज्ञानात्मक गतिविधि जांच, गेम रिकॉर्ड और मस्तिष्क स्वास्थ्य जांच प्रतिक्रियाएं केवल उपयोगकर्ता के डिवाइस (ऐप या ब्राउज़र स्टोरेज) पर संग्रहीत की जाती हैं। डेवलपर्स इस इतिहास को नहीं देख सकते.</p>
+<h2>3. इतिहास हटाएँ</h2>
+<p>यदि आप ऐप के नीचे 'सभी इतिहास रीसेट करें' पर क्लिक करते हैं या ऐप या ब्राउज़र में सहेजे गए डेटा को हटाते हैं, तो सभी रिकॉर्ड मिटा दिए जाएंगे।</p>
+<h2>4. बाहरी सेवाएँ</h2>
+<p>Google फ़ॉन्ट्स से स्क्रीन फ़ॉन्ट लोड करें। इस प्रक्रिया के दौरान, बुनियादी कनेक्शन जानकारी, जैसे डिवाइस का आईपी पता, Google को प्रेषित की जा सकती है।</p>
+<h2>5. स्वास्थ्य संबंधी जानकारी</h2>
+<p>इस ऐप की सामग्री सामान्य शोध-आधारित जानकारी है और यह चिकित्सा निदान, उपचार या सलाह का विकल्प नहीं है। यदि आपको अपने स्वास्थ्य के बारे में कोई चिंता है, तो अपने डॉक्टर से परामर्श लें।</p>
+<h2>6. हमसे संपर्क करें</h2>
+<p>कृपया Google Play Store ऐप जानकारी में सूचीबद्ध डेवलपर संपर्क जानकारी का उपयोग करके डेवलपर से संपर्क करें।</p>
 </section>
 
 <section id="es" lang="es" hidden>
-<h1>Política de privacidad de MenteFit</h1>
+<h1>Política de privacidad de Claro</h1>
 <p class="date">Vigente desde: 3 de diciembre de 2026</p>
 
 <h2>1. Información personal que recopilamos</h2>
-<p>MenteFit no recopila ningún dato personal como nombre, contacto o ubicación, y lo que escribes no se envía a ningún servidor.</p>
+<p>Claro no recopila ningún dato personal como nombre, contacto o ubicación, y lo que escribes no se envía a ningún servidor.</p>
 
 <h2>2. Cómo se guardan tus registros</h2>
-<p>El tiempo de ejercicio, las marcas de dieta, actividad social y cognitiva, y los registros de juegos se guardan solo en tu dispositivo (la app o el almacenamiento local del navegador). El desarrollador no puede ver estos registros.</p>
+<p>El tiempo de ejercicio, las marcas de dieta, actividad social y cognitiva, los registros de juegos y las respuestas de la revisión de salud cerebral se guardan solo en tu dispositivo (la app o el almacenamiento local del navegador). El desarrollador no puede ver estos registros.</p>
 
 <h2>3. Eliminar tus registros</h2>
 <p>Pulsa «Borrar todos los registros» al final de la app, o borra los datos guardados de la app o del navegador, y todos los registros se eliminarán.</p>
@@ -169,18 +120,138 @@
 <p>Ponte en contacto a través del contacto del desarrollador que aparece en la ficha de Google Play.</p>
 </section>
 
+<section id="fr" lang="fr" hidden>
+<h1>Politique de confidentialité de Clair</h1>
+<p class="date">En vigueur : 3 décembre 2026</p>
+<h2>1. Informations personnelles collectées</h2>
+<p>Clair ne collecte aucune information personnelle telle que le nom, les coordonnées ou la localisation, et rien de ce que vous saisissez n'est envoyé à un serveur.</p>
+<h2>2. Conservation des dossiers</h2>
+<p>Le temps d'exercice, les contrôles de régime/d'activité sociale/d'activité cognitive, les enregistrements de jeu et les réponses aux contrôles de santé cérébrale sont uniquement stockés sur l'appareil de l'utilisateur (stockage de l'application ou du navigateur). Les développeurs ne peuvent pas voir cet historique.</p>
+<h2>3. Supprimer l'historique</h2>
+<p>Si vous cliquez sur « Réinitialiser tout l'historique » en bas de l'application ou supprimez les données enregistrées dans l'application ou le navigateur, tous les enregistrements seront effacés.</p>
+<h2>4. Prestations externes</h2>
+<p>Chargez les polices d'écran à partir de Google Fonts. Au cours de ce processus, des informations de connexion de base, telles que l'adresse IP de l'appareil, peuvent être transmises à Google.</p>
+<h2>5. Informations concernant les informations de santé</h2>
+<p>Le contenu de cette application est constitué d'informations générales basées sur la recherche et ne remplace pas un diagnostic, un traitement ou des conseils médicaux. Si vous avez des inquiétudes concernant votre santé, consultez votre médecin.</p>
+<h2>6. Contactez-nous</h2>
+<p>Veuillez contacter le développeur en utilisant les informations de contact du développeur répertoriées dans les informations de l'application Google Play Store.</p>
+</section>
+
+<section id="pt" lang="pt" hidden>
+<h1>Política de privacidade do Claro</h1>
+<p class="date">Em vigor desde: 3 de dezembro de 2026</p>
+<h2>1. Informações pessoais coletadas</h2>
+<p>O Claro não coleta nenhuma informação pessoal como nome, contato ou localização, e nada do que você insere é enviado a um servidor.</p>
+<h2>2. Armazenamento de registros</h2>
+<p>Tempo de exercício, verificações de dieta/atividade social/atividade cognitiva, registros de jogos e respostas de verificação de saúde cerebral são armazenados apenas no dispositivo do usuário (armazenamento de aplicativo ou navegador). Os desenvolvedores não podem ver esse histórico.</p>
+<h2>3. Exclua o histórico</h2>
+<p>Se você clicar em ‘Redefinir todo o histórico’ na parte inferior do aplicativo ou excluir os dados salvos no aplicativo ou navegador, todos os registros serão apagados.</p>
+<h2>4. Serviços externos</h2>
+<p>Carregue fontes de tela do Google Fonts. Durante este processo, informações básicas de conexão, como o endereço IP do dispositivo, podem ser transmitidas ao Google.</p>
+<h2>5. Informações sobre informações de saúde</h2>
+<p>O conteúdo deste aplicativo é informação geral baseada em pesquisas e não substitui diagnóstico, tratamento ou aconselhamento médico. Se você tiver alguma dúvida sobre sua saúde, consulte seu médico.</p>
+<h2>6. Contate-nos</h2>
+<p>Entre em contato com o desenvolvedor usando as informações de contato do desenvolvedor listadas nas informações do aplicativo Google Play Store.</p>
+</section>
+
+<section id="ru" lang="ru" hidden>
+<h1>Политика конфиденциальности Клир</h1>
+<p class="date">Дата вступления в силу: 3 декабря 2026 г.</p>
+
+<h2>1. Какую личную информацию мы собираем</h2>
+<p>Клир не собирает никакой личной информации (имя, контакты, местоположение), и введённые данные не отправляются на сервер.</p>
+
+<h2>2. Как хранятся записи</h2>
+<p>Время упражнений, отметки о питании, социальной и когнитивной активности, записи игр и ответы проверки здоровья мозга хранятся только на вашем устройстве (в приложении или локальном хранилище браузера). Разработчик не может видеть эти записи.</p>
+
+<h2>3. Удаление записей</h2>
+<p>Нажмите «Сбросить все записи» внизу приложения или удалите данные приложения/браузера — все записи будут стёрты.</p>
+
+<h2>4. Внешние сервисы</h2>
+<p>Шрифты загружаются из Google Fonts. При этом базовая информация о подключении, например IP-адрес устройства, может передаваться в Google.</p>
+
+<h2>5. Информация о здоровье</h2>
+<p>Содержание приложения носит общий научно-информационный характер и не заменяет медицинскую диагностику, лечение или консультацию. Если вас беспокоит здоровье, обратитесь к врачу.</p>
+
+<h2>6. Контакты</h2>
+<p>Свяжитесь с нами по контактам разработчика, указанным в магазине Google Play.</p>
+</section>
+
+<section id="de" lang="de" hidden>
+<h1>Datenschutzerklärung von Klar</h1>
+<p class="date">Gültig ab: 3. Dezember 2026</p>
+<h2>1. Erfasste personenbezogene Daten</h2>
+<p>Klar erfasst keine personenbezogenen Daten wie Name, Kontaktdaten oder Standort, und nichts, was Sie eingeben, wird an einen Server gesendet.</p>
+<h2>2. Speicherung von Aufzeichnungen</h2>
+<p>Trainingszeit, Diät-/soziale Aktivitäts-/kognitive Aktivitätsprüfungen, Spielaufzeichnungen und Antworten auf die Gehirngesundheitsprüfung werden nur auf dem Gerät des Benutzers (App- oder Browserspeicher) gespeichert. Entwickler können diesen Verlauf nicht sehen.</p>
+<h2>3. Verlauf löschen</h2>
+<p>Wenn Sie unten in der App auf „Gesamten Verlauf zurücksetzen“ klicken oder die gespeicherten Daten in der App oder im Browser löschen, werden alle Datensätze gelöscht.</p>
+<h2>4. Externe Dienstleistungen</h2>
+<p>Laden Sie Bildschirmschriftarten von Google Fonts. Dabei können grundlegende Verbindungsinformationen, wie beispielsweise die IP-Adresse des Geräts, an Google übermittelt werden.</p>
+<h2>5. Informationen zu Gesundheitsinformationen</h2>
+<p>Bei den Inhalten dieser App handelt es sich um allgemeine forschungsbasierte Informationen, die keine medizinische Diagnose, Behandlung oder Beratung ersetzen. Wenn Sie Bedenken hinsichtlich Ihrer Gesundheit haben, wenden Sie sich an Ihren Arzt.</p>
+<h2>6. Kontaktieren Sie uns</h2>
+<p>Bitte kontaktieren Sie den Entwickler über die Kontaktinformationen des Entwicklers, die in den App-Informationen des Google Play Store aufgeführt sind.</p>
+</section>
+
+<section id="ja" lang="ja" hidden>
+<h1>クリア プライバシーポリシー</h1>
+<p class="date">施行日: 2026年12月3日</p>
+
+<h2>1. 収集する個人情報</h2>
+<p>クリアは氏名、連絡先、位置情報などの個人情報を一切収集せず、入力した内容をサーバーに送信しません。</p>
+
+<h2>2. 記録の保存</h2>
+<p>運動時間、食事・社会活動・認知活動のチェック、ゲームの記録、脳の健康チェックの回答は、お使いの端末（アプリまたはブラウザの保存領域）にのみ保存されます。開発者がこれらの記録を見ることはできません。</p>
+
+<h2>3. 記録の削除</h2>
+<p>アプリ下部の「全記録をリセット」を押すか、アプリまたはブラウザの保存データを削除すると、すべての記録が消えます。</p>
+
+<h2>4. 外部サービス</h2>
+<p>画面のフォントは Google Fonts から読み込みます。その際、端末の IP アドレスなど基本的な接続情報が Google に送信されることがあります。</p>
+
+<h2>5. 健康情報に関する注意</h2>
+<p>このアプリの内容は一般的な研究に基づく情報であり、医学的な診断・治療・助言の代わりになるものではありません。健康に心配がある場合は医師に相談してください。</p>
+
+<h2>6. お問い合わせ</h2>
+<p>Google Play ストアのアプリ情報に表示されている開発者連絡先までお問い合わせください。</p>
+</section>
+
+<section id="ko" lang="ko" hidden>
+<h1>클리어 개인정보처리방침</h1>
+<p class="date">시행일: 2026년 12월 3일</p>
+
+<h2>1. 수집하는 개인정보</h2>
+<p>클리어는 이름, 연락처, 위치 등 어떠한 개인정보도 수집하지 않으며, 입력한 내용을 서버로 전송하지 않아요.</p>
+
+<h2>2. 기록의 저장</h2>
+<p>운동 시간, 식단·사회활동·인지활동 체크, 게임 기록, 뇌 건강 점검 응답은 사용자의 기기(앱 또는 브라우저 저장공간)에만 저장돼요. 개발자는 이 기록을 볼 수 없어요.</p>
+
+<h2>3. 기록 삭제</h2>
+<p>앱 하단의 '전체 기록 초기화'를 누르거나, 앱 또는 브라우저의 저장 데이터를 삭제하면 모든 기록이 지워져요.</p>
+
+<h2>4. 외부 서비스</h2>
+<p>화면 글꼴을 Google Fonts에서 불러와요. 이 과정에서 기기의 IP 주소 등 기본적인 접속 정보가 Google에 전달될 수 있어요.</p>
+
+<h2>5. 건강 정보 관련 안내</h2>
+<p>이 앱의 내용은 일반적인 연구 기반 정보이며, 의학적 진단·치료·조언을 대체하지 않아요. 건강에 대한 걱정이 있다면 의사와 상담하세요.</p>
+
+<h2>6. 문의</h2>
+<p>Google Play 스토어 앱 정보에 표시된 개발자 연락처로 문의해 주세요.</p>
+</section>
+
 <script>
   (function () {
     var KEY = 'brainfit_lang';
     var LEGACY_KEY = 'ttoryeot_lang';
-    var LANGS = ['ko', 'en', 'zh', 'ja', 'ru', 'es'];
-    var TITLES = { ko: '브레인핏 개인정보처리방침', en: 'BrainFit Privacy Policy', zh: '脑力健隐私政策', ja: 'ブレインフィット プライバシーポリシー', ru: 'Политика конфиденциальности БрейнФит', es: 'Política de privacidad de MenteFit' };
-    var HTML_LANG = { ko: 'ko', en: 'en', zh: 'zh-CN', ja: 'ja', ru: 'ru', es: 'es' };
-    var lang = 'ko';
+    var LANGS = ['en', 'zh', 'hi', 'es', 'fr', 'pt', 'ru', 'de', 'ja', 'ko'];
+    var TITLES = {"en": "Clear Privacy Policy", "zh": "清朗隐私政策", "hi": "क्लियर गोपनीयता नीति", "es": "Política de privacidad de Claro", "fr": "Politique de confidentialité de Clair", "pt": "Política de privacidade do Claro", "ru": "Политика конфиденциальности Клир", "de": "Datenschutzerklärung von Klar", "ja": "クリア プライバシーポリシー", "ko": "클리어 개인정보처리방침"};
+    var HTML_LANG = {"en": "en", "zh": "zh-CN", "hi": "hi", "es": "es", "fr": "fr", "pt": "pt", "ru": "ru", "de": "de", "ja": "ja", "ko": "ko"};
+    var lang = 'en';
     try { var v = localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY); if (LANGS.indexOf(v) >= 0) lang = v; } catch (e) {}
     function apply(l) {
       document.documentElement.lang = HTML_LANG[l] || l;
-      document.title = TITLES[l] || TITLES.ko;
+      document.title = TITLES[l] || TITLES.en;
       LANGS.forEach(function (k) { var el = document.getElementById(k); if (el) el.hidden = l !== k; });
       document.querySelectorAll('.lang-sw button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.l === l)); });
     }
