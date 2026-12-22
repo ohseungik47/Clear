@@ -3858,7 +3858,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   /* ---------- 2) 링 글로우(70%+ 민트 · 100% 맥스 펄스) ---------- */
   .hero .ring { isolation: isolate; }
   .hero .ring::before { content: ''; position: absolute; inset: -16%; z-index: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, rgba(94, 234, 212, .48), rgba(94, 234, 212, .12) 58%, transparent 76%); opacity: 0; transform: scale(.86); transition: opacity .5s ease, transform .5s cubic-bezier(.22, 1, .36, 1); filter: blur(2px); }
-  .ring svg, .ring .ring-txt { position: relative; z-index: 1; }
+  .ring svg { position: relative; z-index: 1; }
+  .ring .ring-txt { z-index: 1; }
   .ring-fg { transition: stroke-dashoffset .75s cubic-bezier(.22, 1, .36, 1), stroke .45s ease, filter .45s ease; }
   .ring.hi::before { opacity: .8; transform: scale(1); }
   .ring.hi .ring-fg { stroke: #5EEAD4; filter: drop-shadow(0 0 8px rgba(94, 234, 212, .7)); }
@@ -3975,6 +3976,13 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     .ring-fg { transition: none; }
   }
 
+
+  /* v78 · 처방/점검 아이콘 SVG 마감 */
+  .rx-ico { background: transparent !important; }
+  .rx-ico .ci { width: 32px; height: 32px; vertical-align: 0; filter: drop-shadow(0 4px 6px rgba(8, 32, 26, .16)); }
+  .bs-ico { display: inline-flex; align-items: center; }
+  .bs-ico .ci { width: 22px; height: 22px; vertical-align: -4px; }
+  .ext-head .ci { width: 17px; height: 17px; vertical-align: -3px; }
 </style>
 </head>
 <body>
@@ -4273,7 +4281,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       .replace(/📅/g, ciIcon('calendar')).replace(/🙂/g, ciIcon('heart'))
       .replace(/🌟/g, ciIcon('sparkle')).replace(/🧩/g, ciIcon('game'))
       .replace(/🎉/g, ciIcon('sparkle')).replace(/📈/g, ciIcon('trend'))
-      .replace(/🏥/g, ciIcon('health'));
+      .replace(/🏥/g, ciIcon('health')).replace(/🚶/g, ciIcon('exercise'))
+      .replace(/🥬/g, ciIcon('leaf')).replace(/📖/g, ciIcon('book')).replace(/🌬\uFE0F?/g, ciIcon('calm'));
   }
   // v77 · 게임 피드백(성공 팝 · 실패 셰이크)
   function pulsePop(el) {
@@ -5483,7 +5492,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const tb = document.getElementById('exTalk');
     if (tb) {
       tb.setAttribute('aria-label', L('말하기 테스트로 운동 강도 확인', 'Check exercise intensity with the talk test', '用说话测试判断运动强度'));
-      tb.innerHTML = '<div class="ext-head"><span aria-hidden="true">💬</span> ' + L('말하기 테스트로 강도 확인', 'Check intensity with the talk test', '用说话测试判断强度') + '<small>' + L('중강도가 목표', 'Aim for moderate', '目标：中等强度') + '</small></div>' +
+      tb.innerHTML = '<div class="ext-head"><span aria-hidden="true">' + ciIcon('chat') + '</span> ' + L('말하기 테스트로 강도 확인', 'Check intensity with the talk test', '用说话测试判断强度') + '<small>' + L('중강도가 목표', 'Aim for moderate', '目标：中等强度') + '</small></div>' +
         '<div class="ext-row">' +
           '<div class="ext-pill"><b>' + L('가볍게', 'Light', '轻松') + '</b><span>' + L('노래도 가능', 'Can sing', '能唱歌') + '</span></div>' +
           '<div class="ext-pill on" data-badge="' + L('권장', 'Target', '推荐') + '"><b>' + L('중강도', 'Moderate', '中等强度') + '</b><span>' + L('대화는 되고 노래는 어려움', 'Can talk, hard to sing', '能对话，难唱歌') + '</span></div>' +
@@ -6126,7 +6135,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const card = document.getElementById('bmiCard');
     if (!card) return;
     card.innerHTML =
-      '<summary class="clean-sum"><span class="cs-txt"><b>' + L('⚖️ 신체·대사 건강 참고 체크', '⚖️ Body & Metabolic Reference Check', '⚖️ 身体·代谢健康参考自测') + '</b><small id="bmiSum"></small></span><span class="cs-chev" aria-hidden="true"></span></summary>' +
+      '<summary class="clean-sum"><span class="cs-txt"><b>' + icoEmoji(L('⚖️ 신체·대사 건강 참고 체크', '⚖️ Body & Metabolic Reference Check', '⚖️ 身体·代谢健康参考自测')) + '</b><small id="bmiSum"></small></span><span class="cs-chev" aria-hidden="true"></span></summary>' +
       '<div class="clean-body">' +
       '<div class="bmi-head"><span class="bmi-badge">' + L('참고용 건강 지표 · 의학적 진단 아님', 'Reference wellness metric · Not a diagnosis', '参考健康指标 · 非医学诊断') + '</span><span class="bmi-priv">' + L('이 기기에만 저장', 'Stored on this device only', '仅保存在本设备') + '</span></div>' +
       '<div class="bmi-std" role="group" aria-label="' + L('BMI 기준 선택', 'Choose BMI standard', '选择BMI标准') + '">' +
@@ -8235,7 +8244,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     return missions.map(m => {
       const done = !!m.done(e);
       return '<div class="rx-item' + (done ? ' done' : '') + '">' +
-        '<span class="rx-ico" aria-hidden="true">' + m.ico + '</span>' +
+        '<span class="rx-ico" aria-hidden="true">' + icoEmoji(m.ico) + '</span>' +
         '<span class="rx-txt"><b>' + m.ko + '</b><small>' + m.sub + '</small></span>' +
         '<span class="rx-min">' + m.min + L('분', ' min', '分钟') + '</span>' +
         '<button type="button" class="rx-go" onclick="rxGo(\'' + m.id + '\')" aria-label="' + (done ? L('완료됨', 'Done', '已完成') : L('하러 가기', 'Go', '前往')) + '">' + (done ? '✓' : '›') + '</button></div>';
@@ -8259,7 +8268,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const hcat = document.querySelector('[data-cat="health"]');
     if (hcat) {
       const html = '<details class="clean-acc brain-acc" id="brainCard">' +
-        '<summary class="clean-sum"><span class="cs-txt"><b>' + L('🧠 뇌 건강 리포트', '🧠 Brain Health Report', '🧠 脑健康报告') + '</b><small id="brainSum"></small></span><span class="cs-chev" aria-hidden="true"></span></summary>' +
+        '<summary class="clean-sum"><span class="cs-txt"><b>' + icoEmoji(L('🧠 뇌 건강 리포트', '🧠 Brain Health Report', '🧠 脑健康报告')) + '</b><small id="brainSum"></small></span><span class="cs-chev" aria-hidden="true"></span></summary>' +
         '<div class="clean-body"><div class="brain-card">' +
         '<div class="bc-head"><div><small class="bc-date" id="bcDate"></small></div>' +
         '<button type="button" class="bc-recheck" id="bcRecheck" onclick="openBrainCheck()"></button></div>' +
@@ -8280,7 +8289,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     sh.id = 'brainSheet'; sh.className = 'sheet';
     sh.innerHTML = '<div class="sheet-card"><h3>' + icoEmoji(L('🧠 뇌 건강 점검', '🧠 Brain Health Check', '🧠 脑健康检查')) + '</h3>' +
       '<p class="sheet-p">' + L('해당되는 것만 체크하세요. 최근 7일 기록과 함께 뇌 건강 점수와 오늘의 5분 처방을 만들어요. 진단이 아니에요.', "Check only what applies to you. Together with your last 7 days of records, we'll make your brain health score and today's 5-minute prescription. This is not a diagnosis.", '只勾选符合的项目。结合最近7天的记录，生成脑健康分数和今天的5分钟处方。这不是诊断。') + '</p>' +
-      '<div class="bs-grid">' + BRISK.map(x => '<label class="bs-item" data-bs="' + x.id + '"><input type="checkbox" data-bid="' + x.id + '"><span class="bs-ico" aria-hidden="true">' + x.ico + '</span><span>' + x.q + '</span></label>').join('') + '</div>' +
+      '<div class="bs-grid">' + BRISK.map(x => '<label class="bs-item" data-bs="' + x.id + '"><input type="checkbox" data-bid="' + x.id + '"><span class="bs-ico" aria-hidden="true">' + icoEmoji(x.ico) + '</span><span>' + x.q + '</span></label>').join('') + '</div>' +
       '<div class="bs-preview"><span class="bs-score" id="bsScore">--</span><div><span class="bs-grade" id="bsGrade"></span><p id="bsMsg"></p></div></div>' +
       '<button type="button" class="sheet-btn" id="bsSave">' + L('점수 확인하고 저장하기', 'Save and see my score', '保存并查看分数') + '</button>' +
       '</div>';
@@ -9061,7 +9070,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   }
   const MOODS = ['😞', '😕', '😐', '🙂', '😄'];
   function buildMood() {
-    document.getElementById('opt-health').insertAdjacentHTML('afterend', '<div class="hcard" id="moodCard"><b>' + L('🙂 오늘의 기분 · 한 줄 일기', "🙂 Today's Mood · One-line Diary") + '</b><div class="moods">' + MOODS.map((m, i) => '<button type="button" data-m="' + (i + 1) + '" aria-label="' + L('기분 ' + (i + 1) + '점', 'Mood ' + (i + 1) + ' of 5', '心情 ' + (i + 1) + ' 分') + '">' + m + '</button>').join('') + '</div><input type="text" id="noteIn" maxlength="80" placeholder="' + L('오늘 감사한 일 한 가지를 적어보세요', "Write one thing you're grateful for today") + '"><p class="sheet-p" id="moodAvg"></p></div>');
+    document.getElementById('opt-health').insertAdjacentHTML('afterend', '<div class="hcard" id="moodCard"><b>' + icoEmoji(L('🙂 오늘의 기분 · 한 줄 일기', "🙂 Today's Mood · One-line Diary")) + '</b><div class="moods">' + MOODS.map((m, i) => '<button type="button" data-m="' + (i + 1) + '" aria-label="' + L('기분 ' + (i + 1) + '점', 'Mood ' + (i + 1) + ' of 5', '心情 ' + (i + 1) + ' 分') + '">' + m + '</button>').join('') + '</div><input type="text" id="noteIn" maxlength="80" placeholder="' + L('오늘 감사한 일 한 가지를 적어보세요', "Write one thing you're grateful for today") + '"><p class="sheet-p" id="moodAvg"></p></div>');
     document.querySelectorAll('#moodCard .moods button').forEach(b => b.addEventListener('click', () => {
       const e = getEntry(todayKeyStr), v = Number(b.dataset.m);
       e.mood = e.mood === v ? 0 : v;
