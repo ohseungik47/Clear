@@ -40,6 +40,10 @@
   var u = new URL('./', location.href); u.searchParams.set('v', v);
   if (p.has('hash')) u.hash = p.get('hash');
   f.src = u.href;
+  try {
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); });
+    if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); });
+  } catch (e) {}
   f.addEventListener('load', function(){
     try {
       var win = f.contentWindow;
