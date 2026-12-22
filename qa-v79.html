@@ -143,7 +143,8 @@
       ck('settings sheet opens', d.getElementById('settings').classList.contains('open'));
       ck('rem + goals blocks exist', !!d.getElementById('remBlock') && !!d.getElementById('goalsBlock') && !!d.getElementById('remTime') && !!d.getElementById('goalPresets'));
       w.stepGoal('aerobic', 1); w.stepGoal('aerobic', 1); w.stepGoal('socialDays', -1); w.applyGoalPreset('light');
-      await sleep(140);
+      w.eval('(function(){ var p=function(o){var d=new Date(todayD);d.setDate(d.getDate()-o);return dateKey(d);}; store[p(1)]={exercise:0,diet:[],social:true,cognitive:[],health:[]}; store[p(2)]={exercise:0,diet:[],social:true,cognitive:[],health:[]}; saveStore(); render(); })()');
+      await sleep(160);
       const g1 = JSON.parse(w.eval('JSON.stringify(goals)'));
       ck('step+preset -> aerobic180 social2 diet3 cog1 health2', g1.aerobic === 180 && g1.socialDays === 2 && g1.diet === 3 && g1.cognitive === 1 && g1.health === 2, JSON.stringify(g1));
       ck('goal UI numbers updated', d.getElementById('goal_aerobic').textContent === '180' && d.getElementById('goal_socialDays').textContent === '2' && d.getElementById('goal_diet').textContent === '3' && d.getElementById('goal_cognitive').textContent === '1' && d.getElementById('goal_health').textContent === '2');
@@ -251,7 +252,7 @@
         const allTxt = blocks.map(b => b ? b.innerText : '').join('\n');
         const bad = [];
         const korean = (allTxt.match(/[\uAC00-\uD7A3]+/g) || []);
-        if (korean.length) bad.push('korean:' + korean.slice(0, 8).join(','));
+        if (korean.length && L !== 'ko') bad.push('korean:' + korean.slice(0, 8).join(','));
         if (/undefined|null|NaN|\{n\}/.test(allTxt)) bad.push('placeholder');
         const over = [];
         blocks.forEach(b => { if (!b) return; const br = b.getBoundingClientRect(); b.querySelectorAll('*').forEach(el => { const r = el.getBoundingClientRect(); if (r.width > 0 && (r.right > br.right + 1.5 || r.left < br.left - 1.5)) over.push(el.tagName + '.' + String(el.className || '').slice(0, 16) + ':' + Math.round(r.right - br.right)); }); });
