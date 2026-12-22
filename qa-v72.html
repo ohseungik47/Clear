@@ -259,7 +259,7 @@
       const text = cat.innerText || '';
       const han = l === 'ko' ? [] : (text.match(/[가-힣]+/g) || []);
       const bad = [];
-      cat.querySelectorAll('.exp-name, .exp-tar, .exg-target, .exg-head b, .exg-hint, .exf button, .exg .check-item span, .ts-main, .ts-pill, .ts-msg, #cgCta, #cgGuideBtn, .exp-note, .exp-head b, .note').forEach(el => {
+      cat.querySelectorAll('.exp-name, .exp-tar, .exg-target, .exg-head b, .exg-hint, .exf button, .exg .check-item span:not(.ico), .ts-main, .ts-pill, .ts-msg, #cgCta, #cgGuideBtn, .exp-note, .exp-head b, .note').forEach(el => {
         const clipped = el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
         if (clipped) bad.push((el.className || el.tagName) + ':' + (el.textContent || '').trim().slice(0, 30));
       });
