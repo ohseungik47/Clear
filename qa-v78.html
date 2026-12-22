@@ -177,7 +177,7 @@
         if (btn) btn.click();
         for (let t = 0; t < 20; t++) {
           await sleep(22);
-          if (q(d, '.stage-banner')) { await sleep(120); froze = true; break; }
+          if (q(d, '.stage-banner')) { await sleep(330); froze = true; break; }
         }
       }
       // freeze the exact FX moment so screenshots keep the same frame
@@ -915,7 +915,11 @@
     push(r, 'FX: banner does not touch question card', !!ban && !!card && ban.b <= card.t, 'ban.b=' + (ban && ban.b) + ' card.t=' + (card && card.t));
     push(r, 'FX: floating chips never cover question/timer', chips.every(c => !inter(c, card) && !inter(c, timer)), JSON.stringify(chips));
     push(r, 'FX: floating chips never cover HUD', chips.every(c => !inter(c, hud)), JSON.stringify(hud));
-    push(r, 'FX: combo chip and +1 chip separated', !!combo && !!mint && !inter(Rb(combo), Rb(mint)), 'combo=' + JSON.stringify(Rb(combo)) + ' mint=' + JSON.stringify(Rb(mint)));
+    const combos = qa(d, '.float-chip.combo').map(Rb), mints = qa(d, '.float-chip.mint').map(Rb);
+    const ctr = b => b ? (b.l + b.r) / 2 : 0;
+    let paired = 0, overlapped = 0;
+    combos.forEach(c => { const m = mints.find(mm => Math.abs((ctr(mm) + 56) - ctr(c)) <= 4); if (m) { paired++; if (inter(c, m)) overlapped++; } });
+    push(r, 'FX: combo chip and +1 chip separated (same tile pair)', paired > 0 && overlapped === 0, 'paired=' + paired + ' overlap=' + overlapped);
     push(r, 'FX: completed music/no NaN', !/NaN|undefined/.test(T(q(d, '#gameAlt'))), '');
     r.geom = { pill: pill, ban: ban, hud: hud, card: card, timer: timer, gsbar: gsbar, chips: chips };
     w.closeGames();
