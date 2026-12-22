@@ -54,6 +54,12 @@
       else if (act === 'hub') setTimeout(function(){ try { win.openGames(); } catch (e) { window.__qa.errs.push({ t: 'hub', m: String(e) }); } }, 1800);
       else if (act === 'health') setTimeout(function(){ try { win.showCat('health'); var c = win.document.getElementById('lancetCard'); if (c) win.scrollTo(0, c.getBoundingClientRect().top + win.scrollY - 70); } catch (e) { window.__qa.errs.push({ t: 'health', m: String(e) }); } }, 1800);
       else if (act === 'v58') setTimeout(function(){ window.__qa.runV58().catch(function (e) { window.__qa.errs.push({ t: 'v58', m: String(e && e.stack || e) }); window.__qa.v58done = true; }); }, 2200);
+      else if (act === 'game') setTimeout(function(){ try {
+        var g = p.get('g') || 'nback';
+        win.readyCountdown = function (box, hint, done) { done(); };
+        win.gLater = function (fn, ms) { return 0; };
+        win.openGames(g);
+      } catch (e) { window.__qa.errs.push({ t: 'game', m: String(e) }); } }, 1500);
       else if (act) setTimeout(function(){ try { win[act](); } catch (e) { window.__qa.errs.push({ t: 'act', m: String(e) }); } }, 1200);
     } catch (e) { window.__qa.errs.push({ t: 'attach', m: String(e) }); }
   });
