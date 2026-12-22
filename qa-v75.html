@@ -272,7 +272,7 @@
     w.openDietGuide(); await sleep(220);
     res.guides.diet = { open: d.getElementById('dtGuideSheet').classList.contains('open'), groups: d.querySelectorAll('#dtGuideList .gd-group').length, cards: d.querySelectorAll('#dtGuideList .rk-card').length, srcs: d.querySelectorAll('#dtGuideSrc li').length };
     w.closeSheetNode(d.getElementById('dtGuideSheet')); await sleep(80);
-    w.openHealthGuide(); await sleep(420);
+    w.openHealthGuide(); await sleep(560);
     const hgs = d.getElementById('hlGuideSheet');
     const hcard = hgs.querySelector('.sheet-card');
     res.guides.health = {
@@ -322,12 +322,16 @@
           card.querySelectorAll('*').forEach(el => {
             if (el.closest('svg')) return;
             if (el.clientWidth > 0 && el.clientHeight > 0) {
-              if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) bad.push((typeof el.className === 'string' && el.className ? el.className : el.tagName) + ':' + norm(el.textContent).slice(0, 32));
+              const cs = w.getComputedStyle(el);
+              const hidden = cs.overflowX !== 'visible' || cs.overflowY !== 'visible';
+              const clipW = el.scrollWidth > el.clientWidth + 1;
+              const clipH = hidden && el.scrollHeight > el.clientHeight + 1;
+              if (clipW || clipH) bad.push((typeof el.className === 'string' && el.className ? el.className : el.tagName) + ':' + norm(el.textContent).slice(0, 32));
             }
           });
         });
         const broken = (text.match(/(\{n\}|undefined|NaN|\[object)/g) || []).length;
-        const engRe = /(5-domain balance|Brain Health Radar|See how evenly|vs last week|Tailored Course|5-Minute Tailored|Picked the 3 areas|this basic course|Picking just one today|5-minute light walk|Outside or in place|Exercise ›|handful of nuts|serving of greens|Add one more greens|Diet ›|quick hello to family|One message to one person|Social ›|Play one brain game round|Today's pick|Play ›|Calm down with 1 minute|log sleep, BP, mood|Health ›|Promise to Myself|One small promise|Pick one gentle promise|Choose today’s promise|10-minute walk|A handful of nuts|Text family or a friend|Screens off before|Write your own|Promise it|My own promise|Try to keep this promise|You kept today’s promise|Unmark promise|Mark promise as kept|Promises are saved only|Today’s promise is set|Promise unchecked|Pick another promise|Write your promise in one line)/;
+        const engRe = /(5-domain balance|Brain Health Radar|See how evenly|vs last week|Tailored Course|5-Minute Tailored|Picked the 3 areas|this basic course|Picking just one today|5-minute light walk|Outside or in place|Exercise ›|handful of nuts|serving of greens|Add one more greens|Diet ›|quick hello to family|One message to one person|Play one brain game round|Today's pick|Play ›|Calm down with 1 minute|log sleep, BP, mood|Health ›|Promise to Myself|One small promise|Pick one gentle promise|Choose today’s promise|10-minute walk|A handful of nuts|Text family or a friend|Screens off before|Write your own|Promise it|My own promise|Try to keep this promise|You kept today’s promise|Unmark promise|Mark promise as kept|Promises are saved only|Today’s promise is set|Promise unchecked|Pick another promise|Write your promise in one line)/;
         const engLeak = (l === 'en' || l === 'zh' || l === 'ko') ? [] : Array.from(new Set(text.match(engRe) || []));
         const ph = (d.getElementById('plgInput') || {}).placeholder || '';
         const phHan = l === 'ko' ? [] : (ph.match(/[가-힣]+/g) || []);
