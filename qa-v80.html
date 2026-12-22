@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Clear v80 QA Harness (temporary)</title>
+<meta name="robots" content="noindex">
+<style>
+  html, body { margin: 0; padding: 0; background: #0b1114; }
+  iframe#f { display: block; border: 0; background: #fff; }
+  #status { padding: 10px 14px; font: 12px/1.5 monospace; color: #e6f7f2; white-space: pre-wrap; word-break: break-word; }
+  body.clean #status { display: none; }
+  body.clean { overflow: hidden; }
+</style></head>
+<body>
+<iframe id="f" title="Clear app QA frame"></iframe>
+<div id="status">loading…</div>
+<script>
+(function () {
+  const qs = new URLSearchParams(location.search);
+  const f = document.getElementById('f');
+  const setStatus = t => { document.getElementById('status').textContent = t; };
+  window.QA = { ready: false, result: null };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const wpx = parseInt(qs.get('w') || '390', 10), hpx = parseInt(qs.get('h') || '844', 10);
+  f.style.width = wpx + 'px'; f.style.height = hpx + 'px';
+  if (qs.get('clean') === '1') document.body.classList.add('clean');
+  window.__qerr = [];
+  function ls(obj) {
+    try { localStorage.clear(); } catch (e) {}
+    try { sessionStorage.clear(); } catch (e) {}
+    Object.keys(obj || {}).forEach(k => { try { localStorage.setItem(k, obj[k]); } catch (e) {} });
+  }
+  function seedStore() {
+    const pad = n => String(n).padStart(2, '0');
+    const keyFor = off => { const d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+    const st = {};
+    st[keyFor(0)] = { exercise: 20, exerciseTypes: ['walk', 'strength'], diet: ['leafy', 'berries', 'tea', 'grains', 'fish', 'lowfry'], social: false, socialTypes: [], cognitive: ['reading', 'puzzle', 'quickcalc'], health: ['sleep', 'sleepreg', 'bp', 'hearing', 'mood', 'breath'], sleepH: 7.5 };
+    st[keyFor(1)] = { exercise: 15, exerciseTypes: ['walk', 'bike'], diet: ['leafy', 'veg', 'grains', 'oil', 'fish', 'lowfry'], social: true, socialTypes: ['call'], cognitive: ['reading', 'crossword'], health: ['sleep', 'bp', 'nosmoke', 'hearing', 'vision'], sleepH: 7.2 };
+    st[keyFor(2)] = { exercise: 0, diet: ['leafy', 'tea', 'grains'], social: false, socialTypes: [], cognitive: ['puzzle'], health: ['sleepreg', 'bp', 'ldl', 'noise'], sleepH: 7.8 };
+    return JSON.stringify(st);
+  }
+  function baseLS(lang, seed) {
+    const o = { brainfit_lang: lang, ttoryeot_lang: lang, mindgarden_intro: '1', mindgarden_stats_optout: '1' };
+    if (seed) o.mindgarden_v1 = seedStore();
+    return o;
+  }
+  function loadFrame(url, setupLS) {
+    return new Promise(resolve => {
+      if (setupLS !== undefined) ls(setupLS);
+      const tag = 'qa_tag=' + Date.now() + '-' + Math.floor(Math.random() * 1e6);
+      f.onload = () => setTimeout(() => resolve(true), 560);
+      f.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + tag;
+    });
+  }
+  const hook = () => {
+    try {
+      const w = f.contentWindow; if (!w || w.__qerrHook) return;
+      w.__qerrHook = true;
+      w.addEventListener('error', ev => window.__qerr.push('err:' + (ev.message || ev.type)));
+      w.addEventListener('unhandledrejection', ev => window.__qerr.push('rej:' + ((ev.reason && ev.reason.message) || ev.reason)));
+      const oe = w.console.error;
+      w.console.error = function () { window.__qerr.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 240)); oe.apply(w.console, arguments); };
+    } catch (e) {}
+  };
+  f.addEventListener('load', hook);
+  setInterval(hook, 150);
+
+  async function run() {
+    const mode = qs.get('mode') || 'view';
+    if (mode === 'view') {
+      const lang = qs.get('lang') || 'ko';
+      const LS = baseLS(lang, qs.get('seed') !== '0');
+      if (qs.get('theme')) LS.mindgarden_theme = qs.get('theme');
+      await loadFrame('./index.html?qa=v80-view', LS);
+      const w = f.contentWindow, d = w.document;
+      await sleep(420);
+      // visual only: show the default ON state without sending any real event
+      w.localStorage.removeItem('mindgarden_stats_optout');
+      w.renderStatsUI();
+      const go = qs.get('go') || 'settings-stats';
+      if (go.indexOf('settings') === 0) {
+        w.openSettings(); await sleep(560);
+        const card = d.querySelector('#settings .sheet-card'), sb = d.getElementById('statsBlock');
+        if (sb && card) {
+          if (go === 'settings-stats') card.scrollTop += (sb.getBoundingClientRect().top - card.getBoundingClientRect().top) - 54;
+          else if (go === 'settings-stats-bottom') card.scrollTop += (sb.getBoundingClientRect().bottom - card.getBoundingClientRect().bottom) + 10;
+          else if (go === 'settings-stats-mid') card.scrollTop += (sb.getBoundingClientRect().top - card.getBoundingClientRect().top) - 230;
+        }
+        await sleep(240);
+      } else if (go === 'tab') { w.showCat(qs.get('tab') || 'exercise'); await sleep(420); }
+      else if (go === 'home') { await sleep(200); }
+      if (qs.get('scrollbottom') === '1') { try { d.documentElement.style.scrollBehavior = 'auto'; } catch (e) {} w.scrollTo(0, d.documentElement.scrollHeight); await sleep(360); }
+      if (qs.get('clean2') === '1') d.querySelectorAll('.toast').forEach(t => t.remove());
+      const card = d.querySelector('#settings .sheet-card');
+      setStatus('VIEW lang=' + lang + ' go=' + go + ' errs=' + window.__qerr.length + ' stats=' + (d.getElementById('statsBlock') ? 'yes' : 'no') + ' sheetScroll=' + (card ? Math.round(card.scrollTop) : '-'));
+      window.QA.ready = true;
+      return;
+    }
+    if (mode === 'sweep') {
+      const LANGS = ['en', 'zh', 'hi', 'es', 'fr', 'pt', 'ru', 'de', 'ja', 'ko'];
+      const res = [];
+      for (const L of LANGS) {
+        await loadFrame('./index.html?qa=v80-sweep-' + L, baseLS(L, true));
+        const ww = f.contentWindow, dd = ww.document;
+        await sleep(260);
+        ww.localStorage.removeItem('mindgarden_stats_optout');
+        ww.renderStatsUI();
+        ww.openSettings(); await sleep(440);
+        const card = dd.querySelector('#settings .sheet-card');
+        const sb = dd.getElementById('statsBlock');
+        const txt = sb ? sb.innerText : '';
+        const bad = [];
+        const korean = (txt.match(/[\uAC00-\uD7A3]+/g) || []);
+        if (korean.length && L !== 'ko') bad.push('korean:' + korean.slice(0, 8).join(','));
+        if (/undefined|null|NaN|\{n\}/.test(txt)) bad.push('placeholder');
+        const cb = dd.getElementById('statsOptIn');
+        if (!cb || cb.checked !== true || cb.disabled !== false) bad.push('checkbox-state');
+        const over = [];
+        if (sb) {
+          const br = sb.getBoundingClientRect();
+          sb.querySelectorAll('*').forEach(el => {
+            const r = el.getBoundingClientRect();
+            if (r.width > 0 && (r.right > br.right + 1.5 || r.left < br.left - 1.5)) over.push(el.tagName + '.' + String(el.className || '').slice(0, 16) + ':' + Math.round(r.right - br.right));
+          });
+        }
+        if (over.length) bad.push('overflow:' + over.slice(0, 5).join('|'));
+        if (card.scrollWidth > card.clientWidth + 2) bad.push('sheet-hscroll:' + (card.scrollWidth - card.clientWidth));
+        const hint = sb ? (sb.querySelector('.sheet-hint') || {}).textContent || '' : '';
+        const lbl = sb ? (sb.querySelector('.goal-check span') || {}).textContent || '' : '';
+        res.push({ lang: L, ok: bad.length === 0, bad: bad, label: lbl.trim(), hintLen: hint.trim().length, sample: txt.replace(/\s+/g, ' ').slice(0, 140) });
+      }
+      const out = { langs: res, errors: window.__qerr.slice() };
+      out.fail = res.filter(x => !x.ok);
+      window.QA.result = out;
+      window.QA.ready = true;
+      setStatus('SWEEP pass=' + res.filter(x => x.ok).length + '/10 errs=' + out.errors.length + '\n' + out.fail.map(x => 'FAIL ' + x.lang + ' :: ' + x.bad.join(' ; ')).join('\n'));
+      return;
+    }
+    if (mode === 'privacy') {
+      const LANGS = ['en', 'zh', 'hi', 'es', 'fr', 'pt', 'ru', 'de', 'ja', 'ko'];
+      const res = [];
+      for (const L of LANGS) {
+        ls({ brainfit_lang: L, ttoryeot_lang: L });
+        await new Promise(resolve => { f.onload = () => setTimeout(() => resolve(true), 420); f.src = './privacy.html?qa=v80-priv-' + L + '-' + Date.now(); });
+        const w = f.contentWindow, d = w.document;
+        const sec = d.getElementById(L);
+        const txt = sec ? sec.innerText : '';
+        const bad = [];
+        const h2 = sec ? Array.from(sec.querySelectorAll('h2')).map(x => x.textContent.trim()) : [];
+        if (h2.length !== 7) bad.push('h2count=' + h2.length);
+        if (!h2.some(x => /^3\./.test(x))) bad.push('no-sec3');
+        if (txt.indexOf('Google Fonts') < 0) bad.push('no-fonts');
+        if (txt.indexOf('Supabase') < 0) bad.push('no-supabase');
+        if (!/(Do Not Track|追踪|rastrear|pister|отслеж|ट्रैक|verfolgen|追跡拒否|추적 거부)/.test(txt)) bad.push('no-dnt');
+        if (/undefined|null|NaN/.test(txt)) bad.push('placeholder');
+        if (L !== 'ko' && /[\uAC00-\uD7A3]/.test(txt)) bad.push('korean-leftover');
+        if (sec && sec.hidden) bad.push('hidden-on-own-lang');
+        res.push({ lang: L, ok: bad.length === 0, bad: bad, h2: h2, date: (sec ? (sec.querySelector('.date') || {}).textContent : ''), sample: txt.replace(/\s+/g, ' ').slice(0, 120) });
+      }
+      const out = { langs: res, errors: window.__qerr.slice() };
+      out.fail = res.filter(x => !x.ok);
+      window.QA.result = out;
+      window.QA.ready = true;
+      setStatus('PRIVACY pass=' + res.filter(x => x.ok).length + '/10 errs=' + out.errors.length + '\n' + out.fail.map(x => 'FAIL ' + x.lang + ' :: ' + x.bad.join(' ; ')).join('\n'));
+      return;
+    }
+    if (mode === 'test') {
+      setStatus('running v80 tests…');
+      await loadFrame('./index.html?qa=v80-test', baseLS('ko', false));
+      const w = f.contentWindow, d = w.document;
+      const out = { checks: [] };
+      const ck = (n, ok, info) => { out.checks.push({ n, ok: !!ok, info: info === undefined ? '' : String(info) }); };
+
+      // ---- intercept analytics POSTs (no real writes) ----
+      const origFetch = w.fetch;
+      w.__calls = [];
+      w.fetch = function (url, opts) {
+        const u = String(url || '');
+        if (u.indexOf('/rest/v1/analytics_events') >= 0) {
+          let body = null; try { body = JSON.parse((opts && opts.body) || 'null'); } catch (e) {}
+          w.__calls.push({ url: u, method: opts && opts.method, keepalive: !!(opts && opts.keepalive), prefer: opts && opts.headers && opts.headers.Prefer, apikey: !!(opts && opts.headers && opts.headers.apikey), body: body });
+          return Promise.resolve(new w.Response('', { status: 201 }));
+        }
+        return origFetch.apply(this, arguments);
+      };
+      const calls = () => w.__calls;
+      const resetCalls = () => { w.__calls = []; };
+
+      // 1) session fires once per browser session (lang + device)
+      w.localStorage.removeItem('mindgarden_stats_optout');
+      w.sessionStorage.removeItem('mindgarden_stats_session');
+      w.maybeStatsSession();
+      await sleep(120);
+      let c = calls();
+      ck('session fires once', c.length === 1 && c[0].body.event_type === 'session', JSON.stringify(c.map(x => x.body)));
+      ck('session has lang=ko device=mobile (390px frame)', c[0] && c[0].body.lang === 'ko' && c[0].body.device === 'mobile', c[0] && JSON.stringify(c[0].body));
+      ck('session POST: keepalive + return=minimal + apikey', c[0] && c[0].method === 'POST' && c[0].keepalive === true && c[0].prefer === 'return=minimal' && c[0].apikey === true, c[0] && JSON.stringify({ m: c[0].method, k: c[0].keepalive, p: c[0].prefer, a: c[0].apikey }));
+      ck('session POST url = analytics_events', c[0] && /\/rest\/v1\/analytics_events$/.test(c[0].url), c[0] && c[0].url);
+      w.maybeStatsSession();
+      w.maybeStatsSession();
+      await sleep(80);
+      ck('session deduped within browser session', calls().length === 1, calls().length);
+
+      // 2) tab_view on pillar tabs + games
+      resetCalls();
+      w.showCat('diet'); await sleep(60);
+      w.showCat('home'); await sleep(60);
+      w.showCat('exercise'); await sleep(60);
+      w.showCat('social'); w.showCat('cognitive'); w.showCat('health');
+      await sleep(60);
+      w.openGames(); await sleep(120); w.closeGames();
+      c = calls().map(x => x.body);
+      const tabs = c.filter(b => b.event_type === 'tab_view').map(b => b.target);
+      ck('tab_view pillar tabs wired', ['diet', 'home', 'exercise', 'social', 'cognitive', 'health'].every(t => tabs.indexOf(t) >= 0), JSON.stringify(tabs));
+      ck('tab_view games wired', tabs.indexOf('games') >= 0 && tabs.filter(t => t === 'games').length === 1, JSON.stringify(tabs));
+
+      // 3) game_finish (game id + difficulty/stage + numeric score)
+      resetCalls();
+      w.showResult({ title: 'QA', stats: [['12수', '이동']], challenge: { s: 12, t: 34, d: 'normal' } });
+      await sleep(120);
+      c = calls().map(x => x.body);
+      ck('game_finish fires on game result', c.length >= 1 && c[0].event_type === 'game_finish', JSON.stringify(c));
+      ck('game_finish payload target game id / meta difficulty / score', c[0] && c[0].target === 'memory' && c[0].meta === 'normal' && c[0].score === 12, JSON.stringify(c[0]));
+
+      // 4) brain_check (score + tier only, no answers)
+      resetCalls();
+      w.openBrainCheck(); await sleep(80);
+      const cb1 = d.querySelector('#brainSheet input[data-bid]');
+      if (cb1) { cb1.checked = true; cb1.closest('.bs-item').classList.add('on'); }
+      w.saveBrainCheck(); await sleep(140);
+      c = calls().map(x => x.body);
+      ck('brain_check fires on save', c.length === 1 && c[0].event_type === 'brain_check', JSON.stringify(c));
+      ck('brain_check score 0-100 + tier id only', c[0] && typeof c[0].score === 'number' && c[0].score >= 0 && c[0].score <= 100 && ['great', 'good', 'caution', 'care'].indexOf(c[0].meta) >= 0, JSON.stringify(c[0]));
+      ck('brain_check carries NO individual answers', c[0] && Object.keys(c[0]).sort().join(',') === 'event_type,lang,meta,score', c[0] && Object.keys(c[0]).join(','));
+
+      // 5) ics_export
+      resetCalls();
+      w.HTMLAnchorElement.prototype.click = function () {};
+      try { w.downloadIcs(); } catch (e) {}
+      await sleep(100);
+      c = calls().map(x => x.body);
+      ck('ics_export fires on .ics download (meta preset)', c.length === 1 && c[0].event_type === 'ics_export' && c[0].meta === 'daily', JSON.stringify(c));
+
+      // 6) challenge_share
+      resetCalls();
+      try { w.shareChallengePayload({ g: 'digits', s: 5 }); } catch (e) {}
+      await sleep(100);
+      c = calls().map(x => x.body);
+      ck('challenge_share fires with game id', c.length === 1 && c[0].event_type === 'challenge_share' && c[0].target === 'digits', JSON.stringify(c));
+
+      // 7) payload privacy audit — only whitelisted columns ever sent
+      await sleep(200);
+      const allKeys = [];
+      w.__audit = allKeys;
+      // collect from a fresh run of every event kind? merge stored captured bodies from a new array
+      const auditBodies = [];
+      resetCalls();
+      w.showCat('diet'); w.trackEvent('session'); w.trackEvent('game_finish', { target: 'calc', meta: 'stage3', score: 3 });
+      w.trackEvent('brain_check', { score: 88, meta: 'great' }); w.trackEvent('ics_export', { meta: 'weekdays' });
+      w.trackEvent('challenge_share', { target: 'memory' }); w.trackEvent('tab_view', { target: 'games' });
+      await sleep(80);
+      calls().forEach(x => auditBodies.push(x.body));
+      const allowed = ['event_type', 'lang', 'device', 'target', 'meta', 'score'];
+      const badKeys = [];
+      auditBodies.forEach(b => { Object.keys(b).forEach(k => { if (allowed.indexOf(k) < 0) badKeys.push(k); if (String(b[k] || '').length > 32 && k !== 'lang') badKeys.push('long:' + k); }); });
+      ck('whitelisted payload keys only (no name/note/answer/IP/ID)', badKeys.length === 0 && auditBodies.length === 7, badKeys.join(',') + ' n=' + auditBodies.length);
+      ck('unknown event_type rejected (not sent)', (function () { resetCalls(); w.trackEvent('evil_event', { target: 'x' }); return calls().length === 0; })());
+      ck('score clamped/validated', (function () { resetCalls(); w.trackEvent('brain_check', { score: 99999999, meta: 'x' }); const b = calls()[0] && calls()[0].body; return b && b.score === 1000000; })());
+
+      // 8) settings toggle + opt-out (0 requests)
+      resetCalls();
+      w.openSettings(); await sleep(280);
+      const opt = d.getElementById('statsOptIn');
+      ck('settings stats toggle exists & ON by default', !!opt && opt.checked === true && opt.disabled === false, opt ? ('checked=' + opt.checked) : 'missing');
+      ck('stats block hint + label rendered ko', d.getElementById('statsBlock') && /익명 사용 통계 보내기/.test(d.getElementById('statsBlock').innerText), d.getElementById('statsBlock') && d.getElementById('statsBlock').innerText.replace(/\s+/g, ' ').slice(0, 90));
+      opt.checked = false; w.toggleStatsOpt(); await sleep(80);
+      ck('toggle OFF writes localStorage optout=1', w.localStorage.getItem('mindgarden_stats_optout') === '1');
+      ck('toggle OFF unchecks checkbox', opt.checked === false);
+      ck('toggle OFF toast shown', /껐어요/.test((d.querySelector('.toast') || {}).textContent || ''), (d.querySelector('.toast') || {}).textContent);
+      resetCalls();
+      w.showCat('social'); w.showCat('diet'); w.openGames(); await sleep(80); w.closeGames();
+      w.trackEvent('session'); w.trackEvent('game_finish', { target: 'calc', meta: 'stage1', score: 1 });
+      w.trackEvent('brain_check', { score: 50, meta: 'caution' }); w.trackEvent('ics_export', { meta: 'daily' }); w.trackEvent('challenge_share', { target: 'calc' });
+      await sleep(200);
+      ck('opt-out ON -> 0 network requests fire', calls().length === 0, calls().length + ' ' + JSON.stringify(calls().map(x => x.body)));
+      opt.checked = true; w.toggleStatsOpt(); await sleep(120);
+      c = calls().map(x => x.body);
+      ck('toggle back ON removes optout & sends session', w.localStorage.getItem('mindgarden_stats_optout') === null && c.length === 1 && c[0].event_type === 'session', JSON.stringify(c));
+      resetCalls(); w.showCat('cognitive'); await sleep(80);
+      ck('events resume after ON', calls().length === 1 && calls()[0].body.target === 'cognitive', JSON.stringify(calls().map(x => x.body)));
+
+      // 9) opt-out ALSO blocks session on fresh load (0 calls at init)
+      await loadFrame('./index.html?qa=v80-test-optout', Object.assign(baseLS('en', false), { mindgarden_stats_optout: '1' }));
+      const w3 = f.contentWindow, d3 = w3.document;
+      const orig3 = w3.fetch; w3.__calls = [];
+      w3.fetch = function (url, opts) {
+        if (String(url || '').indexOf('/rest/v1/analytics_events') >= 0) { w3.__calls.push({ body: JSON.parse(opts.body) }); return Promise.resolve(new w3.Response('', { status: 201 })); }
+        return orig3.apply(this, arguments);
+      };
+      w3.showCat('diet'); w3.maybeStatsSession(); w3.trackEvent('session'); await sleep(160);
+      ck('fresh load with optout=1 sends nothing', w3.__calls.length === 0, JSON.stringify(w3.__calls));
+      w3.openSettings(); await sleep(240);
+      ck('optout state reflected in checkbox after reload', d3.getElementById('statsOptIn').checked === false);
+
+      // 10) Do Not Track respected (0 requests, checkbox disabled + note)
+      const w4 = f.contentWindow;
+      // reload fresh frame for DNT test
+      await loadFrame('./index.html?qa=v80-test-dnt', baseLS('ko', false));
+      const w5 = f.contentWindow, d5 = w5.document;
+      try { Object.defineProperty(w5.navigator, 'doNotTrack', { get: function () { return '1'; }, configurable: true }); } catch (e) {}
+      const orig5 = w5.fetch; w5.__calls = [];
+      w5.fetch = function (url, opts) {
+        if (String(url || '').indexOf('/rest/v1/analytics_events') >= 0) { w5.__calls.push({ body: JSON.parse(opts.body) }); return Promise.resolve(new w5.Response('', { status: 201 })); }
+        return orig5.apply(this, arguments);
+      };
+      w5.localStorage.removeItem('mindgarden_stats_optout');
+      w5.maybeStatsSession(); w5.showCat('diet'); w5.trackEvent('session'); await sleep(120);
+      w5.openSettings(); await sleep(240);
+      const dntCb = d5.getElementById('statsOptIn');
+      ck('Do Not Track: 0 requests', w5.__calls.length === 0, JSON.stringify(w5.__calls));
+      ck('Do Not Track: checkbox unchecked + disabled + note', dntCb && dntCb.checked === false && dntCb.disabled === true && (d5.getElementById('statsMsg').textContent || '').length > 0, dntCb ? (dntCb.checked + '/' + dntCb.disabled + '/' + d5.getElementById('statsMsg').textContent.slice(0, 40)) : 'missing');
+
+      // 11) offline safety: fetch rejection must not throw / no console errors
+      try { Object.defineProperty(w5.navigator, 'doNotTrack', { get: function () { return '0'; }, configurable: true }); } catch (e) {}
+      resetCallsSafe(w5);
+      w5.fetch = function () { return Promise.reject(new Error('offline')); };
+      let threw = false;
+      try { w5.localStorage.removeItem('mindgarden_stats_optout'); w5.trackEvent('session'); w5.trackEvent('tab_view', { target: 'home' }); } catch (e) { threw = true; }
+      await sleep(120);
+      ck('failed fetch silently ignored (no throw)', !threw);
+
+      out.errors = window.__qerr.slice();
+      ck('no console errors during v80 tests', out.errors.length === 0, JSON.stringify(out.errors.slice(0, 6)));
+      out.fail = out.checks.filter(x => !x.ok);
+      out.passN = out.checks.filter(x => x.ok).length;
+      out.failN = out.fail.length;
+      window.QA.result = out;
+      window.QA.ready = true;
+      setStatus('TEST pass=' + out.passN + ' fail=' + out.failN + '\n' + out.fail.map(x => 'FAIL ' + x.n + ' :: ' + x.info).join('\n'));
+      return;
+    }
+  }
+  function resetCallsSafe(win) { try { win.__calls = []; } catch (e) {} }
+  run().catch(e => { setStatus('HARNESS ERROR ' + (e && e.stack || e)); window.QA.ready = true; window.QA.error = String(e && e.stack || e); });
+})();
+</script>
+</body></html>
