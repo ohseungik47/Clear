@@ -3681,6 +3681,141 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     .home-more .hm-grid { grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr); gap: 20px; align-items: start; }
   }
 
+
+  /* =====================================================================
+     v77 · 프리미엄 소프트 3D 아이콘 · 편의성/디자인 폴리시 · 게임 이펙트 업그레이드
+     ===================================================================== */
+  /* ---------- 1) CLEAR_ICONS 공용 아이콘 ---------- */
+  .ci { display: inline-block; width: 1.34em; height: 1.34em; flex: none; vertical-align: -0.3em; line-height: 0; overflow: visible; }
+  .ci svg { display: block; width: 100%; height: 100%; }
+  .qc .qi { display: inline-flex; align-items: center; justify-content: center; }
+  .qc .qi .ci { width: 46px; height: 46px; vertical-align: 0; filter: drop-shadow(0 7px 9px rgba(8, 32, 26, .22)); }
+  .exp-ico, .exg-ico { background: transparent !important; }
+  .exp-ico { width: 26px; height: 26px; border-radius: 0; }
+  .exg-ico { width: 30px; height: 30px; border-radius: 0; }
+  .exp-ico .ci, .exg-ico .ci { display: block; width: 100%; height: 100%; vertical-align: 0; filter: drop-shadow(0 2px 3px rgba(8, 32, 26, .18)); }
+  .rdr-leg i { display: flex; justify-content: center; }
+  .rdr-leg i .ci { width: 24px; height: 24px; vertical-align: 0; }
+  .crs-ico { background: transparent; width: 42px; height: 42px; border-radius: 0; }
+  .crs-ico .ci { width: 42px; height: 42px; vertical-align: 0; filter: drop-shadow(0 6px 8px rgba(8, 32, 26, .2)); }
+  .plg-pick i { display: inline-flex; align-items: center; }
+  .plg-pick i .ci { width: 21px; height: 21px; vertical-align: 0; }
+  .clean-acc .cs-ico { background: transparent !important; }
+  .clean-acc .cs-ico .ci { width: 34px; height: 34px; vertical-align: 0; filter: drop-shadow(0 4px 6px rgba(8, 32, 26, .16)); }
+
+  .g-chip { align-items: center; }
+  .g-chip .gc-ico, .g-chip .ci { display: inline-flex; align-items: center; }
+  .g-chip .ci { width: 17px; height: 17px; vertical-align: -3px; }
+  .g-chip.g-heart b { display: inline-flex; align-items: center; gap: 2px; letter-spacing: 0; }
+  .ci-heart { display: inline-block; width: 19px; height: 19px; vertical-align: -3px; filter: drop-shadow(0 2px 3px rgba(214, 51, 79, .28)); }
+  .ci-heart.off { filter: none; }
+  .calc-timer-pill .ci { width: 18px; height: 18px; vertical-align: -3px; }
+  .gs-sfx .ci, #gsSfxBtn .ci { width: 22px; height: 22px; vertical-align: 0; }
+  .gs-sfx.off .ci { opacity: .62; }
+  .gs-title .ci { width: 22px; height: 22px; vertical-align: -4px; margin-right: 3px; }
+  .res-new { display: inline-flex; align-items: center; gap: 3px; }
+  .res-new .ci { width: 15px; height: 15px; vertical-align: 0; }
+  .float-chip .ci { width: 14px; height: 14px; vertical-align: -2px; margin-right: 2px; }
+  .lb-setup-ico .ci, .lb-empty-ico .ci, .lb-hero-ico .ci, .lb-row-ico .ci, .lb-myrank-ico .ci { width: 22px; height: 22px; vertical-align: 0; }
+  .lb-hero-ico .ci { width: 30px; height: 30px; }
+  .lb-row-ico { display: inline-flex; align-items: center; justify-content: center; font-size: 0; }
+  .lb-myrank-ico { display: inline-flex; align-items: center; justify-content: center; }
+  .hub-lb-btn .ci, .gscreen .game-btn .ci, .res-share .ci { width: 18px; height: 18px; vertical-align: -3px; }
+  #gameFocus .ci, .res-domain .ci { width: 15px; height: 15px; vertical-align: -3px; }
+  .stage-banner .sb-ico { display: inline-flex; align-items: center; justify-content: center; }
+  .stage-banner .sb-ico .ci { width: 24px; height: 24px; vertical-align: 0; }
+
+  /* ---------- 2) 편의성 · 디자인 폴리시 ---------- */
+  :root[data-theme="dark"] { --line: #2B3D4A; --hairline: rgba(255, 255, 255, .1); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --line: #2B3D4A; --hairline: rgba(255, 255, 255, .1); } }
+  :root[data-theme="dark"] .week, :root[data-theme="dark"] .category, :root[data-theme="dark"] .tip, :root[data-theme="dark"] .chal,
+  :root[data-theme="dark"] .insight, :root[data-theme="dark"] .qc, :root[data-theme="dark"] .hcard, :root[data-theme="dark"] .clean-acc,
+  :root[data-theme="dark"] .exp-item, :root[data-theme="dark"] .rdr, :root[data-theme="dark"] .crs, :root[data-theme="dark"] .plg,
+  :root[data-theme="dark"] .hub-card, :root[data-theme="dark"] .tabstat, :root[data-theme="dark"] .rx-card, :root[data-theme="dark"] .res-card {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), var(--shadow-card);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .week, :root:not([data-theme="light"]) .category, :root:not([data-theme="light"]) .tip, :root:not([data-theme="light"]) .chal,
+    :root:not([data-theme="light"]) .insight, :root:not([data-theme="light"]) .qc, :root:not([data-theme="light"]) .hcard, :root:not([data-theme="light"]) .clean-acc,
+    :root:not([data-theme="light"]) .exp-item, :root:not([data-theme="light"]) .rdr, :root:not([data-theme="light"]) .crs, :root:not([data-theme="light"]) .plg,
+    :root:not([data-theme="light"]) .hub-card, :root:not([data-theme="light"]) .tabstat, :root:not([data-theme="light"]) .rx-card, :root:not([data-theme="light"]) .res-card {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), var(--shadow-card);
+    }
+  }
+  html[lang="ko"] h2, html[lang="ko"] h3, html[lang="ko"] .rdr-sub, html[lang="ko"] .crs-sub, html[lang="ko"] .plg-sub,
+  html[lang="ko"] .lp-title, html[lang="ko"] .res-title, html[lang="ko"] .hub-name, html[lang="ko"] .exp-name { word-break: keep-all; }
+  .qc b { letter-spacing: -.015em; }
+
+  /* 눌림 반응(스프링) 통일 */
+  .crs-go, .lc-btn, .rx-go, .hub-lb-btn, .lb-btn, .lb-row-btn, .ad-close, .gs-sfx, .gs-bar .x-close, .hs-go, .clean-acc > summary.clean-sum,
+  .plg-change, .plg-add, .plg-pick, .plg-check, .tip-next, .toast-btn, .hub-spot, .rx-go, .rx-done, .bd-btn, .bmi-acc > summary, .brain-acc > summary {
+    transition: transform .18s var(--spring), background .18s ease, border-color .18s ease, box-shadow .18s ease, color .18s ease, opacity .18s ease;
+  }
+  .crs-go:active, .lc-btn:active, .rx-go:active, .hub-lb-btn:active, .lb-btn:active, .lb-row-btn:active, .ad-close:active, .gs-sfx:active,
+  .gs-bar .x-close:active, .hs-go:active, .clean-acc > summary.clean-sum:active, .plg-change:active { transform: scale(.96); }
+  .hub-spot:active { transform: scale(.985); }
+  .ad-close { width: 34px; height: 34px; right: 0; font-size: 14px; }
+  .plg-change { min-height: 40px; padding: 7px 12px; }
+
+  /* 포커스 링: 각 영역의 강조색에 맞춰 선명하게 */
+  :focus-visible { outline: 2.5px solid color-mix(in srgb, var(--accent, var(--cognitive)) 82%, var(--ink)); outline-offset: 2px; }
+  .bottombar .tab:focus-visible { outline-offset: -3px; }
+  .qc:focus-visible, .hub-card:focus-visible, .clean-acc > summary.clean-sum:focus-visible { outline-offset: 3px; }
+  .tab:focus-visible, .level:focus-visible, .gpick:focus-visible, .game-btn:focus-visible, .hub-lb-btn:focus-visible, .gs-back:focus-visible { outline-offset: 2px; }
+  :where(button, summary, a, [tabindex]):focus:not(:focus-visible) { outline: none; }
+  .check-item:focus-within { outline: 2.5px solid color-mix(in srgb, var(--accent) 75%, var(--ink)); outline-offset: 2px; }
+
+  /* ---------- 3) 게임 이펙트 업그레이드 ---------- */
+  @keyframes gPop { 0% { transform: scale(1); } 36% { transform: scale(1.09); } 66% { transform: scale(.985); } 100% { transform: scale(1); } }
+  .g-pop { animation: gPop .34s cubic-bezier(.34, 1.56, .64, 1) both; }
+  @keyframes gShake { 0%, 100% { transform: translateX(0) rotate(0); } 14% { transform: translateX(-6px) rotate(-.35deg); } 32% { transform: translateX(5px) rotate(.3deg); } 50% { transform: translateX(-4px) rotate(-.2deg); } 68% { transform: translateX(3px) rotate(.12deg); } 86% { transform: translateX(-1.5px); } }
+  .g-shake { animation: gShake .42s cubic-bezier(.36, .07, .19, .97) both; }
+  .float-chip.bad { color: #3A1108; background: linear-gradient(150deg, #FFD6BC 0%, #FFA074 48%, #E0633A 100%); box-shadow: 0 10px 22px -10px rgba(224, 99, 58, .9), inset 0 1px 0 rgba(255, 255, 255, .6); }
+
+  /* 콤보 필: ×3 / ×5 / ×10+ 단계별 그라디언트 글로우 */
+  #gComboPill.c3 { background: linear-gradient(135deg, #0E725D, #2DD4BF 52%, #F2C14E); box-shadow: 0 16px 30px -12px rgba(45, 212, 191, .72), inset 0 1px 0 rgba(255, 255, 255, .42); }
+  #gComboPill.hot { background: linear-gradient(135deg, #C2410C, #F59E0B 55%, #FDE68A); box-shadow: 0 16px 34px -10px rgba(245, 158, 11, .85), inset 0 1px 0 rgba(255, 255, 255, .5); }
+  #gComboPill.blaze { background: linear-gradient(135deg, #9D174D, #F43F5E 46%, #F59E0B); box-shadow: 0 18px 40px -10px rgba(244, 63, 94, .9), 0 0 0 2px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .5); }
+  #gComboPill.blaze::after { content: ''; position: absolute; inset: -7px; border-radius: 999px; z-index: -1; pointer-events: none; background: radial-gradient(60% 120% at 50% 50%, rgba(244, 63, 94, .78), rgba(245, 158, 11, .28) 55%, transparent 76%); filter: blur(8px); animation: blazePulse .85s ease-in-out infinite alternate; }
+  @keyframes blazePulse { from { opacity: .55; transform: scale(.96); } to { opacity: 1; transform: scale(1.08); } }
+  #gComboPill.on { transform: translate(-50%, 0) scale(1); }
+  #gComboPill.on.c3 { transform: translate(-50%, 0) scale(1.05); }
+  #gComboPill.on.hot { transform: translate(-50%, 0) scale(1.1); }
+  #gComboPill.on.blaze { transform: translate(-50%, 0) scale(1.16); }
+  #gComboPill .ci { width: 20px; height: 20px; vertical-align: -5px; margin-right: 1px; }
+  #gComboPill b { display: inline-block; }
+
+  /* 스테이지 업: 겹겹이 퍼지는 라디얼 글로우 + 미니 색종이 */
+  .stage-banner::before { content: ''; position: absolute; inset: -30px; border-radius: 56px; pointer-events: none; background: radial-gradient(58% 78% at 50% 50%, color-mix(in srgb, var(--sb, var(--cognitive)) 62%, transparent), transparent 72%); filter: blur(5px); opacity: 0; animation: sbGlow .95s ease-out both; }
+  @keyframes sbGlow { 0% { opacity: 0; transform: scale(.72); } 32% { opacity: .95; transform: scale(1); } 100% { opacity: 0; transform: scale(1.28); } }
+  .cf.mini { top: auto; width: var(--w, 6px); height: 10px; margin: -5px 0 0 -3px; border-radius: 2px; z-index: 91; animation: miniCf var(--dur, 1.15s) cubic-bezier(.16, .8, .3, 1) forwards; animation-delay: var(--d, 0s); }
+  .cf.mini.ribbon { height: 14px; border-radius: 999px; }
+  .cf.mini.dot { width: 7px; height: 7px; border-radius: 50%; }
+  @keyframes miniCf { 0% { opacity: 0; transform: translate(0, 0) scale(.5); } 14% { opacity: 1; transform: translate(calc(var(--dx) * .24), calc(var(--dy) * .24)) scale(1.06); } 100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 96px)) rotate(var(--rot, 240deg)) scale(.85); } }
+
+  /* 게임 허브: 카드 입체감 · 완료 배지 · 진행바 광택 */
+  .hub-card:active { transform: scale(.965) translateY(1px); transition-duration: .08s; }
+  .hub-card.done::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 52%, transparent); }
+  .hub-card .hub-done { display: inline-flex; align-items: center; gap: 3px; padding: 4px 9px 4px 7px; border-radius: 999px; box-shadow: 0 6px 14px -6px var(--accent), inset 0 1px 0 rgba(255, 255, 255, .45); }
+  .hub-prog-track i { position: relative; overflow: hidden; box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 65%, transparent); }
+  .hub-prog-track i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .6), transparent); transform: translateX(-100%); animation: progSheen 2.6s ease-in-out infinite; }
+  .hub-prog.all .hub-prog-track i::after { animation-duration: 1.4s; }
+  @keyframes progSheen { 0% { transform: translateX(-100%); } 55%, 100% { transform: translateX(100%); } }
+  .res-card.hi::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; background: radial-gradient(70% 46% at 50% 0%, rgba(242, 193, 78, .32), transparent 70%); animation: hiGlow 1.8s ease-out both; }
+  @keyframes hiGlow { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: .55; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .g-pop, .g-shake, .stage-banner::before, .cf.mini, #gComboPill.blaze::after, .hub-prog-track i::after, .res-card.hi::after { animation: none !important; }
+    .hub-prog-track i::after, #gComboPill.blaze::after { display: none; }
+  }
+
+  /* v77 · 하단 여백: 실제 측정된 탭 바·광고 높이(--nav-h·--ad-h)에서 바로 계산해 어떤 기기·글자 크기에서도 마지막 요소가 가려지지 않음 */
+  .wrap { padding-bottom: calc(54px + env(safe-area-inset-bottom, 0px) + var(--nav-h, 69px) + var(--ad-h, 44px) + var(--ad-gap, 8px)); }
+  @media (min-width: 760px) {
+    .wrap { padding: 36px 32px calc(54px + env(safe-area-inset-bottom, 0px) + var(--nav-h, 69px) + var(--ad-h, 44px) + var(--ad-gap, 8px)); }
+  }
+  .toast { bottom: calc(22px + env(safe-area-inset-bottom, 0px) + var(--nav-h, 69px) + var(--ad-h, 44px) + var(--ad-gap, 8px)); }
+
 </style>
 </head>
 <body>
@@ -3895,6 +4030,117 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   const NATIVE = { en: 'English', zh: '中文', hi: 'हिन्दी', es: 'Español', fr: 'Français', pt: 'Português', ru: 'Русский', de: 'Deutsch', ja: '日本語', ko: '한국어' };
   const LANG_TITLES = { ko: '클리어 - 하루 5분 뇌 건강 습관', en: 'Clear - Daily Brain Health', zh: '清朗 - 每天5分钟脑健康习惯', hi: 'क्लियर - रोज़ 5 मिनट दिमाग़ की सेहत', es: 'Claro - 5 minutos al día para tu cerebro', fr: 'Clair - 5 minutes par jour pour le cerveau', pt: 'Claro - 5 minutos por dia para o cérebro', ru: 'Клир - 5 минут в день для здоровья мозга', de: 'Klar - Täglich 5 Minuten fürs Gehirn', ja: 'クリア - 1日5分の脳の健康習慣' };
   const BRAND_NAMES = { ko: '클리어', en: 'Clear', zh: '清朗', hi: 'क्लियर', es: 'Claro', fr: 'Clair', pt: 'Claro', ru: 'Клир', de: 'Klar', ja: 'クリア' };
+  // =====================================================================
+  //  v77 · CLEAR_ICONS — 소프트 3D·듀오톤 인라인 SVG 아이콘
+  //  (SHARED_DEFS 공용 그라디언트 재사용 · 텍스트 크기에 맞춰 스케일)
+  // =====================================================================
+  const CI_RAW = {
+    exercise: ['a-mint', '<path fill="currentColor" d="M5.4 20.2h17.8c2.1 0 3.5-1.2 3.5-2.8 0-1.6-1.1-2.5-3-3l-4.4-1.3c-1.2-.4-2.2-1-3.1-1.9l-2-2c-.7-.7-1.8-.8-2.6-.2-.8.6-1 1.5-.7 2.4l.8 2.2-3.6 1c-1.4.4-2.5.8-3.3 1.3-.8.5-1.2 1.2-1.2 2.1 0 1.3 1 2.2 2.8 2.2z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M6 23.4h17.4"/>'],
+    strength: ['a-amber', '<g fill="currentColor"><rect x="5.2" y="13" width="3.6" height="6" rx="1.7"/><rect x="23.2" y="13" width="3.6" height="6" rx="1.7"/><rect x="8.8" y="10.6" width="3.6" height="10.8" rx="1.7"/><rect x="19.6" y="10.6" width="3.6" height="10.8" rx="1.7"/><rect x="12.2" y="14.6" width="7.6" height="2.8" rx="1.4"/></g>'],
+    balance: ['a-sky', '<circle cx="16" cy="7.2" r="2.7" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" d="M16 11.2v5.8M16 17l-1.2 6.6M16 17l3.4 3 2.6-.8M10.4 12.8L16 11.4l5.6 1.4"/>'],
+    dual: ['a-violet', '<circle cx="12.2" cy="16" r="5.8" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="19.8" cy="16" r="5.8" fill="none" stroke="currentColor" stroke-width="2.6" opacity=".78"/>'],
+    chat: ['a-sky', '<path fill="currentColor" d="M16 5.8c6.2 0 10.8 3.8 10.8 8.8s-4.6 8.8-10.8 8.8c-1 0-2-.1-2.9-.3l-5 2.7 1-4.3c-2.5-1.6-3.9-4.2-3.9-6.9 0-5 4.6-8.8 10.8-8.8z"/><g fill="#0B2B22" opacity=".42"><circle cx="11.4" cy="14.6" r="1.45"/><circle cx="16" cy="14.6" r="1.45"/><circle cx="20.6" cy="14.6" r="1.45"/></g>'],
+    group: ['a-cobalt', '<g fill="currentColor"><circle cx="16" cy="9.8" r="3.2"/><path d="M9.6 23.4c0-3.7 2.8-6.1 6.4-6.1s6.4 2.4 6.4 6.1c0 .8-.5 1.3-1.3 1.3H10.9c-.8 0-1.3-.5-1.3-1.3z"/><circle cx="8.2" cy="12.2" r="2.5" opacity=".82"/><circle cx="23.8" cy="12.2" r="2.5" opacity=".82"/><path opacity=".82" d="M3 21.8c0-2.7 1.9-4.5 4.5-4.6-.9 1.2-1.4 2.7-1.5 4.4-.1.9.2 1.7.8 2.3H4.2c-.7 0-1.2-.5-1.2-1.2z"/><path opacity=".82" d="M29 21.8c0-2.7-1.9-4.5-4.5-4.6.9 1.2 1.4 2.7 1.5 4.4.1.9-.2 1.7-.8 2.3h2.6c.7 0 1.2-.5 1.2-1.2z"/></g>'],
+    give: ['a-mint', '<path fill="currentColor" d="M16 17.4c-2.6-2.3-5.4-3.9-5.4-6.6 0-1.8 1.4-3.1 3.1-3.1 1 0 1.8.5 2.3 1.3.5-.8 1.3-1.3 2.3-1.3 1.7 0 3.1 1.3 3.1 3.1 0 2.7-2.8 4.3-5.4 6.6z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M6.2 20.2c1.8.1 3.3.8 4.6 1.9l5.2 3.1 5.2-3.1c1.3-1.1 2.8-1.8 4.6-1.9"/>'],
+    heart: ['a-rose', '<path fill="currentColor" d="M16 25.6S7 20.2 7 13.8c0-2.9 2.1-5 4.9-5 1.6 0 3 .8 4.1 2.3 1.1-1.5 2.5-2.3 4.1-2.3 2.8 0 4.9 2.1 4.9 5C25 20.2 16 25.6 16 25.6z"/><path fill="none" stroke="#0B2B22" stroke-opacity=".22" stroke-width="1.6" stroke-linecap="round" d="M9.6 12.6c.3-1.6 1.4-2.6 3-2.8"/>'],
+    bolt: ['a-amber', '<path fill="currentColor" d="M18.6 4.4L8 18h5.8l-1.2 9.6L23.6 13.2h-6l1-8.8z"/>'],
+    book: ['a-cobalt', '<path fill="currentColor" d="M5 8.2c3.6-1.6 7.6-1.2 11 1.2 3.4-2.4 7.4-2.8 11-1.2v13.8c-3.6-1.4-7.6-1-11 1.2-3.4-2.2-7.4-2.6-11-1.2V8.2z"/><path fill="none" stroke="#0B2B22" stroke-opacity=".3" stroke-width="1.4" stroke-linecap="round" d="M16 10.2v12.4M8.2 12.2c1.8-.4 3.6-.3 5.2.3M8.2 15.4c1.8-.4 3.6-.3 5.2.3M18.6 12.5c1.6-.6 3.4-.7 5.2-.3M18.6 15.7c1.6-.6 3.4-.7 5.2-.3"/>'],
+    cap: ['a-violet', '<path fill="currentColor" d="M16 6.4l11.2 4.9L16 16.2 4.8 11.3z"/><path fill="currentColor" opacity=".82" d="M9.6 13.5l6.4 2.8 6.4-2.8v4.4c0 2.3-2.9 4-6.4 4s-6.4-1.7-6.4-4v-4.4z"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M25.2 12.2v6"/>'],
+    note: ['a-rose', '<g fill="currentColor"><ellipse cx="10.2" cy="21.6" rx="3.7" ry="2.9"/><ellipse cx="21.4" cy="19.4" rx="3.7" ry="2.9"/><path d="M12.4 21.2V9.4l12.6-2.8v11.4h-2.4V9.2l-7.8 1.7v10.3z"/></g>'],
+    leaf: ['a-leaf', '<path fill="currentColor" d="M25.4 6.6C16.6 6.9 10.4 11.8 9 19.2c-.5 2.7 1.4 4.6 4.1 4.6 7.6 0 12.6-6.6 12.3-17.2z"/><path fill="none" stroke="#0B2B22" stroke-opacity=".26" stroke-width="1.7" stroke-linecap="round" d="M8.4 23.4c3.2-4.2 6.6-7.2 10.6-9.4"/>'],
+    grain: ['a-honey', '<g fill="currentColor"><ellipse cx="16" cy="8.6" rx="2.1" ry="3.3"/><ellipse cx="12.2" cy="13" rx="2" ry="3.1" transform="rotate(-30 12.2 13)"/><ellipse cx="19.8" cy="13" rx="2" ry="3.1" transform="rotate(30 19.8 13)"/><ellipse cx="12.4" cy="18.2" rx="1.9" ry="3" transform="rotate(-30 12.4 18.2)"/><ellipse cx="19.6" cy="18.2" rx="1.9" ry="3" transform="rotate(30 19.6 18.2)"/></g><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M16 11.6v13.2"/>'],
+    fish: ['a-sky', '<path fill="currentColor" d="M6 16c3-4.4 7.8-6.6 13.2-5.5 2.3.5 4.3 1.9 5.9 3.9l2.7-3 .8 4.6-.8 4.6-2.7-3c-1.6 2-3.6 3.4-5.9 3.9C13.8 22.6 9 20.4 6 16z"/><circle cx="11.6" cy="14.8" r="1.4" fill="#0B2B22" opacity=".6"/>'],
+    trend: ['a-coral', '<path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M6.8 10.4l5.6 5.6 3.6-3.2 7.4 7.4"/><path fill="currentColor" d="M19 21.8h5.6v-5.6z"/>'],
+    moon: ['a-indigo', '<path fill="currentColor" d="M24.6 20.8A9.6 9.6 0 0 1 13 7.6a9.8 9.8 0 1 0 11.6 13.2z"/><path fill="currentColor" d="M21.8 6.4l1.1 2.5 2.5 1.1-2.5 1.1-1.1 2.5-1.1-2.5-2.5-1.1 2.5-1.1z"/>'],
+    pulse: ['a-berry', '<path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M4.6 16.6h6l2.6-6.4 4 12.8 2.8-6.4h6.4"/>'],
+    eye: ['a-amber', '<path fill="currentColor" d="M4.4 16c2.9-4.8 7-7.2 11.6-7.2S24.7 11.2 27.6 16c-2.9 4.8-7 7.2-11.6 7.2S7.3 20.8 4.4 16z"/><circle cx="16" cy="16" r="4.8" fill="#0B2B22" opacity=".5"/><circle cx="16" cy="16" r="2.1" fill="#0B2B22" opacity=".85"/>'],
+    calm: ['a-mint', '<g fill="currentColor"><circle cx="16" cy="9.2" r="2.8"/><path d="M16 13.4c2.4 0 4.5 1.3 5.6 3.6l1.8 3.8H8.6l1.8-3.8c1.1-2.3 3.2-3.6 5.6-3.6z"/><path opacity=".82" d="M7.4 21.4h17.2c.7 2.2-2.2 4.4-8.6 4.4s-9.3-2.2-8.6-4.4z"/></g>'],
+    health: ['a-rose', '<path fill="currentColor" d="M16 25.8S6.8 20.2 6.8 13.6c0-2.9 2.2-5.1 5-5.1 1.7 0 3.1.8 4.2 2.3 1.1-1.5 2.5-2.3 4.2-2.3 2.8 0 5 2.2 5 5.1C25.2 20.2 16 25.8 16 25.8z"/><path fill="none" stroke="#0B2B22" stroke-opacity=".38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8.6 15h4l1.8-3.2 2.4 5.8 1.8-2.6h4.8"/>'],
+    brain: ['a-violet', '<path fill="currentColor" d="M15.4 7.6c-1.2-1.1-3.1-1.4-4.6-.4-1.5-1-3.6-.7-4.6.9-1.3.5-2.1 1.8-2.1 3.2 0 1 .4 1.9 1 2.7-.5.8-.8 1.7-.7 2.7.2 1.8 1.7 3.2 3.5 3.4.9.1 1.8-.2 2.6-.8.9.8 2.2 1.2 3.5 1.2h1.4V7.6z"/><path fill="currentColor" opacity=".82" d="M16.6 7.6c1.2-1.1 3.1-1.4 4.6-.4 1.5-1 3.6-.7 4.6.9 1.3.5 2.1 1.8 2.1 3.2 0 1-.4 1.9-1 2.7.5.8.8 1.7.7 2.7-.2 1.8-1.7 3.2-3.5 3.4-.9.1-1.8-.2-2.6-.8-.9.8-2.2 1.2-3.5 1.2h-1.4V7.6z"/><g fill="none" stroke="#0B2B22" stroke-opacity=".22" stroke-width="1.5" stroke-linecap="round"><path d="M9 11.6c1.4 0 2.2.8 2.4 2M8.4 16.8c1.6-.2 2.8.4 3.4 1.8M23 11.6c-1.4 0-2.2.8-2.4 2M23.6 16.8c-1.6-.2-2.8.4-3.4 1.8"/></g>'],
+    nuts: ['a-walnut', '<path fill="currentColor" d="M16 6.2c-1.4 1.3-4.9 1.3-6.9 3.8-2.3 2.7-2.7 6.6-1.2 9.7 1.5 3.2 4.9 6 8.1 6s6.6-2.8 8.1-6c1.5-3.1 1.1-7-1.2-9.7-2-2.5-5.5-2.5-6.9-3.8z"/><path fill="none" stroke="#0B2B22" stroke-opacity=".3" stroke-width="1.6" stroke-linecap="round" d="M16 9.4v14.8M16 13.4c-1.7-.2-3-1-3.8-2.4M16 13.4c1.7-.2 3-1 3.8-2.4M16 18.6c-1.9-.2-3.4-1.1-4.4-2.6M16 18.6c1.9-.2 3.4-1.1 4.4-2.6"/>'],
+    game: ['a-violet', '<path fill="currentColor" d="M9.6 10.6h12.8c3 0 5.2 2.4 5.7 6.4.5 4-.8 6.6-3 6.6-1.6 0-2.6-1-3.6-2.4H10.5c-1 1.4-2 2.4-3.6 2.4-2.2 0-3.5-2.6-3-6.6.5-4 2.7-6.4 5.7-6.4z"/><path d="M11.4 13.8v4.8M9 16.2h4.8" fill="none" stroke="#0B2B22" stroke-opacity=".5" stroke-width="1.9" stroke-linecap="round"/><g fill="#0B2B22" opacity=".5"><circle cx="20.8" cy="14.4" r="1.5"/><circle cx="22.6" cy="17.2" r="1.5"/></g>'],
+    flag: ['a-amber', '<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M9.6 6.2v20.4"/><path fill="currentColor" d="M10.8 7.6h11.2c1.2 0 1.7 1 .9 1.9l-2 2.9 2 2.9c.8.9.3 1.9-.9 1.9H10.8z"/>'],
+    fire: ['a-orange', '<path fill="currentColor" d="M16.6 5.4c.8 3.2-.4 5.1-2 6.9-1.7 1.9-3.6 3.7-3.6 6.9 0 3.6 2.9 6.2 6.6 6.2s6.8-2.6 6.8-6.4c0-2.4-1.1-4.1-2.3-5.6-.5 1-1 1.7-1.9 2.3.2-3.3-.9-7.4-3.6-10.3z"/><path fill="#0B2B22" opacity=".28" d="M16.8 18.4c1.8 1.4 2.8 2.6 2.8 4.2 0 1.6-1.2 2.7-2.8 2.7s-2.8-1.1-2.8-2.7c0-1.6 1-2.9 2.8-4.2z"/>'],
+    timer: ['a-cobalt', '<circle cx="16" cy="17.6" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M16 17.6v-4.6M13.4 6.2h5.2M16 6.2v3"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M23.6 10.6l1.5-1.5"/>'],
+    repeat: ['a-sky', '<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M8.4 13.4a8.4 8.4 0 0 1 14.4-2.8"/><path fill="currentColor" d="M25 6.2v6.2h-6.2z"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M23.6 18.6a8.4 8.4 0 0 1-14.4 2.8"/><path fill="currentColor" d="M7 25.8v-6.2h6.2z"/>'],
+    grid: ['a-violet', '<g fill="currentColor"><circle cx="10" cy="10" r="2.2"/><circle cx="16" cy="10" r="2.2"/><circle cx="22" cy="10" r="2.2"/><circle cx="10" cy="16" r="2.2"/><circle cx="16" cy="16" r="2.2"/><circle cx="22" cy="16" r="2.2"/><circle cx="10" cy="22" r="2.2"/><circle cx="16" cy="22" r="2.2"/><circle cx="22" cy="22" r="2.2"/></g>'],
+    sound: ['a-mint', '<path fill="currentColor" d="M6.4 13h3.6l5-4.2v14.4l-5-4.2H6.4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M19.4 12.4a5.2 5.2 0 0 1 0 7.2M22.6 9.6a9.4 9.4 0 0 1 0 12.8"/>'],
+    soundOff: ['a-slate', '<path fill="currentColor" d="M6.4 13h3.6l5-4.2v14.4l-5-4.2H6.4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M20 13l5.6 6M25.6 13L20 19"/>'],
+    trophy: ['a-gold', '<path fill="currentColor" d="M9.4 6.8h13.2v2.6c0 4-2.6 6.8-5.4 7.4v2.6h3.2c.8 0 1.4.6 1.4 1.4v1.2H10.2v-1.2c0-.8.6-1.4 1.4-1.4h3.2v-2.6c-2.8-.6-5.4-3.4-5.4-7.4V6.8z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M9.4 9.4H6.2c0 3.4 1.4 5.2 3.8 5.6M22.6 9.4h3.2c0 3.4-1.4 5.2-3.8 5.6"/>'],
+    medal: ['a-gold', '<path fill="currentColor" d="M10.4 5.4l4.2 6.4-2.6 2.4L7.4 7.4z"/><path fill="currentColor" opacity=".8" d="M21.6 5.4l-4.2 6.4 2.6 2.4 4.6-6.8z"/><circle cx="16" cy="19.4" r="7" fill="currentColor"/><path fill="none" stroke="#0B2B22" stroke-opacity=".34" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M16 15.6l1.2 2.4 2.6.4-1.9 1.8.4 2.6-2.3-1.2-2.3 1.2.4-2.6-1.9-1.8 2.6-.4z"/>'],
+    challenge: ['a-coral', '<path fill="currentColor" d="M25.4 5.6l-1.2 4.8-8.6 8.6 2.4 2.4 8.6-8.6z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M14.6 19.6L8.2 26M11.4 16.4l4.2 4.2"/><circle cx="7" cy="25.2" r="1.9" fill="currentColor"/>'],
+    target: ['a-rose', '<circle cx="16" cy="16" r="9.6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="16" cy="16" r="5.6" fill="none" stroke="currentColor" stroke-width="2.2" opacity=".85"/><circle cx="16" cy="16" r="2.2" fill="currentColor"/>'],
+    sparkle: ['a-honey', '<path fill="currentColor" d="M15.4 4.6l2.5 6.4 6.4 2.5-6.4 2.5-2.5 6.4-2.5-6.4-6.4-2.5 6.4-2.5z"/><path fill="currentColor" opacity=".85" d="M23.4 19.4l1.2 2.8 2.8 1.2-2.8 1.2-1.2 2.8-1.2-2.8-2.8-1.2 2.8-1.2z"/><circle cx="9.2" cy="22.4" r="1.5" fill="currentColor" opacity=".7"/>'],
+    idea: ['a-lemon', '<path fill="currentColor" d="M16 5.4a7.4 7.4 0 0 0-4.4 13.4c.7.5 1.1 1.3 1.1 2.1h6.6c0-.8.4-1.6 1.1-2.1A7.4 7.4 0 0 0 16 5.4z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12.8 23.6h6.4M13.8 26.4h4.4"/>'],
+    copy: ['a-cobalt', '<rect x="8.2" y="10" width="14.6" height="16" rx="3.4" fill="currentColor" opacity=".88"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M11.8 8V7.4a2.4 2.4 0 0 1 2.4-2.4h8a2.4 2.4 0 0 1 2.4 2.4v11.4a2.4 2.4 0 0 1-2.4 2.4h-.8"/>']
+  };
+  function ciIcon(name) {
+    const d = CI_RAW[name];
+    if (!d) return '';
+    return '<svg class="ci ci-' + name + '" viewBox="0 0 32 32" aria-hidden="true" focusable="false">' +
+      '<rect x="2.4" y="3.6" width="27.2" height="27" rx="9" fill="#06201A" opacity=".2"/>' +
+      '<rect x="2.4" y="2.4" width="27.2" height="27.2" rx="9" fill="url(#' + d[0] + ')"/>' +
+      '<rect x="2.4" y="2.4" width="27.2" height="27.2" rx="9" fill="none" stroke="url(#a-rim)" stroke-width="1.4" opacity=".72"/>' +
+      '<ellipse cx="12.4" cy="8.1" rx="7.4" ry="2.7" fill="#FFFFFF" opacity=".24"/>' +
+      '<g transform="translate(0 1)" color="#06251D" opacity=".34">' + d[1] + '</g>' +
+      '<g color="#FFFFFF">' + d[1] + '</g>' +
+      '</svg>';
+  }
+  const CI_HEART = '<svg class="ci-heart" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s-7.9-4.9-7.9-10.8C4.1 7.7 6 5.8 8.3 5.8c1.5 0 2.8.8 3.7 2 .9-1.2 2.2-2 3.7-2 2.3 0 4.2 1.9 4.2 4.4C19.9 16.1 12 21 12 21z" fill="url(#a-rose)"/><path d="M12 21s-7.9-4.9-7.9-10.8C4.1 7.7 6 5.8 8.3 5.8c1.5 0 2.8.8 3.7 2 .9-1.2 2.2-2 3.7-2 2.3 0 4.2 1.9 4.2 4.4C19.9 16.1 12 21 12 21z" fill="none" stroke="url(#a-rim)" stroke-width="1.1" opacity=".8"/><path d="M8.3 8.2c.7-.9 1.7-1.3 2.8-1.2" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".8"/></svg>';
+  const CI_HEART_OFF = '<svg class="ci-heart off" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s-7.9-4.9-7.9-10.8C4.1 7.7 6 5.8 8.3 5.8c1.5 0 2.8.8 3.7 2 .9-1.2 2.2-2 3.7-2 2.3 0 4.2 1.9 4.2 4.4C19.9 16.1 12 21 12 21z" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" opacity=".55"/></svg>';
+  // 이미 번역된 문구(L() 결과) 안의 이모지만 골라 같은 뜻의 커스텀 아이콘으로 바꿔요(번역 키는 그대로 유지).
+  function icoEmoji(s) {
+    return String(s == null ? '' : s)
+      .replace(/🏆/g, ciIcon('trophy')).replace(/🏅/g, ciIcon('medal'))
+      .replace(/⚔️/g, ciIcon('challenge')).replace(/🎯/g, ciIcon('target'))
+      .replace(/🧠/g, ciIcon('brain')).replace(/🔥/g, ciIcon('fire'))
+      .replace(/✨/g, ciIcon('sparkle')).replace(/💡/g, ciIcon('idea'))
+      .replace(/⏱/g, ciIcon('timer')).replace(/🔊/g, ciIcon('sound')).replace(/🔇/g, ciIcon('soundOff'))
+      .replace(/🎮/g, ciIcon('game')).replace(/📋/g, ciIcon('copy'));
+  }
+  // v77 · 게임 피드백(성공 팝 · 실패 셰이크)
+  function pulsePop(el) {
+    if (!el || !el.classList) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    el.classList.remove('g-pop'); void el.offsetWidth; el.classList.add('g-pop');
+    if (!el.__gPopBound) { el.__gPopBound = true; el.addEventListener('animationend', () => el.classList.remove('g-pop')); }
+  }
+  function gameShake(el) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const t = el || document.getElementById('gameAlt');
+    if (!t || !t.classList) return;
+    t.classList.remove('g-shake'); void t.offsetWidth; t.classList.add('g-shake');
+    if (!t.__gShakeBound) { t.__gShakeBound = true; t.addEventListener('animationend', () => t.classList.remove('g-shake')); }
+  }
+  function wrongFx(el) {
+    gameShake(document.getElementById('gameAlt'));
+    if (el && el.getBoundingClientRect) { rippleRing(el, '#E0633A'); floatChip(el, '–1', { variant: 'bad' }); }
+  }
+  function miniConfetti(el, count) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!el || !el.getBoundingClientRect) return;
+    const r = el.getBoundingClientRect();
+    if (!r.width && !r.height) return;
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const cs = ['#2DD4BF', '#F2C14E', '#FF8F6B', '#8FE9C4', '#A78BFA', '#FFFFFF'];
+    const n = count || 22;
+    for (let i = 0; i < n; i++) {
+      const p = document.createElement('i');
+      const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 130;
+      p.className = 'cf mini ' + (i % 3 === 0 ? 'ribbon' : i % 3 === 1 ? 'dot' : 'strip');
+      p.style.cssText = 'left:' + cx.toFixed(1) + 'px;top:' + cy.toFixed(1) + 'px;background:' + cs[i % cs.length] + ';color:' + cs[i % cs.length] +
+        ';--dx:' + (Math.cos(a) * d).toFixed(0) + 'px;--dy:' + (Math.sin(a) * d - 40).toFixed(0) + 'px;--rot:' + ((Math.random() * 720 - 360) | 0) + 'deg;--dur:' + (0.95 + Math.random() * 0.5).toFixed(2) + 's;--d:' + (Math.random() * 0.06).toFixed(2) + 's;--w:' + (5 + Math.random() * 4).toFixed(1) + 'px;';
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 1800);
+    }
+  }
+  function doubleConfetti() {
+    confetti(false);
+    gLater(() => { confetti(false); }, 240);
+  }
+  // 최고 성적(상위 10%) 결과 카드용 트로피 — 메달과 같은 공용 그라디언트 스타일
+  const TROPHY_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="45.4" rx="13" ry="1.9" fill="url(#a-shadow)" opacity=".6"/><ellipse cx="24" cy="45.6" rx="16" ry="2.6" fill="url(#a-shGold)"/><circle cx="24" cy="21" r="18" fill="url(#a-goldSoft)" opacity=".22"/><path d="M14.6 13.8H8.8c.3 5.2 2.9 8.4 7.2 9.4" fill="none" stroke="url(#a-gold)" stroke-width="2.8" stroke-linecap="round"/><path d="M33.4 13.8h5.8c-.3 5.2-2.9 8.4-7.2 9.4" fill="none" stroke="url(#a-gold)" stroke-width="2.8" stroke-linecap="round"/><path d="M14.2 11h19.6c0 9.4-3.4 17.4-9.8 20.6C17.6 28.4 14.2 20.4 14.2 11z" fill="url(#a-gold)"/><path d="M17.4 13.8c.5 6.6 2.5 11.8 5.4 14.9" fill="none" stroke="#FFFDF2" stroke-width="1.6" stroke-linecap="round" opacity=".72"/><rect x="11.8" y="6.6" width="24.4" height="5.4" rx="2.7" fill="url(#a-gold)"/><rect x="11.8" y="6.6" width="24.4" height="5.4" rx="2.7" fill="none" stroke="url(#a-rim)" stroke-width="1" opacity=".7"/><path d="M14.4 8.4h19.2" stroke="#FFF9E0" stroke-width="1.1" stroke-linecap="round" opacity=".75"/><path d="M24 14.4l1.9 4.4 4.8.5-3.6 3.2.9 4.6-4-2.4-4 2.4.9-4.6-3.6-3.2 4.8-.5z" fill="url(#a-pine)"/><rect x="21.4" y="31.2" width="5.2" height="6.2" rx="1.6" fill="url(#a-gold)"/><path d="M14.2 35.6h19.6c1.4 0 2.4 1 2.4 2.4 0 1.4-1 2.4-2.4 2.4H14.2c-1.4 0-2.4-1-2.4-2.4 0-1.4 1-2.4 2.4-2.4z" fill="url(#a-gold)"/><path d="M15 37.6h18" stroke="#FFF9E0" stroke-width="1.2" stroke-linecap="round" opacity=".6"/><path d="M40.8 5.6l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z" fill="#F2C14E"/><circle cx="6.8" cy="9.6" r="1.2" fill="#F2C14E"/><circle cx="42.6" cy="32.6" r="1" fill="#FFF3C4"/><circle cx="6" cy="30.4" r=".9" fill="#F2C14E" opacity=".9"/><path d="M38.6 40.6l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7-1.7-.7 1.7-.7z" fill="#F2C14E" opacity=".85"/></svg>';
+
   function fillTpl(tpl, nums) { let k = 0; return tpl.replace(/\{n\}/g, () => k < nums.length ? nums[k++] : ''); }
   function dictLookup(d, ko) {
     if (!d) return undefined;
@@ -4472,7 +4718,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
     return a;
   }
-  function heartsRow(lives, max) { return Array.from({ length: max }, (_, i) => i < lives ? '❤️' : '🤍').join(''); }
+  function heartsRow(lives, max) { return Array.from({ length: max }, (_, i) => i < lives ? CI_HEART : CI_HEART_OFF).join(''); }
   function heartChipHtml(lives, max) {
     return '<span class="g-chip g-heart" aria-label="' + L('남은 기회 ' + lives + '/' + max, lives + ' lives left', '剩余机会 ' + lives + '/' + max) + '"><b>' + heartsRow(lives, max) + '</b></span>';
   }
@@ -4481,14 +4727,15 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   function comboReset() {
     gCombo = 0;
     const p = document.getElementById('gComboPill');
-    if (p) p.classList.remove('on', 'hit', 'hot', 'blaze');
+    if (p) p.classList.remove('on', 'hit', 'c3', 'hot', 'blaze');
   }
   function comboHit(n) {
     gCombo = (typeof n === 'number') ? Math.max(0, n) : gCombo + 1;
     if (gCombo >= 2) {
       const p = document.getElementById('gComboPill');
       if (p) {
-        p.innerHTML = '🔥 ' + L('콤보', 'COMBO', '连击') + ' <b>×' + gCombo + '</b>';
+        p.innerHTML = ciIcon('fire') + ' ' + L('콤보', 'COMBO', '连击') + ' <b>×' + gCombo + '</b>';
+        p.classList.toggle('c3', gCombo >= 3 && gCombo < 5);
         p.classList.toggle('hot', gCombo >= 5 && gCombo < 10);
         p.classList.toggle('blaze', gCombo >= 10);
         p.classList.add('on');
@@ -4629,9 +4876,9 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     el.className = 'stage-banner';
     el.setAttribute('role', 'status');
     el.style.setProperty('--sb', 'var(--' + (meta ? meta.color : 'cognitive') + ')');
-    el.innerHTML = '<span class="sb-ico" aria-hidden="true">✨</span><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '');
+    el.innerHTML = '<span class="sb-ico" aria-hidden="true">' + ciIcon('sparkle') + '</span><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '');
     document.body.appendChild(el);
-    gLater(() => { const gb = document.querySelector('#gameScreen .game-box') || el; rippleRing(gb, '#2DD4BF'); shockRing(gb, '#2DD4BF'); sparkBurst(gb, 14, ['#2DD4BF', '#F2C14E', '#5EEAD4', '#FFFFFF']); floatChip(gb, L('클리어!', 'CLEAR!', '通过！'), { variant: 'gold', big: true, dy: -6 }); }, 70);
+    gLater(() => { const gb = document.querySelector('#gameScreen .game-box') || el; rippleRing(gb, '#2DD4BF'); rippleRing(el, '#F2C14E'); shockRing(gb, '#2DD4BF'); sparkBurst(gb, 14, ['#2DD4BF', '#F2C14E', '#5EEAD4', '#FFFFFF']); gLater(() => sparkBurst(el, 10, ['#F2C14E', '#FFE9A6', '#5EEAD4', '#FFFFFF']), 170); miniConfetti(el, 24); floatChip(gb, L('클리어!', 'CLEAR!', '通过！'), { variant: 'gold', big: true, dy: -6 }); }, 70);
     setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 340); }, 1100);
     if (navigator.vibrate) { try { navigator.vibrate(14); } catch (e) {} }
   }
@@ -4709,26 +4956,26 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const chApplies = !!(activeChallenge && chMetric && activeChallenge.g === curGame && (curGame !== 'memory' || !activeChallenge.d || activeChallenge.d === level));
     const chVsHtml = chApplies ? challengeVsHtml(activeChallenge, chMetric) : '';
     comboReset();
-    box.innerHTML = '<div class="res-card' + (hi ? ' hi' : '') + '"><span class="tilt-sheen" aria-hidden="true"></span><div class="res-badge">' + MEDAL_SVG + '</div>' +
-      '<div class="res-title">' + opts.title + (opts.record ? ' <span class="res-new">' + L('새 기록', 'New best') + '</span>' : '') + '</div>' +
+    box.innerHTML = '<div class="res-card' + (hi ? ' hi' : '') + '"><span class="tilt-sheen" aria-hidden="true"></span><div class="res-badge">' + (hi ? TROPHY_SVG : MEDAL_SVG) + '</div>' +
+      '<div class="res-title">' + opts.title + (opts.record ? ' <span class="res-new">' + ciIcon('sparkle') + L('새 기록', 'New best') + '</span>' : '') + '</div>' +
       chVsHtml +
       '<div class="res-stats">' + opts.stats.map(s => '<div class="res-stat"><b>' + s[0] + '</b><small>' + s[1] + '</small></div>').join('') + '</div>' +
       '<div class="res-bench' + (hi ? ' rb-hot' : '') + '" role="status">' +
         '<span class="rb-chip rb-pct">' + benchLang().pct + '<b>' + pct + '%</b></span>' +
         '<span class="rb-div" aria-hidden="true"></span>' +
-        '<span class="rb-chip rb-age">🧠 ' + ageTxt + '</span>' +
+        '<span class="rb-chip rb-age">' + ciIcon('brain') + ' ' + ageTxt + '</span>' +
       '</div>' +
       '<p class="res-disc">' + L('※ 일반적인 연령별 벤치마크 기준 추정치예요 (재미·동기부여용 · 의학적 진단 아님)', '※ Rough estimate based on typical age benchmarks (for fun & motivation — not a medical diagnosis)', '※ 根据一般同龄人基准推算的估计值（仅供娱乐与激励 · 非医学诊断）') + '</p>' +
       (low ? '<p class="res-enc">' + L('꾸준히 하면 두뇌 나이는 금방 젊어져요!', 'Keep practicing — your brain age will get younger fast!', '坚持练习，大脑年龄很快就会变年轻！') + '</p>' : '') +
       (opts.note ? '<div class="res-note">' + opts.note + '</div>' : '') +
       '<div class="res-extra">' +
         '<div class="res-actions">' +
-          '<button type="button" class="game-btn res-share" onclick="copyGameResult()">' + L('📋 결과 복사', '📋 Copy result', '📋 复制结果') + '</button>' +
-          (chMetric ? '<button type="button" class="game-btn res-share res-ch-btn" onclick="shareChallenge()">' + L('⚔️ 도전장 보내기', '⚔️ Challenge a Friend', '⚔️ 发起挑战') + '</button>' : '') +
-          '<button type="button" class="game-btn res-lb" onclick="openResultLeaderboard()">' + L('🏆 순위표', '🏆 Leaderboard', '🏆 排行榜') + '</button>' +
+          '<button type="button" class="game-btn res-share" onclick="copyGameResult()">' + icoEmoji(L('📋 결과 복사', '📋 Copy result', '📋 复制结果')) + '</button>' +
+          (chMetric ? '<button type="button" class="game-btn res-share res-ch-btn" onclick="shareChallenge()">' + icoEmoji(L('⚔️ 도전장 보내기', '⚔️ Challenge a Friend', '⚔️ 发起挑战')) + '</button>' : '') +
+          '<button type="button" class="game-btn res-lb" onclick="openResultLeaderboard()">' + icoEmoji(L('🏆 순위표', '🏆 Leaderboard', '🏆 排行榜')) + '</button>' +
         '</div>' +
         (!rxWasDone ? '<div class="res-rx">✅ ' + L('오늘의 5분 처방 미션 완료!', "Today's 5-min prescription mission complete!", '今天的5分钟处方任务已完成！') + '</div>' : '') +
-        (shortFocus ? '<div class="res-domain">' + L('🎯 훈련 영역: ', '🎯 Training: ', '🎯 训练区域：') + '<b>' + shortFocus + '</b></div>' : '') +
+        (shortFocus ? '<div class="res-domain">' + icoEmoji(L('🎯 훈련 영역: ', '🎯 Training: ', '🎯 训练区域：')) + '<b>' + shortFocus + '</b></div>' : '') +
         '<div class="res-today"><span class="res-today-txt">' + todayTxt + '</span><span class="res-today-track" aria-hidden="true"><i style="width:' + donePct + '%"></i></span></div>' +
         (nextId
           ? '<button type="button" class="game-btn res-next" onclick="openGame(\'' + nextId + '\')">' + L('다음 추천 · ', 'Up next · ', '下一个推荐 · ') + L(GAME_META[nextId].ko, GAME_META[nextId].en, GAME_META[nextId].zh) + ' →</button>'
@@ -4743,8 +4990,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     maybeSubmitPersonalBest(curGame, chMetric);
     beep(660, .18, 0); beep(880, .22, .12); beep(1175, .3, .26);
     if (hi) beep(1568, .26, .4);
-    confetti(false);
-    if (hi || opts.record) gLater(() => confetti(false), 240);
+    if (hi || opts.record) doubleConfetti(); else confetti(false);
+    if (hi || opts.record) gLater(() => { const bd2 = box.querySelector('.res-badge'); if (bd2) { sparkBurst(bd2, 16, ['#F2C14E', '#FFE9A6', '#5EEAD4', '#FFFFFF']); rippleRing(bd2, '#F2C14E'); } }, 360);
     setTimeout(() => {
       const bd = box.querySelector('.res-badge');
       if (bd) { sparkBurst(bd, hi ? 20 : (opts.record ? 16 : 12), ['#F2C14E', '#FFE9A6', '#8FAE72', '#D1725A']); rippleRing(bd, hi ? '#F2C14E' : '#2DD4BF'); }
@@ -4796,7 +5043,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       const av = benchAvg();
       if (av) {
         hb.hidden = false;
-        hb.innerHTML = '<span class="hb-age">🧠 ' + ageText(av.band, true) + '</span><span class="hb-pct">' + pctText(av.pct, true) + '</span>';
+        hb.innerHTML = '<span class="hb-age">' + ciIcon('brain') + ' ' + ageText(av.band, true) + '</span><span class="hb-pct">' + pctText(av.pct, true) + '</span>';
       } else hb.hidden = true;
     }
   }
@@ -4806,7 +5053,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     if (!hub || !view) return;
     hub.classList.add('active'); view.classList.remove('active');
     document.querySelector('#gameScreen .gs-back').textContent = L('← 닫기', '← Close');
-    document.querySelector('#gameScreen .gs-title').textContent = L('🧠 두뇌 게임', '🧠 Brain Games');
+    document.querySelector('#gameScreen .gs-title').innerHTML = icoEmoji(L('🧠 두뇌 게임', '🧠 Brain Games'));
+    const gsHub = document.getElementById('gameScreen'); if (gsHub) gsHub.scrollTop = 0;
     renderHub();
   }
   function showGameView() {
@@ -4814,7 +5062,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     if (!hub || !view) return;
     hub.classList.remove('active'); view.classList.add('active');
     document.querySelector('#gameScreen .gs-back').textContent = L('← 게임 목록', '← All games');
-    document.querySelector('#gameScreen .gs-title').textContent = L('🎮 두뇌 게임', '🎮 Brain Games');
+    document.querySelector('#gameScreen .gs-title').innerHTML = icoEmoji(L('🎮 두뇌 게임', '🎮 Brain Games'));
+    const gsV = document.getElementById('gameScreen'); if (gsV) gsV.scrollTop = 0;
   }
   function openGame(g) { showGameView(); setGame(g); }
   function gsBack() {
@@ -4834,7 +5083,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     newGame();
   }
   function newGame() {
-    clearGameTimers(); startTime = 0; gameSeq++;
+    clearGameTimers(); comboReset(); startTime = 0; gameSeq++;
     const n = LEVELS[level];
     const picks = shuffle(MEMORY_POOL).slice(0, n);
     gameCards = shuffle(picks.concat(picks)).map(a => ({ id: a.id, art: a, flipped: false, matched: false }));
@@ -4879,7 +5128,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
         finishGame();
       }
     } else {
-      updateStats(); comboReset(); haptic(18);
+      updateStats(); comboReset(); gameShake(document.getElementById('memoryGrid')); haptic(18);
       [a, b].forEach(k => cardEl(k).classList.add('wrong'));
       beep(212, .12, 0);
       gLater(() => {
@@ -4948,13 +5197,13 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   //        이중과제 메타분석 (Wollesen 2020, Rieker 2022) · 질병관리청 국가건강정보포털
   // =====================================================================
   const EX_PILLARS = [
-    { id: 'aerobic',  ic: '🏃', ko: '유산소', en: 'Aerobic', zh: '有氧',
+    { id: 'aerobic',  ic: ciIcon('exercise'), ko: '유산소', en: 'Aerobic', zh: '有氧',
       n: { ko: '유산소', en: 'Aerobic', zh: '有氧', ja: '有酸素', ru: 'Кардио', es: 'Aeróbico', fr: 'Cardio', de: 'Ausdauer', pt: 'Aeróbico', hi: 'एरोबिक' } },
-    { id: 'strength', ic: '💪', ko: '근력', en: 'Strength', zh: '力量',
+    { id: 'strength', ic: ciIcon('strength'), ko: '근력', en: 'Strength', zh: '力量',
       n: { ko: '근력', en: 'Strength', zh: '力量', ja: '筋力', ru: 'Сила', es: 'Fuerza', fr: 'Musculation', de: 'Kraft', pt: 'Força', hi: 'शक्ति' } },
-    { id: 'balance',  ic: '🦩', ko: '균형·유연성', en: 'Balance', zh: '平衡·柔韧',
+    { id: 'balance',  ic: ciIcon('balance'), ko: '균형·유연성', en: 'Balance', zh: '平衡·柔韧',
       n: { ko: '균형·유연성', en: 'Balance', zh: '平衡·柔韧', ja: 'バランス・柔軟性', ru: 'Баланс', es: 'Equilibrio', fr: 'Équilibre', de: 'Gleichgewicht', pt: 'Equilíbrio', hi: 'संतुलन' } },
-    { id: 'dual',     ic: '🧠', ko: '이중과제', en: 'Dual-Task', zh: '双重任务',
+    { id: 'dual',     ic: ciIcon('dual'), ko: '이중과제', en: 'Dual-Task', zh: '双重任务',
       n: { ko: '이중과제', en: 'Dual-Task', zh: '双重任务', ja: '二重課題', ru: 'Двойная задача', es: 'Doble tarea', fr: 'Double tâche', de: 'Doppelaufgabe', pt: 'Tarefa dupla', hi: 'डुअल-टास्क' } }
   ];
   // 타일 id는 v68 이전 기록(walk·run·strength·stretch·swim·bike·dance)과 100% 호환돼요.
@@ -5103,16 +5352,16 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   //        Jeong et al. 2025 · Jang et al. 2022 · Lee & Kim 2016 (KLoSA)
   // =====================================================================
   const SO_PILLARS = [
-    { id: 'ties', ic: '💬', ko: '가족·친구 연락', en: 'Close Ties', zh: '亲友联络',
+    { id: 'ties', ic: ciIcon('chat'), ko: '가족·친구 연락', en: 'Close Ties', zh: '亲友联络',
       n: { ko: '가족·친구 연락', en: 'Close Ties', zh: '亲友联络', ja: '家族・友人との連絡', ru: 'Близкие связи', es: 'Lazos cercanos', fr: 'Liens proches', de: 'Enge Kontakte', pt: 'Laços próximos', hi: 'करीबी संपर्क' },
       f: { ko: '연락', en: 'Ties', zh: '联络', ja: '連絡', ru: 'Связи', es: 'Lazos', fr: 'Liens', de: 'Kontakt', pt: 'Laços', hi: 'संपर्क' } },
-    { id: 'groups', ic: '👥', ko: '모임·동호회', en: 'Groups & Clubs', zh: '社团·圈子',
+    { id: 'groups', ic: ciIcon('group'), ko: '모임·동호회', en: 'Groups & Clubs', zh: '社团·圈子',
       n: { ko: '모임·동호회', en: 'Groups & Clubs', zh: '社团·圈子', ja: '集まり・クラブ', ru: 'Группы и клубы', es: 'Grupos y clubes', fr: 'Groupes et clubs', de: 'Gruppen & Vereine', pt: 'Grupos e clubes', hi: 'समूह और क्लब' },
       f: { ko: '모임', en: 'Groups', zh: '社团', ja: '集まり', ru: 'Группы', es: 'Grupos', fr: 'Groupes', de: 'Gruppen', pt: 'Grupos', hi: 'समूह' } },
-    { id: 'give', ic: '🤝', ko: '함께 활동·나눔', en: 'Shared & Giving', zh: '共同活动·奉献',
+    { id: 'give', ic: ciIcon('give'), ko: '함께 활동·나눔', en: 'Shared & Giving', zh: '共同活动·奉献',
       n: { ko: '함께 활동·나눔', en: 'Shared & Giving', zh: '共同活动·奉献', ja: '共同活動・分かち合い', ru: 'Вместе и помощь', es: 'Actividad y ayuda', fr: 'Activité et entraide', de: 'Gemeinsam & Helfen', pt: 'Atividade e ajuda', hi: 'साथ-साथ और दान' },
       f: { ko: '나눔', en: 'Giving', zh: '奉献', ja: '分かち合い', ru: 'Помощь', es: 'Ayuda', fr: 'Entraide', de: 'Helfen', pt: 'Ajuda', hi: 'मदद' } },
-    { id: 'care', ic: '💗', ko: '정서 연결·외로움 돌봄', en: 'Emotional Care', zh: '情感联结·关照孤独',
+    { id: 'care', ic: ciIcon('heart'), ko: '정서 연결·외로움 돌봄', en: 'Emotional Care', zh: '情感联结·关照孤独',
       n: { ko: '정서 연결·외로움 돌봄', en: 'Emotional Care', zh: '情感联结·关照孤独', ja: '心のつながり・孤独ケア', ru: 'Эмоциональная связь', es: 'Cuidado emocional', fr: 'Lien émotionnel', de: 'Emotionale Nähe', pt: 'Cuidado emocional', hi: 'भावनात्मक जुड़ाव' },
       f: { ko: '정서', en: 'Care', zh: '情感', ja: 'こころ', ru: 'Чувства', es: 'Emoción', fr: 'Émotion', de: 'Gefühle', pt: 'Emoção', hi: 'भावना' } }
   ];
@@ -5245,16 +5494,16 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   //        Su 2022 (Neurology) · Liu 2024 (BMC Geriatrics) · Lancet Commission 2024
   // =====================================================================
   const CG_PILLARS = [
-    { id: 'train', ic: '⚡', ko: '처리속도·두뇌 훈련', en: 'Speed & Brain Training', zh: '处理速度·脑力训练',
+    { id: 'train', ic: ciIcon('bolt'), ko: '처리속도·두뇌 훈련', en: 'Speed & Brain Training', zh: '处理速度·脑力训练',
       n: { ko: '처리속도·두뇌 훈련', en: 'Speed & Brain Training', zh: '处理速度·脑力训练', ja: '処理速度・脳トレ', ru: 'Скорость и тренировка мозга', es: 'Velocidad y entrenamiento', fr: 'Vitesse et entraînement', de: 'Tempo & Gehirntraining', pt: 'Velocidade e treino', hi: 'गति और दिमाग़ी ट्रेनिंग' },
       f: { ko: '두뇌훈련', en: 'Training', zh: '脑力训练', ja: '脳トレ', ru: 'Тренировка', es: 'Entreno', fr: 'Entraînement', de: 'Training', pt: 'Treino', hi: 'ट्रेनिंग' } },
-    { id: 'read', ic: '📖', ko: '독서·글쓰기·퍼즐', en: 'Reading, Writing & Puzzles', zh: '阅读·写作·拼图',
+    { id: 'read', ic: ciIcon('book'), ko: '독서·글쓰기·퍼즐', en: 'Reading, Writing & Puzzles', zh: '阅读·写作·拼图',
       n: { ko: '독서·글쓰기·퍼즐', en: 'Reading, Writing & Puzzles', zh: '阅读·写作·拼图', ja: '読書・書く・パズル', ru: 'Чтение, письмо, головоломки', es: 'Lectura, escritura y puzles', fr: 'Lecture, écriture et puzzles', de: 'Lesen, Schreiben & Rätsel', pt: 'Leitura, escrita e quebra-cabeças', hi: 'पढ़ना, लिखना और पहेलियाँ' },
       f: { ko: '독서·퍼즐', en: 'Read & Puzzle', zh: '阅读·拼图', ja: '読書・パズル', ru: 'Чтение', es: 'Lectura', fr: 'Lecture', de: 'Lesen', pt: 'Leitura', hi: 'पढ़ना' } },
-    { id: 'learn', ic: '🎓', ko: '새로운 배움·언어', en: 'Novel Learning & Language', zh: '新学习·语言',
+    { id: 'learn', ic: ciIcon('cap'), ko: '새로운 배움·언어', en: 'Novel Learning & Language', zh: '新学习·语言',
       n: { ko: '새로운 배움·언어', en: 'Novel Learning & Language', zh: '新学习·语言', ja: '新しい学び・語学', ru: 'Новые знания и языки', es: 'Nuevos aprendizajes e idiomas', fr: 'Nouveaux apprentissages et langues', de: 'Neues Lernen & Sprache', pt: 'Novos aprendizados e idiomas', hi: 'नई सीख और भाषा' },
       f: { ko: '배움·언어', en: 'Learn & Language', zh: '学习·语言', ja: '学び・語学', ru: 'Учёба', es: 'Aprender', fr: 'Apprendre', de: 'Lernen', pt: 'Aprender', hi: 'सीखना' } },
-    { id: 'arts', ic: '🎨', ko: '음악·예술·손작업', en: 'Music, Arts & Handwork', zh: '音乐·艺术·手作',
+    { id: 'arts', ic: ciIcon('note'), ko: '음악·예술·손작업', en: 'Music, Arts & Handwork', zh: '音乐·艺术·手作',
       n: { ko: '음악·예술·손작업', en: 'Music, Arts & Handwork', zh: '音乐·艺术·手作', ja: '音楽・芸術・手仕事', ru: 'Музыка, искусство, ручной труд', es: 'Música, arte y manualidades', fr: 'Musique, arts et travaux manuels', de: 'Musik, Kunst & Handarbeit', pt: 'Música, arte e trabalhos manuais', hi: 'संगीत, कला और हस्तकला' },
       f: { ko: '음악·예술', en: 'Music & Arts', zh: '音乐·艺术', ja: '音楽・芸術', ru: 'Творчество', es: 'Arte', fr: 'Art', de: 'Kunst', pt: 'Arte', hi: 'कला' } }
   ];
@@ -5390,16 +5639,16 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   //        Fekete 2025 (GeroScience, 23 studies) · Henney 2023 (Eur J Nutr, 10 studies, N=867,316) · Lancet Commission 2024
   // =====================================================================
   const DT_PILLARS = [
-    { id: 'greens', ic: '🥬', ko: '채소·베리·항산화', en: 'Greens & Berries', zh: '蔬菜·浆果·抗氧化物',
+    { id: 'greens', ic: ciIcon('leaf'), ko: '채소·베리·항산화', en: 'Greens & Berries', zh: '蔬菜·浆果·抗氧化物',
       n: { ko: '채소·베리·항산화', en: 'Greens & Berries', zh: '蔬菜·浆果·抗氧化物', ja: '野菜・ベリー・抗酸化', ru: 'Овощи, ягоды, антиоксиданты', es: 'Verduras, bayas y antioxidantes', fr: 'Légumes, baies et antioxydants', de: 'Gemüse, Beeren & Antioxidantien', pt: 'Vegetais, frutas vermelhas e antioxidantes', hi: 'सब्ज़ियाँ, बेरी व एंटीऑक्सीडेंट' },
       f: { ko: '채소·베리', en: 'Greens', zh: '蔬菜·浆果', ja: '野菜・ベリー', ru: 'Овощи', es: 'Verduras', fr: 'Légumes', de: 'Gemüse', pt: 'Vegetais', hi: 'सब्ज़ी' } },
-    { id: 'plants', ic: '🌾', ko: '통곡물·콩·견과·올리브유', en: 'Whole Plants & Good Fats', zh: '全谷物·豆类·坚果·橄榄油',
+    { id: 'plants', ic: ciIcon('grain'), ko: '통곡물·콩·견과·올리브유', en: 'Whole Plants & Good Fats', zh: '全谷物·豆类·坚果·橄榄油',
       n: { ko: '통곡물·콩·견과·올리브유', en: 'Whole Plants & Good Fats', zh: '全谷物·豆类·坚果·橄榄油', ja: '全粒穀物・豆・木の実・オリーブ油', ru: 'Злаки, бобы, орехи, оливковое масло', es: 'Granos integrales, legumbres, frutos secos y aceite de oliva', fr: 'Céréales complètes, légumineuses, noix et huile d’olive', de: 'Vollkorn, Hülsenfrüchte, Nüsse & Olivenöl', pt: 'Grãos integrais, leguminosas, castanhas e azeite', hi: 'साबुत अनाज, दालें, मेवा व ज़ैतून तेल' },
       f: { ko: '통곡·견과', en: 'Grains', zh: '全谷·坚果', ja: '穀物・木の実', ru: 'Крупы', es: 'Granos', fr: 'Céréales', de: 'Vollkorn', pt: 'Grãos', hi: 'अनाज' } },
-    { id: 'omega', ic: '🐟', ko: '등푸른 생선·오메가3', en: 'Omega-3 & Lean Protein', zh: '深海鱼·Omega-3',
+    { id: 'omega', ic: ciIcon('fish'), ko: '등푸른 생선·오메가3', en: 'Omega-3 & Lean Protein', zh: '深海鱼·Omega-3',
       n: { ko: '등푸른 생선·오메가3', en: 'Omega-3 & Lean Protein', zh: '深海鱼·Omega-3', ja: '青魚・オメガ3', ru: 'Жирная рыба и омега-3', es: 'Pescado azul y omega-3', fr: 'Poisson gras et oméga-3', de: 'Fetter Fisch & Omega-3', pt: 'Peixe gordo e ômega-3', hi: 'मोटी मछली व ओमेगा-3' },
       f: { ko: '생선·단백', en: 'Protein', zh: '鱼类·蛋白', ja: '魚・たんぱく', ru: 'Белок', es: 'Proteína', fr: 'Protéines', de: 'Protein', pt: 'Proteína', hi: 'प्रोटीन' } },
-    { id: 'limit', ic: '📉', ko: '초가공·당·튀김 줄이기', en: 'Low UPF & Smart Limits', zh: '少超加工·糖·油炸',
+    { id: 'limit', ic: ciIcon('trend'), ko: '초가공·당·튀김 줄이기', en: 'Low UPF & Smart Limits', zh: '少超加工·糖·油炸',
       n: { ko: '초가공·당·튀김 줄이기', en: 'Low UPF & Smart Limits', zh: '少超加工·糖·油炸', ja: '超加工・糖・揚げ物を控える', ru: 'Меньше УПФ, сахара и фритюра', es: 'Menos ultraprocesados, azúcar y fritos', fr: 'Moins d’ultra-transformés, de sucre et de friture', de: 'Weniger UPF, Zucker & Frittiertes', pt: 'Menos ultraprocessados, açúcar e frituras', hi: 'अल्ट्रा-प्रोसेस्ड, चीनी व तला खाना कम' },
       f: { ko: '줄이기', en: 'Less UPF', zh: '少吃', ja: '控える', ru: 'Меньше', es: 'Menos', fr: 'Moins', de: 'Weniger', pt: 'Menos', hi: 'कम' } }
   ];
@@ -5538,16 +5787,16 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   //        대한비만학회(KSSO) 비만 진료지침 2022 / WHO 글로벌 BMI 기준
   // =====================================================================
   const HL_PILLARS = [
-    { id: 'sleep', ic: '😴', ko: '수면·회복', en: 'Sleep & Recovery', zh: '睡眠·恢复',
+    { id: 'sleep', ic: ciIcon('moon'), ko: '수면·회복', en: 'Sleep & Recovery', zh: '睡眠·恢复',
       n: { ko: '수면·회복', en: 'Sleep & Recovery', zh: '睡眠·恢复', ja: '睡眠・回復', ru: 'Сон и восстановление', es: 'Sueño y recuperación', fr: 'Sommeil et récupération', de: 'Schlaf & Erholung', pt: 'Sono e recuperação', hi: 'नींद व रिकवरी' },
       f: { ko: '수면·회복', en: 'Sleep', zh: '睡眠', ja: '睡眠', ru: 'Сон', es: 'Sueño', fr: 'Sommeil', de: 'Schlaf', pt: 'Sono', hi: 'नींद' } },
-    { id: 'vascular', ic: '🩸', ko: '혈압·혈당·혈관', en: 'Vascular & Metabolic', zh: '血压·血糖·血管',
+    { id: 'vascular', ic: ciIcon('pulse'), ko: '혈압·혈당·혈관', en: 'Vascular & Metabolic', zh: '血压·血糖·血管',
       n: { ko: '혈압·혈당·혈관', en: 'Vascular & Metabolic', zh: '血压·血糖·血管', ja: '血圧・血糖・血管', ru: 'Давление, сахар и сосуды', es: 'Presión, glucosa y vasos', fr: 'Tension, glycémie et vaisseaux', de: 'Blutdruck, Zucker & Gefäße', pt: 'Pressão, glicose e vasos', hi: 'रक्तचाप, शुगर व नसें' },
       f: { ko: '혈관·대사', en: 'Vascular', zh: '血管·代谢', ja: '血管', ru: 'Сосуды', es: 'Vascular', fr: 'Vaisseaux', de: 'Gefäße', pt: 'Vascular', hi: 'नसें' } },
-    { id: 'senses', ic: '👂', ko: '감각·머리 보호', en: 'Hearing, Vision & Head Safety', zh: '感官·头部保护',
+    { id: 'senses', ic: ciIcon('eye'), ko: '감각·머리 보호', en: 'Hearing, Vision & Head Safety', zh: '感官·头部保护',
       n: { ko: '감각·머리 보호', en: 'Hearing, Vision & Head Safety', zh: '感官·头部保护', ja: '聴覚・視覚・頭の保護', ru: 'Слух, зрение и защита головы', es: 'Oído, vista y cabeza', fr: 'Ouïe, vue et tête', de: 'Hören, Sehen & Kopfschutz', pt: 'Audição, visão e cabeça', hi: 'श्रवण, दृष्टि व सिर' },
       f: { ko: '감각·머리', en: 'Senses', zh: '感官·头部', ja: '感覚・頭', ru: 'Чувства', es: 'Sentidos', fr: 'Sens', de: 'Sinne', pt: 'Sentidos', hi: 'इंद्रियाँ' } },
-    { id: 'mind', ic: '🧘', ko: '마음·정기검진', en: 'Mood & Check-ups', zh: '心情·定期检查',
+    { id: 'mind', ic: ciIcon('calm'), ko: '마음·정기검진', en: 'Mood & Check-ups', zh: '心情·定期检查',
       n: { ko: '마음·정기검진', en: 'Mood & Check-ups', zh: '心情·定期检查', ja: 'こころ・定期検診', ru: 'Настроение и осмотры', es: 'Ánimo y revisiones', fr: 'Humeur et bilans', de: 'Stimmung & Vorsorge', pt: 'Humor e exames', hi: 'मनोदशा व जाँच' },
       f: { ko: '마음·검진', en: 'Mood & checks', zh: '心情·检查', ja: 'こころ・検診', ru: 'Настроение', es: 'Ánimo', fr: 'Humeur', de: 'Stimmung', pt: 'Humor', hi: 'मनोदशा' } }
   ];
@@ -5871,11 +6120,11 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   //        ‘다중 영역’ 습관이 인지 기능을 유지·개선하는 데 도움이 됐어요.
   // =====================================================================
   const FINGER_DOMAINS = [
-    { id: 'exercise', ic: '🏃', color: 'var(--exercise)' },
-    { id: 'diet', ic: '🥗', color: 'var(--diet)' },
-    { id: 'social', ic: '👥', color: 'var(--social)' },
-    { id: 'cognitive', ic: '🧠', color: 'var(--cognitive)' },
-    { id: 'health', ic: '🩺', color: 'var(--health)' }
+    { id: 'exercise', ic: ciIcon('exercise'), color: 'var(--exercise)' },
+    { id: 'diet', ic: ciIcon('leaf'), color: 'var(--diet)' },
+    { id: 'social', ic: ciIcon('group'), color: 'var(--social)' },
+    { id: 'cognitive', ic: ciIcon('brain'), color: 'var(--cognitive)' },
+    { id: 'health', ic: ciIcon('health'), color: 'var(--health)' }
   ];
   function fingerDomainName(id) {
     if (id === 'exercise') return L('운동', 'Exercise', '运动');
@@ -6018,23 +6267,23 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
 
   // ---- 오늘의 5분 맞춤 코스 (이번 주 가장 적게 챙긴 2~3개 영역) ----
   const FINGER_COURSE = {
-    exercise: { ic: '🚶',
+    exercise: { ic: ciIcon('exercise'),
       ko: '5분 가볍게 걷기', en: 'Take a 5-minute light walk', zh: '轻步走5分钟',
       sko: '밖이나 제자리에서, 숨이 살짝 찰 정도로', sen: 'Outside or in place — just enough to warm up', szh: '户外或原地，微微气喘即可',
       bko: '운동 탭 ›', ben: 'Exercise ›', bzh: '运动页 ›' },
-    diet: { ic: '🥜',
+    diet: { ic: ciIcon('nuts'),
       ko: '견과류 한 줌 · 채소 한 가지', en: 'A handful of nuts or a serving of greens', zh: '一把坚果或一份蔬菜',
       sko: '오늘 식단에 채소·견과 한 가지 더하기', sen: 'Add one more greens or nut item today', szh: '今天饮食里再加一样蔬菜或坚果',
       bko: '식단 탭 ›', ben: 'Diet ›', bzh: '饮食页 ›' },
-    social: { ic: '💬',
+    social: { ic: ciIcon('chat'),
       ko: '가족·친구에게 짧은 안부 톡', en: 'Send a quick hello to family or a friend', zh: '给家人或朋友发条简短问候',
       sko: '한 사람에게라도 안부를 전해보세요', sen: 'One message to one person is enough', szh: '哪怕只给一个人发也好',
       bko: '사회 탭 ›', ben: 'Social ›', bzh: '社交页 ›' },
-    cognitive: { ic: '🧠',
+    cognitive: { ic: ciIcon('brain'),
       ko: '두뇌 게임 1판', en: 'Play one brain game round', zh: '玩一局脑力游戏',
       sko: '오늘의 추천: ', sen: "Today's pick: ", szh: '今日推荐：',
       bko: '게임 시작 ›', ben: 'Play ›', bzh: '开始游戏 ›' },
-    health: { ic: '🩺',
+    health: { ic: ciIcon('calm'),
       ko: '1분 호흡으로 마음 가라앉히기', en: 'Calm down with 1 minute of breathing', zh: '用1分钟呼吸平静心情',
       sko: '건강 탭에서 수면·혈압·마음까지 기록해요', sen: 'In the Health tab: log sleep, BP, mood and more', szh: '在健康页记录睡眠、血压和心情',
       bko: '건강 탭 ›', ben: 'Health ›', bzh: '健康页 ›' }
@@ -6087,11 +6336,11 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   // ---- 오늘 하루, 나와의 약속 (Daily One-Line Pledge, localStorage) ----
   const PLEDGE_KEY = 'mindgarden_pledge';
   const PLEDGE_PRESETS = [
-    { id: 'walk', ic: '🚶', ko: '10분 걷기', en: '10-minute walk', zh: '走10分钟' },
-    { id: 'nuts', ic: '🥜', ko: '견과류 한 줌', en: 'A handful of nuts', zh: '一把坚果' },
-    { id: 'text', ic: '💬', ko: '가족·친구에게 톡', en: 'Text family or a friend', zh: '给家人·朋友发条消息' },
-    { id: 'game', ic: '🧠', ko: '두뇌 게임 1판', en: 'One brain game round', zh: '玩一局脑力游戏' },
-    { id: 'screen', ic: '🌙', ko: '11시 전 화면 끄기', en: 'Screens off before 11 pm', zh: '11点前关掉屏幕' }
+    { id: 'walk', ic: ciIcon('exercise'), ko: '10분 걷기', en: '10-minute walk', zh: '走10分钟' },
+    { id: 'nuts', ic: ciIcon('nuts'), ko: '견과류 한 줌', en: 'A handful of nuts', zh: '一把坚果' },
+    { id: 'text', ic: ciIcon('chat'), ko: '가족·친구에게 톡', en: 'Text family or a friend', zh: '给家人·朋友发条消息' },
+    { id: 'game', ic: ciIcon('game'), ko: '두뇌 게임 1판', en: 'One brain game round', zh: '玩一局脑力游戏' },
+    { id: 'screen', ic: ciIcon('moon'), ko: '11시 전 화면 끄기', en: 'Screens off before 11 pm', zh: '11点前关掉屏幕' }
   ];
   let pledgeState = null;
   function loadPledge() {
@@ -6199,6 +6448,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   function setGame(g) {
     if (!GAME_META[g]) g = 'memory';
     clearGameTimers(); comboReset();
+    { const gsS = document.getElementById('gameScreen'); if (gsS && gsS.classList.contains('open')) gsS.scrollTop = 0; }
     curGame = g;
     { const kbh = document.getElementById('kbHint'); if (kbh) kbh.textContent = kbHintFor(g); }
     document.querySelectorAll('.gpick').forEach(b => b.setAttribute('aria-pressed', b.dataset.game === g ? 'true' : 'false'));
@@ -6211,7 +6461,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     alt.style.display = mem ? 'none' : 'block';
     alt.innerHTML = '';
     document.getElementById('gameLabelText').textContent = L(GAME_META[g].ko, GAME_META[g].en, GAME_META[g].zh);
-    document.getElementById('gameFocus').textContent = L('🎯 훈련 영역: ', '🎯 Training: ') + FOCUS[g];
+    document.getElementById('gameFocus').innerHTML = icoEmoji(L('🎯 훈련 영역: ', '🎯 Training: ')) + FOCUS[g];
     const noteEl = document.getElementById('gameNote');
     if (noteEl) {
       const nt = GAME_NOTE[g] || '', nb = document.getElementById('gameNoteBody');
@@ -6252,7 +6502,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const cellFont = st.cols >= 6 ? 'font-size:20px' : st.cols === 5 ? 'font-size:23px' : '';
     box.innerHTML =
       '<div class="g-hud">' +
-        '<span class="g-chip g-stage"><span class="gc-ico" aria-hidden="true">🏁</span>' + L('스테이지', 'Stage', '关卡') + ' <b>' + schStage + '/' + TOUCH_STAGES.length + '</b></span>' +
+        '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + schStage + '/' + TOUCH_STAGES.length + '</b></span>' +
         '<span class="g-chip">' + L('다음 숫자', 'Next') + ' <b id="touchNext">1</b></span>' +
         '<span class="g-chip" id="touchComboChip" style="display:none">' + L('연속', 'Combo', '连击') + ' <b id="touchCombo">×2</b></span>' +
         '<span class="g-chip">' + L('시간', 'Time') + ' <b id="schTime">0.0</b>' + L('초', 's') + '</span>' +
@@ -6267,7 +6517,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       b.type = 'button'; b.className = 'numcell'; b.textContent = v;
       if (cellFont) b.style.cssText = cellFont;
       b.addEventListener('click', () => {
-        if (v !== schNext) { b.classList.remove('wrongnum'); void b.offsetWidth; b.classList.add('wrongnum'); beep(212, .1, 0); schCombo = 0; comboReset(); haptic(16); return; }
+        if (v !== schNext) { b.classList.remove('wrongnum'); void b.offsetWidth; b.classList.add('wrongnum'); beep(212, .1, 0); schCombo = 0; comboReset(); const cc0 = document.getElementById('touchComboChip'); if (cc0) cc0.style.display = 'none'; wrongFx(b); haptic(16); return; }
         b.classList.add('done', 'pop'); b.disabled = true;
         floatChip(b, '+1', { variant: 'mint' });
         const nowTs = Date.now();
@@ -6275,7 +6525,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
         schLast = nowTs;
         const cc = document.getElementById('touchComboChip'), cbEl = document.getElementById('touchCombo');
         if (cc && cbEl && schCombo >= 2) { cc.style.display = ''; cbEl.textContent = '×' + schCombo; cc.classList.remove('bump'); void cc.offsetWidth; cc.classList.add('bump'); }
-        if (schCombo >= 2) { comboHit(schCombo); comboBeep(760, .05); comboChipFloat(b); } else comboReset();
+        if (schCombo >= 2) { comboHit(schCombo); comboBeep(760, .05); comboChipFloat(b); } else { comboReset(); const cc1 = document.getElementById('touchComboChip'); if (cc1) cc1.style.display = 'none'; }
         schNext++;
         beep(480 + schNext * 22, .05, 0);
         const nx = document.getElementById('touchNext'); if (nx) { nx.textContent = schNext <= st.total ? schNext : '✓'; nx.classList.remove('pulse'); void nx.offsetWidth; nx.classList.add('pulse'); }
@@ -6329,7 +6579,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const fs = len > 14 ? 'clamp(14px, 4.4vw, 22px)' : len > 9 ? 'clamp(17px, 5.4vw, 28px)' : len > 6 ? 'clamp(20px, 6.2vw, 34px)' : '';
     box.innerHTML =
       '<div class="g-hud">' +
-        '<span class="g-chip g-stage"><span class="gc-ico" aria-hidden="true">🏁</span>' + L('스테이지', 'Stage', '关卡') + ' <b>' + stage + '</b></span>' +
+        '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + stage + '</b></span>' +
         '<span class="g-chip">' + L('자리 수', 'Digits') + ' <b>' + len + '</b></span>' +
         '<span class="g-chip">' + L('최고', 'Best') + ' <b>' + (prevBest ? prevBest + L('자리', '') : '–') + '</b></span>' +
       '</div>' +
@@ -6347,9 +6597,9 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     });
     gLater(() => {
       box.innerHTML = '<div class="g-hud">' +
-          '<span class="g-chip g-stage"><span class="gc-ico" aria-hidden="true">🏁</span>' + L('스테이지', 'Stage', '关卡') + ' <b>' + stage + '</b></span>' +
+          '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + stage + '</b></span>' +
           '<span class="g-chip">' + L('자리 수', 'Digits') + ' <b>' + len + '</b></span>' +
-          '<span class="g-chip">' + L('최고', 'Best') + ' <b>' + Math.max(prevBest, len - 1) + L('자리', '') + '</b></span>' +
+          '<span class="g-chip">' + L('최고', 'Best') + ' <b>' + (prevBest ? prevBest + L('자리', '') : '–') + '</b></span>' +
         '</div>' +
         '<p class="alt-hint">' + L('방금 본 숫자를 입력하세요', 'Enter the number you just saw') + '</p>' +
         '<div class="digit-row" id="digitRow"><input class="digit-input" id="digitIn" type="text" inputmode="numeric" autocomplete="off" maxlength="' + len + '" aria-label="' + L('숫자 입력', 'Enter the number') + '"></div>' +
@@ -6392,7 +6642,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
         } else {
           done = true;
           rowEl.classList.remove('ok'); rowEl.classList.add('bad');
-          comboReset(); haptic(18);
+          comboReset(); wrongFx(rowEl); haptic(18);
           beep(212, .12, 0);
           const prev = getBestRec('digits') || {};
           const prevBestSpan = prev.span || 0;
@@ -6419,7 +6669,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   function diffGridSize(st) { return st <= 5 ? 2 : st <= 11 ? 3 : st <= 18 ? 4 : 5; }
   function diffHud() {
     return '<div class="g-hud">' +
-      '<span class="g-chip g-stage"><span class="gc-ico" aria-hidden="true">🏁</span>' + L('스테이지', 'Stage', '关卡') + ' <b>' + Math.min(diffStage, DIFF_MAX) + '/' + DIFF_MAX + '</b></span>' +
+      '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + Math.min(diffStage, DIFF_MAX) + '/' + DIFF_MAX + '</b></span>' +
       heartChipHtml(diffLives, 3) +
       '<span class="g-chip">' + L('실수', 'Mistakes') + ' <b>' + diffWrong + '</b></span>' +
       '<span class="g-chip">' + L('시간', 'Time') + ' <b id="gTimer">0.0</b></span>' +
@@ -6453,7 +6703,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
         if (diffLock) return;
         if (i === odd) {
           diffLock = true;
-          c.classList.add('correct');
+          c.classList.add('correct'); pulsePop(c);
           comboHit(); comboBeep(880, .09); rippleRing(c, '#2DD4BF'); shockRing(c, '#2DD4BF');
           sparkBurst(c, 12, ['#F2C14E', '#8FAE72', '#9575AC', '#D1725A']);
           floatChip(c, '+1', { variant: 'mint' }); comboChipFloat(c);
@@ -6465,7 +6715,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
           diffStage++;
           gLater(() => nextDiff(), 320);
         } else {
-          diffWrong++; diffLives--; comboReset(); haptic(16);
+          diffWrong++; diffLives--; comboReset(); wrongFx(c); haptic(16);
           c.classList.remove('wrongnum'); void c.offsetWidth; c.classList.add('wrongnum'); beep(212, .1, 0);
           const hud = box.querySelector('.g-hud'); if (hud) hud.outerHTML = diffHud();
           if (diffLives <= 0) { diffLock = true; gLater(() => finishDiff(false), 520); }
@@ -6502,10 +6752,10 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   function stroopLimit(st) { return Math.max(1250, 4600 - Math.min(st - 1, 30) * 110); }
   function stroopHud() {
     return '<div class="g-hud">' +
-      '<span class="g-chip g-stage"><span class="gc-ico" aria-hidden="true">🏁</span>' + L('스테이지', 'Stage', '关卡') + ' <b>' + stStage + '</b></span>' +
+      '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + stStage + '</b></span>' +
       heartChipHtml(stLives, 3) +
       '<span class="g-chip">' + L('정답', 'Correct') + ' <b id="stScoreEl">' + stScore + '</b></span>' +
-      '<span class="g-chip g-streak"><span class="gc-ico" aria-hidden="true">🔥</span>' + L('연속', 'Streak', '连击') + ' <b>' + stStreak + '</b></span>' +
+      '<span class="g-chip g-streak">' + ciIcon('fire') + '' + L('연속', 'Streak', '连击') + ' <b>' + stStreak + '</b></span>' +
       '</div><div class="g-progress g-count"><i style="width:' + Math.round(stQ / 3 * 100) + '%"></i></div>';
   }
   let stClockOn = false;
@@ -6542,8 +6792,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
         const sc = document.getElementById('stScoreEl');
         if (sc) { sc.textContent = stScore; sc.parentElement.classList.remove('bump'); void sc.parentElement.offsetWidth; sc.parentElement.classList.add('bump'); }
       } else {
-        stStreak = 0; stLives--; comboReset(); haptic(16);
-        if (btn) btn.classList.add('bad');
+        stStreak = 0; stLives--; comboReset(); if (btn) btn.classList.add('bad'); wrongFx(btn || box.querySelector('.stroop-card')); haptic(16);
         beep(212, .11, 0);
       }
       const doneQ = stQ + 1;
@@ -6602,7 +6851,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const stage = Math.max(1, seqArr.length - 2);
     const t = seqTempo(seqArr.length);
     return '<div class="g-hud">' +
-      '<span class="g-chip g-stage"><span class="gc-ico" aria-hidden="true">🏁</span>' + L('스테이지', 'Stage', '关卡') + ' <b>' + stage + '</b></span>' +
+      '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + stage + '</b></span>' +
       '<span class="g-chip">' + L('단계', 'Steps') + ' <b>' + seqArr.length + '</b></span>' +
       '<span class="g-chip">' + L('속도', 'Speed', '速度') + ' <b>' + (t.lit / 1000).toFixed(2) + L('초', 's') + '</b></span>' +
       '<span class="g-chip">' + L('최고', 'Best') + ' <b>' + (prev ? prev + L('단계', '') : '–') + '</b></span>' +
@@ -6643,7 +6892,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     p.classList.add('lit'); gLater(() => p.classList.remove('lit'), 200);
     beep(480 + i * 110, .08, 0);
     if (i !== seqArr[seqPos]) {
-      seqLock = true; comboReset(); haptic(16);
+      seqLock = true; comboReset(); wrongFx(p); haptic(16);
       const prev = getBestRec('seq');
       const prevBest = prev ? prev.steps : 0;
       const remembered = Math.max(0, seqArr.length - 1);
@@ -6709,7 +6958,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const pick = shuffle(WORDS).slice(0, n + nDist), seen = pick.slice(0, n), opts = shuffle(pick);
     const studyMs = wordsStudyMs(st, n);
     box.innerHTML = '<div class="g-hud">' +
-        '<span class="g-chip g-stage"><span class="gc-ico" aria-hidden="true">🏁</span>' + L('스테이지', 'Stage', '关卡') + ' <b>' + st + '</b></span>' +
+        '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + st + '</b></span>' +
         '<span class="g-chip">' + L('외울 단어', 'Words') + ' <b>' + n + '</b></span>' +
         '<span class="g-chip">' + L('최고', 'Best') + ' <b>' + L('스테이지 ', 'Stage ', '关卡 ') + bestStage + '</b></span>' +
         '<span class="g-chip">' + L('남은 시간', 'Time left') + ' <b id="wTimer">' + (studyMs / 1000).toFixed(1) + '</b>' + L('초', 's') + '</span>' +
@@ -6721,9 +6970,9 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const wStart = Date.now();
     const wTick = gEvery(() => { const el = document.getElementById('wTimer'); if (el) el.textContent = Math.max(0, studyMs / 1000 - (Date.now() - wStart) / 1000).toFixed(1); }, 100);
     gLater(() => {
-      clearInterval(wTick);
+      clearInterval(wTick); { const wi = gameIntervals.indexOf(wTick); if (wi >= 0) gameIntervals.splice(wi, 1); }
       box.innerHTML = '<div class="g-hud">' +
-          '<span class="g-chip g-stage"><span class="gc-ico" aria-hidden="true">🏁</span>' + L('스테이지', 'Stage', '关卡') + ' <b>' + st + '</b></span>' +
+          '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + st + '</b></span>' +
           '<span class="g-chip">' + L('단어 고르기', 'Pick words', '选出单词') + ' <b id="wCount">0/' + n + '</b></span>' +
           '<span class="g-chip">' + L('최고', 'Best') + ' <b>' + L('스테이지 ', 'Stage ', '关卡 ') + bestStage + '</b></span>' +
         '</div>' +
@@ -6750,6 +6999,18 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
           beep(880, .1, 0); beep(1175, .14, .07);
           rippleRing(box, '#2DD4BF'); sparkBurst(box.querySelector('.sc-badge') || box, 14, ['#F2C14E', '#FFE9A6', '#8FAE72', '#D1725A']);
           markGameDone('words');
+          if (st >= WORD_STAGES.length) {
+            const fr = getBestRec('words') || {};
+            setBestRec('words', Object.assign({}, fr, { stage: WORD_STAGES.length, hits: hit, words: n }));
+            gLater(() => showResult({
+              title: L('5개 스테이지 모두 완료!', 'All 5 stages complete!', '5个关卡全部完成！'),
+              stats: [[L('스테이지 5/5', 'Stage 5/5', '关卡 5/5'), L('달성', 'Cleared', '达成')], [hit + '/' + n, L('맞힌 단어', 'Correct')], [L('스테이지 ' + st, 'Stage ' + st, '关卡 ' + st), L('최고 기록', 'Best', '最高纪录')]],
+              record: wordsBestBefore > 0 && wordsBestBefore < WORD_STAGES.length,
+              bench: benchZFor('words', { total: WORD_STAGES.reduce((a, b) => a + b, 0) }),
+              challenge: { s: WORD_STAGES.reduce((a, b) => a + b, 0) }
+            }), 320);
+            return;
+          }
           const nextN = wordsCountFor(st + 1);
           box.innerHTML = stageClearHtml(
             L('스테이지 ' + st + ' 클리어!', 'Stage ' + st + ' cleared!', '第 ' + st + ' 关通过！'),
@@ -6759,7 +7020,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
           );
           const bd = box.querySelector('.sc-badge'); if (bd) { sparkBurst(bd, 14, ['#F2C14E', '#FFE9A6', '#8FAE72', '#D1725A']); shockRing(bd, '#F2C14E'); }
           clearChip(box, true);
-          document.getElementById('wNext').onclick = () => startWords(st + 1);
+          const wnx = document.getElementById('wNext');
+          if (wnx) wnx.onclick = () => { if (wnx.disabled) return; wnx.disabled = true; startWords(st + 1); };
           return;
         }
         const isNew = (bestStage > wordsBestBefore && wordsBestBefore > 0) || (!prevRec.stage && hit > (prevRec.hits || 0) && hit > 0);
@@ -6810,10 +7072,10 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   }
   function calcHud() {
     return '<div class="g-hud">' +
-      '<span class="g-chip g-stage"><span class="gc-ico" aria-hidden="true">🏁</span>' + L('스테이지', 'Stage', '关卡') + ' <b>' + calcStage + '</b></span>' +
+      '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + calcStage + '</b></span>' +
       heartChipHtml(calcLives, 3) +
       '<span class="g-chip">' + L('정답', 'Correct') + ' <b id="calcScoreEl">' + calcOk + '</b></span>' +
-      '<span class="g-chip g-streak"><span class="gc-ico" aria-hidden="true">🔥</span>' + L('연속', 'Streak', '连击') + ' <b>' + calcStreak + '</b></span>' +
+      '<span class="g-chip g-streak">' + ciIcon('fire') + '' + L('연속', 'Streak', '连击') + ' <b>' + calcStreak + '</b></span>' +
       '</div><div class="g-progress g-count"><i style="width:' + Math.round(calcQ / 3 * 100) + '%"></i></div>';
   }
   function startCalc() { calcStage = 1; calcLives = 3; calcQ = 0; calcOk = 0; calcStreak = 0; calcT = Date.now(); calcBestBefore = (getBestRec('calc') || {}).stage || 0; startGClock(); nextCalc(); }
@@ -6833,7 +7095,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     box.innerHTML = calcHud() +
       '<p class="alt-hint" id="calcHint">' + L('정답을 고르세요', 'Choose the answer') + ' · <b>' + calcTierName(calcStage) + '</b> · ' + (calcQ + 1) + '/3</p>' +
       '<div class="calc-timer" id="calcTimer">' +
-        '<span class="calc-timer-pill" id="calcTimerPill"><span class="ct-ico" aria-hidden="true">⏱</span><b id="calcTimerSec">' + (limit / 1000).toFixed(1) + '</b><span>' + L('초', 's', '秒') + '</span></span>' +
+        '<span class="calc-timer-pill" id="calcTimerPill">' + ciIcon('timer') + '<b id="calcTimerSec">' + (limit / 1000).toFixed(1) + '</b><span>' + L('초', 's', '秒') + '</span></span>' +
         '<div class="calc-timer-bar" role="progressbar" aria-label="' + L('남은 시간', 'Time left', '剩余时间') + '" aria-valuemin="0" aria-valuemax="' + Math.round(limit / 100) + '" aria-valuenow="' + Math.round(limit / 100) + '"><i id="calcTimerBar"></i></div>' +
       '</div>' +
       '<div class="calc-card"><div class="calc-expr">' + q.x + ' ' + q.op + ' ' + q.y + '</div></div>' +
@@ -6866,8 +7128,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
         const sc = document.getElementById('calcScoreEl');
         if (sc) { sc.textContent = calcOk; sc.parentElement.classList.remove('bump'); void sc.parentElement.offsetWidth; sc.parentElement.classList.add('bump'); }
       } else {
-        calcStreak = 0; calcLives--; comboReset(); haptic(16);
-        if (btn) btn.classList.add('bad');
+        calcStreak = 0; calcLives--; comboReset(); if (btn) btn.classList.add('bad'); wrongFx(btn || box.querySelector('.calc-card')); haptic(16);
         beep(212, .11, 0);
       }
       if (calcLives <= 0) { gLater(() => finishCalc(), timedOut ? 680 : (ok ? 340 : 520)); return; }
@@ -6888,11 +7149,12 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       if (tsec) tsec.textContent = '0.0';
       if (tw) { tw.classList.remove('hurry'); tw.classList.add('timeout'); }
       const pill = document.getElementById('calcTimerPill');
-      if (pill) pill.innerHTML = '<span class="ct-ico" aria-hidden="true">⏱</span><span>' + tx + '</span>';
+      if (pill) pill.innerHTML = '' + ciIcon('timer') + '<span>' + tx + '</span>';
       const h = document.getElementById('calcHint');
       if (h) h.innerHTML = '<span class="calc-timeout-txt">' + tx + '</span>';
       const card = box.querySelector('.calc-card');
       if (card) card.classList.add('timeout');
+      gameShake(document.getElementById('gameAlt'));
       finishQ(false, null, true);
     }, limit + 30);
   }
@@ -6926,7 +7188,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   function speedHud() {
     const fl = spFlashFor(spStage), dist = spDistFor(spStage);
     return '<div class="g-hud">' +
-      '<span class="g-chip g-stage"><span class="gc-ico" aria-hidden="true">🏁</span>' + L('스테이지', 'Stage', '关卡') + ' <b>' + Math.min(spStage, SP_MAX) + '/' + SP_MAX + '</b></span>' +
+      '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + Math.min(spStage, SP_MAX) + '/' + SP_MAX + '</b></span>' +
       heartChipHtml(spLives, 3) +
       '<span class="g-chip">' + L('정답', 'Correct') + ' <b id="spCorrectEl">' + spCorrect + '</b></span>' +
       '<span class="g-chip">' + L('표시 시간', 'Flash', '显示时间') + ' <b>' + (fl / 1000).toFixed(2) + L('초', 's') + '</b></span>' +
@@ -6981,7 +7243,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
         spShape = Number(sb.dataset.s);
         const shapeOk = spShape === spTarget;
         ans.querySelectorAll('.sp-shape-btn').forEach(x => { x.disabled = true; if (Number(x.dataset.s) === spTarget) x.classList.add('ok'); });
-        if (!shapeOk) sb.classList.add('bad');
+        if (!shapeOk) sb.classList.add('bad'); else pulsePop(sb);
         beep(shapeOk ? 760 : 300, .07, 0);
         ans.innerHTML = '<div class="sp-step">' + (shapeOk ? '✓ ' : '✗ ') + L('이제 바깥 점이 있던 곳을 누르세요', 'Now tap where the outer dot was', '现在点击刚才外围圆点的位置') + '</div>';
         if (hint) hint.textContent = L('바깥 점이 있던 방향을 고르세요', 'Pick the direction of the outer dot', '请选择外围圆点所在的方向') + ' · ' + spStage + '/' + SP_MAX;
@@ -7003,7 +7265,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     ring.classList.add('reveal');
     if (center) { center.classList.remove('hidden'); center.innerHTML = passed ? '<span class="sp-mark ok">✓</span>' : '<span class="sp-mark bad">✗</span>'; center.classList.add(passed ? 'win' : 'lose'); }
     if (passed) {
-      spCorrect++; comboHit(); comboBeep(880, .1); rippleRing(el, '#2DD4BF'); shockRing(el, '#2DD4BF');
+      spCorrect++; comboHit(); comboBeep(880, .1); pulsePop(el); rippleRing(el, '#2DD4BF'); shockRing(el, '#2DD4BF');
       floatChip(el, '+1', { variant: 'mint' }); comboChipFloat(el);
       const prev = getBestRec('speed') || {};
       if (spStage > (prev.stage || 0)) setBestRec('speed', Object.assign({}, prev, { stage: spStage, score: spCorrect, ms: spFlashFor(spStage), sec: (Date.now() - spStart) / 1000 }));
@@ -7012,9 +7274,12 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       sparkBurst(el, 10, ['#F2C14E', '#8FAE72', '#9575AC', '#D1725A']);
       const ce = document.getElementById('spCorrectEl'); if (ce) { ce.textContent = spCorrect; ce.parentElement.classList.remove('bump'); void ce.parentElement.offsetWidth; ce.parentElement.classList.add('bump'); }
       spStage++;
-      gLater(speedReady, 900);
+      if (spStage > SP_MAX) {
+        stageBanner(L('25스테이지 모두 클리어! 주변 시야가 선명해요!', 'All 25 stages cleared! Sharp peripheral vision!', '25关全部通过！周边视野很敏锐！'));
+        gLater(finishSpeed, 900);
+      } else gLater(speedReady, 900);
     } else {
-      spLives--; comboReset(); haptic(18);
+      spLives--; comboReset(); wrongFx(el); haptic(18);
       beep(212, .12, 0);
       const hud = document.querySelector('#gameAlt .g-hud'); if (hud) hud.outerHTML = speedHud();
       gLater(() => { if (spLives <= 0) finishSpeed(); else speedReady(); }, 950);
@@ -7066,7 +7331,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const nextLbl = trOrder[trStep] ? trOrder[trStep].label : '✓';
     const total = trOrder.length;
     return '<div class="g-hud">' +
-      '<span class="g-chip g-stage"><span class="gc-ico" aria-hidden="true">🏁</span>' + L('스테이지', 'Stage', '关卡') + ' <b>' + trStage + '/' + TR_STAGES.length + '</b></span>' +
+      '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + trStage + '/' + TR_STAGES.length + '</b></span>' +
       '<span class="g-chip">' + L('다음', 'Next', '下一个') + ' <b id="trNext">' + nextLbl + '</b></span>' +
       '<span class="g-chip">' + L('진행', 'Progress') + ' <b id="trProg">' + trStep + '/' + total + '</b></span>' +
       '<span class="g-chip">' + L('실수', 'Mistakes') + ' <b id="trWrongEl">' + trWrong + '</b></span>' +
@@ -7122,7 +7387,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
         }
       }
     } else {
-      trWrong++; trTotalWrong++; comboReset(); haptic(14);
+      trWrong++; trTotalWrong++; comboReset(); wrongFx(b); haptic(14);
       b.classList.remove('wrongnum'); void b.offsetWidth; b.classList.add('wrongnum');
       beep(212, .1, 0);
       const we = document.getElementById('trWrongEl'); if (we) { we.textContent = trWrong; we.parentElement.classList.remove('bump'); void we.parentElement.offsetWidth; we.parentElement.classList.add('bump'); }
@@ -7158,9 +7423,9 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const st = NB_STAGES[Math.min(nbStage, NB_STAGES.length) - 1];
     const done = Math.min(nbTrial, st.trials);
     return '<div class="g-hud">' +
-      '<span class="g-chip g-stage"><span class="gc-ico" aria-hidden="true">🏁</span>' + L('스테이지', 'Stage', '关卡') + ' <b>' + Math.min(nbStage, NB_STAGES.length) + '/' + NB_STAGES.length + '</b></span>' +
+      '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + Math.min(nbStage, NB_STAGES.length) + '/' + NB_STAGES.length + '</b></span>' +
       heartChipHtml(nbLives, 3) +
-      '<span class="g-chip"><span class="gc-ico" aria-hidden="true">🔄</span>' + L('기억 간격', 'Gap', '间隔') + ' <b>' + st.n + '</b></span>' +
+      '<span class="g-chip">' + ciIcon('repeat') + '' + L('기억 간격', 'Gap', '间隔') + ' <b>' + st.n + '</b></span>' +
       '<span class="g-chip">' + L('진행', 'Progress', '进度') + ' <b id="nbProg">' + done + '/' + st.trials + '</b></span>' +
       '<span class="g-chip">' + L('정답', 'Correct', '正确') + ' <b id="nbHits">' + nbHits + '</b></span>' +
       '</div><div class="g-progress"><i style="width:' + Math.round(done / st.trials * 100) + '%"></i></div>';
@@ -7179,9 +7444,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     let m = 0;
     for (let i = n; i < trials; i++) if (seq[i] === seq[i - n]) m++;
     if (m < 2) {
-      let fixed = 0;
-      for (let i = n; i < trials && fixed < 2; i++) {
-        if (seq[i] !== seq[i - n] && (i === n || seq[i - 1] !== seq[i - n])) { seq[i] = seq[i - n]; fixed++; }
+      for (let i = n; i < trials && m < 2; i++) {
+        if (seq[i] !== seq[i - n]) { seq[i] = seq[i - n]; m++; }
       }
     }
     return seq;
@@ -7237,7 +7501,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       const btn = document.getElementById(yes ? 'nbYes' : 'nbNo');
       if (btn) btn.classList.add('ok');
       const tile = document.getElementById('nbT' + nbSeq[nbTrial]);
-      if (tile) { tile.classList.remove('on'); tile.classList.add('ok'); rippleRing(tile, '#2DD4BF'); shockRing(tile, '#2DD4BF'); sparkBurst(tile, 10, ['#2DD4BF', '#5EEAD4', '#A78BFA', '#FFFFFF']); floatChip(tile, '+1', { variant: 'mint' }); comboChipFloat(tile); }
+      if (tile) { tile.classList.remove('on'); tile.classList.add('ok'); pulsePop(tile); rippleRing(tile, '#2DD4BF'); shockRing(tile, '#2DD4BF'); sparkBurst(tile, 10, ['#2DD4BF', '#5EEAD4', '#A78BFA', '#FFFFFF']); floatChip(tile, '+1', { variant: 'mint' }); comboChipFloat(tile); }
+      if (btn) pulsePop(btn);
       const fb = document.getElementById('nbFb'); if (fb) { fb.textContent = L('정답', 'Correct', '正确') + '!'; fb.className = 'nb-feedback ok'; }
       const hitsEl = document.getElementById('nbHits'); if (hitsEl) hitsEl.textContent = nbHits;
       beep(880, .08, 0); beep(1175, .1, .05);
@@ -7255,6 +7520,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const wasMatch = nbTrial >= st.n && nbSeq[nbTrial] === nbSeq[nbTrial - st.n];
     const tile = document.getElementById('nbT' + pos);
     if (tile) { tile.classList.remove('on'); tile.classList.add('bad'); }
+    wrongFx(tile);
     const fb = document.getElementById('nbFb');
     if (fb) {
       fb.textContent = (reason === 'timeout' ? L('시간 초과!', 'Time is up!', '时间到！') + ' ' : '') + (wasMatch ? L('같은 자리였어요', 'It was the same spot', '是同一个位置') : L('다른 자리였어요', 'It was a different spot', '是不同的位置'));
@@ -7311,9 +7577,9 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   function ptHud() {
     const st = PT_STAGES[Math.min(ptStage, PT_STAGES.length) - 1];
     return '<div class="g-hud">' +
-      '<span class="g-chip g-stage"><span class="gc-ico" aria-hidden="true">🏁</span>' + L('스테이지', 'Stage', '关卡') + ' <b>' + Math.min(ptStage, PT_STAGES.length) + '/' + PT_STAGES.length + '</b></span>' +
+      '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + Math.min(ptStage, PT_STAGES.length) + '/' + PT_STAGES.length + '</b></span>' +
       heartChipHtml(ptLives, 3) +
-      '<span class="g-chip"><span class="gc-ico" aria-hidden="true">🔲</span>' + L('찾은 칸', 'Tiles', '已找到') + ' <b id="ptFoundN">' + ptFound.length + '/' + st.tiles + '</b></span>' +
+      '<span class="g-chip">' + ciIcon('grid') + '' + L('찾은 칸', 'Tiles', '已找到') + ' <b id="ptFoundN">' + ptFound.length + '/' + st.tiles + '</b></span>' +
       '<span class="g-chip">' + L('시간', 'Time', '时间') + ' <b id="gTimer">0.0</b></span>' +
       '</div><div class="g-progress"><i style="width:' + Math.round(Math.min(ptStage - 1, PT_STAGES.length) / PT_STAGES.length * 100) + '%"></i></div>';
   }
@@ -7373,6 +7639,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     } else {
       ptLives--; comboReset(); haptic(16);
       b.classList.remove('miss'); void b.offsetWidth; b.classList.add('miss');
+      wrongFx(b);
       beep(212, .12, 0);
       if (navigator.vibrate) { try { navigator.vibrate(18); } catch (e) {} }
       const hud = document.querySelector('#gameAlt .g-hud'); if (hud) hud.outerHTML = ptHud();
@@ -7415,9 +7682,9 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const ov = document.createElement('div');
     ov.id = 'gameScreen'; ov.className = 'gscreen';
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', L('두뇌 게임', 'Brain Games'));
-    ov.innerHTML = '<div class="gs-bar"><button type="button" class="gs-back" onclick="gsBack()">' + L('← 닫기', '← Close') + '</button><span class="gs-title">' + L('🧠 두뇌 게임', '🧠 Brain Games') + '</span><button type="button" class="gs-sfx" id="gsSfxBtn" aria-label="' + L('효과음 켜짐 (누르면 끄기)', 'Sound on (tap to turn off)', '音效已开（点按关闭）') + '" onclick="toggleSfx()">🔊</button></div>' +
+    ov.innerHTML = '<div class="gs-bar"><button type="button" class="gs-back" onclick="gsBack()">' + L('← 닫기', '← Close') + '</button><span class="gs-title">' + icoEmoji(L('🧠 두뇌 게임', '🧠 Brain Games')) + '</span><button type="button" class="gs-sfx" id="gsSfxBtn" aria-label="' + L('효과음 켜짐 (누르면 끄기)', 'Sound on (tap to turn off)', '音效已开（点按关闭）') + '" onclick="toggleSfx()">' + ciIcon('sound') + '</button></div>' +
       '<div class="gs-body">' +
-        '<div id="gamesHub" class="active"><div class="hub-head"><span class="hub-kicker"><span class="hk-dot" aria-hidden="true"></span>' + L('클리어 플레이룸', 'Clear Playroom', '清朗游戏室') + '</span><h2>' + L('12가지 두뇌 게임', '12 Brain Games', '12种脑力游戏') + '</h2><p>' + L('매일 몇 분씩 즐기며 기억력·집중력·처리 속도를 깨워보세요. 게임을 끝내면 오늘의 인지활동에 자동으로 기록돼요.', 'Spend a few minutes a day to wake up your memory, focus, and processing speed. Finishing any game logs it in today\'s cognitive activity.') + '</p><div class="hub-actions"><button type="button" class="hub-lb-btn" onclick="openLeaderboard()" data-en="🏆 Leaderboard" data-zh="🏆 排行榜">' + L('🏆 순위표', '🏆 Leaderboard', '🏆 排行榜') + '</button></div><div class="hub-prog" id="hubProg"></div><div class="hub-bench" id="hubBench" hidden></div></div><button type="button" class="hub-spot" id="hubSpot" hidden></button><div class="hub-grid" id="hubGrid"></div></div>' +
+        '<div id="gamesHub" class="active"><div class="hub-head"><span class="hub-kicker"><span class="hk-dot" aria-hidden="true"></span>' + L('클리어 플레이룸', 'Clear Playroom', '清朗游戏室') + '</span><h2>' + L('12가지 두뇌 게임', '12 Brain Games', '12种脑力游戏') + '</h2><p>' + L('매일 몇 분씩 즐기며 기억력·집중력·처리 속도를 깨워보세요. 게임을 끝내면 오늘의 인지활동에 자동으로 기록돼요.', 'Spend a few minutes a day to wake up your memory, focus, and processing speed. Finishing any game logs it in today\'s cognitive activity.') + '</p><div class="hub-actions"><button type="button" class="hub-lb-btn" onclick="openLeaderboard()" data-en="🏆 Leaderboard" data-zh="🏆 排行榜">' + icoEmoji(L('🏆 순위표', '🏆 Leaderboard', '🏆 排行榜')) + '</button></div><div class="hub-prog" id="hubProg"></div><div class="hub-bench" id="hubBench" hidden></div></div><button type="button" class="hub-spot" id="hubSpot" hidden></button><div class="hub-grid" id="hubGrid"></div></div>' +
         '<div id="gameView"></div>' +
       '</div>';
     document.body.appendChild(ov);
@@ -7459,16 +7726,18 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   }
   function openGames(g) {
     if (dayOffset !== 0) shiftDay(-dayOffset);
-    document.getElementById('gameScreen').classList.add('open');
+    document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === 'games' ? 'true' : 'false'));
+    const gsEl = document.getElementById('gameScreen');
+    gsEl.classList.add('open'); gsEl.scrollTop = 0;
     document.body.style.overflow = 'hidden';
-    document.querySelector('.tab[data-tab="games"]').setAttribute('aria-pressed', 'true');
     if (g) openGame(g); else showHub();
   }
   function closeGames() {
     clearGameTimers(); comboReset();
     document.getElementById('gameScreen').classList.remove('open');
     document.body.style.overflow = '';
-    document.querySelector('.tab[data-tab="games"]').setAttribute('aria-pressed', 'false');
+    const curTab = document.body.dataset.view || 'home';
+    document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === curTab ? 'true' : 'false'));
   }
 
   // ---- 식품별 효과 (MIND 식단 가이드 기준) ----
@@ -8269,7 +8538,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     if (!r.width && !r.height) return;
     const c = document.createElement('span');
     c.className = 'float-chip ' + (opts.variant || 'mint') + (opts.big ? ' big' : '');
-    c.textContent = text;
+    if (opts.html) c.innerHTML = opts.html; else c.textContent = text;
     c.setAttribute('aria-hidden', 'true');
     c.style.left = (r.left + r.width / 2).toFixed(1) + 'px';
     c.style.top = (r.top + r.height / 2 + (opts.dy || 0)).toFixed(1) + 'px';
@@ -8278,7 +8547,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     setTimeout(() => c.remove(), 1250 + (opts.delay || 0));
   }
   function comboChipFloat(el) {
-    if (gCombo >= 2) floatChip(el, '🔥 ×' + gCombo, { variant: 'hot', dy: -18, delay: 90 });
+    if (gCombo >= 2) floatChip(el, '', { html: ciIcon('fire') + ' ×' + gCombo, variant: 'hot', dy: -18, delay: 90 });
   }
   function shockRing(el, color) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -8896,7 +9165,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     nav.querySelectorAll('.tab').forEach(t => { const s = t.querySelector('span:last-child'); if (s && TAB_SHORT[t.dataset.tab]) s.textContent = TAB_SHORT[t.dataset.tab]; });
     document.querySelector('.wrap').prepend(document.querySelector('.daynav'));
     document.querySelector('.week').insertAdjacentHTML('beforebegin', '<div class="hq" id="homeQuick"></div>');
-    const Q = [['exercise', '🏃', L('운동', 'Exercise')], ['diet', '🥗', L('식단', 'Diet')], ['social', '👥', L('사회', 'Social')], ['cognitive', '🧠', L('인지', 'Mind')], ['health', '🩺', L('건강', 'Health')], ['games', '🎮', L('게임', 'Games')]];
+    const Q = [['exercise', ciIcon('exercise'), L('운동', 'Exercise')], ['diet', ciIcon('leaf'), L('식단', 'Diet')], ['social', ciIcon('group'), L('사회', 'Social')], ['cognitive', ciIcon('brain'), L('인지', 'Mind')], ['health', ciIcon('health'), L('건강', 'Health')], ['games', ciIcon('game'), L('게임', 'Games')]];
     const hq = document.getElementById('homeQuick');
     hq.innerHTML = Q.map(q => '<button type="button" class="qc" data-go="' + q[0] + '"><span class="qi">' + q[1] + '</span><b>' + q[2] + '</b><small data-q="' + q[0] + '"></small></button>').join('');
     hq.addEventListener('click', ev => {
@@ -9124,7 +9393,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     if (b) b.textContent = sfxOn ? L('🔔 효과음 켜짐 (누르면 끄기)', '🔔 Sound on (tap to turn off)') : L('🔕 효과음 꺼짐 (누르면 켜기)', '🔕 Sound off (tap to turn on)');
     const g = document.getElementById('gsSfxBtn');
     if (g) {
-      g.textContent = sfxOn ? '🔊' : '🔇';
+      g.innerHTML = sfxOn ? ciIcon('sound') : ciIcon('soundOff');
       g.classList.toggle('off', !sfxOn);
       const al = sfxOn ? L('효과음 켜짐 (누르면 끄기)', 'Sound on (tap to turn off)', '音效已开（点按关闭）') : L('효과음 꺼짐 (누르면 켜기)', 'Sound off (tap to turn on)', '音效已关（点按开启）');
       g.setAttribute('aria-label', al); g.title = al;
@@ -9962,9 +10231,9 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       d.innerHTML = '<summary class="clean-sum"><span class="cs-ico" aria-hidden="true">' + ico + '</span><span class="cs-txt"><b>' + title + '</b><small id="' + id + 'Meta">' + (meta || '') + '</small></span><span class="cs-chev" aria-hidden="true"></span></summary><div class="clean-body"></div>';
       return d;
     };
-    const accA = mkAcc('accHealthMind', '💗', L('수면 일기 · 1분 호흡 · 기분·한 줄 일기 · 나만의 습관', 'Sleep Diary · 1-Min Breathing · Mood & Diary · My Habits', '睡眠日记 · 1分钟呼吸 · 心情·一句话日记 · 我的习惯'), '');
-    const accB = mkAcc('accHealthCare', '🏥', L('정기 검진 · 치매안심센터 · 진료 상담 요약', 'Checkups · Dementia Relief Center · Doctor Visit Summary', '定期体检 · 痴呆安心中心 · 就诊摘要'), '');
-    const accC = mkAcc('accHealthRisk', '🌍', L('Lancet 14가지 위험요인 · 내 위험요인 점검', 'Lancet 14 Risk Factors · My Risk Check', '柳叶刀14项危险因素 · 我的危险因素自查'), 'Lancet Commission 2024 · WHO · FINGER · MIND');
+    const accA = mkAcc('accHealthMind', ciIcon('heart'), L('수면 일기 · 1분 호흡 · 기분·한 줄 일기 · 나만의 습관', 'Sleep Diary · 1-Min Breathing · Mood & Diary · My Habits', '睡眠日记 · 1分钟呼吸 · 心情·一句话日记 · 我的习惯'), '');
+    const accB = mkAcc('accHealthCare', ciIcon('health'), L('정기 검진 · 치매안심센터 · 진료 상담 요약', 'Checkups · Dementia Relief Center · Doctor Visit Summary', '定期体检 · 痴呆安心中心 · 就诊摘要'), '');
+    const accC = mkAcc('accHealthRisk', ciIcon('pulse'), L('Lancet 14가지 위험요인 · 내 위험요인 점검', 'Lancet 14 Risk Factors · My Risk Check', '柳叶刀14项危险因素 · 我的危险因素自查'), 'Lancet Commission 2024 · WHO · FINGER · MIND');
     const move = (parent, ids) => { const body = parent.querySelector('.clean-body'); ids.forEach(id => { const el = q(id); if (el) body.appendChild(el); }); };
     move(accA, ['moodCard', 'habitCard', 'sleepCard', 'breathCard']);
     move(accB, ['checkupsTitle', 'checkups', 'dementiaCard', 'rpBtn']);
@@ -9982,7 +10251,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     if (!wrap || !pledge || document.getElementById('homeMore')) return;
     const d = document.createElement('details');
     d.className = 'clean-acc home-more'; d.id = 'homeMore';
-    d.innerHTML = '<summary class="clean-sum"><span class="cs-ico" aria-hidden="true">✨</span><span class="cs-txt"><b>' + L('오늘의 팁 · 이번 주 기록 · 인사이트 · 배지', "Today's Tip · This Week · Insights · Badges", '今日贴士 · 本周记录 · 洞察 · 徽章') + '</b><small>' + L('팁 · 챌린지 · 주간 요약 · 배지 도감', 'Tips · Challenge · Weekly summary · Badges', '贴士 · 挑战 · 每周汇总 · 徽章图鉴') + '</small></span><span class="cs-chev" aria-hidden="true"></span></summary>' +
+    d.innerHTML = '<summary class="clean-sum"><span class="cs-ico" aria-hidden="true">' + ciIcon('sparkle') + '</span><span class="cs-txt"><b>' + L('오늘의 팁 · 이번 주 기록 · 인사이트 · 배지', "Today's Tip · This Week · Insights · Badges", '今日贴士 · 本周记录 · 洞察 · 徽章') + '</b><small>' + L('팁 · 챌린지 · 주간 요약 · 배지 도감', 'Tips · Challenge · Weekly summary · Badges', '贴士 · 挑战 · 每周汇总 · 徽章图鉴') + '</small></span><span class="cs-chev" aria-hidden="true"></span></summary>' +
       '<div class="clean-body"><div class="hm-grid"><div class="hm-col" id="hmColA"></div><div class="hm-col" id="hmColB"></div></div></div>';
     pledge.insertAdjacentElement('afterend', d);
     const colA = d.querySelector('#hmColA'), colB = d.querySelector('#hmColB');
@@ -10881,7 +11150,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const ov = document.getElementById('lbModal');
     if (!ov) return;
     const nick = getNickname();
-    document.getElementById('lbKicker').textContent = L('🏆 클리어 랭킹', '🏆 CLEAR RANKING', '🏆 清朗排行');
+    document.getElementById('lbKicker').innerHTML = icoEmoji(L('🏆 클리어 랭킹', '🏆 CLEAR RANKING', '🏆 清朗排行'));
     document.getElementById('lbTitle').textContent = L('순위표', 'Leaderboard', '排行榜');
     document.getElementById('lbTabGlobal').textContent = '🌍 ' + L('전체', 'Global', '全球');
     document.getElementById('lbTabMine').textContent = '⭐ ' + L('내 기록', 'My Bests', '我的记录');
@@ -10961,7 +11230,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
           '<p>' + esc(L('무료 클라우드 저장소(Supabase)를 연결하면 전 세계 플레이어의 기록이 실시간으로 여기에 표시돼요. 지금은 내 기록과 친구 도전장을 바로 써볼 수 있어요.', 'Once the free cloud database (Supabase) is connected, scores from players around the world will show up here in real time. Until then, your own best records and friend challenges work right away.', '连接免费云数据库（Supabase）后，全球玩家的成绩就会实时显示在这里。现在可以先使用我的记录和好友挑战书。')) + '</p>' +
           '<div class="lb-setup-acts">' +
             '<button type="button" class="lb-btn primary" onclick="lbSwitchTab(\'mine\')">' + esc(L('내 기록 보기 →', 'View my bests →', '查看我的记录 →')) + '</button>' +
-            '<button type="button" class="lb-btn" onclick="shareChallengeForGame(\'' + g + '\')">' + esc(L('⚔️ 친구 도전장 보내기', '⚔️ Challenge a friend', '⚔️ 发起好友挑战')) + '</button>' +
+            '<button type="button" class="lb-btn" onclick="shareChallengeForGame(\'' + g + '\')">' + icoEmoji(esc(L('⚔️ 친구 도전장 보내기', '⚔️ Challenge a friend', '⚔️ 发起好友挑战'))) + '</button>' +
           '</div>' +
           '<small class="lb-setup-note">' + esc(L('※ 서버가 연결되기 전에는 누구의 점수도 표시하지 않아요.', '※ No scores are shown until a server is connected.', '※ 未连接服务器前不会显示任何人的成绩。')) + '</small>' +
         '</div>';
@@ -10976,7 +11245,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
         return;
       }
       if (!LB_STATE.rows.length) {
-        body.innerHTML = '<div class="lb-empty"><div class="lb-empty-ico" aria-hidden="true">🏆</div><b>' + esc(L('아직 이 게임의 기록이 없어요', 'No scores for this game yet', '这个游戏还没有成绩')) + '</b><p>' + esc(L('첫 번째 기록의 주인공이 되어 보세요!', 'Be the first to claim the top spot!', '快来抢占第一名吧！')) + '</p><button type="button" class="lb-btn primary" onclick="lbPlay(\'' + g + '\')">' + esc(L('▶ 도전하기', '▶ Play now', '▶ 立即挑战')) + '</button></div>';
+        body.innerHTML = '<div class="lb-empty"><div class="lb-empty-ico" aria-hidden="true">' + ciIcon('trophy') + '</div><b>' + esc(L('아직 이 게임의 기록이 없어요', 'No scores for this game yet', '这个游戏还没有成绩')) + '</b><p>' + esc(L('첫 번째 기록의 주인공이 되어 보세요!', 'Be the first to claim the top spot!', '快来抢占第一名吧！')) + '</p><button type="button" class="lb-btn primary" onclick="lbPlay(\'' + g + '\')">' + esc(L('▶ 도전하기', '▶ Play now', '▶ 立即挑战')) + '</button></div>';
         return;
       }
       const myNick = getNickname().toLowerCase();
@@ -11004,13 +11273,13 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
         '<small>' + esc(L('내 최고 기록', 'My best record', '我的最高记录') + ' · ' + L(meta.ko, meta.en, meta.zh) + (CH_META[g].level ? ' · ' + chDiffLabel(m) : '')) + '</small>' +
         '<b>' + esc(lbBestText(g, m === 'default' ? 'normal' : m)) + '</b>' +
         '<div class="lb-hero-chips">' +
-          (pct != null ? '<span class="lb-chip">🧠 ' + esc(pctText(pct, false) + ' · ' + ageText(benchBand(pct), false)) + '</span>' : '') +
+          (pct != null ? '<span class="lb-chip">' + ciIcon('brain') + ' ' + esc(pctText(pct, false) + ' · ' + ageText(benchBand(pct), false)) + '</span>' : '') +
           (plays > 0 ? '<span class="lb-chip">' + esc(L('플레이 {n}회', '{n} plays', '已玩 {n} 局').replace('{n}', () => String(plays))) + '</span>' : '') +
         '</div>' +
       '</div>' +
       '<div class="lb-hero-acts">' +
         '<button type="button" class="lb-btn primary" onclick="lbPlay(\'' + g + '\')">' + esc(L('▶ 플레이', '▶ Play', '▶ 开始')) + '</button>' +
-        (best ? '<button type="button" class="lb-btn" onclick="shareChallengeForGame(\'' + g + '\')">' + esc(L('⚔️ 도전장', '⚔️ Challenge', '⚔️ 挑战')) + '</button>' : '') +
+        (best ? '<button type="button" class="lb-btn" onclick="shareChallengeForGame(\'' + g + '\')">' + icoEmoji(esc(L('⚔️ 도전장', '⚔️ Challenge', '⚔️ 挑战'))) + '</button>' : '') +
       '</div>' +
     '</div>';
     const rows = HUB_ORDER.map(id => ({ id: id, pct: benchMap[id] || null, rec: lbHasRec(id) })).sort((a, b) => {
@@ -11046,33 +11315,33 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       if (!lbIsConfigured()) {
         const best = lbBestForCh(g, m);
         foot.innerHTML = '<div class="lb-myrank-in">' +
-          '<span class="lb-myrank-ico" aria-hidden="true">🏅</span>' +
+          '<span class="lb-myrank-ico" aria-hidden="true">' + ciIcon('medal') + '</span>' +
           '<div class="lb-myrank-txt"><small>' + esc(L('내 기록', 'My best', '我的记录') + ' · ' + nick) + '</small><b>' + esc(best ? chFmtScore(g, best.s) : L('기록 없음', 'No record yet', '暂无记录')) + '</b></div>' +
           '<button type="button" class="lb-btn" onclick="lbSwitchTab(\'mine\')">' + esc(L('자세히 →', 'Details →', '详情 →')) + '</button>' +
         '</div>';
         return;
       }
       if (LB_STATE.loading) {
-        foot.innerHTML = '<div class="lb-myrank-in"><span class="lb-myrank-ico" aria-hidden="true">🏅</span><div class="lb-myrank-txt"><small>' + esc(L('내 순위', 'My rank', '我的排名') + ' · ' + nick) + '</small><b>…</b></div></div>';
+        foot.innerHTML = '<div class="lb-myrank-in"><span class="lb-myrank-ico" aria-hidden="true">' + ciIcon('medal') + '</span><div class="lb-myrank-txt"><small>' + esc(L('내 순위', 'My rank', '我的排名') + ' · ' + nick) + '</small><b>…</b></div></div>';
         return;
       }
       const best = lbBestForCh(g, m);
       const rk = LB_STATE.myRank;
       if (best && rk) {
         foot.innerHTML = '<div class="lb-myrank-in">' +
-          '<span class="lb-myrank-ico" aria-hidden="true">🏅</span>' +
+          '<span class="lb-myrank-ico" aria-hidden="true">' + ciIcon('medal') + '</span>' +
           '<div class="lb-myrank-txt"><small>' + esc(L('내 순위', 'My rank', '我的排名') + ' · ' + nick) + '</small><b>#' + rk.rank + ' · ' + esc(chFmtScore(g, best.s)) + '</b></div>' +
-          '<button type="button" class="lb-btn" onclick="shareChallengeForGame(\'' + g + '\')">' + esc(L('⚔️ 도전장', '⚔️ Challenge', '⚔️ 挑战')) + '</button>' +
+          '<button type="button" class="lb-btn" onclick="shareChallengeForGame(\'' + g + '\')">' + icoEmoji(esc(L('⚔️ 도전장', '⚔️ Challenge', '⚔️ 挑战'))) + '</button>' +
         '</div>';
       } else if (best) {
         foot.innerHTML = '<div class="lb-myrank-in">' +
-          '<span class="lb-myrank-ico" aria-hidden="true">🏅</span>' +
+          '<span class="lb-myrank-ico" aria-hidden="true">' + ciIcon('medal') + '</span>' +
           '<div class="lb-myrank-txt"><small>' + esc(L('내 순위', 'My rank', '我的排名') + ' · ' + nick) + '</small><b>' + esc(L('등록 후 표시돼요', 'Shown after submitting', '提交后显示')) + '</b></div>' +
           '<button type="button" class="lb-btn primary" onclick="lbSubmitBest()">' + esc(L('지금 등록', 'Submit now', '立即提交')) + '</button>' +
         '</div>';
       } else {
         foot.innerHTML = '<div class="lb-myrank-in">' +
-          '<span class="lb-myrank-ico" aria-hidden="true">🏅</span>' +
+          '<span class="lb-myrank-ico" aria-hidden="true">' + ciIcon('medal') + '</span>' +
           '<div class="lb-myrank-txt"><small>' + esc(L('내 순위', 'My rank', '我的排名') + ' · ' + nick) + '</small><b>' + esc(L('기록 없음', 'No record yet', '暂无记录')) + '</b></div>' +
           '<button type="button" class="lb-btn primary" onclick="lbPlay(\'' + g + '\')">' + esc(L('▶ 플레이', '▶ Play', '▶ 开始')) + '</button>' +
         '</div>';
@@ -11081,11 +11350,11 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     }
     const best = lbBestForCh(g, m);
     foot.innerHTML = '<div class="lb-myrank-in">' +
-      '<span class="lb-myrank-ico" aria-hidden="true">🏅</span>' +
+      '<span class="lb-myrank-ico" aria-hidden="true">' + ciIcon('medal') + '</span>' +
       '<div class="lb-myrank-txt"><small>' + esc(L('내 최고 기록', 'My best', '我的最高记录') + ' · ' + nick) + '</small><b>' + esc(best ? chFmtScore(g, best.s) : L('기록 없음', 'No record yet', '暂无记录')) +
         (pct != null ? '<span class="lb-foot-pct">' + esc(pctText(pct, false)) + '</span>' : '') + '</b></div>' +
       (best
-        ? '<button type="button" class="lb-btn" onclick="shareChallengeForGame(\'' + g + '\')">' + esc(L('⚔️ 도전장', '⚔️ Challenge', '⚔️ 挑战')) + '</button>'
+        ? '<button type="button" class="lb-btn" onclick="shareChallengeForGame(\'' + g + '\')">' + icoEmoji(esc(L('⚔️ 도전장', '⚔️ Challenge', '⚔️ 挑战'))) + '</button>'
         : '<button type="button" class="lb-btn primary" onclick="lbPlay(\'' + g + '\')">' + esc(L('▶ 플레이', '▶ Play', '▶ 开始')) + '</button>') +
     '</div>';
   }
