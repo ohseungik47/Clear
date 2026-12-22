@@ -60,6 +60,9 @@
     const gate = d.querySelector('.lang-gate');
     if (!gate) return { missing: true };
     const txt = gate.innerText || '';
+    const cl = gate.cloneNode(true);
+    const koBtn = cl.querySelector('.lg-lang[data-l="ko"]'); if (koBtn) koBtn.remove();
+    const txtNoKoBtn = cl.textContent || '';
     const clips = [];
     gate.querySelectorAll('.lo-native,.lo-tag,.lg-wordmark,.lg-sub,.lg-pills li,.lg-pick h2,.lg-hint,.lg-cta-txt,.lg-foot,.lg-chip > span:last-child').forEach(el => {
       if (!visible(el)) return;
@@ -70,7 +73,7 @@
       const r = el.getBoundingClientRect();
       if (r.width && (r.right > w.innerWidth + 1 || r.left < -1)) clips.push('edge:' + clean(el.textContent).slice(0, 40) + ' [' + Math.round(r.left) + '..' + Math.round(r.right) + ']');
     });
-    return { txt: txt, clips: clips, hangs: HANGUL.test(txt) };
+    return { txt: txt, clips: clips, hangs: HANGUL.test(txtNoKoBtn) };
   }
 
   async function run() {
@@ -149,7 +152,7 @@
         const s = d.querySelector('.lg63');
         const fits = s.scrollHeight <= w.innerHeight + 2;
         res.langs[l] = { hangul: l !== 'ko' && c.hangs, clips: c.clips, fits: fits, scrollH: s.scrollHeight, innerH: w.innerHeight, hOverflow: d.documentElement.scrollWidth > w.innerWidth + 1, sample: clean(c.txt).slice(0, 200) };
-        if (l !== 'ko' && c.hangs) res.issues.push(l + ':hangul');
+        if (l !== 'ko' && c.hangs) { const cl2 = d.querySelector('.lang-gate').cloneNode(true); const kb = cl2.querySelector('.lg-lang[data-l="ko"]'); if (kb) kb.remove(); const hh = (cl2.textContent.match(/[^\s]*[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3][^\s]*/g) || []).slice(0, 5); res.issues.push(l + ':hangul ' + hh.join(',')); }
         if (c.clips && c.clips.length) res.issues.push(l + ':clips ' + c.clips.join(' | '));
         if (!fits) res.issues.push(l + ':voverflow ' + s.scrollHeight + '>' + w.innerHeight);
         if (d.documentElement.scrollWidth > w.innerWidth + 1) res.issues.push(l + ':hoverflow ' + d.documentElement.scrollWidth + '>' + w.innerWidth);
