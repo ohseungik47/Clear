@@ -80,6 +80,12 @@
       const go = qs.get('go') || 'home';
       if (go === 'settings') { w.openSettings('goals'); await sleep(600); }
       else if (go === 'settings-rem') { w.openSettings('rem'); await sleep(600); }
+      else if (go === 'settings-mid') {
+        w.openSettings('rem'); await sleep(560);
+        const c2 = d.querySelector('#settings .sheet-card'), gb = d.getElementById('goalsBlock');
+        if (c2 && gb) c2.scrollTop += (gb.getBoundingClientRect().bottom - c2.getBoundingClientRect().bottom) + 18;
+        await sleep(200);
+      }
       else if (go === 'settings-top') { w.openSettings(); await sleep(500); }
       else if (go === 'tab') { w.showCat(qs.get('tab') || 'exercise'); await sleep(460); }
       else if (go === 'home-bottom') { w.scrollTo(0, d.documentElement.scrollHeight); await sleep(360); }
