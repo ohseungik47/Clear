@@ -798,7 +798,8 @@
         // 3) settings: easy view + install + stats + goals + reminder
         ww.openSettings(); await sleep(420);
         const st = dd.querySelector('#settings .sheet-card').innerText;
-        checkBlock('settings', st);
+        // 언어 선택기의 고유어 이름 '한국어' 는 모든 로케일에서 의도된 표기 (NATIVE.ko)
+        checkBlock('settings', st.replace(/한국어/g, ''));
         if (!dd.querySelector('#installCard')) bad.push('no-install-card');
         if (dd.querySelector('#installCard svg, #installCard .ci') === null) bad.push('install-no-svg');
         if (dd.querySelector('#settings .sheet-card').scrollWidth > dd.querySelector('#settings .sheet-card').clientWidth + 2) bad.push('settings-hscroll');
