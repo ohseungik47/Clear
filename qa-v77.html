@@ -166,6 +166,7 @@
       }
       // freeze the exact FX moment so screenshots can be taken later
       try { w.clearGameTimers(); } catch (e) {}
+      try { const mx = w.setTimeout(function () {}, 0); for (let i = 1; i <= mx + 80; i++) { w.clearTimeout(i); w.clearInterval(i); } } catch (e) {}
       const fz = d.createElement('style'); fz.textContent = '*, *::before, *::after { animation-play-state: paused !important; }'; d.head.appendChild(fz);
       d.querySelectorAll('.toast').forEach(t => t.remove());
     }
