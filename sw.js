@@ -1,6 +1,6 @@
 // v84: EN·ZH·JA 긴 문장 전수 정독·교정(1차 3개 언어) — 오프라인 PWA — 앱 셸·문서·아이콘·OG 이미지·운동 동작 일러스트 16종 전체 프리캐시
 //      페이지 이동은 네트워크 우선(오프라인이면 캐시), 정적 자산은 캐시 우선으로 비행기 모드에서도 동작
-const CACHE_NAME = 'mindgarden-v85';
+const CACHE_NAME = 'mindgarden-v86';
 const ASSETS = [
   './',
   './index.html',
