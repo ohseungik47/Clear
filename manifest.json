@@ -6,8 +6,8 @@
   "id": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#1E3B33",
-  "theme_color": "#1E3B33",
+  "background_color": "#0F4C3A",
+  "theme_color": "#0F4C3A",
   "description": "하루 5분, 운동·식단(MIND)·사회활동·인지활동·건강 다섯 가지 뇌 건강 습관을 기록하는 트래커",
   "lang": "ko",
   "icons": [
