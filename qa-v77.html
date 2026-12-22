@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Clear v77 QA Harness (temporary)</title>
+<meta name="robots" content="noindex">
+<style>
+  html, body { margin: 0; padding: 0; background: #0b1114; }
+  iframe#f { display: block; border: 0; background: #fff; }
+  #status { padding: 10px 14px; font: 12px/1.5 monospace; color: #e6f7f2; white-space: pre-wrap; word-break: break-word; }
+  body.clean #status { display: none; }
+  body.clean { overflow: hidden; }
+</style></head>
+<body>
+<iframe id="f" title="Clear app QA frame"></iframe>
+<div id="status">loading…</div>
+<script>
+(function () {
+  const qs = new URLSearchParams(location.search);
+  const qerr = [];
+  let loadSeq = 0;
+  const f = document.getElementById('f');
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const setStatus = t => { document.getElementById('status').textContent = t; };
+  window.QA = { ready: false, done: false, result: null, progress: '', errors: qerr };
+
+  function setLS(obj) {
+    try { localStorage.clear(); } catch (e) {}
+    Object.keys(obj || {}).forEach(k => { try { localStorage.setItem(k, obj[k]); } catch (e) {} });
+  }
+  function hookFrame(w) {
+    try {
+      if (w.__qaHook) return;
+      w.__qaHook = true;
+      w.addEventListener('error', ev => qerr.push('err:' + (ev.message || ev.type)));
+      w.addEventListener('unhandledrejection', ev => qerr.push('rej:' + ((ev.reason && ev.reason.message) || ev.reason)));
+      if (!w.__qaConsole) {
+        w.__qaConsole = true;
+        w.console.error = function () { qerr.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 240)); };
+      }
+    } catch (e) {}
+  }
+  function readyOk(w, d) {
+    if (!d || !d.getElementById('gameScreen')) return false;
+    const fns = ['openHealthGuide', 'openGames', 'openGame', 'closeGames', 'showCat', 'showResult', 'setGame', 'fingerWeekStats', 'renderHomeFinger', 'togglePledgeDone', 'setPledge'];
+    for (let i = 0; i < fns.length; i++) { if (typeof w[fns[i]] !== 'function') return false; }
+    return d.querySelectorAll('#homeQuick .qc').length === 6 &&
+      !!d.getElementById('radarCard') && !!d.querySelector('#radarBody .rdr-chart') &&
+      d.querySelectorAll('#courseBody .crs-item').length === 3 &&
+      (d.querySelectorAll('#pledgeCard .plg-pick').length === 5 || !!d.getElementById('plgActive'));
+  }
+  function loadFrame(url, setupLS) {
+    return new Promise(resolve => {
+      if (setupLS !== undefined) setLS(setupLS);
+      qerr.length = 0;
+      const tag = 'qa_tag=r' + (++loadSeq) + '-' + Date.now();
+      const full = url + (url.indexOf('?') >= 0 ? '&' : '?') + tag;
+      let done = false, tries = 0;
+      const finish = ok => { if (done) return; done = true; clearInterval(timer); f.onload = null; f.style.visibility = ''; resolve(ok); };
+      f.onload = () => { try { hookFrame(f.contentWindow); } catch (e) {} };
+      f.src = full;
+      const timer = setInterval(() => {
+        tries++;
+        let w, d;
+        try { w = f.contentWindow; d = w && w.document; } catch (e) { return; }
+        let hasTag = false;
+        try { hasTag = String(w.location.href).indexOf('qa_tag=r' + loadSeq + '-') >= 0; } catch (e) {}
+        if (hasTag) hookFrame(w);
+        if (hasTag && readyOk(w, d)) {
+          setTimeout(() => finish(true), 420);
+        } else if (tries > 400) finish(false);
+      }, 100);
+    });
+  }
+  function genStore() {
+    const pad = n => String(n).padStart(2, '0');
+    const keyFor = off => { const d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+    const st = {};
+    st[keyFor(0)] = { exercise: 20, exerciseTypes: ['walk', 'strength'], diet: ['leafy', 'berries', 'tea', 'grains', 'fish', 'lowfry'], social: false, socialTypes: [], cognitive: ['reading', 'puzzle', 'quickcalc'], health: ['sleep', 'sleepreg', 'bp', 'hearing', 'mood', 'breath'], sleepH: 7.5 };
+    st[keyFor(1)] = { exercise: 15, exerciseTypes: ['walk', 'bike'], diet: ['leafy', 'veg', 'grains', 'oil', 'fish', 'lowfry'], social: true, socialTypes: ['call'], cognitive: ['reading', 'crossword'], health: ['sleep', 'bp', 'nosmoke', 'hearing', 'vision'], sleepH: 7.2 };
+    st[keyFor(2)] = { exercise: 0, diet: ['leafy', 'tea', 'grains'], social: false, socialTypes: [], cognitive: ['puzzle'], health: ['sleepreg', 'bp', 'ldl', 'noise'], sleepH: 7.8 };
+    st[keyFor(3)] = { exercise: 25, exerciseTypes: ['strength', 'pushup'], diet: ['veg', 'berries', 'nuts', 'seafood'], social: true, socialTypes: ['msg', 'class'], cognitive: ['puzzle', 'calligraphy'], health: ['sleep', 'nosmoke', 'hearing', 'vision', 'mood', 'breath'], sleepH: 8 };
+    st[keyFor(4)] = { exercise: 10, exerciseTypes: ['walk'], diet: ['leafy', 'beans', 'poultry'], social: false, socialTypes: [], cognitive: ['reading', 'skill', 'music'], health: ['bp', 'vision', 'safe', 'mood'], sleepH: 7 };
+    st[keyFor(5)] = { exercise: 0, diet: ['grains', 'fish'], social: true, socialTypes: ['family', 'meal'], cognitive: ['spot'], health: ['sleep', 'bp', 'breath'], sleepH: 7.2 };
+    st[keyFor(6)] = { exercise: 0, diet: ['berries', 'nuts', 'egg'], social: false, socialTypes: [], cognitive: ['reading'], health: [], sleepH: 7.5 };
+    st[keyFor(7)] = { exercise: 15, exerciseTypes: ['walk'], diet: ['leafy', 'grains', 'fish'], social: true, socialTypes: ['call'], cognitive: ['puzzle', 'reading'], health: ['sleep', 'bp'], sleepH: 7.2 };
+    st[keyFor(8)] = { exercise: 0, diet: ['leafy', 'veg', 'nuts'], social: false, socialTypes: [], cognitive: ['reading', 'crossword'], health: ['bp', 'hearing'], sleepH: 7 };
+    st[keyFor(9)] = { exercise: 20, exerciseTypes: ['walk', 'balance'], diet: ['leafy', 'grains', 'beans', 'fish', 'lowfry'], social: true, socialTypes: ['club', 'talk'], cognitive: ['puzzle', 'lecture', 'music'], health: ['sleep', 'bp', 'vision'], sleepH: 7.5 };
+    st[keyFor(10)] = { exercise: 15, exerciseTypes: ['walk'], diet: ['veg', 'berries', 'egg'], social: false, socialTypes: [], cognitive: ['reading'], health: ['sleep'], sleepH: 7 };
+    st[keyFor(11)] = { exercise: 0, diet: ['grains', 'oil', 'poultry'], social: false, socialTypes: [], cognitive: ['puzzle', 'writing'], health: ['bp', 'hearing', 'mood', 'breath'], sleepH: 6.5 };
+    st[keyFor(12)] = { exercise: 10, exerciseTypes: ['walk'], diet: ['leafy', 'grains'], social: true, socialTypes: ['family'], cognitive: ['skill'], health: ['sleep', 'bp'], sleepH: 7.3 };
+    st[keyFor(13)] = { exercise: 0, diet: ['berries', 'nuts'], social: false, socialTypes: [], cognitive: ['music'], health: [], sleepH: 7 };
+    return JSON.stringify(st);
+  }
+  function baseLS(lang, seed) {
+    const o = { brainfit_lang: lang, ttoryeot_lang: lang, mindgarden_intro: '1' };
+    if (seed) o.mindgarden_v1 = genStore();
+    return o;
+  }
+
+  const wpx = parseInt(qs.get('w') || '0', 10);
+  const hpx = parseInt(qs.get('h') || '0', 10);
+  if (wpx) { f.style.width = wpx + 'px'; f.style.height = hpx + 'px'; }
+  if (qs.get('clean') === '1') document.body.classList.add('clean');
+
+  const E = (w, code) => { try { return w.eval(code); } catch (e) { return 'ERR:' + (e && e.message); } };
+  const J = (w, code) => { const r = E(w, code); if (typeof r === 'string' && r.indexOf('ERR:') === 0) return { __err: r }; try { return JSON.parse(r); } catch (e) { return { __raw: String(r) }; } };
+  const T = (el) => el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : '';
+  const txt = s => String(s || '').replace(/\s+/g, ' ').trim();
+  async function waitFor(fn, timeout, step) {
+    const t0 = Date.now();
+    while (Date.now() - t0 < (timeout || 12000)) {
+      let v; try { v = fn(); } catch (e) {}
+      if (v) return v;
+      await sleep(step || 60);
+    }
+    return null;
+  }
+  function timers(w) {
+    const s = E(w, 'JSON.stringify({iv: gameIntervals.length, to: gameTimers.length, gTimerId: gTimerId ? 1 : 0, schTimer: schTimer ? 1 : 0})');
+    if (typeof s === 'string' && s.indexOf('ERR:') !== 0) { try { return JSON.parse(s); } catch (e) {} }
+    return { __err: s };
+  }
+  function resultShown(d) {
+    const r = d.getElementById('gameResult');
+    return !!(r && r.style.display !== 'none' && r.querySelector('.res-card'));
+  }
+
+  // ============================== VIEW (screenshots) ==============================
+  async function runView() {
+    const lang = qs.get('lang') || 'ko';
+    const theme = qs.get('theme') || '';
+    const go = qs.get('go') || 'home';
+    const scroll = qs.get('scroll') || '';
+    const off = parseInt(qs.get('off') || '0', 10);
+    const seed = qs.get('seed') !== '0';
+    const LS = baseLS(lang, seed);
+    if (theme) { LS.mindgarden_theme = theme; }
+    const ok = await loadFrame('./index.html?qa=v77-view-' + Date.now(), LS);
+    if (!ok) { setStatus('load failed'); return; }
+    const w = f.contentWindow, d = w.document;
+    await sleep(420);
+    const clickEl = el => { if (el) el.click(); };
+    if (go.indexOf('tab:') === 0) { w.showCat(go.slice(4)); await sleep(380); }
+    else if (go === 'hub') { w.openGames(); await sleep(520); }
+    else if (go.indexOf('game:') === 0) { w.openGames(go.slice(5)); await sleep(1600); }
+    else if (go === 'result') {
+      w.openGames('memory'); await sleep(1100);
+      clickEl(d.querySelector('#memoryGrid .mcard')); await sleep(120);
+      clickEl(d.querySelector('#memoryGrid .mcard')); await sleep(120);
+      E(w, "curGame='memory'; showResult({title:L('모든 짝을 맞췄어요!','All pairs matched!'),stats:[[L('12수','12 moves'),L('이동','Moves')],[L('0:34','0:34'),L('시간','Time')],[L('12수 · 0:34','12 moves · 0:34'),L('최고 기록','Best')]],record:true,bench:0.6,challenge:{s:12,t:34,d:'normal'}});");
+      await sleep(900);
+    }
+    else if (go === 'combo') {
+      // open calc, answer a few correctly quickly and shoot during combo
+      w.openGames('calc'); await sleep(700);
+      for (let k = 0; k < 6; k++) {
+        const expr = T(d.querySelector('.calc-expr'));
+        const m = expr.match(/^(\d+)\s*([+−×÷])\s*(\d+)$/);
+        if (!m) break;
+        const a = +m[1], b = +m[3], op = m[2];
+        const ans = op === '+' ? a + b : op === '−' ? a - b : op === '×' ? a * b : a / b;
+        const btn = Array.from(d.querySelectorAll('#gameAlt .calc-btn')).find(x => Number(x.dataset.v) === ans);
+        if (btn) btn.click();
+        await sleep(360);
+      }
+      await sleep(200);
+    }
+    d.documentElement.style.scrollBehavior = 'auto';
+    if (scroll === 'bottom') w.scrollTo(0, d.documentElement.scrollHeight);
+    else if (scroll) { const a = d.getElementById(scroll); if (a) { const top = a.getBoundingClientRect().top + w.scrollY - off; w.scrollTo(0, Math.max(0, top)); } }
+    await sleep(360);
+    d.querySelectorAll('.toast').forEach(t => t.remove());
+    d.querySelectorAll('.cf').forEach(t => t.remove());
+    setStatus('VIEW lang=' + lang + ' go=' + go + ' errors=' + qerr.length + ' view=' + d.body.dataset.view + ' y=' + Math.round(w.scrollY));
+  }
+
+  // ============================== GAMES AUDIT ==============================
+  const GAME_IDS = ['memory', 'touch', 'digits', 'diff', 'stroop', 'seq', 'words', 'calc', 'speed', 'trail', 'nback', 'pattern'];
+
+  function click(sel, root) { const el = (root || document).querySelector(sel); if (el) { el.click(); return true; } return false; }
+
+  async function openFresh(w, d, id) {
+    // make sure overlay closed cleanly first, then open game via hub card click (user path)
+    if (d.getElementById('gameScreen').classList.contains('open')) { w.closeGames(); await sleep(120); }
+    w.openGames();
+    await sleep(220);
+    const card = d.querySelector('#hubGrid .hub-card[data-game="' + id + '"]');
+    if (!card) return 'no-hub-card';
+    card.click();
+    await sleep(180);
+    const gv = d.getElementById('gameView');
+    if (!gv || !gv.classList.contains('active')) return 'not-gameview';
+    return null;
+  }
+  async function exitToClose(w, d) {
+    // real user path: back button in game view → hub → back → close
+    let guard = 0;
+    while (d.getElementById('gameScreen').classList.contains('open') && guard++ < 4) {
+      const b = d.querySelector('#gameScreen .gs-back');
+      if (b) b.click(); else w.closeGames();
+      await sleep(140);
+    }
+    return !d.getElementById('gameScreen').classList.contains('open');
+  }
+
+  async function testMemory(w, d) {
+    const r = {};
+    // wrong pair then match all
+    let cards = Array.from(d.querySelectorAll('#memoryGrid .mcard'));
+    const state = () => J(w, 'JSON.stringify({flipped: gameCards.map(function(c){return c.flipped?1:0}), matched: gameCards.map(function(c){return c.matched?1:0}), ids: gameCards.map(function(c){return c.id})})');
+    let st = state();
+    // find a mismatching pair
+    let a = 0, b = -1; for (let i = 1; i < st.ids.length; i++) if (st.ids[i] !== st.ids[0]) { b = i; break; }
+    if (b > 0 && cards[a] && cards[b]) {
+      cards[a].click(); await sleep(40); cards[b].click(); await sleep(60);
+      r.wrongLocked = J(w, 'JSON.stringify({locked: locked, moves: moveCount, movesTxt: document.getElementById("gameMoves").textContent})');
+      // double-click same card while locked (race)
+      cards[a].click(); cards[a].click();
+      await sleep(900);
+      r.afterWrong = J(w, 'JSON.stringify({locked: locked, moves: moveCount, flipped: gameCards.filter(function(c){return c.flipped}).length})');
+    }
+    // match all pairs
+    st = state();
+    const done = [];
+    for (let i = 0; i < st.ids.length; i++) {
+      if (st.matched[i]) continue;
+      let j = -1; for (let k = i + 1; k < st.ids.length; k++) if (!st.matched[k] && st.ids[k] === st.ids[i]) { j = k; break; }
+      if (j < 0) continue;
+      const els = d.querySelectorAll('#memoryGrid .mcard');
+      els[i].click(); await sleep(30); els[j].click(); await sleep(70);
+    }
+    const shown = await waitFor(() => resultShown(d), 4000, 60);
+    r.result = shown ? T(d.querySelector('#gameResult .res-title')) : null;
+    r.timers = timers(w);
+    r.doneToday = E(w, "isGameDoneToday('memory')");
+    return r;
+  }
+
+  async function testTouch(w, d) {
+    const r = {};
+    const grid = () => d.getElementById('schGrid');
+    const cell = v => Array.from(grid().children).find(x => x.textContent === String(v));
+    // wrong tap first: tap 2
+    cell(2).click(); await sleep(40);
+    r.wrong = J(w, 'JSON.stringify({stage: schStage, next: schNext, combo: schCombo, wrongCls: document.querySelectorAll(".numcell.wrongnum").length})');
+    const t0 = Date.now();
+    let guard = 0;
+    while (!resultShown(d) && Date.now() - t0 < 14000 && guard++ < 400) {
+      const nx = Number(E(w, 'schNext'));
+      const stg = Number(E(w, 'schStage'));
+      const total = J(w, 'JSON.stringify(TOUCH_STAGES[schStage-1].total)').__raw ? 0 : Number(E(w, 'TOUCH_STAGES[schStage-1].total'));
+      if (nx > total) { await sleep(60); continue; }
+      const c = cell(nx);
+      if (c && !c.disabled) { c.click(); }
+      await sleep(12);
+    }
+    r.result = resultShown(d) ? T(d.querySelector('#gameResult .res-title')) : null;
+    r.stage = E(w, 'schStage');
+    r.sec = Math.round((Date.now() - t0) / 100) / 10;
+    r.best = J(w, "localStorage.getItem('mindgarden_gb_touch')");
+    r.timers = timers(w);
+    return r;
+  }
+
+  async function testDigits(w, d) {
+    const r = {};
+    const box = d.getElementById('gameAlt');
+    // wait for input phase
+    const inp = await waitFor(() => d.getElementById('digitIn'), 12000, 80);
+    if (!inp) return { __err: 'no digit input' };
+    const seq = T(d.querySelector('#digitsBig'));
+    r.studySeq = seq;
+    inp.value = seq; d.getElementById('digitOk').click(); await sleep(120);
+    r.correct1 = J(w, "JSON.stringify({span: span, stage: document.querySelector('.g-chip.g-stage b') ? document.querySelector('.g-chip.g-stage b').textContent : ''})");
+    // wait for next input (countdown 3s + study)
+    const inp2 = await waitFor(() => d.getElementById('digitIn'), 12000, 80);
+    if (!inp2) return Object.assign(r, { __err: 'no 2nd input' });
+    const seq2 = T(d.querySelector('#digitsBig'));
+    // wrong answer: enter 1 short
+    inp2.value = seq2.slice(0, -1); d.getElementById('digitOk').click();
+    const shown = await waitFor(() => resultShown(d), 4000, 60);
+    r.wrongTitle = shown ? T(d.querySelector('#gameResult .res-title')) : null;
+    r.spanAfter = E(w, 'span');
+    r.best = J(w, "localStorage.getItem('mindgarden_gb_digits')");
+    r.timers = timers(w);
+    return r;
+  }
+
+  async function testDiff(w, d) {
+    const r = {};
+    const oddOf = () => {
+      const cells = Array.from(d.querySelectorAll('#diffGrid .diffcell'));
+      if (!cells.length) return null;
+      // odd tile: has .diff-art OR its innerHTML differs from the majority
+      for (const c of cells) if (c.querySelector('.diff-art')) return c;
+      const cnt = {};
+      cells.forEach(c => { const k = c.innerHTML; cnt[k] = (cnt[k] || 0) + 1; });
+      return cells.find(c => cnt[c.innerHTML] === 1) || null;
+    };
+    let odds = await waitFor(oddOf, 4000, 60);
+    const cells = Array.from(d.querySelectorAll('#diffGrid .diffcell'));
+    const wrong = cells.find(c => c !== odds);
+    if (wrong) { wrong.click(); await sleep(60); }
+    r.afterWrong = J(w, 'JSON.stringify({wrong: diffWrong, lives: diffLives, stage: diffStage, locked: diffLock})');
+    // double-click the wrong tile quickly to check multi-penalty? (each click is a separate wrong tap by design)
+    odds.click(); await sleep(70);
+    r.afterRight = J(w, 'JSON.stringify({wrong: diffWrong, lives: diffLives, stage: diffStage, locked: diffLock})');
+    await sleep(420);
+    r.nextStage = J(w, 'JSON.stringify({stage: diffStage, locked: diffLock, cells: document.querySelectorAll("#diffGrid .diffcell").length})');
+    r.timers = timers(w);
+    return r;
+  }
+
+  async function testStroop(w, d) {
+    const r = {};
+    const waitQ = () => waitFor(() => d.querySelector('.stroop-word') && d.querySelectorAll('#gameAlt .swbtn').length === 4, 9000, 60);
+    const q = await waitQ();
+    if (!q) return { __err: 'no stroop question' };
+    const colorOf = () => { const wd = d.querySelector('.stroop-word'); return wd ? wd.style.color : ''; };
+    const btnFor = c => Array.from(d.querySelectorAll('#gameAlt .swbtn')).find(b => {
+      const dot = b.querySelector('.color-dot'); const bg = dot ? dot.style.background : '';
+      return bg === c;
+    });
+    // wrong answer first
+    const wrongBtn = Array.from(d.querySelectorAll('#gameAlt .swbtn')).find(b => { const dot = b.querySelector('.color-dot'); return dot && dot.style.background !== colorOf(); });
+    if (wrongBtn) { wrongBtn.click(); }
+    // double tap race on another button right after (should be locked)
+    const other = Array.from(d.querySelectorAll('#gameAlt .swbtn')).find(b => b !== wrongBtn);
+    if (other) other.click();
+    await sleep(60);
+    r.afterWrong = J(w, 'JSON.stringify({lives: stLives, score: stScore, streak: stStreak, q: stQ, stage: stStage})');
+    await sleep(520);
+    // answer 3 correct in a row at stage 1 → stage banner → countdown → stage 2
+    let answered = 0;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 9000 && answered < 3) {
+      await waitQ();
+      const b = btnFor(colorOf());
+      if (b) { b.click(); answered++; b.click(); /* double tap */ }
+      await sleep(340);
+    }
+    r.answered = answered;
+    r.stageAfter = E(w, 'stStage');
+    r.stageBanner = !!d.querySelector('.stage-banner');
+    r.best = J(w, "localStorage.getItem('mindgarden_gb_stroop')");
+    r.timers = timers(w);
+    return r;
+  }
+
+  async function testSeq(w, d) {
+    const r = {};
+    const ready = await waitFor(() => E(w, 'seqLock') === false && d.querySelectorAll('#seqPads .pad').length === 4, 12000, 80);
+    if (!ready) return { __err: 'seq not ready' };
+    const arr = J(w, 'JSON.stringify(seqArr)');
+    if (arr.__err) return { __err: arr.__err };
+    const pads = d.querySelectorAll('#seqPads .pad');
+    // wrong pad first
+    const wrongIdx = (arr[0] + 1) % 4;
+    pads[wrongIdx].click();
+    const shown = await waitFor(() => resultShown(d), 3000, 60);
+    r.wrongTitle = shown ? T(d.querySelector('#gameResult .res-title')) : null;
+    r.locked = E(w, 'seqLock');
+    r.timers = timers(w);
+    return r;
+  }
+
+  async function testSeqCorrect(w, d) {
+    const r = {};
+    const ready = await waitFor(() => E(w, 'seqLock') === false && d.querySelectorAll('#seqPads .pad').length === 4, 12000, 80);
+    if (!ready) return { __err: 'seq not ready' };
+    const arr = J(w, 'JSON.stringify(seqArr)');
+    const pads = d.querySelectorAll('#seqPads .pad');
+    arr.forEach(i => pads[i].click());
+    await sleep(120);
+    r.afterClear = J(w, 'JSON.stringify({len: seqArr.length, locked: seqLock, banner: !!document.querySelector(".stage-banner")})');
+    // wait for next ready (countdown) then tap wrong
+    const ready2 = await waitFor(() => E(w, 'seqLock') === false && d.querySelectorAll('#seqPads .pad').length === 4, 12000, 80);
+    r.ready2 = !!ready2;
+    if (ready2) {
+      const arr2 = J(w, 'JSON.stringify(seqArr)');
+      r.len2 = arr2.length;
+      const pads2 = d.querySelectorAll('#seqPads .pad');
+      pads2[arr2[arr2.length - 1] === 0 ? 1 : 0].click();
+      const shown = await waitFor(() => resultShown(d), 3000, 60);
+      r.wrongTitle = shown ? T(d.querySelector('#gameResult .res-title')) : null;
+    }
+    r.timers = timers(w);
+    return r;
+  }
+
+  async function testWords(w, d) {
+    const r = {};
+    // wait for study words
+    const shownWords = await waitFor(() => d.querySelectorAll('.word-show span').length >= 4, 9000, 60);
+    if (!shownWords) return { __err: 'no study words' };
+    const seen = Array.from(d.querySelectorAll('.word-show span')).map(x => x.textContent);
+    r.seen = seen;
+    // wait for the pick grid
+    const ok = await waitFor(() => d.getElementById('wGrid') && d.querySelectorAll('#wGrid .wcell').length > 0, 14000, 80);
+    if (!ok) return Object.assign(r, { __err: 'no word grid' });
+    // pick all seen words
+    const cells = Array.from(d.querySelectorAll('#wGrid .wcell'));
+    cells.forEach(c => { if (seen.indexOf(c.textContent) >= 0) c.click(); });
+    await sleep(60);
+    r.chosen = T(d.getElementById('wCount'));
+    d.getElementById('wOk').click();
+    await sleep(180);
+    r.clear = { hasNext: !!d.getElementById('wNext'), title: T(d.querySelector('.sc-title')), doneToday: E(w, "isGameDoneToday('words')") };
+    // go to next stage, then answer wrong
+    if (d.getElementById('wNext')) d.getElementById('wNext').click();
+    const ok2 = await waitFor(() => d.getElementById('wGrid') && d.querySelectorAll('#wGrid .wcell').length > 0, 16000, 80);
+    if (ok2) {
+      const cells2 = Array.from(d.querySelectorAll('#wGrid .wcell'));
+      // choose wrong: pick n cells not from seen? just push first n cells then check wOk; deliberately pick a single cell only
+      cells2[0].click(); cells2[1].click();
+      d.getElementById('wOk').click();
+      const shown = await waitFor(() => resultShown(d), 3000, 60);
+      r.wrongTitle = shown ? T(d.querySelector('#gameResult .res-title')) : null;
+    }
+    r.timers = timers(w);
+    return r;
+  }
+
+  async function testCalc(w, d) {
+    const r = {};
+    const readExpr = () => {
+      const ex = d.querySelector('.calc-expr'); if (!ex) return null;
+      const m = T(ex).match(/^(\d+)\s*([+−×÷])\s*(\d+)$/);
+      if (!m) return null;
+      const a = +m[1], b = +m[3], op = m[2];
+      const ans = op === '+' ? a + b : op === '−' ? a - b : op === '×' ? a * b : a / b;
+      return { ans: ans, txt: T(ex) };
+    };
+    await waitFor(() => readExpr(), 3000, 50);
+    const q1 = readExpr();
+    const btns = Array.from(d.querySelectorAll('#gameAlt .calc-btn'));
+    const wrongBtn = btns.find(b => Number(b.dataset.v) !== q1.ans);
+    wrongBtn.click(); wrongBtn.click();
+    await sleep(60);
+    r.afterWrong = J(w, 'JSON.stringify({lives: calcLives, q: calcQ, ok: calcOk, streak: calcStreak, stage: calcStage})');
+    await sleep(540);
+    // correct answers for the rest of stage 1 (2 left) → stage 2
+    for (let k = 0; k < 3; k++) {
+      await waitFor(() => readExpr(), 9000, 50);
+      const qq = readExpr(); if (!qq) break;
+      const b = Array.from(d.querySelectorAll('#gameAlt .calc-btn')).find(x => Number(x.dataset.v) === qq.ans);
+      if (b) { b.click(); b.click(); }
+      await sleep(380);
+    }
+    r.stageAfter = E(w, 'calcStage');
+    r.best = J(w, "localStorage.getItem('mindgarden_gb_calc')");
+    r.timers = timers(w);
+    return r;
+  }
+
+  async function testSpeed(w, d) {
+    const r = {};
+    // wait for the answer phase (shape buttons)
+    const ok = await waitFor(() => d.querySelectorAll('#spAnswer .sp-shape-btn').length === 3, 9000, 60);
+    if (!ok) return { __err: 'no speed answer' };
+    const shapeIdx = J(w, 'JSON.stringify({target: spTarget, pos: spPos, stage: spStage})');
+    const shapeBtns = Array.from(d.querySelectorAll('#spAnswer .sp-shape-btn'));
+    // deliberately wrong shape first to test lives deduction
+    const wrongShape = shapeBtns.find(b => Number(b.dataset.s) !== shapeIdx.target);
+    wrongShape.click(); await sleep(50);
+    const slot = d.querySelector('#spRing .sp-slot.on');
+    if (slot) slot.click();
+    await sleep(60);
+    r.afterWrong = J(w, 'JSON.stringify({lives: spLives, stage: spStage, shape: spShape, slot: spSlot, correct: spCorrect})');
+    await sleep(1100);
+    r.timers = timers(w);
+    return r;
+  }
+
+  async function testSpeedCorrect(w, d) {
+    const r = {};
+    const ok = await waitFor(() => d.querySelectorAll('#spAnswer .sp-shape-btn').length === 3, 9000, 60);
+    if (!ok) return { __err: 'no speed answer' };
+    const st = J(w, 'JSON.stringify({target: spTarget, pos: spPos, stage: spStage})');
+    d.querySelector('#spAnswer .sp-shape-btn[data-s="' + st.target + '"]').click();
+    await sleep(40);
+    d.querySelector('#spRing .sp-slot[data-p="' + st.pos + '"]').click();
+    await sleep(100);
+    r.afterCorrect = J(w, 'JSON.stringify({stage: spStage, correct: spCorrect, lives: spLives, banner: !!document.querySelector(".stage-banner")})');
+    r.timers = timers(w);
+    return r;
+  }
+
+  async function testTrail(w, d) {
+    const r = {};
+    // wrong tap (letter first when number 1 expected)
+    const want1 = J(w, 'JSON.stringify(trOrder[0])');
+    const wrongEl = Array.from(d.querySelectorAll('#trailGrid .trcell')).find(b => b.dataset.k !== want1.key);
+    wrongEl.click(); await sleep(50);
+    r.afterWrong = J(w, 'JSON.stringify({wrong: trWrong, totalWrong: trTotalWrong, step: trStep, locked: trLocked})');
+    // play entire stage 1 correctly
+    for (let k = 0; k < 12; k++) {
+      const want = J(w, 'JSON.stringify(trOrder[trStep] || null)');
+      if (!want || !want.key) break;
+      const b = d.querySelector('#trailGrid .trcell[data-k="' + want.key + '"]');
+      if (b) b.click();
+      await sleep(20);
+    }
+    r.afterStage1 = J(w, 'JSON.stringify({stage: trStage, step: trStep, locked: trLocked, banner: !!document.querySelector(".stage-banner")})');
+    await sleep(800);
+    r.stage2 = J(w, 'JSON.stringify({stage: trStage, step: trStep, cells: document.querySelectorAll("#trailGrid .trcell").length, locked: trLocked})');
+    r.best = J(w, "localStorage.getItem('mindgarden_gb_trail')");
+    r.timers = timers(w);
+    return r;
+  }
+
+  async function testNBack(w, d) {
+    const r = {};
+    const ok = await waitFor(() => d.getElementById('nbYes') && E(w, 'nbLock') === false, 9000, 60);
+    if (!ok) return { __err: 'nback not ready' };
+    // wrong answer on purpose: inverse of nbCurMatch
+    const cur = J(w, 'JSON.stringify({m: nbCurMatch, trial: nbTrial, stage: nbStage, lives: nbLives})');
+    (cur.m ? d.getElementById('nbNo') : d.getElementById('nbYes')).click();
+    await sleep(80);
+    r.afterWrong = J(w, 'JSON.stringify({lives: nbLives, trial: nbTrial, hits: nbHits, total: nbTotal, locked: nbLock})');
+    await sleep(780);
+    // play correct for the next 3 trials
+    let played = 0;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 9000 && played < 3) {
+      await waitFor(() => E(w, 'nbLock') === false && d.getElementById('nbYes'), 2600, 40);
+      const m = E(w, 'nbCurMatch');
+      if (m === 'ERR:') break;
+      (m ? d.getElementById('nbYes') : d.getElementById('nbNo')).click();
+      played++;
+      await sleep(400);
+    }
+    r.played = played;
+    r.state = J(w, 'JSON.stringify({lives: nbLives, trial: nbTrial, hits: nbHits, total: nbTotal, stage: nbStage})');
+    // let one trial time out (don't answer) - only if still alive
+    r.timers = timers(w);
+    return r;
+  }
+
+  async function testPattern(w, d) {
+    const r = {};
+    const ok = await waitFor(() => E(w, 'ptInput') === true && d.querySelectorAll('#ptGrid .pt-tile').length > 0, 9000, 60);
+    if (!ok) return { __err: 'pattern not ready' };
+    const tgt = J(w, 'JSON.stringify(ptTarget)');
+    // wrong tile first: a tile not in target
+    const tiles = Array.from(d.querySelectorAll('#ptGrid .pt-tile'));
+    const wrongTile = tiles.find(t => tgt.indexOf(Number(t.dataset.i)) < 0);
+    if (wrongTile) wrongTile.click();
+    await sleep(60);
+    r.afterWrong = J(w, 'JSON.stringify({lives: ptLives, found: ptFound.length, hits: ptHits, input: ptInput})');
+    // tap all targets
+    tgt.forEach(i => { const t = d.querySelector('#ptGrid .pt-tile[data-i="' + i + '"]'); if (t) t.click(); });
+    await sleep(140);
+    r.afterClear = J(w, 'JSON.stringify({stage: ptStage, lives: ptLives, hits: ptHits, banner: !!document.querySelector(".stage-banner")})');
+    r.best = J(w, "localStorage.getItem('mindgarden_gb_pattern')");
+    r.timers = timers(w);
+    return r;
+  }
+
+  async function runGames() {
+    const out = {};
+    const ok = await loadFrame('./index.html?qa=v77-games-' + Date.now(), baseLS('ko', false));
+    if (!ok) return { mode: 'games', load: false, errors: qerr.slice() };
+    const w = f.contentWindow, d = w.document;
+    await sleep(350);
+    out.ready = { hubCards: d.querySelectorAll('#hubGrid .hub-card').length };
+
+    const runners = {
+      memory: testMemory, touch: testTouch, digits: testDigits, diff: testDiff, stroop: testStroop,
+      seq: testSeq, words: testWords, calc: testCalc, speed: testSpeed, trail: testTrail, nback: testNBack, pattern: testPattern
+    };
+
+    // --- Phase 1: exit mid-game (during countdown / active play) for each game, verify zero timer leak + re-enter ---
+    out.exitAudit = {};
+    for (const id of GAME_IDS) {
+      window.QA.progress = 'exit-audit:' + id; setStatus('progress ' + window.QA.progress);
+      const e0 = qerr.length;
+      const err = await openFresh(w, d, id);
+      if (err) { out.exitAudit[id] = { err: err }; continue; }
+      await sleep(id === 'calc' || id === 'touch' || id === 'trail' || id === 'memory' ? 700 : 1400);
+      const mid = J(w, 'JSON.stringify({cur: curGame, ready: !!document.querySelector("#gameAlt .ready-count") || !!document.querySelector("#memoryGrid .mcard") || document.querySelectorAll("#gameAlt .numcell, #gameAlt .pt-tile, #gameAlt .nb-tile").length})');
+      const b = d.querySelector('#gameScreen .gs-back'); if (b) b.click(); // → hub
+      await sleep(120);
+      const inHub = d.getElementById('gamesHub').classList.contains('active');
+      const b2 = d.querySelector('#gameScreen .gs-back'); if (b2) b2.click(); // → close
+      await sleep(160);
+      const closed = !d.getElementById('gameScreen').classList.contains('open');
+      const tm = timers(w);
+      // re-enter the same game
+      const err2 = await openFresh(w, d, id);
+      await sleep(500);
+      const re = err2 ? { err: err2 } : J(w, 'JSON.stringify({cur: curGame, alt: document.getElementById("gameAlt").innerHTML.length > 0, resShown: getComputedStyle(document.getElementById("gameResult")).display !== "none"})');
+      out.exitAudit[id] = { mid: mid, inHub: inHub, closed: closed, timers: tm, reenter: re, errs: qerr.slice(e0) };
+      await exitToClose(w, d);
+      const tm2 = timers(w);
+      out.exitAudit[id].timersAfterReenterClose = tm2;
+    }
+
+    // --- Phase 2: play through each game ---
+    out.play = {};
+    for (const id of GAME_IDS) {
+      window.QA.progress = 'play:' + id; setStatus('progress ' + window.QA.progress);
+      const e0 = qerr.length;
+      let res;
+      try {
+        const err = await openFresh(w, d, id);
+        if (err) { out.play[id] = { __err: err }; continue; }
+        res = await runners[id](w, d);
+        res.errors = qerr.slice(e0);
+        // leave cleanly (if still in game)
+        await sleep(150);
+        out.play[id] = res;
+      } catch (e) {
+        out.play[id] = { __fatal: String(e && e.stack || e), errors: qerr.slice(e0) };
+      }
+      // cleanup: close overlay without waiting for countdowns
+      w.closeGames();
+      await sleep(140);
+      const tm = timers(w);
+      if (out.play[id] && typeof out.play[id] === 'object') out.play[id].timersAfterClose = tm;
+    }
+
+    // --- Phase 3: extra paths (seq correct-stage path, speed correct path, calc timeout path) ---
+    window.QA.progress = 'extra'; setStatus('progress extra');
+    out.extra = {};
+    {
+      const e0 = qerr.length;
+      await openFresh(w, d, 'seq'); await sleep(300);
+      out.extra.seq = await testSeqCorrect(w, d);
+      out.extra.seq.errors = qerr.slice(e0);
+      w.closeGames(); await sleep(140);
+    }
+    {
+      const e0 = qerr.length;
+      await openFresh(w, d, 'speed'); await sleep(300);
+      out.extra.speed = await testSpeedCorrect(w, d);
+      out.extra.speed.errors = qerr.slice(e0);
+      w.closeGames(); await sleep(140);
+    }
+
+    out.finalTimers = timers(w);
+    out.errors = qerr.slice();
+    return out;
+  }
+
+  // ============================== LAYOUT (bottom clearance + scroll reset) ==============================
+  async function runLayout() {
+    const lang = qs.get('lang') || 'ko';
+    const ok = await loadFrame('./index.html?qa=v77-layout-' + Date.now(), baseLS(lang, true));
+    if (!ok) return { mode: 'layout', load: false };
+    const w = f.contentWindow, d = w.document;
+    await sleep(420);
+    const out = { viewport: [w.innerWidth, w.innerHeight], views: {} };
+    const views = ['home', 'exercise', 'diet', 'social', 'cognitive', 'health'];
+    for (const v of views) {
+      E(w, "document.documentElement.style.scrollBehavior='auto'; showCat('" + v + "');");
+      await sleep(260);
+      E(w, 'window.scrollTo(0, document.documentElement.scrollHeight)');
+      await sleep(300);
+      const info = J(w, `JSON.stringify((function(){
+        var ad = document.getElementById('ad-banner-slot');
+        var bar = document.querySelector('.tabs.bottombar');
+        var adR = ad && !ad.hidden ? ad.getBoundingClientRect() : null;
+        var barR = bar ? bar.getBoundingClientRect() : null;
+        var limit = Math.min(adR && adR.top > 0 ? adR.top : 1e9, barR && barR.top > 0 ? barR.top : 1e9);
+        var cat = document.querySelector('.category[data-cat="' + '${v}' + '"]');
+        var scope = '${v}' === 'home' ? document.querySelector('.wrap') : cat;
+        var cands = [];
+        if (scope) scope.querySelectorAll('button, a, input, select, summary, label, .check-item, p, li, h2, h3, small, b').forEach(function(el){
+          if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') return;
+          var r = el.getBoundingClientRect();
+          if (r.width < 2 || r.height < 2) return;
+          var cs = getComputedStyle(el);
+          if (cs.visibility === 'hidden' || cs.display === 'none') return;
+          if (el.closest('[hidden]')) return;
+          cands.push({el: el, r: r});
+        });
+        var last = null, overlap = [];
+        cands.forEach(function(c){
+          var r = c.r;
+          if (r.bottom > 0 && r.top < limit + 400) {
+            if (!last || r.bottom > last.r.bottom) last = {el: c.el, r: r};
+          }
+          // element overlapping the fixed ad/nav band?
+          if (r.bottom > limit + 1 && r.top < Math.max(adR ? adR.bottom : 0, barR ? barR.bottom : 0)) {
+            overlap.push((typeof c.el.className === 'string' ? c.el.className : c.el.tagName) + ':' + String(c.el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,24));
+          }
+        });
+        // also compute wrap padding-bottom
+        var wrapCS = getComputedStyle(document.querySelector('.wrap'));
+        var scroller = document.querySelector('#gameScreen');
+        return {
+          limit: Math.round(limit), scrollY: Math.round(window.scrollY), docH: document.documentElement.scrollHeight,
+          lastText: last ? String(last.el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,30) : '', lastTag: last ? last.el.tagName + '.' + (typeof last.el.className==='string'?last.el.className:'') : '', lastBottom: last ? Math.round(last.r.bottom) : 0,
+          clearance: last ? Math.round(limit - last.r.bottom) : null,
+          overlapCount: overlap.length, overlap: overlap.slice(0, 6),
+          wrapPadBottom: wrapCS.paddingBottom, adTop: adR ? Math.round(adR.top) : null, barTop: barR ? Math.round(barR.top) : null,
+          adH: adR ? Math.round(adR.height) : 0, navH: barR ? Math.round(barR.height) : 0
+        };
+      })())`);
+      out.views[v] = info;
+    }
+    // scroll reset test: scroll down on exercise, switch to home via bottom tab click, measure scrollY after 900ms
+    E(w, "document.documentElement.style.scrollBehavior=''; showCat('exercise');");
+    await sleep(240);
+    E(w, 'window.scrollTo(0, 1400)');
+    await sleep(120);
+    const yBefore = E(w, 'Math.round(window.scrollY)');
+    const homeBtn = d.querySelector('.tabs.bottombar .tab[data-tab="home"]'); if (homeBtn) homeBtn.click();
+    await sleep(1100);
+    const yHome = E(w, 'Math.round(window.scrollY)');
+    out.scrollReset = { yBefore: yBefore, yAfter: yHome, view: d.body.dataset.view };
+    out.errors = qerr.slice();
+    return out;
+  }
+
+  // ============================== ICONS ==============================
+  async function runIcons() {
+    const ok = await loadFrame('./index.html?qa=v77-icons-' + Date.now(), baseLS('ko', true));
+    if (!ok) return { mode: 'icons', load: false };
+    const w = f.contentWindow, d = w.document;
+    await sleep(420);
+    const r = {};
+    r.homeQuick = Array.from(d.querySelectorAll('#homeQuick .qc')).map(x => ({ t: T(x.querySelector('b')), svg: x.querySelectorAll('.qi svg').length, txt: (x.querySelector('.qi').textContent || '').trim() }));
+    r.pillars = {
+      exercise: { t: d.querySelectorAll('#opt-exercise .exg-ico svg').length, c: d.querySelectorAll('#opt-exercise .exg-ico').length },
+      social: { t: d.querySelectorAll('#opt-social .exg-ico svg').length, c: d.querySelectorAll('#opt-social .exg-ico').length },
+      cognitive: { t: d.querySelectorAll('#opt-cognitive .exg-ico svg').length, c: d.querySelectorAll('#opt-cognitive .exg-ico').length },
+      diet: { t: d.querySelectorAll('#opt-diet .exg-ico svg').length, c: d.querySelectorAll('#opt-diet .exg-ico').length },
+      health: { t: d.querySelectorAll('#opt-health .exg-ico svg').length, c: d.querySelectorAll('#opt-health .exg-ico').length }
+    };
+    r.balance = ['#exPillars', '#soPillars', '#cgPillars', '#dtPillars', '#hlPillars'].map(s => ({ s: s, t: d.querySelectorAll(s + ' .exp-ico svg').length, c: d.querySelectorAll(s + ' .exp-ico').length }));
+    r.radarLegend = { t: d.querySelectorAll('#radarCard .rdr-leg i svg').length, c: d.querySelectorAll('#radarCard .rdr-leg i').length };
+    r.course = { t: d.querySelectorAll('#courseBody .crs-ico svg').length, c: d.querySelectorAll('#courseBody .crs-ico').length };
+    r.pledge = { t: d.querySelectorAll('#pledgeCard .plg-pick i svg').length, c: d.querySelectorAll('#pledgeCard .plg-pick i').length };
+    w.openGames(); await sleep(500);
+    r.hubIcons = d.querySelectorAll('#hubGrid .hub-card .hub-ico svg').length;
+    w.openGames('calc'); await sleep(700);
+    r.hudIcons = Array.from(d.querySelectorAll('#gameAlt .g-chip svg')).length;
+    r.hudChipCount = d.querySelectorAll('#gameAlt .g-chip').length;
+    r.heartSvgs = d.querySelectorAll('#gameAlt .g-chip svg.ci-heart, #gameAlt .g-chip svg.ci-heartOff').length;
+    r.demo = Array.from(d.querySelectorAll('#gameAlt .g-chip .ci')).slice(0, 6).map(x => x.getAttribute('class'));
+    w.closeGames();
+    r.errors = qerr.slice();
+    return r;
+  }
+
+  // ============================== LANGUAGES SWEEP ==============================
+  async function sweepView(w, d, lang) {
+    const norm = s => String(s || '').replace(/\s+/g, ' ').trim();
+    const hanRe = /[\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F]+/g;
+    const collect = (root) => {
+      // visible text of root, excluding svg
+      let text = '';
+      const walk = (el) => {
+        if (!el) return;
+        if (el.nodeType === 3) { text += el.nodeValue + ' '; return; }
+        if (el.nodeType !== 1) return;
+        if (el.closest && el.closest('svg')) return;
+        const cs = w.getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden') return;
+        if (el.hidden) return;
+        if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+        for (const ch of el.childNodes) walk(ch);
+      };
+      walk(root);
+      return norm(text);
+    };
+    const text = collect(d.body);
+    const han = lang === 'ko' ? [] : Array.from(new Set(text.match(hanRe) || []));
+    const broken = (text.match(/\{n\}|undefined|NaN|\[object|ERR:/g) || []);
+    const over = [];
+    const scope = d.querySelector('.wrap');
+    const els = scope ? scope.querySelectorAll('*') : [];
+    els.forEach(el => {
+      if (el.closest('svg')) return;
+      if (el.closest('[hidden]')) return;
+      if (el.offsetParent === null && w.getComputedStyle(el).position !== 'fixed') return;
+      const cs = w.getComputedStyle(el);
+      if (cs.overflowX === 'auto' || cs.overflowX === 'scroll' || cs.overflowX === 'hidden' || cs.overflowX === 'clip') return;
+      if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2) over.push((typeof el.className === 'string' ? el.className : el.tagName) + ':' + norm(el.textContent).slice(0, 26));
+    });
+    const pageOverflow = d.documentElement.scrollWidth > w.innerWidth + 1;
+    return { han: han.slice(0, 12), broken: Array.from(new Set(broken)).slice(0, 6), over: Array.from(new Set(over)).slice(0, 8), pageOverflow };
+  }
+
+  async function runLangs() {
+    const langs = ['en', 'zh', 'hi', 'es', 'fr', 'pt', 'ru', 'de', 'ja', 'ko'];
+    const out = {};
+    for (const l of langs) {
+      window.QA.progress = 'lang:' + l; setStatus('progress ' + window.QA.progress);
+      const ok = await loadFrame('./index.html?qa=v77-lang-' + l + '-' + Date.now(), baseLS(l, true));
+      if (!ok) { out[l] = { load: false, errors: qerr.slice() }; continue; }
+      const w = f.contentWindow, d = w.document;
+      await sleep(320);
+      const res = { views: {} };
+      // home
+      res.views.home = await sweepView(w, d, l);
+      for (const v of ['exercise', 'diet', 'social', 'cognitive', 'health']) {
+        w.showCat(v); await sleep(240);
+        res.views[v] = await sweepView(w, d, l);
+      }
+      w.showCat('cognitive');
+      w.openGames(); await sleep(420);
+      res.views.hub = await sweepView(w, d, l);
+      // game view: memory
+      w.openGame('memory'); await sleep(700);
+      res.views.memory = await sweepView(w, d, l);
+      // calc HUD
+      w.openGame('calc'); await sleep(500);
+      res.views.calc = await sweepView(w, d, l);
+      // result card via real memory finish is slow; use showResult with the app's own localized strings
+      E(w, "curGame='memory'; showResult({title:L('모든 짝을 맞췄어요!','All pairs matched!'),stats:[[L('12수','12 moves','12步'),L('이동','Moves','移动')],[L('0:34','0:34','0:34'),L('시간','Time','时间')],[L('12수 · 0:34','12 moves · 0:34','12步 · 0:34'),L('최고 기록','Best','最高纪录')]],record:true,note:L('첫 기록이에요. 다음엔 더 빠르게!','Your first record — go even faster next time!','首次记录，下次更快！'),bench:0.6,challenge:{s:12,t:34,d:'normal'}});");
+      await sleep(700);
+      res.views.result = await sweepView(w, d, l);
+      res.errors = qerr.slice(0, 8);
+      out[l] = res;
+      w.closeGames();
+      d.querySelectorAll('.toast,.cf').forEach(x => x.remove());
+      await sleep(80);
+    }
+    return { mode: 'langs', out };
+  }
+
+  window.addEventListener('load', async () => {
+    const mode = qs.get('mode') || 'view';
+    try {
+      if (mode === 'view') { await runView(); window.QA.ready = true; window.QA.done = true; return; }
+      let r;
+      if (mode === 'games') r = await runGames();
+      else if (mode === 'langs') r = await runLangs();
+      else if (mode === 'layout') r = await runLayout();
+      else if (mode === 'icons') r = await runIcons();
+      else r = await runGames();
+      window.QA.result = r; window.QA.ready = true; window.QA.done = true;
+      setStatus('DONE ' + mode + ' errors=' + qerr.length);
+    } catch (e) {
+      window.QA.result = { fatal: String(e && e.stack || e) }; window.QA.ready = true; window.QA.done = true;
+      setStatus('FATAL ' + (e && e.stack || e));
+    }
+  });
+})();
+</script>
+</body></html>
