@@ -94,7 +94,7 @@
     await sleep(300);
     const res = { mode: 'main', load: true, errors: [] };
     const E = fn => { try { return w.eval(fn); } catch (e) { return 'ERR:' + e; } };
-    res.config = { configured: E('lbIsConfigured()'), url: E('CLEAR_LB_CONFIG.supabaseUrl'), table: E('CLEAR_LB_CONFIG.table'), keyPrefix: String(E('CLEAR_LB_CONFIG.supabaseAnonKey')).slice(0, 13), swCache: (await fetch('./sw.js').then(r => r.text()).then(t => (t.match(/CACHE_NAME = '([^']+)'/) || [])[1] || '').catch(() => 'err')) };
+    res.config = { configured: E('lbIsConfigured()'), url: E('CLEAR_LB_CONFIG.supabaseUrl'), table: E('CLEAR_LB_CONFIG.table'), keyPrefix: String(E('CLEAR_LB_CONFIG.supabaseAnonKey')).slice(0, 13), swCache: (await fetch('./sw.js?qa=' + Date.now()).then(r => r.text()).then(t => (t.match(/CACHE_NAME = '([^']+)'/) || [])[1] || '').catch(() => 'err')) };
     res.structure = {
       groups: d.querySelectorAll('#opt-cognitive .exg').length,
       tiles: d.querySelectorAll('#opt-cognitive .check-item').length,
@@ -172,7 +172,7 @@
     res.legacyChecked = Array.from(d.querySelectorAll('#opt-cognitive input[data-f="cognitive"]:checked')).map(x => x.value);
 
     // ---- guide sheet ----
-    w.openCognitiveGuide(); await sleep(250);
+    w.openCognitiveGuide(); await sleep(520);
     const gs = d.getElementById('cgGuideSheet');
     const card = gs.querySelector('.sheet-card');
     res.guide = {
@@ -210,8 +210,8 @@
     const xr1 = x.getBoundingClientRect();
     res.guide.xPinned = Math.abs(xr1.top - xr0.top) <= 1;
     // Esc closes
-    w.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    await sleep(80);
+    d.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await sleep(120);
     res.guide.escClosed = !gs.classList.contains('open');
 
     // ---- exercise + social guides preserved ----
