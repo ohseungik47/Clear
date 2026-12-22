@@ -95,7 +95,7 @@
     await sleep(300);
     const res = { mode: 'main', load: true, errors: [] };
     const E = fn => { try { return w.eval(fn); } catch (e) { return 'ERR:' + e; } };
-    res.config = { configured: E('lbIsConfigured()'), url: E('CLEAR_LB_CONFIG.supabaseUrl'), table: E('CLEAR_LB_CONFIG.table'), keyPrefix: String(E('CLEAR_LB_CONFIG.supabaseAnonKey')).slice(0, 13), swCache: (await fetch('./sw.js').then(r => r.text()).then(t => (t.match(/CACHE_NAME = '([^']+)'/) || [])[1] || null).catch(() => null)) };
+    res.config = { configured: E('lbIsConfigured()'), url: E('CLEAR_LB_CONFIG.supabaseUrl'), table: E('CLEAR_LB_CONFIG.table'), keyPrefix: String(E('CLEAR_LB_CONFIG.supabaseAnonKey')).slice(0, 13), swCache: (await fetch('./sw.js?qa=' + Date.now()).then(r => r.text()).then(t => (t.match(/CACHE_NAME = '([^']+)'/) || [])[1] || null).catch(() => null)) };
     res.structure = {
       healthGroups: d.querySelectorAll('#opt-health .exg').length,
       healthTiles: d.querySelectorAll('#opt-health .check-item').length,
@@ -197,7 +197,7 @@
     res.bmi.krObese = (function(){ d.querySelector('#bmiCard .bmi-std button[data-std="kr"]').click(); return null; })();
     await sleep(80);
     res.bmi.kr73 = { num: (d.querySelector('#bmiResult .bmi-num b') || {}).textContent, cat: (d.querySelector('#bmiResult .bmi-cat') || {}).textContent, extras: d.querySelectorAll('#bmiResult .bmi-note').length };
-    setVal('bmiW', 80); setVal('bmiA', 50); await sleep(60);
+    setVal('bmiH', 170); setVal('bmiW', 90); setVal('bmiA', 50); await sleep(60);
     res.bmi.midlife = { cat: (d.querySelector('#bmiResult .bmi-cat') || {}).textContent, extraText: (d.querySelector('#bmiResult .bmi-extra') || {}).textContent || '' };
     // 65+ underweight + weight drop + sbp + waist
     setVal('bmiH', 160); setVal('bmiW', 45); setVal('bmiA', 70); setVal('bmiSbp', 150); setVal('bmiWaist', 82); await sleep(80);
@@ -217,7 +217,7 @@
     res.bmi.invalidToast = (d.querySelector('.toast') || {}).textContent || '';
 
     // ---- guide sheet ----
-    w.openHealthGuide(); await sleep(250);
+    w.openHealthGuide(); await sleep(520);
     const gs = d.getElementById('hlGuideSheet');
     const card = gs.querySelector('.sheet-card');
     res.guide = {
@@ -253,11 +253,11 @@
     d.querySelector('#hlGuideChips .gpick[data-gc="all"]').click(); await sleep(80);
     const x = card.querySelector(':scope > .x-close');
     const xr0 = x.getBoundingClientRect();
-    card.scrollTop = card.scrollHeight; await sleep(160);
+    card.scrollTop = card.scrollHeight; await sleep(220);
     const xr1 = x.getBoundingClientRect();
     res.guide.xPinned = Math.abs(xr1.top - xr0.top) <= 1;
-    w.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    await sleep(80);
+    d.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await sleep(120);
     res.guide.escClosed = !gs.classList.contains('open');
 
     // ---- preserved guides & features ----
@@ -322,14 +322,16 @@
       const text = cat.innerText || '';
       const han = l === 'ko' ? [] : (text.match(/[가-힣]+/g) || []);
       const bad = [];
-      cat.querySelectorAll('.exp-name, .exp-tar, .exg-target, .exg-head b, .exg-hint, .exf button, .exg .check-item span, .ts-main, .ts-pill, .ts-msg, #hlGuideBtn, .exp-note, .exp-head b, .note, .bmi-head b, .bmi-badge, .bmi-intro, .bmi-std button, .bmi-f span, .bmi-num b, .bmi-cat, .bmi-fb, .bmi-note, .bmi-note b, .bmi-save, .bmi-hist h5, .bmi-hist li, .bmi-empty').forEach(el => {
+      cat.querySelectorAll('.exp-name, .exp-tar, .exg-target, .exg-head b, .exg-hint, .exf button, .exg .check-item span:not(.ico), .ts-main, .ts-pill, .ts-msg, #hlGuideBtn, .exp-note, .exp-head b, .note, .bmi-head b, .bmi-badge, .bmi-intro, .bmi-std button, .bmi-f span, .bmi-num b, .bmi-cat, .bmi-fb, .bmi-note, .bmi-note b, .bmi-save, .bmi-hist h5, .bmi-hist li, .bmi-empty').forEach(el => {
         const clipped = el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
         if (clipped) bad.push((el.className || el.tagName) + ':' + (el.textContent || '').trim().slice(0, 30));
       });
       const pageOverflow = d.documentElement.scrollWidth > w.innerWidth + 1;
       const broken = (text.match(/(\{n\}|undefined|NaN|\[object)/g) || []).length;
+      const engRe = /(days a week|7-hour zone|Enough sleep|Regular sleep|Wind down|Daylight &|Avoid heavy|Not smoking|Hearing care|Vision & glasses|Head protection|Mood check|Routine health|Medication &|Reference wellness|Not a diagnosis|Choose BMI|Korea · Asia|WHO Global|Obesity range|Overweight range|Normal range|Underweight range|Save today|Recent records|first record|This Week’s 4 Health|Calculated automatically|Health Guide ·|Honest Balance|This is general|Evidence & Sources|Body record saved|Please enter height)/;
+      const engLeak = (l === 'en' || l === 'zh' || l === 'ko') ? [] : (text.match(engRe) || []);
       // guide sheet text
-      w.openHealthGuide(); await sleep(220);
+      w.openHealthGuide(); await sleep(420);
       const gsCard = d.getElementById('hlGuideSheet').querySelector('.sheet-card');
       const gsText = gsCard.innerText || '';
       const gsHan = l === 'ko' ? [] : (gsText.match(/[가-힣]+/g) || []);
@@ -338,6 +340,7 @@
         if (el.children.length === 0 && el.clientWidth > 0 && (el.scrollWidth > el.clientWidth + 5 || el.scrollHeight > el.clientHeight + 5)) gsOver.push((el.className || el.tagName) + ':' + (el.textContent || '').trim().slice(0, 28));
       });
       const gsBroken = (gsText.match(/(\{n\}|undefined|NaN|\[object)/g) || []).length;
+      const gsEng = (l === 'en' || l === 'zh' || l === 'ko') ? [] : (gsText.match(engRe) || []);
       const sheetW = Math.round(gsCard.getBoundingClientRect().width);
       const samples = {
         pillars: Array.from(d.querySelectorAll('#hlPillars .exp-name')).map(x => x.textContent.trim()),
@@ -367,7 +370,7 @@
         disclaimer: (d.querySelector('#hlGuideSheet .why-note') || {}).textContent || ''
       };
       w.closeSheetNode(d.getElementById('hlGuideSheet'));
-      out[l] = { load: true, errs: qerr.length, hanCount: han.length, han: Array.from(new Set(han)).slice(0, 8), gsHanCount: gsHan.length, gsHan: Array.from(new Set(gsHan)).slice(0, 8), bad: bad.slice(0, 8), pageOverflow, broken, gsOver: gsOver.slice(0, 8), gsBroken, sheetW, samples };
+      out[l] = { load: true, errs: qerr.length, engLeak: Array.from(new Set(engLeak)), hanCount: han.length, han: Array.from(new Set(han)).slice(0, 8), gsHanCount: gsHan.length, gsHan: Array.from(new Set(gsHan)).slice(0, 8), bad: bad.slice(0, 8), pageOverflow, broken, gsOver: gsOver.slice(0, 8), gsBroken, gsEng: Array.from(new Set(gsEng)), sheetW, samples };
     }
     return { mode: 'langs', out };
   }
