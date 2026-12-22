@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Clear v81 QA Harness (temporary)</title>
+<meta name="robots" content="noindex">
+<style>
+  html, body { margin: 0; padding: 0; background: #0b1114; }
+  iframe#f { display: block; border: 0; background: #fff; }
+  #status { padding: 10px 14px; font: 12px/1.5 monospace; color: #e6f7f2; white-space: pre-wrap; word-break: break-word; }
+  body.clean #status { display: none; }
+  body.clean { overflow: hidden; }
+</style></head>
+<body>
+<iframe id="f" title="Clear app QA frame"></iframe>
+<div id="status">loading…</div>
+<script>
+(function () {
+  const qs = new URLSearchParams(location.search);
+  const f = document.getElementById('f');
+  const setStatus = t => { document.getElementById('status').textContent = t; };
+  window.QA = { ready: false, result: null };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const wpx = parseInt(qs.get('w') || '390', 10), hpx = parseInt(qs.get('h') || '844', 10);
+  f.style.width = wpx + 'px'; f.style.height = hpx + 'px';
+  if (qs.get('clean') === '1') document.body.classList.add('clean');
+  window.__qerr = [];
+  const pad2 = n => String(n).padStart(2, '0');
+  function keyFor(off) { const d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function ls(obj) {
+    try { localStorage.clear(); } catch (e) {}
+    try { sessionStorage.clear(); } catch (e) {}
+    Object.keys(obj || {}).forEach(k => { try { localStorage.setItem(k, obj[k]); } catch (e) {} });
+  }
+  function seedStore() {
+    const st = {};
+    // offset 0 = today
+    const SLEEP = [7.0, 7.9, 7.3, 6.8, null, 7.6, 7.4, 8.0, null, 6.5, 7.8, 7.5];
+    const MOOD  = [4, 5, 3, 4, 4, 0, 3, 5, 4, 2, 4, 3];
+    const BMI   = [23.3, 23.4, 23.5, 23.5, 23.6, null, 23.7, 23.8, null, 24.0, 24.1, 24.2];
+    const DIET  = [['leafy', 'berries', 'tea', 'grains', 'fish'], ['leafy', 'veg', 'grains', 'oil', 'fish'], ['leafy', 'tea', 'grains'], ['veg', 'berries', 'nuts', 'seafood'], ['leafy', 'beans', 'poultry'], ['grains', 'fish'], ['berries', 'nuts', 'egg']];
+    for (let off = 11; off >= 0; off--) {
+      const k = keyFor(off);
+      const e = {
+        exercise: [20, 15, 0, 25, 10, 0, 0][off % 7],
+        exerciseTypes: off % 2 ? ['walk'] : ['strength'],
+        diet: DIET[off % DIET.length],
+        social: off % 3 === 0,
+        socialTypes: [],
+        cognitive: ['reading', 'puzzle'],
+        health: ['sleep', 'bp', 'mood', 'breath'],
+      };
+      if (SLEEP[off] != null) e.sleepH = SLEEP[off];
+      if (MOOD[off]) e.mood = MOOD[off];
+      st[k] = e;
+    }
+    st[dateKeyToday()] = st[keyFor(0)];
+    st._body = [];
+    for (let off = 11; off >= 0; off--) {
+      if (BMI[off] == null) continue;
+      st._body.push({ d: keyFor(off), h: 172, w: Math.round(BMI[off] * 1.72 * 1.72 * 10) / 10, bmi: BMI[off], std: 'kr' });
+    }
+    st._brainHist = [];
+    const BS = [72, 74, 73, 76, 78, null, 77, 80, 81, 83, 85];
+    for (let i = 0; i < BS.length; i++) { if (BS[i] != null) st._brainHist.push({ d: keyFor(10 - i), s: BS[i] }); }
+    // note: last element is offset 0 (today)
+    st._brain = { date: keyFor(0), a: {} };
+    return JSON.stringify(st);
+  }
+  function dateKeyToday() { return keyFor(0); }
+  function baseLS(lang, seed) {
+    const o = { brainfit_lang: lang, ttoryeot_lang: lang, mindgarden_intro: '1', mindgarden_stats_optout: '1' };
+    if (seed === 'lb') {
+      o.clear_nickname = '클리어팬';
+      o.clear_lb_optin = '1';
+      o.mindgarden_best_normal = JSON.stringify({ moves: 14, sec: 42 });
+      o.mindgarden_gb_calc = JSON.stringify({ stage: 6, q: 12 });
+      o.mindgarden_gb_digits = JSON.stringify({ span: 6 });
+      o.mindgarden_gb_diff = JSON.stringify({ stage: 5 });
+      o.mindgarden_gb_stroop = JSON.stringify({ stage: 5, q: 12 });
+      o.mindgarden_bench = JSON.stringify({ memory: 18, calc: 22, digits: 15, diff: 20, stroop: 25 });
+    }
+    if (seed === true || seed === '1' || seed === 'lb') o.mindgarden_v1 = seedStore();
+    return o;
+  }
+  function loadFrame(url, setupLS) {
+    return new Promise(resolve => {
+      if (setupLS !== undefined) ls(setupLS);
+      const tag = 'qa_tag=' + Date.now() + '-' + Math.floor(Math.random() * 1e6);
+      f.onload = () => setTimeout(() => resolve(true), 560);
+      f.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + tag;
+    });
+  }
+  const hook = () => {
+    try {
+      const w = f.contentWindow; if (!w || w.__qerrHook) return;
+      w.__qerrHook = true;
+      w.addEventListener('error', ev => window.__qerr.push('err:' + (ev.message || ev.type)));
+      w.addEventListener('unhandledrejection', ev => window.__qerr.push('rej:' + ((ev.reason && ev.reason.message) || ev.reason)));
+      const oe = w.console.error;
+      w.console.error = function () { window.__qerr.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 240)); oe.apply(w.console, arguments); };
+    } catch (e) {}
+  };
+  f.addEventListener('load', hook);
+  setInterval(hook, 150);
+
+  async function openTrend(d, w) {
+    w.showCat('health'); await sleep(260);
+    const tc = d.getElementById('trendCard');
+    if (tc) { tc.open = true; try { w.renderTrend(); } catch (e) {} }
+    await sleep(160);
+    return tc;
+  }
+
+  async function run() {
+    const mode = qs.get('mode') || 'view';
+
+    // ------------------------------------------------------------------ VIEW
+    if (mode === 'view') {
+      const lang = qs.get('lang') || 'ko';
+      const seed = qs.get('seed') === '0' ? false : (qs.get('seed') === 'lb' ? 'lb' : true);
+      const LS = baseLS(lang, seed);
+      if (qs.get('theme')) LS.mindgarden_theme = qs.get('theme');
+      if (qs.get('easy') === '1') LS.mindgarden_easy_mode = '1';
+      await loadFrame('./index.html?qa=v81-view', LS);
+      const w = f.contentWindow, d = w.document;
+      await sleep(420);
+      const go = qs.get('go') || 'home';
+      const noScroll = () => { try { d.documentElement.style.scrollBehavior = 'auto'; } catch (e) {} };
+      if (go === 'easy') {
+        w.setEasyMode(true); await sleep(240);
+        w.showCat('home'); await sleep(360);
+        noScroll(); w.scrollTo(0, 0); await sleep(160);
+      } else if (go === 'easy-settings') {
+        w.openSettings(); await sleep(520);
+        const card = d.querySelector('#settings .sheet-card');
+        const eb = d.querySelector('#settings [data-easy-btn="on"]');
+        if (eb && card) card.scrollTop += (eb.getBoundingClientRect().top - card.getBoundingClientRect().top) - 150;
+        await sleep(240);
+      } else if (go === 'settings-install') {
+        w.openSettings(); await sleep(520);
+        const card = d.querySelector('#settings .sheet-card');
+        const ic = d.getElementById('installCard');
+        if (ic && card) card.scrollTop += (ic.getBoundingClientRect().top - card.getBoundingClientRect().top) - 120;
+        await sleep(240);
+      } else if (go === 'trend') {
+        const tc = await openTrend(d, w);
+        noScroll();
+        w.scrollTo(0, tc.getBoundingClientRect().top + w.scrollY - 74);
+        await sleep(280);
+      } else if (go === 'trend-mood') {
+        w.trendSetMetric('mood'); await sleep(60);
+        const tc = await openTrend(d, w);
+        noScroll();
+        w.scrollTo(0, tc.getBoundingClientRect().top + w.scrollY - 74);
+        await sleep(280);
+      } else if (go === 'lb') {
+        w.openGames(); await sleep(320);
+        w.openLeaderboard('memory', 'mine'); await sleep(620);
+      } else if (go === 'tab') { w.showCat(qs.get('tab') || 'exercise'); await sleep(460); }
+      else if (go === 'home') { await sleep(260); }
+      if (qs.get('top') === '1') { noScroll(); w.scrollTo(0, 0); await sleep(160); }
+      if (qs.get('clean2') === '1') d.querySelectorAll('.toast').forEach(t => t.remove());
+      const card = d.querySelector('#settings .sheet-card');
+      setStatus('VIEW lang=' + lang + ' go=' + go + ' view=' + d.body.dataset.view + ' easy=' + d.documentElement.classList.contains('easy-mode') + ' errs=' + window.__qerr.length + ' sheetScroll=' + (card ? Math.round(card.scrollTop) : '-'));
+      window.QA.ready = true;
+      return;
+    }
+
+    // ------------------------------------------------------------------ ASSETS / SW
+    if (mode === 'assets') {
+      const out = [];
+      const ck = (n, ok, info) => out.push({ n, ok: !!ok, info: info === undefined ? '' : String(info) });
+      const get = async u => { try { const r = await fetch(u, { cache: 'no-store' }); return { ok: r.ok, status: r.status, text: await r.text().catch(() => '') }; } catch (e) { return { ok: false, status: 0, text: String(e) }; } };
+
+      const mRes = await get('./manifest.json');
+      let m = null; try { m = JSON.parse(mRes.text); } catch (e) {}
+      ck('manifest.json valid JSON', !!m);
+      if (m) {
+        ck('manifest id/scope/start_url = /Clear/', m.id === '/Clear/' && m.scope === '/Clear/' && m.start_url === '/Clear/', JSON.stringify([m.id, m.scope, m.start_url]));
+        ck('manifest categories health/lifestyle/medical', Array.isArray(m.categories) && ['health', 'lifestyle', 'medical'].every(c => m.categories.indexOf(c) >= 0), JSON.stringify(m.categories));
+        ck('manifest prefer_related_applications false', m.prefer_related_applications === false);
+        ck('manifest icons any + maskable', Array.isArray(m.icons) && m.icons.some(i => i.purpose === 'any') && m.icons.some(i => i.purpose === 'maskable'), (m.icons || []).map(i => i.purpose).join(','));
+        ck('manifest 3 shortcuts (두뇌 게임/뇌 건강 점검/오늘의 운동)', Array.isArray(m.shortcuts) && m.shortcuts.length === 3 && ['두뇌 게임', '뇌 건강 점검', '오늘의 운동'].every((n, i) => m.shortcuts[i] && m.shortcuts[i].name === n), (m.shortcuts || []).map(s => s.name + ':' + s.url).join(' | '));
+        ck('manifest shortcut urls hash targets', (m.shortcuts || []).map(s => s.url).join(',') === '/Clear/#games,/Clear/#braincheck,/Clear/#exercise');
+        const shots = m.screenshots || [];
+        ck('manifest screenshots narrow 390x844 + wide 1280x900', shots.some(s => s.form_factor === 'narrow' && s.sizes === '390x844') && shots.some(s => s.form_factor === 'wide' && s.sizes === '1280x900'), shots.map(s => s.form_factor + ':' + s.sizes).join(','));
+        const urls = [];
+        (m.icons || []).forEach(i => urls.push(i.src));
+        shots.forEach(s => urls.push(s.src));
+        (m.shortcuts || []).forEach(s => (s.icons || []).forEach(i => urls.push(i.src)));
+        const uniq = urls.filter((u, i, a) => a.indexOf(u) === i);
+        for (const u of uniq) {
+          const r = await get(u);
+          ck('manifest asset 200: ' + u, r.ok && r.status === 200, 'status=' + r.status);
+        }
+      }
+
+      const swRes = await get('./sw.js');
+      ck('sw.js CACHE_NAME mindgarden-v81', /const CACHE_NAME = 'mindgarden-v81'/.test(swRes.text));
+      const assetsM = swRes.text.match(/const ASSETS = \[([\s\S]*?)\];/);
+      const swAssets = assetsM ? (assetsM[1].match(/'([^']+)'/g) || []).map(x => x.slice(1, -1)) : [];
+      ck('sw.js precache list has 16 exercise webp + og + docs + icons', swAssets.filter(u => u.indexOf('assets/exercise/') === 0).length === 16 && swAssets.indexOf('./assets/og-clear.png') >= 0 && swAssets.indexOf('./about.html') >= 0 && swAssets.indexOf('./privacy.html') >= 0 && swAssets.indexOf('./manifest.json') >= 0 && swAssets.indexOf('./icon-512.png') >= 0, 'n=' + swAssets.length);
+      let bad = [];
+      for (const u of swAssets) { const r = await get(u); if (!r.ok) bad.push(u + ':' + r.status); }
+      ck('all sw.js precache URLs return 200 (' + swAssets.length + ')', bad.length === 0, bad.join(','));
+
+      // service worker: wait for activation + verify cache filled
+      let swInfo = 'no-sw';
+      try {
+        const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 9000))]);
+        if (reg && reg.active) {
+          // wait until cache has assets (up to 8s)
+          let keys = [];
+          for (let i = 0; i < 16; i++) {
+            keys = await caches.keys();
+            if (keys.indexOf('mindgarden-v81') >= 0) {
+              const cache = await caches.open('mindgarden-v81');
+              const reqs = await cache.keys();
+              const hit = swAssets.filter(u => reqs.some(rq => decodeURI(rq.url).indexOf(u.replace('./', '/Clear/')) >= 0 || rq.url === new URL(u, location.href).href)).length;
+              if (hit >= swAssets.length) { swInfo = 'cache ' + reqs.length + '/' + swAssets.length; break; }
+              swInfo = 'cache-filling ' + hit + '/' + swAssets.length;
+            }
+            await new Promise(r => setTimeout(r, 500));
+          }
+          const keys2 = await caches.keys();
+          ck('service worker active + cache mindgarden-v81 exists', keys2.indexOf('mindgarden-v81') >= 0, keys2.join(','));
+          const cache = await caches.open('mindgarden-v81');
+          const reqs = await cache.keys();
+          const missing = swAssets.filter(u => !reqs.some(rq => rq.url === new URL(u, location.href).href || rq.url === new URL(u, location.href).href.replace(/\/$/, '')));
+          ck('mindgarden-v81 cache has all ' + swAssets.length + ' precached assets', missing.length === 0, 'have=' + reqs.length + ' missing=' + missing.slice(0, 6).join(','));
+          ck('old mindgarden-v80 cache deleted', keys2.indexOf('mindgarden-v80') < 0, keys2.join(','));
+          swInfo += ' keys=' + keys2.join('|');
+        } else ck('service worker active', false, 'not ready');
+      } catch (e) { ck('service worker check', false, String(e)); }
+      ck('no console errors in assets mode', window.__qerr.length === 0, JSON.stringify(window.__qerr.slice(0, 5)));
+      window.QA.result = { checks: out, fail: out.filter(x => !x.ok), swInfo };
+      window.QA.ready = true;
+      setStatus('ASSETS pass=' + out.filter(x => x.ok).length + ' fail=' + out.filter(x => !x.ok).length + ' ' + swInfo + '\n' + out.filter(x => !x.ok).map(x => 'FAIL ' + x.n + ' :: ' + x.info).join('\n'));
+      return;
+    }
+
+    // ------------------------------------------------------------------ LINKS
+    if (mode === 'links') {
+      const out = [];
+      const ck = (n, ok, info) => out.push({ n, ok: !!ok, info: info === undefined ? '' : String(info) });
+      const get = async u => { try { const r = await fetch(u, { cache: 'no-store' }); return { ok: r.ok, status: r.status, text: await r.text().catch(() => '') }; } catch (e) { return { ok: false, status: 0, text: String(e) }; } };
+      const pages = ['./index.html', './about.html', './privacy.html', './manifest.json', './sw.js', './robots.txt', './sitemap.xml', './ads.txt'];
+      for (const u of pages) { const r = await get(u); ck('HTTP 200 ' + u, r.ok && r.status === 200, 'status=' + r.status + ' chars=' + r.text.length); if (u.indexOf('index.html') >= 0) ck('index.html has no service_role', r.text.indexOf('service_role') < 0 && r.text.indexOf('SUPABASE_SERVICE') < 0); if (u.indexOf('privacy') >= 0 || u.indexOf('about') >= 0) ck(u + ' no service_role', r.text.indexOf('service_role') < 0); }
+      for (const pg of ['./about.html', './privacy.html']) {
+        const r = await get(pg);
+        const hrefs = (r.text.match(/href="([^"]+)"/g) || []).map(x => x.slice(6, -1)).filter(h => /^\.\//.test(h) || /^https:\/\/ohseungik47\.github\.io\/Clear\//.test(h));
+        for (const h of hrefs.filter((v, i, a) => a.indexOf(v) === i)) {
+          const u = h.indexOf('http') === 0 ? h.replace('https://ohseungik47.github.io/Clear/', './') : h;
+          if (/\.(html|png|json|txt|webp)$/.test(u) || u === './') { const rr = await get(u === './' ? './index.html' : u); ck(pg + ' link 200: ' + h, rr.ok, 'status=' + rr.status); }
+        }
+      }
+      ck('no console errors in links mode', window.__qerr.length === 0, JSON.stringify(window.__qerr.slice(0, 5)));
+      window.QA.result = { checks: out, fail: out.filter(x => !x.ok) };
+      window.QA.ready = true;
+      setStatus('LINKS pass=' + out.filter(x => x.ok).length + ' fail=' + out.filter(x => !x.ok).length + '\n' + out.filter(x => !x.ok).map(x => 'FAIL ' + x.n + ' :: ' + x.info).join('\n'));
+      return;
+    }
+
+    // ------------------------------------------------------------------ SWEEP (10 languages)
+    if (mode === 'sweep') {
+      const LANGS = ['en', 'zh', 'hi', 'es', 'fr', 'pt', 'ru', 'de', 'ja', 'ko'];
+      const res = [];
+      for (const L of LANGS) {
+        await loadFrame('./index.html?qa=v81-sweep-' + L, baseLS(L, true));
+        const ww = f.contentWindow, dd = ww.document;
+        await sleep(280);
+        const bad = [];
+        const korean = t => (t.match(/[\uAC00-\uD7A3]+/g) || []);
+        const checkBlock = (name, txt, allowKo) => {
+          const kk = korean(txt);
+          if (!allowKo && kk.length) bad.push(name + ':korean:' + kk.slice(0, 6).join(','));
+          if (/undefined|null|NaN|\{n\}/.test(txt)) bad.push(name + ':placeholder');
+        };
+        // 1) footer disclaimer
+        const disc = dd.querySelector('footer .app-disc');
+        const discTxt = disc ? disc.textContent.trim() : '';
+        if (!discTxt) bad.push('no-disclaimer');
+        checkBlock('disc', discTxt);
+        // 2) settings: easy view + install card
+        ww.openSettings(); await sleep(480);
+        const sheetTxt = dd.querySelector('#settings .sheet-card').innerText;
+        const easyBtns = Array.from(dd.querySelectorAll('#settings [data-easy-btn]')).map(b => b.textContent.trim());
+        if (easyBtns.length !== 2 || !easyBtns[1]) bad.push('easy-btns');
+        checkBlock('easy', easyBtns.join(' '));
+        const easyHint = (dd.querySelector('#settings .sheet-hint') || dd.querySelectorAll('#settings .sheet-hint')[1] || {}).textContent || '';
+        const installCard = dd.getElementById('installCard');
+        if (!installCard) bad.push('no-install-card');
+        else {
+          const it = installCard.innerText;
+          checkBlock('install', it);
+          if (!(dd.querySelector('#installCard .ci, #installCard svg'))) bad.push('install-no-svg');
+        }
+        const cardEl = dd.querySelector('#settings .sheet-card');
+        if (cardEl && cardEl.scrollWidth > cardEl.clientWidth + 2) bad.push('settings-hscroll:' + (cardEl.scrollWidth - cardEl.clientWidth));
+        // keyboard accessibility: close settings
+        ww.closeSettings(); await sleep(220);
+        // 3) health trend card
+        const tc = await openTrend(dd, ww);
+        if (!tc) bad.push('no-trend-card');
+        else {
+          const sumTxt = tc.querySelector('summary').innerText;
+          checkBlock('trend-sum', sumTxt);
+          const metricTxt = Array.from(tc.querySelectorAll('.tr-metrics button')).map(b => b.textContent.trim()).join(' | ');
+          checkBlock('trend-metrics', metricTxt);
+          const rangeTxt = Array.from(tc.querySelectorAll('.tr-ranges button')).map(b => b.textContent.trim()).join(' | ');
+          checkBlock('trend-ranges', rangeTxt);
+          const statTxt = tc.querySelector('#trendStats').innerText;
+          checkBlock('trend-stats', statTxt);
+          if (!tc.querySelector('#trendChart svg')) bad.push('trend-no-svg');
+          if (statTxt.indexOf('NaN') >= 0 || statTxt.indexOf('undefined') >= 0) bad.push('trend-nan');
+          // empty state language (fresh metric = brain? use mood for all languages? use empty via no-data check separately in test)
+          if (tc.scrollWidth > tc.clientWidth + 2) bad.push('trend-hscroll:' + (tc.scrollWidth - tc.clientWidth));
+        }
+        // 4) leaderboard tabs + VS card
+        ww.openGames(); await sleep(200);
+        ww.openLeaderboard('memory', 'mine'); await sleep(460);
+        const lbG = dd.getElementById('lbTabGlobal'), lbM = dd.getElementById('lbTabMine');
+        if (!lbG || !lbG.querySelector('svg') || !lbM || !lbM.querySelector('svg')) bad.push('lb-tabs-svg');
+        checkBlock('lb-tabs', (lbG ? lbG.innerText : '') + ' ' + (lbM ? lbM.innerText : ''));
+        if (/🌍|⭐|👤/.test(lbG.innerHTML + lbM.innerHTML + (dd.querySelector('.lb-nick-ico') || {}).innerHTML || '')) bad.push('lb-raw-emoji');
+        ww.closeLeaderboard(); await sleep(180);
+        ww.closeGames(); await sleep(200);
+        const vsWin = ww.challengeVsHtml({ g: 'memory', s: 20, d: 'normal', n: 'Alex' }, { g: 'memory', s: 14 });
+        const vsTie = ww.challengeVsHtml({ g: 'memory', s: 14, d: 'normal', n: 'Alex' }, { g: 'memory', s: 14 });
+        const vsLoss = ww.challengeVsHtml({ g: 'memory', s: 10, d: 'normal', n: 'Alex' }, { g: 'memory', s: 14 });
+        const div = dd.createElement('div'); div.innerHTML = vsWin + vsTie + vsLoss;
+        checkBlock('vs', div.innerText);
+        if (!div.querySelector('svg')) bad.push('vs-no-svg');
+        if (/🏆|🤝|🔥|🔄|⚔/.test(div.textContent)) bad.push('vs-raw-emoji');
+        if (div.innerHTML.indexOf('class="ci ') < 0 && div.innerHTML.indexOf('class="ci"') < 0) bad.push('vs-no-ci');
+        // 5) empty state string language: check via a temporary empty state on a new metric? use text from i18n render by calling renderTrend on empty? Instead check via a fresh frame would be slow; skip here (tested separately in ko + one lang)
+        res.push({ lang: L, ok: bad.length === 0, bad: bad, sample: (discTxt + ' / ' + easyBtns.join(',')).slice(0, 120) });
+      }
+      const out = { langs: res, errors: window.__qerr.slice(), fail: res.filter(x => !x.ok) };
+      window.QA.result = out;
+      window.QA.ready = true;
+      setStatus('SWEEP pass=' + res.filter(x => x.ok).length + '/10 errs=' + out.errors.length + '\n' + out.fail.map(x => 'FAIL ' + x.lang + ' :: ' + x.bad.join(' ; ')).join('\n'));
+      return;
+    }
+
+    // ------------------------------------------------------------------ EMPTY STATE per language
+    if (mode === 'empty') {
+      const LANGS = ['en', 'zh', 'hi', 'es', 'fr', 'pt', 'ru', 'de', 'ja', 'ko'];
+      const res = [];
+      for (const L of LANGS) {
+        await loadFrame('./index.html?qa=v81-empty-' + L, baseLS(L, false));
+        const ww = f.contentWindow, dd = ww.document;
+        await sleep(240);
+        const tc = await openTrend(dd, ww);
+        const e = dd.querySelector('#trendChart .tr-empty');
+        const txt = e ? e.textContent.trim() : '';
+        const bad = [];
+        if (!e) bad.push('no-empty');
+        if (!txt) bad.push('empty-text');
+        if (L !== 'ko' && /[\uAC00-\uD7A3]/.test(txt)) bad.push('korean');
+        if (/undefined|null|NaN/.test(txt)) bad.push('placeholder');
+        res.push({ lang: L, ok: bad.length === 0, bad: bad, txt: txt.slice(0, 80) });
+      }
+      window.QA.result = { langs: res, fail: res.filter(x => !x.ok), errors: window.__qerr.slice() };
+      window.QA.ready = true;
+      setStatus('EMPTY pass=' + res.filter(x => x.ok).length + '/10\n' + res.filter(x => !x.ok).map(x => 'FAIL ' + x.lang + ' :: ' + x.bad.join(',')).join('\n'));
+      return;
+    }
+
+    // ------------------------------------------------------------------ TEST
+    if (mode === 'test') {
+      setStatus('running v81 tests…');
+      const out = { checks: [] };
+      const ck = (n, ok, info) => out.checks.push({ n, ok: !!ok, info: info === undefined ? '' : String(info) });
+      const get = async u => { try { const r = await fetch(u, { cache: 'no-store' }); return { ok: r.ok, status: r.status, text: await r.text().catch(() => '') }; } catch (e) { return { ok: false, status: 0, text: String(e) }; } };
+
+      await loadFrame('./index.html?qa=v81-test', baseLS('ko', true));
+      const w = f.contentWindow, d = w.document;
+
+      // ---- 1) PWA meta ----
+      ck('meta theme-color light/dark', !!d.querySelector('meta[name="theme-color"][media*="light"][content="#0F4C3A"]') && !!d.querySelector('meta[name="theme-color"][media*="dark"][content="#0B1114"]'));
+      ck('meta apple-mobile-web-app-capable/title/status default', (d.querySelector('meta[name="apple-mobile-web-app-capable"]') || {}).content === 'yes' && (d.querySelector('meta[name="apple-mobile-web-app-title"]') || {}).content === '클리어' && (d.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]') || {}).content === 'default');
+      ck('meta apple-touch-icon + format-detection telephone=no', !!d.querySelector('link[rel="apple-touch-icon"]') && (d.querySelector('meta[name="format-detection"]') || {}).content === 'telephone=no');
+      ck('keywords no 치매예방 claim', (d.querySelector('meta[name="keywords"]') || {}).content.indexOf('치매예방') < 0 && (d.querySelector('meta[name="keywords"]') || {}).content.indexOf('뇌건강') >= 0, (d.querySelector('meta[name="keywords"]') || {}).content);
+
+      // ---- 2) Trend card ----
+      w.showCat('health'); await sleep(260);
+      let tc = d.getElementById('trendCard');
+      ck('trend card exists in Health tab', !!tc);
+      ck('trend card closed by default', tc && tc.open === false && !tc.hasAttribute('open'));
+      ck('trend module sits after brain report card', tc && d.getElementById('brainCard') && (d.getElementById('brainCard').compareDocumentPosition(tc) & Node.DOCUMENT_POSITION_FOLLOWING) > 0);
+      if (tc) { tc.open = true; }
+      await sleep(200);
+      w.renderTrend(); await sleep(120);
+      const chart = d.getElementById('trendChart'), stats = d.getElementById('trendStats');
+      ck('default metric sleep + 7d pressed', (tc.querySelector('.tr-metrics [data-trm="sleep"]') || {}).getAttribute('aria-pressed') === 'true' && (tc.querySelector('.tr-ranges [data-trr="7"]') || {}).getAttribute('aria-pressed') === 'true');
+      ck('sleep 7d renders SVG line/dot chart', !!chart.querySelector('svg.tr-svg') && !!chart.querySelector('path.tr-line') && chart.querySelectorAll('circle.tr-dot').length === 6, 'dots=' + chart.querySelectorAll('circle.tr-dot').length);
+      ck('sleep chart path has no NaN', chart.innerHTML.indexOf('NaN') < 0 && chart.innerHTML.indexOf('undefined') < 0);
+      ck('sleep stats pills: 최저/평균/최고/기록', /최저/.test(stats.innerText) && /평균/.test(stats.innerText) && /최고/.test(stats.innerText) && /기록/.test(stats.innerText) && stats.innerText.indexOf('NaN') < 0, stats.innerText.replace(/\s+/g, ' '));
+      ck('sleep stats values correct (min 6.8 max 7.9 avg 7.3)', stats.innerText.indexOf('6.8') >= 0 && stats.innerText.indexOf('7.9') >= 0 && stats.innerText.indexOf('7.3') >= 0, stats.innerText.replace(/\s+/g, ' '));
+      ck('sleep stats record days 6일', /6일/.test(stats.innerText), stats.innerText.replace(/\s+/g, ' '));
+      w.trendSetMetric('mood'); await sleep(100);
+      const moodDots = chart.querySelectorAll('circle.tr-dot').length;
+      ck('mood 7d chart renders (6 valid days)', !!chart.querySelector('svg.tr-svg') && moodDots === 6, 'dots=' + moodDots);
+      ck('mood stats show / 5 + no NaN', /\/ 5/.test(stats.innerText) && stats.innerText.indexOf('NaN') < 0, stats.innerText.replace(/\s+/g, ' '));
+      w.trendSetMetric('bmi'); await sleep(100);
+      ck('bmi 7d chart renders (6 valid days)', !!chart.querySelector('svg.tr-svg') && chart.querySelectorAll('circle.tr-dot').length === 6, 'dots=' + chart.querySelectorAll('circle.tr-dot').length + ' stats=' + stats.innerText.replace(/\s+/g, ' '));
+      w.trendSetMetric('brain'); await sleep(100);
+      ck('brain 7d chart renders (6 valid days)', !!chart.querySelector('svg.tr-svg') && chart.querySelectorAll('circle.tr-dot').length === 6 && /\/ 100/.test(stats.innerText), 'dots=' + chart.querySelectorAll('circle.tr-dot').length + ' stats=' + stats.innerText.replace(/\s+/g, ' '));
+      w.trendSetRange(30); await sleep(100);
+      ck('30d switcher pressed', (tc.querySelector('.tr-ranges [data-trr="30"]') || {}).getAttribute('aria-pressed') === 'true');
+      ck('brain 30d renders 10 dots', chart.querySelectorAll('circle.tr-dot').length === 10 && chart.querySelector('svg').getAttribute('viewBox') === '0 0 320 168', 'dots=' + chart.querySelectorAll('circle.tr-dot').length);
+      ck('chart aria-label translated', /뇌 건강 점수 · 30일/.test(chart.querySelector('svg').getAttribute('aria-label') || ''), chart.querySelector('svg').getAttribute('aria-label'));
+      ck('trend pref persisted in localStorage', (JSON.parse(w.localStorage.getItem('mindgarden_trend_v81') || '{}')).r === 30 && JSON.parse(w.localStorage.getItem('mindgarden_trend_v81') || '{}').m === 'brain');
+      w.trendSetMetric('sleep'); w.trendSetRange(7); await sleep(80);
+
+      // ---- 3) brain check history ----
+      w.openBrainCheck(); await sleep(180);
+      const cbs = d.querySelectorAll('#brainSheet input[data-bid]');
+      if (cbs[0]) { cbs[0].checked = true; cbs[0].closest('.bs-item').classList.add('on'); }
+      w.saveBrainCheck(); await sleep(180);
+      let st = JSON.parse(w.localStorage.getItem('mindgarden_v1') || '{}');
+      const todayRec = (st._brainHist || []).filter(x => x.d === keyFor(0));
+      ck('saveBrainCheck updates today in _brainHist (no duplicate)', todayRec.length === 1 && isFinite(todayRec[0].s) && todayRec[0].s >= 0 && todayRec[0].s <= 100, JSON.stringify(todayRec));
+      ck('_brainHist keeps 10 history entries (today updated in place)', (st._brainHist || []).length === 10, (st._brainHist || []).length);
+
+      // ---- 4) easy mode ----
+      w.showCat('home'); await sleep(220);
+      const qc = d.querySelector('.qc');
+      const qcBefore = qc ? parseFloat(getComputedStyle(qc).minHeight) : 0;
+      w.setEasyMode(true); await sleep(240);
+      ck('easy mode ON adds html.easy-mode + localStorage', d.documentElement.classList.contains('easy-mode') && w.localStorage.getItem('mindgarden_easy_mode') === '1');
+      ck('easy mode zoom >= 1.05', parseFloat(d.body.style.zoom) >= 1.05, d.body.style.zoom);
+      const qcAfter = qc ? parseFloat(getComputedStyle(qc).minHeight) : 0;
+      ck('easy mode tiles min-height >= 52px', qcAfter >= 52, qcBefore + ' -> ' + qcAfter);
+      w.openSettings(); await sleep(420);
+      const sbh = parseFloat(getComputedStyle(d.getElementById('sfxBtn')).minHeight);
+      const tsb = parseFloat(getComputedStyle(d.querySelector('#settings .tsel button')).minHeight);
+      ck('easy mode sheet buttons & segmented buttons >= 52px', sbh >= 52 && tsb >= 52, sbh + '/' + tsb);
+      const easyOn = d.querySelector('#settings [data-easy-btn="on"]'), easyOff = d.querySelector('#settings [data-easy-btn="off"]');
+      ck('settings easy toggle reflects ON', easyOn && easyOn.getAttribute('aria-pressed') === 'true' && easyOff.getAttribute('aria-pressed') === 'false');
+      ck('easy mode stronger contrast tokens', getComputedStyle(d.documentElement).getPropertyValue('--ink-muted') !== '' && getComputedStyle(d.documentElement).getPropertyValue('--line') !== '');
+      w.closeSettings(); await sleep(220);
+      // reduced motion: no confetti particles in easy mode
+      w.confetti(false); await sleep(80);
+      ck('easy mode calms particles (confetti = 0 .cf)', d.querySelectorAll('.cf').length === 0, d.querySelectorAll('.cf').length);
+      w.setEasyMode(false); await sleep(200);
+      w.confetti(false); await sleep(80);
+      const cfOff = d.querySelectorAll('.cf').length;
+      ck('easy mode OFF allows confetti again', cfOff > 0, cfOff);
+      await sleep(1500);
+      w.setEasyMode(true); await sleep(240);
+
+      // overflow across tabs & sheets & games at 390x844
+      const overBad = [];
+      for (const tab of ['home', 'exercise', 'diet', 'social', 'cognitive', 'health']) {
+        w.showCat(tab); await sleep(200);
+        const de = d.documentElement;
+        if (de.scrollWidth > de.clientWidth + 2) overBad.push(tab + ':' + (de.scrollWidth - de.clientWidth));
+      }
+      w.openSettings(); await sleep(380);
+      let card = d.querySelector('#settings .sheet-card');
+      if (card && card.scrollWidth > card.clientWidth + 2) overBad.push('settings-sheet:' + (card.scrollWidth - card.clientWidth));
+      // settings: install card + easy state
+      const inst = d.getElementById('installCard');
+      ck('install card present in settings with svg title', !!inst && !!inst.querySelector('svg') && !!d.getElementById('installSteps'));
+      ck('install steps rendered (non-empty in desktop headless)', (d.getElementById('installSteps').textContent || '').length > 10, (d.getElementById('installSteps').textContent || '').slice(0, 60));
+      w.closeSettings(); await sleep(200);
+      w.openBrainCheck(); await sleep(220);
+      card = d.querySelector('#brainSheet .sheet-card');
+      if (card && card.scrollWidth > card.clientWidth + 2) overBad.push('brain-sheet:' + (card.scrollWidth - card.clientWidth));
+      w.closeBrainCheck(); await sleep(200);
+      w.openGames(); await sleep(240);
+      w.openLeaderboard('memory', 'mine'); await sleep(360);
+      const lbSheet = d.querySelector('.lb-sheet');
+      if (lbSheet && lbSheet.scrollWidth > lbSheet.clientWidth + 2) overBad.push('lb-sheet:' + (lbSheet.scrollWidth - lbSheet.clientWidth));
+      ck('leaderboard tabs use SVG icons (no 🌍/⭐)', !!d.getElementById('lbTabGlobal').querySelector('svg') && !!d.getElementById('lbTabMine').querySelector('svg') && !/🌍|⭐/.test(d.getElementById('lbTabGlobal').innerHTML + d.getElementById('lbTabMine').innerHTML), d.getElementById('lbTabGlobal').innerText + ' | ' + d.getElementById('lbTabMine').innerText);
+      ck('nickname chip uses SVG icon (no 👤)', !!d.querySelector('.lb-nick-ico svg') && !/👤/.test(d.querySelector('.lb-nick-ico').innerHTML));
+      ck('lb tabs show translated text next to icons', d.getElementById('lbTabGlobal').innerText.trim().length > 0 && d.getElementById('lbTabMine').innerText.trim().length > 0);
+      w.closeLeaderboard(); await sleep(160);
+      w.closeGames(); await sleep(200);
+
+      // 12 games easy-mode overflow
+      const GAMES = ['memory', 'touch', 'digits', 'diff', 'stroop', 'seq', 'words', 'calc', 'speed', 'trail', 'nback', 'pattern'];
+      for (const g of GAMES) {
+        w.openGames(g); await sleep(220);
+        const gs = d.getElementById('gameScreen');
+        if (gs && gs.scrollWidth > gs.clientWidth + 2) overBad.push('game-' + g + ':' + (gs.scrollWidth - gs.clientWidth));
+        const bodyW = Math.max(d.documentElement.scrollWidth, d.body.scrollWidth);
+        if (bodyW > d.documentElement.clientWidth + 2) overBad.push('game-' + g + '-page:' + (bodyW - d.documentElement.clientWidth));
+        w.closeGames(); await sleep(120);
+      }
+      ck('easy mode: zero overflow across tabs, sheets & 12 games (390x844)', overBad.length === 0, overBad.slice(0, 8).join(' ; '));
+
+      // easy mode persists across reload
+      await loadFrame('./index.html?qa=v81-test-persist', Object.assign(baseLS('ko', true), { mindgarden_easy_mode: '1' }));
+      const w2 = f.contentWindow, d2 = w2.document;
+      ck('easy mode persists after reload', d2.documentElement.classList.contains('easy-mode') && parseFloat(d2.body.style.zoom) >= 1.05, d2.body.style.zoom);
+      w2.setEasyMode(false); await sleep(200);
+      ck('easy mode OFF removes class + stores 0', !d2.documentElement.classList.contains('easy-mode') && w2.localStorage.getItem('mindgarden_easy_mode') === '0' && parseFloat(d2.body.style.zoom) <= 1.01);
+
+      // ---- 5) Challenge VS / banner SVG ----
+      const vsWin = w.challengeVsHtml({ g: 'memory', s: 20, d: 'normal', n: 'Alex' }, { g: 'memory', s: 14 });
+      const vsTie = w.challengeVsHtml({ g: 'memory', s: 14, d: 'normal', n: 'Alex' }, { g: 'memory', s: 14 });
+      const vsLoss = w.challengeVsHtml({ g: 'memory', s: 10, d: 'normal', n: 'Alex' }, { g: 'memory', s: 14 });
+      const allVs = vsWin + vsTie + vsLoss;
+      ck('VS card: bespoke SVG icons, no raw emoji', /<svg/.test(allVs) && allVs.indexOf('class="ci ') >= 0 && !/🏆|🤝|🔥|🔄|⚔/.test(allVs.replace(/<svg[\s\S]*?<\/svg>/g, '')), allVs.replace(/<svg[\s\S]*?<\/svg>/g, '[svg]').slice(0, 140));
+      ck('VS card win/tie/loss heads all keep text', /승리/.test(vsWin.replace(/<[^>]+>/g, '')) && /무승부/.test(vsTie.replace(/<[^>]+>/g, '')) && /아쉽/.test(vsLoss.replace(/<[^>]+>/g, '')));
+      const tv = d.createElement('div'); tv.innerHTML = allVs;
+      ck('VS card has no text-only emoji after strip', !/🏆|🤝|🔥|🔄|⚔/.test(tv.textContent), tv.textContent.replace(/\s+/g, ' ').slice(0, 120));
+      w.showChallengeBanner({ v: 1, g: 'memory', s: 20, d: 'normal', n: 'Alex', b: 25 });
+      await sleep(200);
+      const chb = d.getElementById('challengeBanner');
+      ck('challenge banner sword/kicker/meta use SVG', !!chb && !!chb.querySelector('.ch-sword svg') && !!chb.querySelector('.ch-kicker-txt svg') && !!chb.querySelector('.ch-meta svg') && !/⚔|🧠/.test(chb.textContent), chb ? chb.querySelector('.ch-kicker-txt').innerText : 'none');
+      w.skipChallenge(); await sleep(120);
+
+      // ---- 6) Compliance ----
+      const disc = d.querySelector('footer .app-disc');
+      ck('footer medical disclaimer visible (ko)', !!disc && /의학적 진단/.test(disc.textContent) && /보장하지 않아요/.test(disc.textContent), disc ? disc.textContent.slice(0, 40) : 'missing');
+      const htmlSrc = d.documentElement.outerHTML;
+      ck('no service_role key in page', htmlSrc.indexOf('service_role') < 0 && htmlSrc.indexOf('SUPABASE_SERVICE') < 0);
+      // resetAll: cancel keeps data, confirm clears everything & re-renders
+      const storeBefore = JSON.parse(w.localStorage.getItem('mindgarden_v1') || '{}');
+      const nBefore = Object.keys(storeBefore).filter(k => /^\d{4}-/.test(k)).length;
+      w.confirm = () => false; w.resetAll(); await sleep(120);
+      const storeCancel = JSON.parse(w.localStorage.getItem('mindgarden_v1') || '{}');
+      ck('resetAll: cancel keeps records', Object.keys(storeCancel).filter(k => /^\d{4}-/.test(k)).length === nBefore && nBefore > 0, nBefore);
+      w.confirm = () => true; w.resetAll(); await sleep(250);
+      const storeAfter = JSON.parse(w.localStorage.getItem('mindgarden_v1') || '{}');
+      ck('resetAll: confirm wipes date entries + _body + _brainHist', Object.keys(storeAfter).filter(k => /^\d{4}-/.test(k)).length === 0 && !storeAfter._body && !storeAfter._brainHist, JSON.stringify(Object.keys(storeAfter)).slice(0, 80));
+      ck('resetAll: toast shown + trend card now empty state', /모두 지웠어요/.test((d.querySelector('.toast') || {}).textContent || '') && !!d.querySelector('#trendChart .tr-empty'), (d.querySelector('.toast') || {}).textContent);
+      ck('resetAll: body history re-rendered empty', (d.getElementById('bmiHist') || {}).innerHTML === '', (d.getElementById('bmiHist') || {}).innerHTML);
+
+      // empty state on fresh store + 1 day (< 2) still empty
+      await loadFrame('./index.html?qa=v81-test-empty', baseLS('ko', false));
+      const w3 = f.contentWindow, d3 = w3.document;
+      await openTrend(d3, w3);
+      const e3 = d3.querySelector('#trendChart .tr-empty');
+      ck('empty state: honest message when no data', !!e3 && e3.textContent.indexOf('아직 기록이 부족해요 — 2일 이상 기록하면 추세가 보여요') >= 0 && !d3.querySelector('#trendChart svg'), e3 ? e3.textContent : 'none');
+      ck('empty state: no fake demo data', (d3.getElementById('trendStats').innerText || '').trim() === '', d3.getElementById('trendStats').innerText);
+      const oneDay = {}; oneDay[keyFor(0)] = { exercise: 10, diet: [], social: false, cognitive: [], health: ['sleep'], sleepH: 7.4, mood: 4 };
+      await loadFrame('./index.html?qa=v81-test-one', Object.assign(baseLS('ko', false), { mindgarden_v1: JSON.stringify(oneDay) }));
+      const w4 = f.contentWindow, d4 = w4.document;
+      await openTrend(d4, w4);
+      ck('empty state with 1 day: still asks for 2+ days, shows 기록 1일 pill', !!d4.querySelector('#trendChart .tr-empty') && /1일/.test(d4.getElementById('trendStats').innerText), d4.getElementById('trendStats').innerText);
+      // brain history migration from legacy _brain
+      const legacy = {}; legacy[keyFor(1)] = { exercise: 0, diet: [], social: false, cognitive: [], health: [] }; legacy._brain = { date: keyFor(1), a: {} };
+      await loadFrame('./index.html?qa=v81-test-legacy', Object.assign(baseLS('ko', false), { mindgarden_v1: JSON.stringify(legacy) }));
+      const w5 = f.contentWindow, d5 = w5.document;
+      await openTrend(d5, w5);
+      w5.trendSetMetric('brain'); await sleep(120);
+      const lgSt = JSON.parse(w5.localStorage.getItem('mindgarden_v1') || '{}');
+      ck('legacy _brain migrated into _brainHist on trend view', Array.isArray(lgSt._brainHist) && lgSt._brainHist.length === 1 && lgSt._brainHist[0].d === keyFor(1) && lgSt._brainHist[0].s >= 0 && lgSt._brainHist[0].s <= 100, JSON.stringify(lgSt._brainHist));
+      ck('legacy 1-day brain score → honest empty state (needs 2+)', !!d5.querySelector('#trendChart .tr-empty'));
+
+      // ---- 7) existing features intact (on the current frame w5) ----
+      const ics = w5.buildIcs('09:00', 'daily');
+      ck('existing .ics export intact', ics.indexOf('BEGIN:VCALENDAR\r\n') === 0 && ics.indexOf('BEGIN:VALARM\r\n') > 0 && ics.indexOf('RRULE:FREQ=DAILY\r\n') > 0, 'len=' + ics.length);
+      ck('ad banner slot still hidden', d5.getElementById('ad-banner-slot').hidden === true);
+      ck('Supabase leaderboard + analytics wired', typeof w5.submitScore === 'function' && typeof w5.trackEvent === 'function' && typeof w5.lbIsConfigured === 'function');
+      const exAssets = ['bottle-lift', 'brisk-walk', 'clap-rhythm', 'cycling', 'hamstring-stretch', 'heel-raise', 'hip-ankle', 'marching', 'naming-walk', 'shoulder-neck', 'single-leg', 'sit-to-stand', 'swimming-dance', 'tandem-walk', 'walking-countdown', 'wall-pushup'];
+      let exBad = [];
+      for (const n of exAssets) { const r = await get('./assets/exercise/' + n + '.webp'); if (!r.ok || r.status !== 200) exBad.push(n + ':' + r.status); }
+      ck('16 exercise WebP illustrations HTTP 200', exBad.length === 0, exBad.join(','));
+      // quick math starts without countdown
+      w5.openGames('calc'); await sleep(260);
+      try { w5.startCalc(); } catch (e) {}
+      await sleep(160);
+      const altTxt = (d5.getElementById('gameAlt') || {}).innerText || '';
+      ck('Quick Math starts immediately (no 3-2-1 countdown)', !/3\s*2\s*1|준비|Ready/i.test(altTxt.replace(/\s+/g, ' ').slice(0, 60)), altTxt.replace(/\s+/g, ' ').slice(0, 80));
+      w5.closeGames(); await sleep(160);
+      ck('custom goals + reminder functions intact', typeof w5.applyGoalPreset === 'function' && typeof w5.downloadIcs === 'function' && typeof w5.openSettings === 'function');
+      ck('hash shortcut #braincheck handler wired', d5.documentElement.outerHTML.indexOf("hs === 'braincheck'") >= 0);
+
+      // ---- 8) no console errors ----
+      out.errors = window.__qerr.slice();
+      ck('no console errors during v81 tests', out.errors.length === 0, JSON.stringify(out.errors.slice(0, 6)));
+      out.fail = out.checks.filter(x => !x.ok);
+      out.passN = out.checks.filter(x => x.ok).length;
+      out.failN = out.fail.length;
+      window.QA.result = out;
+      window.QA.ready = true;
+      setStatus('TEST pass=' + out.passN + ' fail=' + out.failN + '\n' + out.fail.map(x => 'FAIL ' + x.n + ' :: ' + x.info).join('\n'));
+      return;
+    }
+  }
+  run().catch(e => { setStatus('HARNESS ERROR ' + (e && e.stack || e)); window.QA.ready = true; window.QA.error = String(e && e.stack || e); });
+})();
+</script>
+</body></html>

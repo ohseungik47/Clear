@@ -1,42 +1,108 @@
-// v70: 운동 가이드 동작 일러스트(assets/exercise/*.webp)는 아래 fetch 핸들러의 런타임 캐시에 자동 저장됩니다.
-// v80: 익명 사용·표본 통계(analytics_events) · 설정 통계 토글 · privacy/about 개인정보 안내 갱신
-const CACHE_NAME = 'mindgarden-v80';
-const ASSETS = ['./', './index.html', './manifest.json', './privacy.html', './about.html', './icon-32.png', './icon-64.png', './icon-180.png', './icon-192.png', './icon-256.png', './icon-512.png'];
+// v81: 스토어 출시급 오프라인 PWA — 앱 셸·문서·아이콘·OG 이미지·운동 동작 일러스트 16종 전체 프리캐시
+//      페이지 이동은 네트워크 우선(오프라인이면 캐시), 정적 자산은 캐시 우선으로 비행기 모드에서도 동작
+const CACHE_NAME = 'mindgarden-v81';
+const ASSETS = [
+  './',
+  './index.html',
+  './about.html',
+  './privacy.html',
+  './manifest.json',
+  './robots.txt',
+  './sitemap.xml',
+  './icon-32.png',
+  './icon-64.png',
+  './icon-180.png',
+  './icon-192.png',
+  './icon-256.png',
+  './icon-512.png',
+  './assets/og-clear.png',
+  './assets/exercise/bottle-lift.webp',
+  './assets/exercise/brisk-walk.webp',
+  './assets/exercise/clap-rhythm.webp',
+  './assets/exercise/cycling.webp',
+  './assets/exercise/hamstring-stretch.webp',
+  './assets/exercise/heel-raise.webp',
+  './assets/exercise/hip-ankle.webp',
+  './assets/exercise/marching.webp',
+  './assets/exercise/naming-walk.webp',
+  './assets/exercise/shoulder-neck.webp',
+  './assets/exercise/single-leg.webp',
+  './assets/exercise/sit-to-stand.webp',
+  './assets/exercise/swimming-dance.webp',
+  './assets/exercise/tandem-walk.webp',
+  './assets/exercise/walking-countdown.webp',
+  './assets/exercise/wall-pushup.webp'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
+    caches.open(CACHE_NAME)
+      .then((cache) => Promise.all(ASSETS.map((url) => cache.add(url).catch(() => {}))))
+      .then(() => self.skipWaiting())
+      .catch(() => {})
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((response) => {
-        // 정상 응답(또는 글꼴 같은 외부 응답)만 캐시에 저장
-        if (response && (response.ok || response.type === 'opaque')) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  let url;
+  try { url = new URL(req.url); } catch (e) { return; }
+
+  // 1) 페이지 이동: 네트워크 우선 → 오프라인이면 캐시된 페이지 → index.html
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
         }
-        return response;
+        return res;
       }).catch(() =>
-        // 오프라인일 때: 페이지 이동이면 앱 화면, 그 외에는 네트워크 오류로 처리
-        event.request.mode === 'navigate'
-          ? caches.match('./index.html').then((r) => r || Response.error())
-          : Response.error()
-      );
+        caches.match(req)
+          .then((r) => r || caches.match('./index.html'))
+          .then((r) => r || Response.error())
+      )
+    );
+    return;
+  }
+
+  // 2) 같은 출처 정적 파일(스크립트·아이콘·운동 이미지 등): 캐시 우선 → 없으면 네트워크에서 받아 저장
+  if (url.origin === location.origin) {
+    event.respondWith(
+      caches.match(req).then((cached) => {
+        if (cached) return cached;
+        return fetch(req).then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+          }
+          return res;
+        }).catch(() => Response.error());
+      })
+    );
+    return;
+  }
+
+  // 3) 외부 자원(웹폰트 등): 캐시 우선 → 온라인일 때 받아 저장(opaque 응답 포함)
+  event.respondWith(
+    caches.match(req).then((cached) => {
+      if (cached) return cached;
+      return fetch(req).then((res) => {
+        if (res && (res.ok || res.type === 'opaque')) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+        }
+        return res;
+      }).catch(() => Response.error());
     })
   );
 });
