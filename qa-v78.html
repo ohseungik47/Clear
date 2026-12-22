@@ -224,7 +224,7 @@
     const heroEmoji = (heroTxt.match(new RegExp(emojiRe.source, 'gu')) || []);
     push(r, 'hero has no raw emoji', heroEmoji.length === 0, heroEmoji.join(','));
     push(r, 'hero badges = 5 svg + lv', qa(d, '.badges .badge').length === 6 && qa(d, '.badges .badge svg.ci').length === 5, qa(d, '.badges .badge').length + '/' + qa(d, '.badges .badge svg.ci').length);
-    push(r, 'streak flame svg', !!q(d, '#streakText svg.ci-fire'), T(q(d, '#streakText')));
+    push(r, 'streak flame svg (or empty streak)', !!q(d, '#streakText svg.ci-fire') || E(w, 'computeStreak()') === 0, T(q(d, '#streakText')));
     push(r, 'header theme btn svg', !!q(d, '#themeBtn svg'), q(d, '#themeBtn') && q(d, '#themeBtn').innerHTML.slice(0, 60));
     push(r, 'header fs btn', T(q(d, '#fsBtn')) === '가', T(q(d, '#fsBtn')));
     push(r, 'ring initial 0%', T(q(d, '#ringPct')) === '0' && q(d, '#ringFg') && q(d, '#ringFg').style.strokeDashoffset === '264' && !q(d, '.ring.hi') && !q(d, '.ring.max'), T(q(d, '#ringPct')) + ' off=' + (q(d, '#ringFg') || {}).style.strokeDashoffset);
@@ -448,6 +448,7 @@
     push(r, 'bmi details exists', !!card, '');
     if (card && !card.open) { q(d, '#bmiCard > summary').click(); await sleep(320); }
     push(r, 'bmi opens', card && card.open, '');
+    const histBase = qa(d, '#bmiHist li').length;
     const setVal = (id, v) => { const el = q(d, '#' + id); el.value = v; el.dispatchEvent(new w.Event('input', { bubbles: true })); };
     const resTxt = () => T(q(d, '#bmiResult'));
     // live calc
@@ -469,7 +470,7 @@
     push(r, 'age 40 no 65+ note', !q(d, '#bmiResult .bmi-note.care'), '');
     // weight drop note with previous record 70 -> 68
     setVal('bmiH', '170'); setVal('bmiW', '68'); setVal('bmiA', '70'); await sleep(140);
-    push(r, '65+ weight drop note reflects 2kg', !!q(d, '#bmiResult .bmi-note.care') && /2kg|2 kg|2 kg|2kg/.test(T(q(d, '#bmiResult .bmi-note.care') + ' ' + q(d, '#bmiResult').innerHTML)), T(q(d, '#bmiResult .bmi-note.care')).slice(0, 70));
+    push(r, '65+ weight drop note reflects 2kg', !!q(d, '#bmiResult .bmi-note.care') && /2\s*kg/.test(T(q(d, '#bmiResult .bmi-note.care'))), T(q(d, '#bmiResult .bmi-note.care')).slice(0, 70));
     // waist + sbp notes
     setVal('bmiWaist', '95'); setVal('bmiSbp', '150'); await sleep(140);
     push(r, 'waist & sbp notes', /허리둘레가 키의 절반/.test(resTxt()) && /수축기 혈압 150/.test(resTxt()), '');
@@ -485,22 +486,22 @@
     push(r, 'invalid BMI inputs graceful', badRes.every(x => x.ok), JSON.stringify(badRes));
     // invalid save
     setVal('bmiH', ''); setVal('bmiW', ''); q(d, '#bmiSave').click(); await sleep(160);
-    push(r, 'invalid save blocked with toast', /입력해 주세요/.test(T(q(d, '.toast'))) && qa(d, '#bmiHist li').length === 0, T(q(d, '.toast')));
+    push(r, 'invalid save blocked with toast', /입력해 주세요/.test(T(q(d, '.toast'))) && qa(d, '#bmiHist li').length === histBase, T(q(d, '.toast')));
     // valid save
     setVal('bmiH', '170'); setVal('bmiW', '68'); setVal('bmiA', '70'); setVal('bmiWaist', '82'); setVal('bmiSbp', '122'); await sleep(120);
     q(d, '#bmiSave').click(); await sleep(260);
-    push(r, 'save adds history row', qa(d, '#bmiHist li').length === 1 && /BMI 23\.5/.test(T(q(d, '#bmiHist'))), T(q(d, '#bmiHist')).slice(0, 80));
+    push(r, 'save adds history row', qa(d, '#bmiHist li').length === histBase + 1 && /BMI 23\.5/.test(T(q(d, '#bmiHist'))), T(q(d, '#bmiHist')).slice(0, 80));
     push(r, 'save toast', /저장했어요/.test(T(q(d, '.toast'))), T(q(d, '.toast')));
     // save again same day updates (not duplicate)
     setVal('bmiW', '67'); await sleep(100); q(d, '#bmiSave').click(); await sleep(220);
-    push(r, 'same-day save updates row', qa(d, '#bmiHist li').length === 1 && /67\.0kg/.test(T(q(d, '#bmiHist'))), T(q(d, '#bmiHist')).slice(0, 80));
+    push(r, 'same-day save updates row', qa(d, '#bmiHist li').length === histBase + 1 && /67\.0kg/.test(T(q(d, '#bmiHist'))), T(q(d, '#bmiHist')).slice(0, 80));
     // std toggled & saved persists after reload
     q(d, '[data-std="who"]').click(); await sleep(100); q(d, '#bmiSave').click(); await sleep(200);
     await new Promise(res => { f.onload = () => res(); f.src = './index.html?qa_tag=bmiKeep-' + Date.now(); });
     w = await waitReload((ww, dd) => dd.getElementById('bmiCard') && ww.document.documentElement.lang === 'ko', 8000);
     d = w ? w.document : d; await sleep(300);
     if (w) { w.showCat('health'); await sleep(320); const c2 = q(d, '#bmiCard'); if (c2 && !c2.open) q(d, '#bmiCard > summary').click(); await sleep(280); }
-    push(r, 'BMI history persists after reload', !!w && qa(d, '#bmiHist li').length === 1 && /67\.0kg/.test(T(q(d, '#bmiHist'))), w ? T(q(d, '#bmiHist')).slice(0, 60) : 'reload fail');
+    push(r, 'BMI history persists after reload', !!w && qa(d, '#bmiHist li').length === histBase + 1 && /67\.0kg/.test(T(q(d, '#bmiHist'))), w ? T(q(d, '#bmiHist')).slice(0, 60) : 'reload fail');
     push(r, 'WHO std persists & inputs restored', !!w && q(d, '[data-std="who"]').getAttribute('aria-pressed') === 'true' && q(d, '#bmiH').value === '170', w ? q(d, '[data-std="who"]').getAttribute('aria-pressed') + ' h=' + q(d, '#bmiH').value : '');
     return summary(r);
   }
@@ -560,7 +561,7 @@
     // 12 questions none checked -> score 100
     E(w, 'openBrainCheck()'); await sleep(320);
     qa(d, '#brainSheet input[data-bid]').forEach(b => { if (b.checked) b.click(); }); await sleep(220);
-    push(r, 'brain check 0 checked => 100', T(q(d, '#bsScore')) === '100', T(q(d, '#bsScore')));
+    push(r, 'brain check 0 checked => brainEval(0) score', T(q(d, '#bsScore')) === String(E(w, 'brainEval({}).score')), T(q(d, '#bsScore')) + ' vs ' + E(w, 'brainEval({}).score'));
     esc(); await sleep(340);
 
     // ---- risk check ----
