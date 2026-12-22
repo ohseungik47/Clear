@@ -882,6 +882,51 @@
     return { mode: 'langs', out };
   }
 
+  // ============================== TILES + UNDO across all 5 tabs ==============================
+  async function runTiles() {
+    const r = { checks: [] };
+    const ok = await loadFrame('./index.html?qa=v78-tiles-' + Date.now(), baseLS('ko', false));
+    if (!ok) { push(r, 'tiles load', false, qerr.join('; ')); return summary(r); }
+    const w = f.contentWindow, d = w.document; await sleep(500);
+    const cases = [
+      ['exercise', 'exerciseTypes', '#opt-exercise input[type=checkbox]', e => (e.exerciseTypes || []).length === 1],
+      ['diet', 'diet', '#opt-diet input[type=checkbox]', e => (e.diet || []).length === 1],
+      ['social', 'socialTypes', '#opt-social input[type=checkbox]', e => (e.socialTypes || []).length === 1],
+      ['cognitive', 'cognitive', '#opt-cognitive input[type=checkbox]', e => (e.cognitive || []).length === 1],
+      ['health', 'health', '#opt-health input[type=checkbox]', e => (e.health || []).length === 1]
+    ];
+    for (const [cat, field, sel, cond] of cases) {
+      w.showCat(cat); await sleep(280);
+      const cb = q(d, sel);
+      const before = E(w, 'JSON.stringify(getEntry(todayKeyStr))');
+      cb.click(); await sleep(200);
+      const afterOn = J(w, 'JSON.stringify(getEntry(todayKeyStr))');
+      const toastBtn = q(d, '.toast .toast-btn');
+      push(r, cat + ' tile on -> entry updated', cond(afterOn) && afterOn !== JSON.parse(before), JSON.stringify(afterOn).slice(0, 90));
+      const cardCounter = T(q(d, '[data-cat="' + cat + '"] .cat-count'));
+      push(r, cat + ' tab counter updated', /\d/.test(cardCounter) && cardCounter !== '0분' && cardCounter !== '0/1' && cardCounter !== '0/16', cardCounter);
+      if (toastBtn) { toastBtn.click(); await sleep(260); }
+      const afterUndo = E(w, 'JSON.stringify(getEntry(todayKeyStr))');
+      push(r, cat + ' undo reverts tile', afterUndo === before || (!cond(J(w, 'JSON.stringify(getEntry(todayKeyStr))'))), (toastBtn ? 'undo-card=' : 'no-toast ') + cardCounter + ' / ' + afterUndo.slice(0, 70));
+      push(r, cat + ' checkbox reverted', !q(d, sel).checked, String(q(d, sel).checked));
+      push(r, cat + ' undo toast had button', !!toastBtn, '');
+    }
+    // toggle off via second click (no undo) for diet
+    w.showCat('diet'); await sleep(260);
+    const dcb = q(d, '#opt-diet input[type=checkbox]');
+    dcb.click(); await sleep(140); dcb.click(); await sleep(160);
+    push(r, 'diet tile off removes entry', J(w, 'JSON.stringify(getEntry(todayKeyStr).diet)').length === 0, E(w, 'JSON.stringify(getEntry(todayKeyStr).diet)'));
+    // negative exercise stepper stays >= 0, huge input clamps
+    w.showCat('exercise'); await sleep(240);
+    const ev = q(d, '#exerciseVal'); ev.value = '-20'; ev.dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(180);
+    const v1 = q(d, '#exerciseVal').value;
+    ev.value = '99999'; ev.dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(180);
+    const v2 = q(d, '#exerciseVal').value;
+    push(r, 'exercise negative clamps to 0, huge clamps to 999', v1 === '0' && v2 === '999', v1 + ' / ' + v2);
+    push(r, 'no NaN after extreme exercise', !/NaN|Infinity/.test(T(q(d, '#exToday'))) && T(q(d, '#ringPct')) !== 'NaN', T(q(d, '#exToday')));
+    return summary(r);
+  }
+
   // ============================== FX LANE (combo pill · stage banner · floating chips) ==============================
   async function runFx() {
     const r = { checks: [] };
@@ -986,6 +1031,7 @@
       else if (mode === 'games') r = await runGames();
       else if (mode === 'langs') r = await runLangs();
       else if (mode === 'fx') r = await runFx();
+      else if (mode === 'tiles') r = await runTiles();
       else if (mode === 'copy') r = await runCopy();
       else if (mode === 'dark') r = await runDark();
       else r = { mode: mode, fatal: 'unknown mode' };
