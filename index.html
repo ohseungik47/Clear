@@ -3906,7 +3906,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   .sheet.open .sheet-card { animation: sheetUpV78 .34s cubic-bezier(.22, 1.18, .36, 1) both; }
   @keyframes sheetFadeV78 { from { opacity: 0; } }
   @keyframes sheetUpV78 { 0% { transform: translateY(42px) scale(.985); opacity: 0; } 100% { transform: none; opacity: 1; } }
-  .sheet.closing { animation: sheetFadeOutV78 .2s ease both; pointer-events: none; }
+  .sheet.closing { display: flex; animation: sheetFadeOutV78 .2s ease both; pointer-events: none; }
   .sheet.closing .sheet-card { animation: sheetDownV78 .2s cubic-bezier(.4, 0, .7, .3) both; }
   @keyframes sheetFadeOutV78 { to { opacity: 0; } }
   @keyframes sheetDownV78 { to { transform: translateY(30px) scale(.99); opacity: 0; } }
@@ -9039,7 +9039,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     t.textContent = L('편안하게 앉아 준비해요', 'Sit comfortably and get ready'); c.className = 'breath';
     breathTimer = setTimeout(() => run(0), 1200);
   }
-  function closeBreath() { clearTimeout(breathTimer); shutSheet(document.getElementById('breathSheet')); }
+  function closeBreath() { clearTimeout(breathTimer); breathTimer = null; shutSheet(document.getElementById('breathSheet')); }
 
   // ---- 월간 달력 · 기분/한 줄 일기 ----
   let monthOffset = 0;
@@ -9183,7 +9183,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     document.getElementById('routSheet').classList.add('open');
     runRoutine();
   }
-  function closeRoutine() { clearInterval(routT); shutSheet(document.getElementById('routSheet')); }
+  function closeRoutine() { clearInterval(routT); routT = null; shutSheet(document.getElementById('routSheet')); }
   function runRoutine() {
     clearInterval(routT);
     let i = 0, left = ROUTINE[0][1];
@@ -11644,10 +11644,9 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     if (el.classList.contains('closing')) return;
     let reduce = false;
     try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-    const chrome = el.id === 'lbModal';
-    if (reduce || (chrome && !el.querySelector('.lb-card'))) { el.classList.remove('open', 'closing'); return; }
-    el.classList.remove('closing'); void el.offsetWidth; el.classList.add('closing');
-    setTimeout(() => { if (el.classList.contains('closing')) el.classList.remove('open', 'closing'); }, 210);
+    if (reduce) { el.classList.remove('open', 'closing'); return; }
+    el.classList.remove('open'); void el.offsetWidth; el.classList.add('closing');
+    setTimeout(() => { if (el.classList.contains('closing') && !el.classList.contains('open')) el.classList.remove('closing'); }, 210);
   }
   (function v78Init() {
     // 1) 시트가 닫히는 도중 다시 열리면 closing 해제
