@@ -46,7 +46,7 @@
             var g = p.get('g') || 'stroop';
             win.gLater = function () { return 0; };
             win.openGames(g);
-            setTimeout(function () { try { win.document.head.insertAdjacentHTML('beforeend', '<style>.rc-prog{animation-delay:-0.42s!important;animation-play-state:paused!important;}</style>'); } catch (e) {} }, 250);
+            setTimeout(function () { try { win.document.head.insertAdjacentHTML('beforeend', '<style>.rc-prog{animation-delay:-0.42s!important;animation-play-state:paused!important;}.rc-num{animation-delay:-0.22s!important;animation-play-state:paused!important;}</style>'); } catch (e) {} }, 250);
           }
           else if (act === 'combo') { window.__qa.playCombo(p.get('g') || 'stroop'); }
           else if (act === 'result') { window.__qa.playMemoryResult(false); }
