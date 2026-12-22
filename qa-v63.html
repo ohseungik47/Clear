@@ -126,13 +126,25 @@
       // pre-match one pair for a lively board
       let p1 = -1; for (let i = 1; i < cards.length; i++) if (cards[i].id === cards[0].id) { p1 = i; break; }
       w.eval('flipCard(0); flipCard(' + p1 + ');');
-      await sleep(760);
-      // now preset a 2-combo, then match a second pair -> combo x3 + chips
+      await sleep(820);
+      // pick a second pair, pre-flip them face-up so no mid-flip blur, then trigger the match
       let a = -1, b = -1;
       for (let i = 0; i < cards.length; i++) { if (cards[i].matched) continue; if (a < 0) a = i; else if (cards[i].id === cards[a].id) { b = i; break; } }
-      w.eval('gCombo = 2;');
-      w.eval('flipCard(' + a + '); flipCard(' + b + ');');
-      await sleep(560);
+      w.eval('(function(){ cardEl(' + a + ').classList.add("flipped"); cardEl(' + b + ').classList.add("flipped"); gameCards[' + a + '].flipped = true; gameCards[' + b + '].flipped = true; })()');
+      await sleep(720);
+      // keep FX elements alive while animations are paused for the capture
+      w.eval('window.__origST = window.setTimeout; window.setTimeout = function(fn, ms) { if (typeof ms === "number" && ms >= 650 && ms <= 1400) ms += 30000; return window.__origST(fn, ms); };');
+      w.eval('(function(){ gameCards[' + a + '].flipped = false; gameCards[' + b + '].flipped = false; gCombo = 2; flipCard(' + a + '); flipCard(' + b + '); })()');
+      await sleep(470);
+      try {
+        d.getAnimations().forEach(an => {
+          try {
+            const nm = an.animationName || '';
+            const t = an.effect && an.effect.target;
+            if (/floatChip63|shockOut|sparkOut|rippleOut|matchPulse63|cardSheen|matchedGlow|resCard63/.test(nm) || (an.effect && an.effect.pseudoElement) || (t && t.classList && (t.classList.contains('float-chip') || t.classList.contains('shock-ring') || t.classList.contains('spark') || t.classList.contains('ripple-ring')))) an.pause();
+          } catch (e) {}
+        });
+      } catch (e) {}
       window.QA.ready = true; document.title = 'QA ready: effect';
       return;
     }
