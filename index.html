@@ -8018,7 +8018,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     } else {
       LB_STATE.mode = CH_META[LB_STATE.game].level ? (CH_LEVELS.indexOf(LB_STATE.mode) >= 0 ? LB_STATE.mode : (CH_LEVELS.indexOf(level) >= 0 ? level : 'normal')) : 'default';
     }
-    LB_STATE.tab = tab || (lbIsConfigured() ? 'global' : 'mine');
+    LB_STATE.tab = tab || 'global';
     LB_STATE.nickEdit = false;
     const ov = document.getElementById('lbModal');
     const ne = document.getElementById('lbNickEdit'); if (ne) ne.hidden = true;
@@ -8267,12 +8267,14 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       return HUB_ORDER.indexOf(a.id) - HUB_ORDER.indexOf(b.id);
     });
     html += '<div class="lb-listhead"><b>' + esc(L('내 최고 기록 순위', 'My best records ranking', '我的最高记录排名')) + '</b><small>' + esc(L('12개 게임 · 추정 상위 % 순', '12 games · by est. top %', '12个游戏 · 按估计前百分比')) + '</small></div>';
-    html += '<div class="lb-list" role="list">' + rows.map((r, i) => {
+    let mineMedalRank = 0;
+    html += '<div class="lb-list" role="list">' + rows.map((r) => {
       const rm = GAME_META[r.id];
       const sel = r.id === g;
       const txt = lbBestText(r.id, r.id === 'memory' ? (r.id === g ? m : 'normal') : null);
+      if (r.rec) mineMedalRank++;
       return '<button type="button" class="lb-row lb-row-btn' + (sel ? ' is-me' : '') + (r.rec ? '' : ' is-empty') + '" role="listitem" onclick="lbSelectGame(\'' + r.id + '\')">' +
-        lbMedalHtml(i + 1) +
+        (r.rec ? lbMedalHtml(mineMedalRank) : '<span class="lb-ranknum" aria-hidden="true">—</span>') +
         '<span class="lb-row-ico" aria-hidden="true">' + (GAME_ICON[r.id] || '') + '</span>' +
         '<span class="lb-row-main"><b>' + esc(L(rm.ko, rm.en, rm.zh)) + '</b><small>' + esc(txt) + '</small></span>' +
         (r.pct != null ? '<span class="lb-row-pct">' + esc(pctText(r.pct, false)) + '</span>' : '') +
