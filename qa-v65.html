@@ -20,6 +20,7 @@
   const f = document.getElementById('f');
   f.style.width = wpx + 'px'; f.style.height = hpx + 'px';
   const qerr = [];
+  if (wpx > 500) document.getElementById('status').style.display = 'none';
   window.QA = { mode: mode, ready: false, result: null, errors: qerr };
   const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3]/;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -139,7 +140,7 @@
     };
     const box = d.getElementById('gameResult');
     if (box) { try { box.scrollIntoView({ block: 'start' }); } catch (e) {} }
-    const sc = d.getElementById('gameScreen'); if (sc) sc.scrollTop = Math.max(0, (vs ? vs.getBoundingClientRect().top + sc.scrollTop : 0) - 130);
+    const sc = d.getElementById('gameScreen'); if (sc && box) sc.scrollTop = Math.max(0, box.getBoundingClientRect().top + sc.scrollTop - 72);
     return res;
   }
 
