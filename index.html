@@ -7029,10 +7029,10 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     cat.className = 'category'; cat.dataset.cat = 'health'; cat.style.setProperty('--accent', 'var(--health)');
     cat.innerHTML = '<h3>' + L('건강 체크', 'Health Check', '健康检查') + '</h3><p class="note">' + L('수면·혈압·청력·시력·마음처럼 조절할 수 있는 요인이 치매 위험과 꾸준히 연관돼 있어요(Lancet Commission 2024). 4-필러로 매일 챙기고, 신체·대사 건강은 참고 지표로 확인해 보세요.', 'Modifiable factors like sleep, blood pressure, hearing, vision, and mood are consistently linked to dementia risk (Lancet Commission 2024). Track them daily with the 4 pillars and check your body & metabolic numbers as a reference.', '睡眠、血压、听力、视力、心情等可干预因素与痴呆风险持续相关（Lancet Commission 2024）。用4项支柱每天跟进，并用参考指标查看身体·代谢健康状况。') + '</p>' +
       '<div class="tabstat" id="hStat"><div class="ts-top"><span class="ts-main" id="hToday">오늘 0/' + HEALTH_TOTAL + '</span><span class="ts-pill" id="hPill"></span></div><div class="ts-bar" aria-hidden="true"><i id="hFill"></i></div><p class="ts-msg" id="hMsg"></p></div>' +
+      '<div class="hcard bmi-card" id="bmiCard"></div>' +
       '<div class="exp-card hl-card" id="hlPillars" aria-live="polite"></div>' +
       '<div class="exf" id="hlFilters" role="group"></div>' +
       '<div id="opt-health" class="ex-groups"></div>' +
-      '<div class="hcard bmi-card" id="bmiCard"></div>' +
       '<div class="chk-title">' + L('🏥 정기 검진 기록', '🏥 Checkup Log', '🏥 定期体检记录') + '</div><div id="checkups"></div>';
     document.querySelector('[data-cat="cognitive"]').after(cat);
     const cu = cat.querySelector('#checkups');
@@ -7972,7 +7972,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const dn = document.querySelector('.daynav');
     if (dn) dn.insertAdjacentHTML('beforeend', '<span class="top-tools"><button type="button" id="themeBtn" class="tool-btn theme-toggle" onclick="toggleThemeQuick()"></button><button type="button" id="fsBtn" class="tool-btn" onclick="toggleFs()"></button></span>');
     document.querySelector('#settings .sheet-p').insertAdjacentHTML('afterend', '<button type="button" class="sheet-btn" onclick="toggleHc()">' + L('🌓 고대비 보기 켜기/끄기', '🌓 Toggle high contrast', '🌓 高对比度显示 开/关') + '</button>');
-    document.getElementById('bmiCard').insertAdjacentHTML('afterend',
+    document.getElementById('opt-health').insertAdjacentHTML('afterend',
       '<div class="hcard"><b>' + L('🏛️ 치매안심센터', '🏛️ Dementia Relief Center') + '</b><p>' + L('만 60세 이상이면 신분증만 가져가면 약 15분 문답식 선별검사를 무료로 받을 수 있어요. 걱정되는 증상이 있다면 미루지 마세요.', "Adults 60 and older can take a free 15-minute questionnaire screening at a Dementia Relief Center with just an ID. If a symptom worries you, don't put it off.") + '</p><a class="call-btn" href="tel:18999988" target="_top" rel="noopener">' + L('📞 치매상담콜센터 1899-9988', '📞 Dementia Helpline 1899-9988') + '</a><small>' + L('매일 오전 7시~오후 10시 운영 · 지원 대상은 가까운 치매안심센터에 확인하세요.', 'Open daily 7 AM–10 PM · Check with your local center for eligibility.') + '</small>' + (lang === 'ko' ? '' : '<small class="hcard-note">' + L('이 번호와 센터는 한국 기준이에요. 다른 나라에 있다면 거주 지역의 치매·알츠하이머 협회에 문의하세요.', 'This number and center are in Korea. Outside Korea, contact your local dementia or Alzheimer\'s association.', '该电话与中心仅限韩国。在其他国家请咨询当地的痴呆／阿尔茨海默协会。') + '</small>') + '</div>' +
       '<div class="hcard"><b>' + L('🧭 내 위험요인 점검', '🧭 My Risk Check') + '</b><p>' + L('해당되는 것만 체크하면 챙길 점을 알려드려요. 진단이 아니에요.', "Check only what applies to you and we'll show what to focus on. This is not a diagnosis.") + '</p><button type="button" class="sheet-btn" onclick="openRisk()">' + L('점검하기', 'Start check') + '</button></div>' +
       '<div class="hcard"><b>' + L('😴 수면 일기', '😴 Sleep Diary') + '</b><p>' + L('어젯밤 잔 시간을 기록해요.', 'Log how long you slept last night.') + '</p><div class="stepper"><button type="button" onclick="sleepStep(-0.5)" aria-label="' + L('0.5시간 줄이기', 'Decrease by 0.5 hr') + '">−</button><div class="stepper-value"><input type="number" id="sleepVal" class="numin" inputmode="decimal" min="0" max="14" step="0.5" value="0" onfocus="this.select()" onchange="setSleep(this.value)" aria-label="' + L('수면 시간', 'Sleep hours') + '"><span>' + L('시간', 'hr') + '</span></div><button type="button" onclick="sleepStep(0.5)" aria-label="' + L('0.5시간 늘리기', 'Increase by 0.5 hr') + '">+</button></div><small id="sleepAvg"></small></div>' +
@@ -8067,7 +8067,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   }
   const MOODS = ['😞', '😕', '😐', '🙂', '😄'];
   function buildMood() {
-    document.getElementById('bmiCard').insertAdjacentHTML('afterend', '<div class="hcard" id="moodCard"><b>' + L('🙂 오늘의 기분 · 한 줄 일기', "🙂 Today's Mood · One-line Diary") + '</b><div class="moods">' + MOODS.map((m, i) => '<button type="button" data-m="' + (i + 1) + '" aria-label="' + L('기분 ' + (i + 1) + '점', 'Mood ' + (i + 1) + ' of 5', '心情 ' + (i + 1) + ' 分') + '">' + m + '</button>').join('') + '</div><input type="text" id="noteIn" maxlength="80" placeholder="' + L('오늘 감사한 일 한 가지를 적어보세요', "Write one thing you're grateful for today") + '"><p class="sheet-p" id="moodAvg"></p></div>');
+    document.getElementById('opt-health').insertAdjacentHTML('afterend', '<div class="hcard" id="moodCard"><b>' + L('🙂 오늘의 기분 · 한 줄 일기', "🙂 Today's Mood · One-line Diary") + '</b><div class="moods">' + MOODS.map((m, i) => '<button type="button" data-m="' + (i + 1) + '" aria-label="' + L('기분 ' + (i + 1) + '점', 'Mood ' + (i + 1) + ' of 5', '心情 ' + (i + 1) + ' 分') + '">' + m + '</button>').join('') + '</div><input type="text" id="noteIn" maxlength="80" placeholder="' + L('오늘 감사한 일 한 가지를 적어보세요', "Write one thing you're grateful for today") + '"><p class="sheet-p" id="moodAvg"></p></div>');
     document.querySelectorAll('#moodCard .moods button').forEach(b => b.addEventListener('click', () => {
       const e = getEntry(todayKeyStr), v = Number(b.dataset.m);
       e.mood = e.mood === v ? 0 : v;
@@ -9310,7 +9310,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   ];
   function buildHealthGuide() {
     if (document.getElementById('hlGuideSheet')) return;
-    const anchor = document.getElementById('bmiCard');
+    const anchor = document.getElementById('opt-health');
     if (anchor) anchor.insertAdjacentHTML('afterend', '<button type="button" class="tm gd" id="hlGuideBtn" onclick="openHealthGuide()">' + L('📘 건강 가이드 · 4-필러와 BMI 기준', '📘 Health Guide · 4 Pillars & BMI', '📘 健康指南 · 4项支柱与BMI') + '</button>');
     const o = document.createElement('div');
     o.id = 'hlGuideSheet'; o.className = 'sheet';
