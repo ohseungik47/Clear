@@ -907,7 +907,8 @@
     const chips = qa(d, '.float-chip').map(e => { const b = e.getBoundingClientRect(); return { cls: e.className, txt: T(e).slice(0, 10), l: Math.round(b.left), t: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom) }; });
     const combo = q(d, '.float-chip.combo'), mint = qa(d, '.float-chip.mint').find(e => !e.classList.contains('stage-chip'));
     const Rb = e => { if (!e) return null; const b = e.getBoundingClientRect(); return { l: Math.round(b.left), t: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom) }; };
-    push(r, 'FX: stage banner + combo pill + chips present', !!ban && !!pill && pill.classList.contains('on') && !!q(d, '.float-chip.stage-chip') && chips.length >= 3, JSON.stringify(chips.map(c => c.txt)));
+    const pillEl = q(d, '#gComboPill');
+    push(r, 'FX: stage banner + combo pill + chips present', !!ban && !!pill && !!pillEl && pillEl.classList.contains('on') && !!q(d, '.float-chip.stage-chip') && chips.length >= 3, JSON.stringify(chips.map(c => c.txt)));
     push(r, 'FX: combo pill docked below header', !!pill && !!gsbar && pill.t >= gsbar.b - 3 && pill.b <= (ban ? ban.t : 999), 'pill=' + JSON.stringify(pill) + ' bar=' + JSON.stringify(gsbar) + ' ban=' + JSON.stringify(ban));
     push(r, 'FX: combo pill & banner never overlap', !!pill && !!ban && pill.b <= ban.t + 1, 'pill.b=' + (pill && pill.b) + ' ban.t=' + (ban && ban.t));
     push(r, 'FX: banner sits above HUD', !!ban && !!hud && ban.b <= hud.t + 1, 'ban.b=' + (ban && ban.b) + ' hud.t=' + (hud && hud.t));
