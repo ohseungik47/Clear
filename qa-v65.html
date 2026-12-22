@@ -355,7 +355,7 @@
     res.urlShape = /^https:\/\/ohseungik47\.github\.io\/Clear\/\?ch=[A-Za-z0-9_-]+$/.test(res.url);
     res.expectedUrlPrefix = location.origin + '/Clear/?ch=';
     // 2) Supabase REST adapter with mocked fetch (no network)
-    res.adapter = JSON.parse(w.eval(`(function(){
+    res.adapter = JSON.parse(await w.eval(`(function(){
       var calls = [], posts = [];
       var origFetch = window.fetch;
       var origUrl = CLEAR_LB_CONFIG.supabaseUrl, origKey = CLEAR_LB_CONFIG.supabaseAnonKey;
@@ -405,7 +405,7 @@
       }
     })()`));
     // 3) auto-submit path (opt-in + nickname + config + mocked fetch)
-    res.autoSubmit = JSON.parse(w.eval(`(function(){
+    res.autoSubmit = JSON.parse(await w.eval(`(function(){
       var posts = [];
       try {
         localStorage.setItem('clear_nickname', 'Seungik');
