@@ -41,7 +41,7 @@
       var act = p.get('act');
       function runAct() {
         try {
-          if (act === 'hub') { win.openGames(); }
+          if (act === 'hub') { win.openGames(); var gs1 = win.document.getElementById('gameScreen'); if (gs1) gs1.scrollTop = 0; }
           else if (act === 'countdown') {
             var g = p.get('g') || 'stroop';
             win.gLater = function () { return 0; };
@@ -106,7 +106,7 @@
       await S(260);
     }
     await S(900);
-    if (thenHub) { win.showHub(); await S(400); }
+    if (thenHub) { win.showHub(); await S(300); var gs0 = d.getElementById('gameScreen'); if (gs0) gs0.scrollTop = 0; await S(200); }
     window.__qa.resultDone = true;
   };
 
