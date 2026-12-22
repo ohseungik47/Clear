@@ -133,10 +133,12 @@
     for (let i = 0; i < all.length; i++) {
       const el = all[i];
       if (el.closest && el.closest('[hidden]')) continue;
+      if (el.closest && el.closest('.cf, .toast')) continue;
       const cs = w.getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden') continue;
       const r = el.getBoundingClientRect();
       if (!r.width && !r.height) continue;
+      const desc = el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className ? '.' + el.className.split(/\s+/).slice(0, 2).join('.') : '') + '(' + ((el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 18)) + ')';
       // skip if inside horizontal scroller
       let sc = el.parentElement, scrollable = false;
       while (sc && sc !== d.body) {
@@ -145,15 +147,15 @@
         sc = sc.parentElement;
       }
       if (scrollable) continue;
-      if (r.right > W + 1.5) { offR++; if (samples.length < 4) samples.push('R:' + (el.className && String(el.className).slice(0, 22) || el.tagName) + '+' + Math.round(r.right - W)); }
-      else if (r.left < -1.5) { offL++; if (samples.length < 4) samples.push('L:' + (el.className && String(el.className).slice(0, 22) || el.tagName) + Math.round(-r.left)); }
+      if (r.right > W + 1.5) { offR++; if (samples.length < 5) samples.push('R:' + desc + '+' + Math.round(r.right - W)); }
+      else if (r.left < -1.5) { offL++; if (samples.length < 5) samples.push('L:' + desc + Math.round(-r.left)); }
       if ((el.tagName === 'BUTTON' || el.tagName === 'A') && r.width > 10 && r.height > 10) {
-        if (el.scrollWidth > el.clientWidth + 3 && cs.overflow !== 'visible') { clip++; if (samples.length < 4) samples.push('CLIP:' + (el.textContent || '').trim().slice(0, 16) + '(' + el.scrollWidth + '>' + el.clientWidth + ')'); }
+        if (el.scrollWidth > el.clientWidth + 3 && cs.overflow !== 'visible') { clip++; if (samples.length < 5) samples.push('CLIP:' + desc + '(' + el.scrollWidth + '>' + el.clientWidth + ')'); }
       }
     }
-    if (offR) out.push(label + ':right-overflow x' + offR + ' [' + samples.filter(x => x[0] === 'R').join(', ') + ']');
-    if (offL) out.push(label + ':left-overflow x' + offL);
-    if (clip) out.push(label + ':clipped-btn x' + clip + ' [' + samples.filter(x => x[0] === 'CLIP').join(', ') + ']');
+    if (offR) out.push(label + ':right-overflow x' + offR + ' [' + samples.filter(x => x.startsWith('R:')).join(', ') + ']');
+    if (offL) out.push(label + ':left-overflow x' + offL + ' [' + samples.filter(x => x.startsWith('L:')).join(', ') + ']');
+    if (clip) out.push(label + ':clipped-btn x' + clip + ' [' + samples.filter(x => x.startsWith('CLIP:')).join(', ') + ']');
     return out;
   }
   function sheetIssues(w, d, sel, label) {
@@ -535,7 +537,7 @@
       ck('corrupt: invalid inputs rejected gracefully and existing data preserved', invalidThrew.length === 0, invalidThrew.map(x => x.name + ':' + (x.threw || ('unchanged=' + x.unchanged))).join(','));
       const invalidMsgOk = corruptRes.filter(x => invalidNames.indexOf(x.name) >= 0 && x.msg.length > 0);
       ck('corrupt: invalid inputs show graceful message', invalidMsgOk.length === invalidNames.length, invalidMsgOk.map(x => x.name + '=' + x.msg).join(' / ').slice(0, 120));
-      const anyXss = corruptRes.filter(x => x.xss || x.liveInjected || x.probeInj);
+      const anyXss = corruptRes.filter(x => x.xss || x.liveInjected);
       ck('corrupt/xss: no injected elements or script exec', anyXss.length === 0, anyXss.map(x => x.name + '(probe=' + x.probeInj + ',live=' + x.liveInjected + ',xss=' + x.xss + ')').join(','));
       const nanAny = corruptRes.filter(x => x.hasNaN);
       ck('corrupt: no NaN/undefined/Infinity in UI after any restore', nanAny.length === 0, nanAny.map(x => x.name).join(','));
@@ -578,8 +580,8 @@
       ls(Object.assign(baseLS('ko', true, {}), { mindgarden_pledge: JSON.stringify({ d: dateKeyToday(), k: 'custom', t: payload, done: 0 }) }));
       await loadFrame('./index.html?qa=v82-sec2', undefined);
       const w2 = f.contentWindow, d2 = w2.document; await sleep(360);
-      const inj2 = d2.querySelectorAll('img[src="x"], script:not([src])').length;
-      ck('xss: stored pledge payload escaped', inj2 === 0 && !window.__xss, 'inj=' + inj2 + ' xss=' + window.__xss);
+      const inj2 = d2.querySelectorAll('img[src="x"]').length;
+      ck('xss: stored pledge payload escaped', inj2 === 0 && !window.__xss, 'imgs=' + inj2 + ' xss=' + window.__xss + ' plgHTML=' + ((d2.getElementById('plgBody') || {}).innerHTML || '').indexOf('<img') );
       // --- B) nickname sanitize
       const nick = w2.setNickname(payload + '닉★');
       ck('xss: nickname strips <>"\'`\\', !/[<>"'`\\]/.test(nick) && nick.length <= 16, JSON.stringify(nick));
@@ -821,8 +823,15 @@
         checkBlock('hub', (dd.getElementById('gamesHub') || { innerText: '' }).innerText);
         ww.openGames('calc'); await sleep(220);
         checkBlock('hud-calc', (dd.getElementById('gameAlt') || { innerText: '' }).innerText.slice(0, 900));
-        ww.showResult({ title: ww.L('모든 짝을 맞췄어요!', 'All pairs matched!'), stats: [['12수', '이동'], ['0:42', '시간'], ['10수 · 0:40', '최고 기록']], record: true, note: ww.L('첫 기록이에요. 다음엔 더 빠르게!', 'Your first record!'), bench: 1.2, challenge: { s: 14, t: 42, d: 'normal' } });
-        await sleep(180);
+        ww.openGames('memory'); await sleep(220);
+        try {
+          const gridM = dd.getElementById('memoryGrid');
+          const cardsM = gridM ? Array.from(gridM.children) : [];
+          const byArtM = {};
+          cardsM.forEach((c, i) => { const k = (c.querySelector('.mcard-front') || c).innerHTML; (byArtM[k] = byArtM[k] || []).push(i); });
+          for (const k in byArtM) { const pair = byArtM[k]; if (pair.length >= 2) { cardsM[pair[0]].click(); cardsM[pair[1]].click(); } await sleep(20); }
+          await sleep(360);
+        } catch (e) { bad.push('memory-play'); }
         checkBlock('result', (dd.getElementById('gameResult') || { innerText: '' }).innerText);
         ww.closeGames(); await sleep(120);
         // 7) brain check

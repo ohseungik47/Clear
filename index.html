@@ -9381,7 +9381,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
         '<p class="sheet-msg" id="statsMsg" role="status" aria-live="polite"></p>' +
       '</div>' +
       '<button type="button" class="sheet-btn" onclick="copyBackup()">' + icoEmoji(L('📋 백업 복사하기', '📋 Copy backup')) + '</button>' +
-      '<textarea id="restoreTxt" placeholder="' + L('백업한 내용을 여기에 붙여넣고 복원하세요', 'Paste your backup here to restore') + '"></textarea>' +
+      '<textarea id="restoreTxt" aria-label="' + L('백업 내용 붙여넣기', 'Paste backup text') + '" placeholder="' + L('백업한 내용을 여기에 붙여넣고 복원하세요', 'Paste your backup here to restore') + '"></textarea>' +
       '<button type="button" class="sheet-btn" onclick="restoreBackup()">' + icoEmoji(L('♻️ 복원하기', '♻️ Restore')) + '</button>' +
       '<p class="sheet-p" id="sheetMsg"></p>' +
       '<a class="sheet-link" href="./about.html" target="_blank" rel="noopener">' + L('클리어 소개 · 근거 기반 뇌 건강 가이드', 'About Clear · Evidence-based brain health guide', '关于清朗 · 基于证据的脑健康指南') + '</a>' +
@@ -9698,7 +9698,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   }
   const MOODS = ['😞', '😕', '😐', '🙂', '😄'];
   function buildMood() {
-    document.getElementById('opt-health').insertAdjacentHTML('afterend', '<div class="hcard" id="moodCard"><b>' + icoEmoji(L('🙂 오늘의 기분 · 한 줄 일기', "🙂 Today's Mood · One-line Diary")) + '</b><div class="moods">' + MOODS.map((m, i) => '<button type="button" data-m="' + (i + 1) + '" aria-label="' + L('기분 ' + (i + 1) + '점', 'Mood ' + (i + 1) + ' of 5', '心情 ' + (i + 1) + ' 分') + '">' + m + '</button>').join('') + '</div><input type="text" id="noteIn" maxlength="80" placeholder="' + L('오늘 감사한 일 한 가지를 적어보세요', "Write one thing you're grateful for today") + '"><p class="sheet-p" id="moodAvg"></p></div>');
+    document.getElementById('opt-health').insertAdjacentHTML('afterend', '<div class="hcard" id="moodCard"><b>' + icoEmoji(L('🙂 오늘의 기분 · 한 줄 일기', "🙂 Today's Mood · One-line Diary")) + '</b><div class="moods">' + MOODS.map((m, i) => '<button type="button" data-m="' + (i + 1) + '" aria-label="' + L('기분 ' + (i + 1) + '점', 'Mood ' + (i + 1) + ' of 5', '心情 ' + (i + 1) + ' 分') + '">' + m + '</button>').join('') + '</div><input type="text" id="noteIn" maxlength="80" aria-label="' + L('오늘의 한 줄 일기', 'One-line diary for today', '今天的一句话日记') + '" placeholder="' + L('오늘 감사한 일 한 가지를 적어보세요', "Write one thing you're grateful for today") + '"><p class="sheet-p" id="moodAvg"></p></div>');
     document.querySelectorAll('#moodCard .moods button').forEach(b => b.addEventListener('click', () => {
       const e = getEntry(todayKeyStr), v = Number(b.dataset.m);
       e.mood = e.mood === v ? 0 : v;
@@ -9857,7 +9857,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     el.textContent = late.length ? L('🔔 검진할 시기가 지났을 수 있어요: ', '🔔 A checkup may be due: ') + late.join(', ') : '';
   }
   function buildHabits() {
-    document.querySelector('#moodCard').insertAdjacentHTML('afterend', '<div class="hcard" id="habitCard"><b>' + L('✅ 나만의 습관', '✅ My Own Habits') + '</b><div id="habitList"></div><div class="hadd"><input type="text" id="habitIn" maxlength="20" placeholder="' + L('예: 혈압약 먹기', 'e.g. Take blood pressure meds') + '"><button type="button" onclick="addHabit()">' + L('추가', 'Add') + '</button></div></div>');
+    document.querySelector('#moodCard').insertAdjacentHTML('afterend', '<div class="hcard" id="habitCard"><b>' + L('✅ 나만의 습관', '✅ My Own Habits') + '</b><div id="habitList"></div><div class="hadd"><input type="text" id="habitIn" maxlength="20" aria-label="' + L('나만의 습관 추가', 'Add my own habit', '添加我的习惯') + '" placeholder="' + L('예: 혈압약 먹기', 'e.g. Take blood pressure meds') + '"><button type="button" onclick="addHabit()">' + L('추가', 'Add') + '</button></div></div>');
     const box = document.getElementById('habitList');
     box.addEventListener('change', ev => {
       const id = ev.target.dataset.h;
@@ -12083,7 +12083,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
           '<button type="button" class="lb-nick-btn" id="lbNickBtn"></button>' +
         '</div>' +
         '<div class="lb-nickedit" id="lbNickEdit" hidden>' +
-          '<input type="text" id="lbNickInput" maxlength="16" autocomplete="off" spellcheck="false">' +
+          '<input type="text" id="lbNickInput" maxlength="16" autocomplete="off" spellcheck="false" aria-label="' + esc(L('닉네임', 'Nickname', '昵称')) + '">' +
           '<button type="button" class="lb-nick-save" id="lbNickSave"></button>' +
           '<button type="button" class="lb-nick-cancel" id="lbNickCancel"></button>' +
         '</div>' +
