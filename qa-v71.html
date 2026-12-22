@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Clear v71 QA Harness (temporary)</title>
+<meta name="robots" content="noindex">
+<style>
+  html, body { margin: 0; padding: 0; background: #0b1114; }
+  iframe#f { display: block; border: 0; background: #fff; }
+  #status { padding: 10px 14px; font: 12px/1.5 monospace; color: #e6f7f2; white-space: pre-wrap; word-break: break-word; }
+  body.clean #status { display: none; }
+  body.clean { overflow: hidden; }
+</style></head>
+<body>
+<iframe id="f" title="Clear app QA frame"></iframe>
+<div id="status">loading…</div>
+<script>
+(function () {
+  const qs = new URLSearchParams(location.search);
+  const qerr = [];
+  let loadSeq = 0;
+  const f = document.getElementById('f');
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const setStatus = t => { document.getElementById('status').textContent = t; };
+  window.QA = { ready: false, result: null, errors: qerr };
+
+  function setLS(obj) {
+    try { localStorage.clear(); } catch (e) {}
+    Object.keys(obj || {}).forEach(k => { try { localStorage.setItem(k, obj[k]); } catch (e) {} });
+  }
+  function hookFrame(w) {
+    try {
+      if (w.__qaHook) return;
+      w.__qaHook = true;
+      w.addEventListener('error', ev => qerr.push('err:' + (ev.message || ev.type)));
+      w.addEventListener('unhandledrejection', ev => qerr.push('rej:' + ((ev.reason && ev.reason.message) || ev.reason)));
+      if (!w.__qaConsole) {
+        w.__qaConsole = true;
+        w.console.error = function () { qerr.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 240)); };
+      }
+    } catch (e) {}
+  }
+  function loadFrame(url, setupLS) {
+    return new Promise(resolve => {
+      if (setupLS !== undefined) setLS(setupLS);
+      qerr.length = 0;
+      const tag = 'qa_tag=r' + (++loadSeq) + '-' + Date.now();
+      const full = url + (url.indexOf('?') >= 0 ? '&' : '?') + tag;
+      let done = false, tries = 0;
+      const finish = ok => { if (done) return; done = true; clearInterval(timer); f.onload = null; f.style.visibility = ''; resolve(ok); };
+      f.onload = () => { try { hookFrame(f.contentWindow); } catch (e) {} };
+      f.src = full;
+      const timer = setInterval(() => {
+        tries++;
+        let w, d;
+        try { w = f.contentWindow; d = w && w.document; } catch (e) { return; }
+        let hasTag = false;
+        try { hasTag = String(w.location.href).indexOf('qa_tag=r' + loadSeq + '-') >= 0; } catch (e) {}
+        if (hasTag) hookFrame(w);
+        if (hasTag && d && d.getElementById('gameScreen') && typeof w.openGames === 'function' && typeof w.openSocialGuide === 'function' && typeof w.renderSocialPillars === 'function' && d.querySelectorAll('#opt-social .check-item').length === 16) {
+          setTimeout(() => finish(true), 450);
+        } else if (tries > 300) finish(false);
+      }, 100);
+    });
+  }
+  function genStore() {
+    const pad = n => String(n).padStart(2, '0');
+    const keyFor = off => { const d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+    const st = {};
+    st[keyFor(0)] = { exercise: 25, exerciseTypes: ['walk', 'strength'], diet: ['leafy'], social: true, socialTypes: ['family', 'talk'], cognitive: ['reading'], health: [] };
+    st[keyFor(1)] = { exercise: 30, exerciseTypes: ['walk', 'bike'], diet: ['leafy'], social: true, socialTypes: ['call', 'club', 'walk', 'thanks', 'checkin'], cognitive: [], health: [] };
+    st[keyFor(2)] = { exercise: 20, exerciseTypes: ['run', 'balance'], diet: [], social: true, socialTypes: ['meal', 'sport', 'volunteer', 'talk', 'thanks', 'listen'], cognitive: [], health: [] };
+    st[keyFor(3)] = { exercise: 35, exerciseTypes: ['strength', 'pushup'], diet: [], social: true, socialTypes: ['msg', 'class', 'neigh', 'help', 'gen', 'checkin'], cognitive: [], health: [] };
+    st[keyFor(4)] = { exercise: 30, diet: ['fish'], social: true, socialTypes: ['family', 'call', 'club', 'volunteer', 'meal'], cognitive: ['puzzle'], health: [] }; // legacy ids
+    st[keyFor(5)] = { exercise: 15, diet: [], social: true, cognitive: [], health: [] }; // legacy: social true, no types
+    return JSON.stringify(st);
+  }
+  function baseLS(lang, seed) {
+    const o = { brainfit_lang: lang, ttoryeot_lang: lang, mindgarden_intro: '1' };
+    if (seed) o.mindgarden_v1 = genStore();
+    return o;
+  }
+  window.__qaBaseLS = baseLS;
+  window.__qaLoad = loadFrame;
+
+  const wpx = parseInt(qs.get('w') || '0', 10);
+  const hpx = parseInt(qs.get('h') || '0', 10);
+  if (wpx) { f.style.width = wpx + 'px'; f.style.height = hpx + 'px'; }
+  if (qs.get('clean') === '1') document.body.classList.add('clean');
+
+  async function runMain() {
+    const LS = baseLS('ko', true);
+    const ok = await loadFrame('./index.html?qa=v71-main-' + Date.now(), LS);
+    if (!ok) return { mode: 'main', load: false, errors: qerr.slice() };
+    const w = f.contentWindow, d = w.document;
+    await sleep(300);
+    const res = { mode: 'main', load: true, errors: [] };
+    const E = fn => { try { return w.eval(fn); } catch (e) { return 'ERR:' + e; } };
+    res.config = { configured: E('lbIsConfigured()'), url: E('CLEAR_LB_CONFIG.supabaseUrl'), table: E('CLEAR_LB_CONFIG.table'), keyPrefix: String(E('CLEAR_LB_CONFIG.supabaseAnonKey')).slice(0, 13) };
+    res.structure = {
+      groups: d.querySelectorAll('#opt-social .exg').length,
+      tiles: d.querySelectorAll('#opt-social .check-item').length,
+      icons: d.querySelectorAll('#opt-social .check-item .ico').length,
+      chips: d.querySelectorAll('#soFilters button').length,
+      pillars: d.querySelectorAll('#soPillars .exp-item').length,
+      guideBtn: !!d.getElementById('soGuideBtn'),
+      guideBtnText: (d.getElementById('soGuideBtn') || {}).textContent || null,
+      sheetCloseBtns: d.querySelectorAll('.sheet-close').length,
+      exImages: d.querySelectorAll('#guideList .gd-fig img').length,
+      congrats: d.querySelectorAll('#guideList .gd-fig').length
+    };
+    res.statsSeed = E('JSON.stringify(soWeekStats())');
+    res.pillarsSeedText = Array.from(d.querySelectorAll('#soPillars .exp-item')).map(x => x.dataset.p + ':' + x.querySelector('.exp-val').textContent.trim() + (x.classList.contains('done') ? '✓' : ''));
+    res.pillarMinText = Array.from(d.querySelectorAll('#soPillars .exp-item')).map(x => x.dataset.p + ':' + x.querySelector('.exp-tar').textContent.trim());
+    res.pillarNames = Array.from(d.querySelectorAll('#soPillars .exp-name')).map(x => x.textContent.trim());
+    res.chipNames = Array.from(d.querySelectorAll('#soFilters button')).map(x => x.textContent.trim());
+    res.groupNames = Array.from(d.querySelectorAll('#opt-social .exg-head b')).map(x => x.textContent.trim());
+
+    // ---- filter chips ----
+    w.showCat('social');
+    await sleep(120);
+    const chip = p => d.querySelector('#soFilters button[data-p="' + p + '"]');
+    const visibleGroups = () => Array.from(d.querySelectorAll('#opt-social .exg')).filter(g => !g.hidden).map(g => g.dataset.p);
+    res.filter = {};
+    chip('care').click(); await sleep(60); res.filter.care = visibleGroups();
+    chip('groups').click(); await sleep(60); res.filter.groups = visibleGroups();
+    chip('all').click(); await sleep(60); res.filter.all = visibleGroups();
+
+    // ---- logging flow (today starts seeded) ----
+    const todayKey = E('dateKey(todayD)');
+    const getDay = () => JSON.parse(E('JSON.stringify(store["' + todayKey + '"] || null)'));
+    res.log = {};
+    const tileClick = id => { const cb = d.querySelector('#opt-social input[value="' + id + '"]'); const lab = cb.closest('label'); lab.click(); };
+    // clean today
+    E('(function(){ var k=dateKey(todayD); delete store[k]; saveStore(); render(); })()'); await sleep(80);
+    tileClick('family'); await sleep(90);
+    res.log.afterFamily = { day: getDay(), stats: JSON.parse(E('JSON.stringify(soWeekStats())')), toast: (d.querySelector('.toast') || {}).textContent || '', toastUndo: !!d.querySelector('.toast .toast-btn'), pill: (d.getElementById('soPill') || {}).textContent };
+    res.log.pillarAfterFamily = Array.from(d.querySelectorAll('#soPillars .exp-item')).map(x => x.dataset.p + ':' + x.querySelector('.exp-val').textContent.trim() + (x.classList.contains('done') ? '✓' : '')).join(' | ');
+    tileClick('talk'); await sleep(70);
+    tileClick('thanks'); await sleep(70);
+    tileClick('club'); await sleep(70);
+    tileClick('walk'); await sleep(70);
+    res.log.afterMore = { stats: JSON.parse(E('JSON.stringify(soWeekStats())')), types: (getDay() || {}).socialTypes, social: (getDay() || {}).social, statsCard: E('JSON.stringify(soWeekStats())') };
+    res.log.pillarDone = Array.from(d.querySelectorAll('#soPillars .exp-item.done')).map(x => x.dataset.p);
+    // undo last toggle through the toast undo button
+    const undoBtn = d.querySelector('.toast .toast-btn');
+    if (undoBtn) { undoBtn.click(); await sleep(90); }
+    res.log.afterUndo = { stats: JSON.parse(E('JSON.stringify(soWeekStats())')), types: (getDay() || {}).socialTypes, toastGone: !d.querySelector('.toast.show') };
+    // uncheck all tiles → today's social flag clears
+    ['family', 'talk', 'thanks', 'club'].forEach(id => { const cb = d.querySelector('#opt-social input[value="' + id + '"]'); if (cb && cb.checked) cb.closest('label').click(); });
+    await sleep(120);
+    res.log.afterUncheckAll = { types: (getDay() || {}).socialTypes, social: (getDay() || {}).social };
+    // toggle row on → social true without tiles; then checking a tile keeps social true
+    const tg = d.getElementById('socialToggle');
+    if (!tg.checked) { tg.click(); await sleep(80); }
+    res.log.toggleOnly = { social: (getDay() || {}).social, stats: JSON.parse(E('JSON.stringify(soWeekStats())')) };
+
+    // ---- legacy compatibility check ----
+    res.legacy = JSON.parse(E('(function(){var k=dateKey(todayD); store[k]={exercise:30,diet:[],social:true,socialTypes:["family","call","club","volunteer","meal"],cognitive:[]}; var a=soWeekStats(); store[k]={exercise:30,diet:[],social:true,cognitive:[]}; var b=soWeekStats(); return JSON.stringify({withLegacyTypes:a,noTypes:b,hasActivity:hasActivity(store[k])});})()'));
+
+    // ---- guide sheet ----
+    w.openSocialGuide(); await sleep(250);
+    const gs = d.getElementById('soGuideSheet');
+    const card = gs.querySelector('.sheet-card');
+    res.guide = {
+      open: gs.classList.contains('open'),
+      chips: d.querySelectorAll('#soGuideChips .gpick').length,
+      groups: d.querySelectorAll('#soGuideList .gd-group').length,
+      cards: d.querySelectorAll('#soGuideList .rk-card').length,
+      srcCount: d.querySelectorAll('#soGuideSrc li').length,
+      srcLinks: Array.from(d.querySelectorAll('#soGuideSrc a')).map(a => a.href),
+      linkTargets: Array.from(d.querySelectorAll('#soGuideSrc a')).map(a => a.target + '/' + a.rel),
+      hasX: !!card.querySelector(':scope > .x-close'),
+      bottomClose: Array.from(card.querySelectorAll('button')).filter(b => /^(닫기|Close|关闭)$/.test((b.textContent || '').trim())).length,
+      scrollable: card.scrollHeight > card.clientHeight + 1,
+      starters: d.querySelectorAll('#soGuideSheet .so-starter li').length,
+      vsBoxes: d.querySelectorAll('#soGuideSheet .so-vs > div').length,
+      h3: (card.querySelector('h3') || {}).textContent || '',
+      intro: (card.querySelector('.sheet-p') || {}).textContent || ''
+    };
+    // guide chip filter
+    const gcBtn = d.querySelector('#soGuideChips .gpick[data-gc="care"]');
+    gcBtn.click(); await sleep(80);
+    res.guide.careGroups = d.querySelectorAll('#soGuideList .gd-group').length;
+    res.guide.careCards = d.querySelectorAll('#soGuideList .rk-card').length;
+    res.guide.careEv = (d.querySelector('#soGuideList .gd-ev') || {}).textContent || '';
+    res.guide.careTitle = (d.querySelector('#soGuideList .rk-card h4') || {}).textContent || '';
+    d.querySelector('#soGuideChips .gpick[data-gc="all"]').click(); await sleep(80);
+    // X pinned after scroll
+    const x = card.querySelector(':scope > .x-close');
+    const xr0 = x.getBoundingClientRect();
+    card.scrollTop = card.scrollHeight; await sleep(160);
+    const xr1 = x.getBoundingClientRect();
+    res.guide.xPinned = Math.abs(xr1.top - xr0.top) <= 1;
+    // Esc closes
+    w.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await sleep(80);
+    res.guide.escClosed = !gs.classList.contains('open');
+
+    // ---- exercise guide preserved ----
+    w.openGuide(); await sleep(200);
+    const exEls = Array.from(d.querySelectorAll('#guideList .gd-fig img'));
+    res.exercise = { guideOpen: d.getElementById('guideSheet').classList.contains('open'), figs: exEls.length, srcs: d.querySelectorAll('#guideSrc li').length };
+    // fetch-check all 16 exercise webp assets
+    const exFetch = await Promise.all(Array.from(new Set(exEls.map(i => i.getAttribute('src')))).map(src => fetch(src).then(r => ({ src: src, ok: r.ok, status: r.status, type: r.headers.get('content-type') })).catch(e => ({ src: src, ok: false, err: String(e) }))));
+    res.exercise.fetchOk = exFetch.filter(x => x.ok && /image\/webp/.test(x.type || '')).length;
+    res.exercise.fetchBad = exFetch.filter(x => !(x.ok && /image\/webp/.test(x.type || ''))).slice(0, 4);
+    w.closeSheetNode(d.getElementById('guideSheet')); await sleep(60);
+
+    // ---- persistence after reload ----
+    const storeRaw = E('localStorage.getItem("mindgarden_v1")');
+    const LS2 = Object.assign(baseLS('ko', false), { mindgarden_v1: storeRaw, mindgarden_so_filter: 'care' });
+    const ok2 = await loadFrame('./index.html?qa=v71-reload-' + Date.now(), LS2);
+    const w2 = f.contentWindow, d2 = w2.document;
+    await sleep(250);
+    w2.showCat('social'); await sleep(120);
+    res.persist = { load: ok2, stats: w2.eval ? w2.eval('JSON.stringify(soWeekStats())') : 'n/a', filterChip: (d2.querySelector('#soFilters button[aria-pressed="true"]') || {}).dataset.p || null, visibleGroups: Array.from(d2.querySelectorAll('#opt-social .exg')).filter(g => !g.hidden).map(g => g.dataset.p) };
+
+    res.errors = qerr.slice();
+    return res;
+  }
+
+  async function runLangs() {
+    const langs = ['en', 'zh', 'hi', 'es', 'fr', 'pt', 'ru', 'de', 'ja', 'ko'];
+    const out = {};
+    for (const l of langs) {
+      const ok = await loadFrame('./index.html?qa=v71-lang-' + l + '-' + Date.now(), baseLS(l, true));
+      if (!ok) { out[l] = { load: false, errors: qerr.slice() }; continue; }
+      const w = f.contentWindow, d = w.document;
+      w.showCat('social'); await sleep(180);
+      const cat = d.querySelector('[data-cat="social"]');
+      const text = cat.innerText || '';
+      const han = l === 'ko' ? [] : (text.match(/[가-힣]+/g) || []);
+      const bad = [];
+      cat.querySelectorAll('.exp-name, .exp-tar, .exg-target, .exg-head b, .exg-hint, .exf button, .exg .check-item span, .ts-main, .ts-pill, .ts-msg, .idea-btn, .toggle-row span, #soGuideBtn, .exp-note, .exp-head b').forEach(el => {
+        const clipped = el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+        if (clipped) bad.push((el.className || el.tagName) + ':' + (el.textContent || '').trim().slice(0, 30));
+      });
+      const pageOverflow = d.documentElement.scrollWidth > w.innerWidth + 1;
+      const broken = (text.match(/(\{n\}|undefined|NaN|\[object)/g) || []).length;
+      // guide sheet text
+      w.openSocialGuide(); await sleep(200);
+      const gsCard = d.getElementById('soGuideSheet').querySelector('.sheet-card');
+      const gsText = gsCard.innerText || '';
+      const gsHan = l === 'ko' ? [] : (gsText.match(/[가-힣]+/g) || []);
+      const gsOver = [];
+      gsCard.querySelectorAll('*').forEach(el => {
+        if (el.children.length === 0 && el.clientWidth > 0 && (el.scrollWidth > el.clientWidth + 5 || el.scrollHeight > el.clientHeight + 5)) gsOver.push((el.className || el.tagName) + ':' + (el.textContent || '').trim().slice(0, 28));
+      });
+      const gsBroken = (gsText.match(/(\{n\}|undefined|NaN|\[object)/g) || []).length;
+      const sheetW = Math.round(gsCard.getBoundingClientRect().width);
+      const samples = {
+        pillars: Array.from(d.querySelectorAll('#soPillars .exp-name')).map(x => x.textContent.trim()),
+        vals: Array.from(d.querySelectorAll('#soPillars .exp-val')).map(x => x.textContent.trim()),
+        tars: Array.from(d.querySelectorAll('#soPillars .exp-tar')).map(x => x.textContent.trim()),
+        chips: Array.from(d.querySelectorAll('#soFilters button')).map(x => x.textContent.trim()),
+        groups: Array.from(d.querySelectorAll('#opt-social .exg-head b')).map(x => x.textContent.trim()),
+        gtargets: Array.from(d.querySelectorAll('#opt-social .exg-target')).map(x => x.textContent.trim()),
+        tiles: Array.from(d.querySelectorAll('#opt-social .check-item span:not(.ico)')).map(x => x.textContent.trim()),
+        hint: (d.querySelector('#opt-social .exg-hint') || {}).textContent || '',
+        gtitle: (d.querySelector('#soGuideList .rk-card h4') || {}).textContent || '',
+        gfirst: (d.querySelector('#soGuideList .gsteps li') || {}).textContent || '',
+        gsrc: (d.querySelector('#soGuideSrc li') || {}).textContent || '',
+        note: (cat.querySelector('.note') || {}).textContent || '',
+        soMsg: (d.getElementById('soMsg') || {}).textContent || '',
+        soDays: (d.getElementById('soDays') || {}).textContent || '',
+        toggle: (cat.querySelector('.toggle-row span') || {}).textContent || ''
+      };
+      w.closeSheetNode(d.getElementById('soGuideSheet'));
+      out[l] = { load: true, errs: qerr.length, hanCount: han.length, han: Array.from(new Set(han)).slice(0, 8), gsHanCount: gsHan.length, gsHan: Array.from(new Set(gsHan)).slice(0, 8), bad: bad.slice(0, 8), pageOverflow, broken, gsOver: gsOver.slice(0, 8), gsBroken, sheetW, samples };
+    }
+    return { mode: 'langs', out };
+  }
+
+  async function runView() {
+    const lang = qs.get('lang') || 'ko';
+    const theme = qs.get('theme') || '';
+    const view = qs.get('view') || 'home';
+    const seed = qs.get('seed') !== '0';
+    const LS = baseLS(lang, seed);
+    if (theme) LS.mindgarden_theme = theme;
+    if (view === 'social') LS.mindgarden_tab = 'social';
+    const ok = await loadFrame('./index.html?qa=v71-view-' + Date.now(), LS);
+    if (!ok) { setStatus('load failed'); return; }
+    const w = f.contentWindow, d = w.document;
+    if (theme) { try { d.documentElement.setAttribute('data-theme', theme); } catch (e) {} }
+    await sleep(500);
+    if (view === 'social') { w.showCat('social'); await sleep(450); d.documentElement.style.scrollBehavior = 'auto'; w.scrollTo(0, 0); await sleep(250); }
+    else if (view === 'guide') { w.showCat('social'); await sleep(250); w.openSocialGuide(); await sleep(400); }
+    else if (view === 'exercise') { w.showCat('exercise'); await sleep(350); }
+    setStatus('VIEW ' + view + ' lang=' + lang + ' errors=' + qerr.length + (qerr.length ? '\n' + qerr.join('\n') : ''));
+  }
+
+  window.addEventListener('load', async () => {
+    const mode = qs.get('mode') || 'main';
+    try {
+      if (mode === 'view') { await runView(); return; }
+      const r = mode === 'langs' ? await runLangs() : await runMain();
+      window.QA.result = r; window.QA.ready = true;
+      setStatus(JSON.stringify(r, null, 1));
+    } catch (e) {
+      window.QA.result = { fatal: String(e && e.stack || e) }; window.QA.ready = true;
+      setStatus('FATAL ' + (e && e.stack || e));
+    }
+  });
+})();
+</script>
+</body></html>
