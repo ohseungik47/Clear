@@ -2182,7 +2182,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   const I18N = { ja: JA, ru: RU, es: ES, fr: FR, de: DE, pt: PT, hi: HI };
   const LANGS = ['en', 'zh', 'hi', 'es', 'fr', 'pt', 'ru', 'de', 'ja', 'ko'];
   const NATIVE = { en: 'English', zh: '中文', hi: 'हिन्दी', es: 'Español', fr: 'Français', pt: 'Português', ru: 'Русский', de: 'Deutsch', ja: '日本語', ko: '한국어' };
-  const LANG_TITLES = { ko: '클리어 · 뇌 건강 습관 기록', en: 'Clear · Brain Health Habit Tracker', zh: '清朗 · 脑健康习惯记录', hi: 'क्लियर · मस्तिष्क स्वास्थ्य आदतें', es: 'Claro · Hábitos de salud cerebral', fr: 'Clair · Habitudes de santé cérébrale', pt: 'Claro · Hábitos de saúde cerebral', ru: 'Клир · Трекер здоровья мозга', de: 'Klar · Gehirngesundheit-Tracker', ja: 'クリア · 脳の健康習慣トラッカー' };
+  const LANG_TITLES = { ko: '클리어 - 하루 5분 뇌 건강 습관', en: 'Clear - Daily Brain Health', zh: '清朗 - 每天5分钟脑健康习惯', hi: 'क्लियर - रोज़ 5 मिनट दिमाग़ की सेहत', es: 'Claro - 5 minutos al día para tu cerebro', fr: 'Clair - 5 minutes par jour pour le cerveau', pt: 'Claro - 5 minutos por dia para o cérebro', ru: 'Клир - 5 минут в день для здоровья мозга', de: 'Klar - Täglich 5 Minuten fürs Gehirn', ja: 'クリア - 1日5分の脳の健康習慣' };
   const BRAND_NAMES = { ko: '클리어', en: 'Clear', zh: '清朗', hi: 'क्लियर', es: 'Claro', fr: 'Clair', pt: 'Claro', ru: 'Клир', de: 'Klar', ja: 'クリア' };
   function fillTpl(tpl, nums) { let k = 0; return tpl.replace(/\{n\}/g, () => k < nums.length ? nums[k++] : ''); }
   function dictLookup(d, ko) {
