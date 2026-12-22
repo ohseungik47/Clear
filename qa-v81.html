@@ -270,6 +270,7 @@
         const bad = [];
         const korean = t => (t.match(/[\uAC00-\uD7A3]+/g) || []);
         const checkBlock = (name, txt, allowKo) => {
+          if (allowKo === undefined) allowKo = (L === 'ko');
           const kk = korean(txt);
           if (!allowKo && kk.length) bad.push(name + ':korean:' + kk.slice(0, 6).join(','));
           if (/undefined|null|NaN|\{n\}/.test(txt)) bad.push(name + ':placeholder');
