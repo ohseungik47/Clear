@@ -94,7 +94,7 @@
     await sleep(300);
     const res = { mode: 'main', load: true, errors: [] };
     const E = fn => { try { return w.eval(fn); } catch (e) { return 'ERR:' + e; } };
-    res.config = { configured: E('lbIsConfigured()'), url: E('CLEAR_LB_CONFIG.supabaseUrl'), table: E('CLEAR_LB_CONFIG.table'), keyPrefix: String(E('CLEAR_LB_CONFIG.supabaseAnonKey')).slice(0, 13), swCache: (await fetch('./sw.js').then(r => r.text()).then(t => (t.match(/CACHE_NAME = '([^']+)'/) || [])[1] || null).catch(() => null)) };
+    res.config = { configured: E('lbIsConfigured()'), url: E('CLEAR_LB_CONFIG.supabaseUrl'), table: E('CLEAR_LB_CONFIG.table'), keyPrefix: String(E('CLEAR_LB_CONFIG.supabaseAnonKey')).slice(0, 13), swCache: (await fetch('./sw.js?qa=' + Date.now()).then(r => r.text()).then(t => (t.match(/CACHE_NAME = '([^']+)'/) || [])[1] || null).catch(() => null)) };
     res.structure = {
       groups: d.querySelectorAll('#opt-diet .exg').length,
       tiles: d.querySelectorAll('#opt-diet .check-item').length,
@@ -170,7 +170,7 @@
     res.legacyCheckedCount = res.legacyChecked.length;
 
     // ---- guide sheet ----
-    w.openDietGuide(); await sleep(250);
+    w.openDietGuide(); await sleep(520);
     const gs = d.getElementById('dtGuideSheet');
     const card = gs.querySelector('.sheet-card');
     res.guide = {
@@ -206,11 +206,11 @@
     d.querySelector('#dtGuideChips .gpick[data-gc="all"]').click(); await sleep(80);
     const x = card.querySelector(':scope > .x-close');
     const xr0 = x.getBoundingClientRect();
-    card.scrollTop = card.scrollHeight; await sleep(160);
+    card.scrollTop = card.scrollHeight; await sleep(220);
     const xr1 = x.getBoundingClientRect();
     res.guide.xPinned = Math.abs(xr1.top - xr0.top) <= 1;
-    w.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    await sleep(80);
+    d.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await sleep(120);
     res.guide.escClosed = !gs.classList.contains('open');
 
     // ---- exercise + social + cognitive guides preserved ----
@@ -268,7 +268,7 @@
       const pageOverflow = d.documentElement.scrollWidth > w.innerWidth + 1;
       const broken = (text.match(/(\{n\}|undefined|NaN|\[object)/g) || []).length;
       // guide sheet text
-      w.openDietGuide(); await sleep(220);
+      w.openDietGuide(); await sleep(420);
       const gsCard = d.getElementById('dtGuideSheet').querySelector('.sheet-card');
       const gsText = gsCard.innerText || '';
       const gsHan = l === 'ko' ? [] : (gsText.match(/[가-힣]+/g) || []);
