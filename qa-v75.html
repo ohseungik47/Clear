@@ -297,6 +297,39 @@
     } catch (e) { res.calc = { err: String(e) }; }
     w.showCat('home'); await sleep(120);
 
+    // ---- reload persistence: pledge survives reload; stale date ignored; empty-state ----
+    const LS2 = Object.assign(baseLS('ko', true), { mindgarden_pledge: res.pledge.lsBeforeReload || '{}' });
+    const ok2 = await loadFrame('./index.html?qa=v75-reload-' + Date.now(), LS2);
+    const w2 = f.contentWindow, d2 = w2.document;
+    await sleep(280);
+    res.persist = {
+      load: ok2,
+      stats: JSON.parse(w2.eval('JSON.stringify(fingerWeekStats())')),
+      active: !!d2.getElementById('plgActive'),
+      activeDone: d2.getElementById('plgActive') ? d2.getElementById('plgActive').classList.contains('done') : null,
+      pledgeText: (d2.querySelector('#pledgeCard .plg-txt b') || {}).textContent || '',
+      radarLabels: Array.from(d2.querySelectorAll('#radarCard .rdr-lb')).map(x => x.textContent),
+      courseItems: Array.from(d2.querySelectorAll('#courseBody .crs-item')).map(x => x.dataset.d)
+    };
+    const LS3 = Object.assign(baseLS('ko', true), { mindgarden_pledge: JSON.stringify({ d: '2000-01-01', k: 'walk', t: '', done: 1 }) });
+    const ok3 = await loadFrame('./index.html?qa=v75-stale-' + Date.now(), LS3);
+    const w3 = f.contentWindow, d3 = w3.document;
+    await sleep(280);
+    res.stale = { load: ok3, presets: d3.querySelectorAll('#pledgeCard .plg-pick').length, active: !!d3.getElementById('plgActive') };
+    const ok4 = await loadFrame('./index.html?qa=v75-empty-' + Date.now(), baseLS('ko', false));
+    const w4 = f.contentWindow, d4 = w4.document;
+    await sleep(280);
+    res.emptyState = {
+      load: ok4,
+      stats: JSON.parse(w4.eval('JSON.stringify(fingerWeekStats())')),
+      emptyMsg: (d4.querySelector('#radarCard .rdr-empty') || {}).textContent || '',
+      delta: (d4.querySelector('#radarCard .rdr-delta b') || {}).textContent || '',
+      courseSub: (d4.querySelector('#courseCard .crs-sub') || {}).textContent || '',
+      courseItems: Array.from(d4.querySelectorAll('#courseBody .crs-item')).map(x => x.dataset.d),
+      presets: d4.querySelectorAll('#pledgeCard .plg-pick').length,
+      errs: qerr.length
+    };
+
     res.errors = qerr.slice();
     return res;
   }
