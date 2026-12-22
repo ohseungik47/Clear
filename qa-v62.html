@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Clear v62 QA Harness (temporary)</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #ffffff; }
+  iframe#f { display: block; position: absolute; left: 0; top: 0; width: 390px; height: 844px; border: 0; }
+</style></head>
+<body>
+<iframe id="f" src="./index.html?v=qa62"></iframe>
+<script>
+  const f = document.getElementById('f');
+  const mode = new URLSearchParams(location.search).get('mode') || 'memory-light';
+  f.addEventListener('load', () => {
+    setTimeout(() => {
+      try {
+        const w = f.contentWindow, d = w.document;
+        d.documentElement.setAttribute('data-theme', mode.indexOf('dark') >= 0 ? 'dark' : 'light');
+        w.openGames();
+        if (mode === 'memory-light' || mode === 'memory-back' || mode === 'result') {
+          w.openGame('memory');
+          if (mode === 'result') w.setLevel('easy');
+          const cards = [].slice.call(d.querySelectorAll('#memoryGrid .mcard'));
+          if (mode === 'memory-back') { /* keep backs */ }
+          else if (mode === 'result') cards.forEach(el => el.classList.add('flipped', 'matched'));
+          else cards.forEach(el => el.classList.add('flipped'));
+          if (mode === 'result') {
+            w.showResult({
+              title: '모든 짝을 맞췄어요!',
+              stats: [['3수', '이동'], ['0:09', '시간'], ['3수 · 0:09', '최고 기록']],
+              record: true,
+              note: '첫 기록이에요. 다음엔 더 빠르게!',
+              bench: -0.4
+            });
+          }
+        } else if (mode === 'odd') {
+          w.openGame('diff');
+          w.eval('diffStage = 7; nextDiff();');
+        }
+        const sc = d.querySelector('.gscreen'); if (sc) sc.scrollTop = 0;
+      } catch (e) { document.title = 'ERR ' + e.message; }
+    }, 800);
+  });
+</script>
+</body></html>
