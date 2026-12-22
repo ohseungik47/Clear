@@ -150,7 +150,15 @@
       if (r.right > W + 1.5) { offR++; if (samples.length < 5) samples.push('R:' + desc + '+' + Math.round(r.right - W)); }
       else if (r.left < -1.5) { offL++; if (samples.length < 5) samples.push('L:' + desc + Math.round(-r.left)); }
       if ((el.tagName === 'BUTTON' || el.tagName === 'A') && r.width > 10 && r.height > 10) {
-        if (el.scrollWidth > el.clientWidth + 3 && cs.overflow !== 'visible') { clip++; if (samples.length < 5) samples.push('CLIP:' + desc + '(' + el.scrollWidth + '>' + el.clientWidth + ')'); }
+        const decor = el.querySelector('.tilt-sheen, .shock-ring, .spark');
+        let clippedChild = false;
+        for (let ci = 0; ci < el.children.length; ci++) {
+          const c = el.children[ci]; const ccs = w.getComputedStyle(c);
+          if (ccs.position === 'absolute' || ccs.position === 'fixed' || ccs.display === 'none') continue;
+          const cr = c.getBoundingClientRect();
+          if (cr.width > 0 && (cr.right > r.right + 1.5 || cr.left < r.left - 1.5)) { clippedChild = true; break; }
+        }
+        if (clippedChild || (!decor && el.scrollWidth > el.clientWidth + 3 && cs.overflow !== 'visible')) { clip++; if (samples.length < 5) samples.push('CLIP:' + desc + '(' + el.scrollWidth + '>' + el.clientWidth + (clippedChild ? ',child' : '') + ')'); }
       }
     }
     if (offR) out.push(label + ':right-overflow x' + offR + ' [' + samples.filter(x => x.startsWith('R:')).join(', ') + ']');
