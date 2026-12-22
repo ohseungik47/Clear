@@ -224,7 +224,8 @@
       } catch (e) { bad.push('settings:' + e.message); }
       // hangul leak scan while on health
       const bodyTxt = (d.body.innerText || '');
-      const leak = (bodyTxt.match(/[\uac00-\ud7a3]+/g) || []).slice(0, 6);
+      // 언어 선택기의 고유어 이름 '한국어'는 모든 로케일에서 의도된 표기(NATIVE.ko)이므로 제외
+      const leak = (bodyTxt.replace(/한국어/g, '').match(/[\uac00-\ud7a3]+/g) || []).slice(0, 6);
       if (L !== 'ko' && leak.length) bad.push('hangul-leak:' + leak.join(','));
       if (window.__qerr.length) bad.push('errs:' + window.__qerr.slice(0, 4).join(' | '));
       out.push({ lang: L, ok: bad.length === 0, bad: bad, texts: texts });
