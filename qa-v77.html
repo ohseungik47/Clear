@@ -162,7 +162,7 @@
         const ans = op === '+' ? a + b : op === '−' ? a - b : op === '×' ? a * b : a / b;
         const btn = Array.from(d.querySelectorAll('#gameAlt .calc-btn')).find(x => Number(x.dataset.v) === ans);
         if (btn) btn.click();
-        await sleep(k === want - 1 ? 150 : 420);
+        await sleep(k === want - 1 ? 330 : 420);
       }
       // freeze the exact FX moment so screenshots can be taken later
       try { w.clearGameTimers(); } catch (e) {}
