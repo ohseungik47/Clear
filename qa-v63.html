@@ -202,63 +202,83 @@
       return;
     }
     if (mode === 'audit') {
-      const l = langParam;
-      const LS = { brainfit_lang: l, ttoryeot_lang: l, mindgarden_intro: '1' };
-      const ok = await loadFrame('./index.html?qa=audit-' + l + '-' + Date.now(), LS);
-      if (!ok) { document.title = 'ERR audit load'; return; }
-      const w = f.contentWindow, d = w.document;
-      const out = { lang: l, screens: {}, hangulHits: [], clipHits: [], errors: [] };
-      const seen = new Set();
-      function collect(name, root) {
-        if (!root) return;
-        const txt = root.innerText || '';
-        const hang = l !== 'ko' ? (txt.match(/[^\n]*[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3][^\n]*/g) || []) : [];
-        hang.forEach(h => { const s = clean(h).slice(0, 90); if (!seen.has(name + '|' + s)) { seen.add(name + '|' + s); out.hangulHits.push({ scr: name, txt: s }); } });
-        const clips = [];
-        root.querySelectorAll('h1,h2,h3,p,span,b,small,strong,button,label,li,summary,em,.hub-name,.hub-desc,.hub-tag,.rb-chip,.g-chip,.g-hud,.res-bench,.g-pick,.game-label').forEach(el => {
-          if (!visible(el)) return;
-          if (el.children.length > 0 && !/^(BUTTON|A|LI|SUMMARY)$/.test(el.tagName)) return;
-          const cs = getComputedStyle(el);
-          const nowrap = cs.whiteSpace === 'nowrap' || cs.textOverflow === 'ellipsis';
-          const hidden = cs.overflow !== 'visible' || cs.overflowX !== 'visible';
-          if (nowrap && hidden && el.scrollWidth > el.clientWidth + 1) clips.push(clean(el.textContent).slice(0, 60) + ' (' + el.scrollWidth + '>' + el.clientWidth + ')');
-        });
-        root.querySelectorAll('h1,h2,h3,p,button,li,.hub-card,.hub-spot,.res-card,.g-chip,.game-btn,.level,.gpick,.tab,.check-item,.lc-item,.rx-item').forEach(el => {
-          if (!visible(el)) return;
-          const r = el.getBoundingClientRect();
-          if (r.width && (r.right > w.innerWidth + 1 || r.left < -1)) clips.push('edge:' + clean(el.textContent).slice(0, 50) + ' [' + Math.round(r.left) + '..' + Math.round(r.right) + ']');
-        });
-        clips.slice(0, 25).forEach(c => { const key = name + '|' + c; if (!seen.has(key)) { seen.add(key); out.clipHits.push({ scr: name, txt: c }); } });
-        out.screens[name] = { len: txt.length, hangul: hang.length, clips: clips.length };
+      const langs = (qs.get('langs') || langParam).split(',');
+      const outAll = {};
+      for (const l of langs) {
+        const LS = { brainfit_lang: l, ttoryeot_lang: l, mindgarden_intro: '1' };
+        const ok = await loadFrame('./index.html?qa=audit-' + l + '-' + Date.now(), LS);
+        if (!ok) { outAll[l] = { loadFail: true }; window.QA.result = outAll; continue; }
+        const w = f.contentWindow, d = w.document;
+        const out = { lang: l, screens: {}, hangulHits: [], clipHits: [], errors: [] };
+        const seen = new Set();
+        function collect(name, root) {
+          if (!root) return;
+          const txt = root.innerText || '';
+          let hang = [];
+          if (l !== 'ko') {
+            const cl = root.cloneNode(true);
+            cl.querySelectorAll('[data-lang-btn="ko"], .sr-only, [hidden]').forEach(x => x.remove());
+            const t2 = cl.textContent || '';
+            hang = (t2.match(/[^\n]*[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3][^\n]*/g) || []).map(s => (s.length > 90 ? s.slice(0, 90) : s));
+          }
+          hang.forEach(h => { const s2 = clean(h).slice(0, 90); if (!seen.has(name + '|' + s2)) { seen.add(name + '|' + s2); out.hangulHits.push({ scr: name, txt: s2 }); } });
+          if (l !== 'ko') {
+            root.querySelectorAll('[aria-label],[title],[placeholder]').forEach(el => {
+              if (el.matches && el.matches('[data-lang-btn="ko"]')) return;
+              ['aria-label', 'title', 'placeholder'].forEach(at => {
+                const v = el.getAttribute && el.getAttribute(at);
+                if (v && HANGUL.test(v)) { const key = name + '|attr:' + at + ':' + clean(v).slice(0, 70); if (!seen.has(key)) { seen.add(key); out.hangulHits.push({ scr: name, txt: '[' + at + '] ' + clean(v).slice(0, 80) }); } }
+              });
+            });
+          }
+          const clips = [];
+          root.querySelectorAll('h1,h2,h3,p,span,b,small,strong,button,label,li,summary,em,.hub-name,.hub-desc,.hub-tag,.rb-chip,.g-chip,.res-bench,.gpick,.game-label').forEach(el => {
+            if (!visible(el)) return;
+            if (el.children.length > 0 && !/^(BUTTON|A|LI|SUMMARY)$/.test(el.tagName)) return;
+            const cs = getComputedStyle(el);
+            const nowrap = cs.whiteSpace === 'nowrap' || cs.textOverflow === 'ellipsis';
+            const hidden = cs.overflow !== 'visible' || cs.overflowX !== 'visible';
+            if (nowrap && hidden && el.scrollWidth > el.clientWidth + 1) clips.push(clean(el.textContent).slice(0, 60) + ' (' + el.scrollWidth + '>' + el.clientWidth + ')');
+          });
+          root.querySelectorAll('h1,h2,h3,p,button,li,.hub-card,.hub-spot,.res-card,.g-chip,.game-btn,.level,.gpick,.tab,.check-item,.lc-item,.rx-item').forEach(el => {
+            if (!visible(el)) return;
+            const r = el.getBoundingClientRect();
+            if (r.width && (r.right > w.innerWidth + 1 || r.left < -1)) clips.push('edge:' + clean(el.textContent).slice(0, 50) + ' [' + Math.round(r.left) + '..' + Math.round(r.right) + ']');
+          });
+          clips.slice(0, 25).forEach(c => { const key = name + '|' + c; if (!seen.has(key)) { seen.add(key); out.clipHits.push({ scr: name, txt: c }); } });
+          out.screens[name] = { len: txt.length, hangul: hang.length, clips: clips.length };
+        }
+        await sleep(300);
+        for (const tab of ['home', 'exercise', 'diet', 'social', 'cognitive', 'health']) {
+          try { w.showCat(tab); } catch (e) {}
+          await sleep(120);
+          collect('tab:' + tab, d.querySelector('.wrap') || d.body);
+        }
+        try { w.openGames(); w.showHub(); } catch (e) {}
+        await sleep(300);
+        collect('hub', d.querySelector('#gamesHub'));
+        for (const g of ['memory', 'touch', 'digits', 'diff', 'stroop', 'seq', 'words', 'calc', 'speed', 'trail', 'nback', 'pattern']) {
+          try { w.openGame(g); } catch (e) {}
+          await sleep(180);
+          collect('game:' + g, d.querySelector('#gameView'));
+        }
+        try { w.openGame('memory'); } catch (e) {}
+        await sleep(200);
+        try { w.showResult({ title: w.eval("L('모든 짝을 맞췄어요!', 'All pairs matched!')"), stats: [[w.eval("L('3수','3 moves')"), w.eval("L('이동','Moves')")], ['0:09', w.eval("L('시간','Time')")], ['3/3', w.eval("L('최고 기록','Best')")]], record: true, note: w.eval("L('첫 기록이에요. 다음엔 더 빠르게!', 'Your first record — go even faster next time!')"), bench: -0.4 }); } catch (e) { out.errors.push('showResult:' + e.message); }
+        await sleep(300);
+        collect('result', d.querySelector('#gameResult'));
+        try { d.querySelector('#gameScreen').classList.remove('open'); d.body.style.overflow = ''; } catch (e) {}
+        try { w.openSettings(); } catch (e) {}
+        await sleep(250);
+        collect('settings', d.querySelector('#settings'));
+        try { w.closeSettings(); } catch (e) {}
+        try { w.showCat('home'); w.eval("toast(L('식단에 기록했어요', 'Logged'))"); } catch (e) {}
+        await sleep(250);
+        collect('toast', d.querySelector('.toast'));
+        out.errors.push.apply(out.errors, qerr);
+        outAll[l] = out; window.QA.result = outAll;
       }
-      await sleep(300);
-      for (const tab of ['home', 'exercise', 'diet', 'social', 'cognitive', 'health']) {
-        try { w.showCat(tab); } catch (e) {}
-        await sleep(120);
-        collect('tab:' + tab, d.querySelector('main') || d.body);
-      }
-      try { w.openGames(); w.showHub(); } catch (e) {}
-      await sleep(300);
-      collect('hub', d.querySelector('#gamesHub'));
-      for (const g of ['memory', 'touch', 'digits', 'diff', 'stroop', 'seq', 'words', 'calc', 'speed', 'trail', 'nback', 'pattern']) {
-        try { w.openGame(g); } catch (e) {}
-        await sleep(180);
-        collect('game:' + g, d.querySelector('#gameView'));
-      }
-      try { w.openGame('memory'); } catch (e) {}
-      await sleep(200);
-      try { w.showResult({ title: w.eval("L('모든 짝을 맞췄어요!', 'All pairs matched!')"), stats: [[w.eval("L('3수','3 moves')"), w.eval("L('이동','Moves')")], ['0:09', w.eval("L('시간','Time')")], ['3/3', w.eval("L('최고 기록','Best')")]], record: true, note: w.eval("L('첫 기록이에요. 다음엔 더 빠르게!', 'Your first record — go even faster next time!')"), bench: -0.4 }); } catch (e) { out.errors.push('showResult:' + e.message); }
-      await sleep(300);
-      collect('result', d.querySelector('#gameResult'));
-      try { d.querySelector('#gameScreen').classList.remove('open'); d.body.style.overflow = ''; } catch (e) {}
-      try { w.openSettings(); } catch (e) {}
-      await sleep(250);
-      collect('settings', d.querySelector('#settings'));
-      try { w.closeSettings(); } catch (e) {}
-      try { w.eval("toast(L('식단에 기록했어요', 'Logged'))"); } catch (e) {}
-      await sleep(200);
-      out.errors.push.apply(out.errors, qerr);
-      window.QA.result = out; window.QA.ready = true; document.title = 'QA audit done ' + l + ' h=' + out.hangulHits.length + ' c=' + out.clipHits.length;
+      window.QA.ready = true; document.title = 'QA audit done ' + Object.keys(outAll).map(k => k + ':' + ((outAll[k].hangulHits || []).length) + '/' + ((outAll[k].clipHits || []).length)).join(' ');
       return;
     }
     document.title = 'ERR unknown mode ' + mode;
