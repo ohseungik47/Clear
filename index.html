@@ -5064,7 +5064,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     el.style.setProperty('--sb', 'var(--' + (meta ? meta.color : 'cognitive') + ')');
     el.innerHTML = '<span class="sb-ico" aria-hidden="true">' + ciIcon('sparkle') + '</span><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '');
     document.body.appendChild(el);
-    gLater(() => { const gb = document.querySelector('#gameScreen .game-box') || el; rippleRing(gb, '#2DD4BF'); rippleRing(el, '#F2C14E'); shockRing(gb, '#2DD4BF'); sparkBurst(gb, 14, ['#2DD4BF', '#F2C14E', '#5EEAD4', '#FFFFFF']); gLater(() => sparkBurst(el, 10, ['#F2C14E', '#FFE9A6', '#5EEAD4', '#FFFFFF']), 170); miniConfetti(el, 24); floatChip(el, L('클리어!', 'CLEAR!', '通过！'), { variant: 'gold', big: true, anchorBottom: true, dy: -14, cls: 'stage-chip' }); }, 70);
+    gLater(() => { const gb = document.querySelector('#gameScreen .game-box') || el; rippleRing(gb, '#2DD4BF'); rippleRing(el, '#F2C14E'); shockRing(gb, '#2DD4BF'); sparkBurst(gb, 14, ['#2DD4BF', '#F2C14E', '#5EEAD4', '#FFFFFF']); gLater(() => sparkBurst(el, 10, ['#F2C14E', '#FFE9A6', '#5EEAD4', '#FFFFFF']), 170); miniConfetti(el, 24); floatChip(el, L('클리어!', 'CLEAR!', '通过！'), { variant: 'gold', big: true, anchorBottom: true, dy: 16, cls: 'stage-chip' }); }, 70);
     setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 340); }, 1100);
     if (navigator.vibrate) { try { navigator.vibrate(14); } catch (e) {} }
   }

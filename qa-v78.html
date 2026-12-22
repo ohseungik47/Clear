@@ -177,7 +177,12 @@
         if (btn) btn.click();
         for (let t = 0; t < 20; t++) {
           await sleep(22);
-          if (q(d, '.stage-banner')) { await sleep(330); froze = true; break; }
+          if (q(d, '.stage-banner')) {
+            await sleep(50);
+            try { w.clearGameTimers(); } catch (e) {}
+            await sleep(360);
+            froze = true; break;
+          }
         }
       }
       // freeze the exact FX moment so screenshots keep the same frame
