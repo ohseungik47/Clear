@@ -237,7 +237,7 @@
     const w = f.contentWindow, d = w.document;
     if (theme) { try { d.documentElement.setAttribute('data-theme', theme); } catch (e) {} }
     await sleep(500);
-    if (view === 'exercise') { w.showCat('exercise'); await sleep(450); w.scrollTo(0, 0); await sleep(300); }
+    if (view === 'exercise') { w.showCat('exercise'); await sleep(450); d.documentElement.style.scrollBehavior = 'auto'; w.scrollTo(0, 0); await sleep(250); }
     else if (view === 'guide') { w.showCat('exercise'); await sleep(250); w.openGuide(); await sleep(350); }
     else if (['diet', 'health', 'social', 'cognitive'].indexOf(view) >= 0) { w.showCat(view); await sleep(250); }
     setStatus('VIEW ' + view + ' lang=' + lang + ' errors=' + qerr.length + (qerr.length ? '\n' + qerr.join('\n') : ''));
