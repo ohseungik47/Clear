@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Clear v63 QA Harness (temporary)</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #ffffff; }
+  iframe#f { display: block; position: absolute; left: 0; top: 0; width: 390px; height: 844px; border: 0; }
+</style></head>
+<body>
+<iframe id="f"></iframe>
+<script>
+(function () {
+  const qs = new URLSearchParams(location.search);
+  const mode = qs.get('mode') || 'gate';
+  const langParam = qs.get('lang') || 'ko';
+  const dark = qs.get('dark') === '1';
+  const wpx = parseInt(qs.get('w') || '390', 10);
+  const hpx = parseInt(qs.get('h') || (wpx >= 900 ? '945' : '844'), 10);
+  const LANGS = ['en', 'zh', 'hi', 'es', 'fr', 'pt', 'ru', 'de', 'ja', 'ko'];
+  const f = document.getElementById('f');
+  f.style.width = wpx + 'px'; f.style.height = hpx + 'px';
+  const qerr = [];
+  window.QA = { mode: mode, ready: false, result: null, errors: qerr };
+  const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3]/;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
+
+  function setLS(obj) {
+    try { localStorage.clear(); } catch (e) {}
+    Object.keys(obj).forEach(k => { try { localStorage.setItem(k, obj[k]); } catch (e) {} });
+  }
+
+  function loadFrame(url, setupLS) {
+    return new Promise(resolve => {
+      if (setupLS !== undefined) setLS(setupLS);
+      try { if (f.contentWindow) f.contentWindow.__qaStale = true; } catch (e) {}
+      let tries = 0;
+      f.src = url;
+      const timer = setInterval(() => {
+        tries++;
+        let w, d;
+        try { w = f.contentWindow; d = w && w.document; } catch (e) { return; }
+        if (w && !w.__qaHook) { try { w.__qaHook = true; w.addEventListener('error', ev => qerr.push('err:' + (ev.message || ev.type))); w.addEventListener('unhandledrejection', ev => qerr.push('rej:' + (ev.reason && ev.reason.message || ev.reason))); } catch (e) {} }
+        if (!w || w.__qaStale || !d || !d.getElementById('gameScreen') || typeof w.openGames !== 'function' || typeof w.openGame !== 'function' || typeof w.trIn !== 'function') {
+          if (tries > 700) { clearInterval(timer); resolve(false); }
+          return;
+        }
+        clearInterval(timer);
+        setTimeout(() => resolve(true), 260);
+      }, 100);
+    });
+  }
+
+  function visible(el) {
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none';
+  }
+
+  function gateCheck(d, w) {
+    const gate = d.querySelector('.lang-gate');
+    if (!gate) return { missing: true };
+    const txt = gate.innerText || '';
+    const clips = [];
+    gate.querySelectorAll('.lo-native,.lo-tag,.lg-wordmark,.lg-sub,.lg-pills li,.lg-pick h2,.lg-hint,.lg-cta-txt,.lg-foot,.lg-chip > span:last-child').forEach(el => {
+      if (!visible(el)) return;
+      if (el.scrollWidth > el.clientWidth + 1) clips.push('scroll:' + clean(el.textContent) + ' (' + el.scrollWidth + '>' + el.clientWidth + ')');
+    });
+    gate.querySelectorAll('h1,h2,p,li,button,.lg-sub,.lg-foot').forEach(el => {
+      if (!visible(el)) return;
+      const r = el.getBoundingClientRect();
+      if (r.width && (r.right > w.innerWidth + 1 || r.left < -1)) clips.push('edge:' + clean(el.textContent).slice(0, 40) + ' [' + Math.round(r.left) + '..' + Math.round(r.right) + ']');
+    });
+    return { txt: txt, clips: clips, hangs: HANGUL.test(txt) };
+  }
+
+  async function run() {
+    if (mode === 'gate') {
+      const ok = await loadFrame('./index.html?qa=gate-' + Date.now(), {});
+      if (!ok) { document.title = 'ERR gate load'; return; }
+      const w = f.contentWindow, d = w.document;
+      d.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      const btn = d.querySelector('.lang-gate .lg-lang[data-l="' + langParam + '"]');
+      if (btn) btn.click();
+      await sleep(900);
+      window.QA.ready = true; document.title = 'QA ready: gate ' + langParam;
+      return;
+    }
+    if (mode === 'memory-light' || mode === 'memory-dark' || mode === 'memory-back' || mode === 'result') {
+      const LS = { brainfit_lang: langParam, ttoryeot_lang: langParam, mindgarden_intro: '1' };
+      const ok = await loadFrame('./index.html?qa=' + mode + '-' + Date.now(), LS);
+      if (!ok) { document.title = 'ERR ' + mode; return; }
+      const w = f.contentWindow, d = w.document;
+      d.documentElement.setAttribute('data-theme', mode.indexOf('dark') >= 0 ? 'dark' : 'light');
+      w.openGames(); w.openGame('memory');
+      await sleep(350);
+      const cards = [].slice.call(d.querySelectorAll('#memoryGrid .mcard'));
+      if (mode !== 'memory-back') cards.forEach(el => el.classList.add('flipped'));
+      if (mode === 'result') {
+        cards.forEach(el => el.classList.add('matched'));
+        w.showResult({
+          title: '모든 짝을 맞췄어요!',
+          stats: [['3수', '이동'], ['0:09', '시간'], ['3수 · 0:09', '최고 기록']],
+          record: true, note: '첫 기록이에요. 다음엔 더 빠르게!', bench: -0.4
+        });
+      }
+      await sleep(950);
+      const sc = d.querySelector('.gscreen'); if (sc) sc.scrollTop = 0;
+      window.QA.ready = true; document.title = 'QA ready: ' + mode;
+      return;
+    }
+    if (mode === 'effect') {
+      const LS = { brainfit_lang: langParam, ttoryeot_lang: langParam, mindgarden_intro: '1' };
+      const ok = await loadFrame('./index.html?qa=effect-' + Date.now(), LS);
+      if (!ok) { document.title = 'ERR effect'; return; }
+      const w = f.contentWindow, d = w.document;
+      d.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      w.openGames(); w.openGame('memory');
+      await sleep(850);
+      const st = d.createElement('style');
+      st.textContent = '.float-chip{animation-duration:3.4s !important;} .shock-ring{animation-duration:2.9s !important;} .shock-ring::after{animation-duration:3.1s !important;} .spark{animation-duration:2.6s !important;} .ripple-ring{animation-duration:2.6s !important;} .mcard.matched::after{animation-duration:3.2s !important;} .mcard-front::after{animation-duration:2.8s !important;}';
+      d.head.appendChild(st);
+      const cards = w.eval('gameCards');
+      // pre-match one pair for a lively board
+      let p1 = -1; for (let i = 1; i < cards.length; i++) if (cards[i].id === cards[0].id) { p1 = i; break; }
+      w.eval('flipCard(0); flipCard(' + p1 + ');');
+      await sleep(760);
+      // now preset a 2-combo, then match a second pair -> combo x3 + chips
+      let a = -1, b = -1;
+      for (let i = 0; i < cards.length; i++) { if (cards[i].matched) continue; if (a < 0) a = i; else if (cards[i].id === cards[a].id) { b = i; break; } }
+      w.eval('gCombo = 2;');
+      w.eval('flipCard(' + a + '); flipCard(' + b + ');');
+      await sleep(560);
+      window.QA.ready = true; document.title = 'QA ready: effect';
+      return;
+    }
+    if (mode === 'sweepGate') {
+      const ok = await loadFrame('./index.html?qa=sweepgate-' + Date.now(), {});
+      if (!ok) { document.title = 'ERR sweepGate'; return; }
+      const w = f.contentWindow, d = w.document;
+      d.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      await sleep(500);
+      const res = { w: wpx, h: hpx, langs: {}, issues: [] };
+      for (const l of LANGS) {
+        const btn = d.querySelector('.lang-gate .lg-lang[data-l="' + l + '"]');
+        if (!btn) { res.issues.push(l + ':no-btn'); continue; }
+        btn.click();
+        await sleep(70);
+        const c = gateCheck(d, w);
+        const s = d.querySelector('.lg63');
+        const fits = s.scrollHeight <= w.innerHeight + 2;
+        res.langs[l] = { hangul: l !== 'ko' && c.hangs, clips: c.clips, fits: fits, scrollH: s.scrollHeight, innerH: w.innerHeight, hOverflow: d.documentElement.scrollWidth > w.innerWidth + 1, sample: clean(c.txt).slice(0, 200) };
+        if (l !== 'ko' && c.hangs) res.issues.push(l + ':hangul');
+        if (c.clips && c.clips.length) res.issues.push(l + ':clips ' + c.clips.join(' | '));
+        if (!fits) res.issues.push(l + ':voverflow ' + s.scrollHeight + '>' + w.innerHeight);
+        if (d.documentElement.scrollWidth > w.innerWidth + 1) res.issues.push(l + ':hoverflow ' + d.documentElement.scrollWidth + '>' + w.innerWidth);
+      }
+      window.QA.result = res; window.QA.ready = true; document.title = 'QA sweepGate done ' + res.issues.length;
+      return;
+    }
+    if (mode === 'sweepChips') {
+      const langs = (qs.get('langs') || 'en,zh,ja').split(',');
+      const res = { w: wpx, langs: {}, issues: [] };
+      for (const l of langs) {
+        const LS = { brainfit_lang: l, ttoryeot_lang: l, mindgarden_intro: '1' };
+        const ok = await loadFrame('./index.html?qa=chip-' + l + '-' + Date.now(), LS);
+        if (!ok) { res.issues.push(l + ':loadfail'); continue; }
+        const w = f.contentWindow, d = w.document;
+        w.openGames(); w.openGame('memory');
+        await sleep(650);
+        w.eval('gCombo = 2;');
+        const cards = w.eval('gameCards');
+        let b = -1; for (let i = 1; i < cards.length; i++) if (cards[i].id === cards[0].id) { b = i; break; }
+        w.eval('flipCard(0); flipCard(' + b + ');');
+        await sleep(160);
+        const chips1 = [].slice.call(d.querySelectorAll('.float-chip')).map(x => x.textContent);
+        w.eval("stageBanner('QA','QA')");
+        await sleep(180);
+        const chips2 = [].slice.call(d.querySelectorAll('.float-chip')).map(x => x.textContent);
+        const vals = JSON.parse(w.eval("JSON.stringify([L('클리어!','CLEAR!','通过！'), L('퍼펙트!','PERFECT!','完美！')])"));
+        const all = chips1.concat(chips2, vals);
+        const hangs = l !== 'ko' && all.some(t => HANGUL.test(t));
+        res.langs[l] = { chips: chips2, vals: vals, hangul: hangs };
+        if (hangs) { res.issues.push(l + ':hangul ' + all.join(',')); }
+        window.QA.result = res;
+      }
+      window.QA.ready = true; document.title = 'QA sweepChips done ' + res.issues.length;
+      return;
+    }
+    if (mode === 'audit') {
+      const l = langParam;
+      const LS = { brainfit_lang: l, ttoryeot_lang: l, mindgarden_intro: '1' };
+      const ok = await loadFrame('./index.html?qa=audit-' + l + '-' + Date.now(), LS);
+      if (!ok) { document.title = 'ERR audit load'; return; }
+      const w = f.contentWindow, d = w.document;
+      const out = { lang: l, screens: {}, hangulHits: [], clipHits: [], errors: [] };
+      const seen = new Set();
+      function collect(name, root) {
+        if (!root) return;
+        const txt = root.innerText || '';
+        const hang = l !== 'ko' ? (txt.match(/[^\n]*[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3][^\n]*/g) || []) : [];
+        hang.forEach(h => { const s = clean(h).slice(0, 90); if (!seen.has(name + '|' + s)) { seen.add(name + '|' + s); out.hangulHits.push({ scr: name, txt: s }); } });
+        const clips = [];
+        root.querySelectorAll('h1,h2,h3,p,span,b,small,strong,button,label,li,summary,em,.hub-name,.hub-desc,.hub-tag,.rb-chip,.g-chip,.g-hud,.res-bench,.g-pick,.game-label').forEach(el => {
+          if (!visible(el)) return;
+          if (el.children.length > 0 && !/^(BUTTON|A|LI|SUMMARY)$/.test(el.tagName)) return;
+          const cs = getComputedStyle(el);
+          const nowrap = cs.whiteSpace === 'nowrap' || cs.textOverflow === 'ellipsis';
+          const hidden = cs.overflow !== 'visible' || cs.overflowX !== 'visible';
+          if (nowrap && hidden && el.scrollWidth > el.clientWidth + 1) clips.push(clean(el.textContent).slice(0, 60) + ' (' + el.scrollWidth + '>' + el.clientWidth + ')');
+        });
+        root.querySelectorAll('h1,h2,h3,p,button,li,.hub-card,.hub-spot,.res-card,.g-chip,.game-btn,.level,.gpick,.tab,.check-item,.lc-item,.rx-item').forEach(el => {
+          if (!visible(el)) return;
+          const r = el.getBoundingClientRect();
+          if (r.width && (r.right > w.innerWidth + 1 || r.left < -1)) clips.push('edge:' + clean(el.textContent).slice(0, 50) + ' [' + Math.round(r.left) + '..' + Math.round(r.right) + ']');
+        });
+        clips.slice(0, 25).forEach(c => { const key = name + '|' + c; if (!seen.has(key)) { seen.add(key); out.clipHits.push({ scr: name, txt: c }); } });
+        out.screens[name] = { len: txt.length, hangul: hang.length, clips: clips.length };
+      }
+      await sleep(300);
+      for (const tab of ['home', 'exercise', 'diet', 'social', 'cognitive', 'health']) {
+        try { w.showCat(tab); } catch (e) {}
+        await sleep(120);
+        collect('tab:' + tab, d.querySelector('main') || d.body);
+      }
+      try { w.openGames(); w.showHub(); } catch (e) {}
+      await sleep(300);
+      collect('hub', d.querySelector('#gamesHub'));
+      for (const g of ['memory', 'touch', 'digits', 'diff', 'stroop', 'seq', 'words', 'calc', 'speed', 'trail', 'nback', 'pattern']) {
+        try { w.openGame(g); } catch (e) {}
+        await sleep(180);
+        collect('game:' + g, d.querySelector('#gameView'));
+      }
+      try { w.openGame('memory'); } catch (e) {}
+      await sleep(200);
+      try { w.showResult({ title: w.eval("L('모든 짝을 맞췄어요!', 'All pairs matched!')"), stats: [[w.eval("L('3수','3 moves')"), w.eval("L('이동','Moves')")], ['0:09', w.eval("L('시간','Time')")], ['3/3', w.eval("L('최고 기록','Best')")]], record: true, note: w.eval("L('첫 기록이에요. 다음엔 더 빠르게!', 'Your first record — go even faster next time!')"), bench: -0.4 }); } catch (e) { out.errors.push('showResult:' + e.message); }
+      await sleep(300);
+      collect('result', d.querySelector('#gameResult'));
+      try { d.querySelector('#gameScreen').classList.remove('open'); d.body.style.overflow = ''; } catch (e) {}
+      try { w.openSettings(); } catch (e) {}
+      await sleep(250);
+      collect('settings', d.querySelector('#settings'));
+      try { w.closeSettings(); } catch (e) {}
+      try { w.eval("toast(L('식단에 기록했어요', 'Logged'))"); } catch (e) {}
+      await sleep(200);
+      out.errors.push.apply(out.errors, qerr);
+      window.QA.result = out; window.QA.ready = true; document.title = 'QA audit done ' + l + ' h=' + out.hangulHits.length + ' c=' + out.clipHits.length;
+      return;
+    }
+    document.title = 'ERR unknown mode ' + mode;
+  }
+  try { run().catch(e => { document.title = 'ERR ' + e.message; window.QA.result = { exception: String(e && e.stack || e) }; }); } catch (e) { document.title = 'ERR top ' + e.message; }
+})();
+</script>
+</body></html>
