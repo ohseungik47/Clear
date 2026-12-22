@@ -3923,7 +3923,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .crs-item:first-child .crs-go { background: linear-gradient(155deg, color-mix(in srgb, var(--pc) 58%, #000), color-mix(in srgb, var(--pc) 44%, #000)); } }
 
   /* ---------- 7) 게임 FX 레인 정리 (콤보 필 · 스테이지 배너 · 플로팅 칩 비겹침) ---------- */
-  #gComboPill { top: calc(env(safe-area-inset-top, 0px) + 62px); padding: 5px 13px 6px; font-size: 11.5px; gap: 5px; }
+  #gComboPill { top: calc(env(safe-area-inset-top, 0px) + 76px); padding: 5px 13px 6px; font-size: 11.5px; gap: 5px; }
   #gComboPill b { font-size: 16.5px; }
   #gComboPill .ci { width: 18px; height: 18px; vertical-align: -4px; margin-right: 1px; }
   #gComboPill.on { transform: translate(-50%, 0) scale(.94); }
@@ -3933,7 +3933,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   #gComboPill.hit { animation: comboPopV78 .3s cubic-bezier(.34, 1.56, .64, 1); }
   @keyframes comboPopV78 { 0% { transform: translate(-50%, 0) scale(.82); } 55% { transform: translate(-50%, -2px) scale(1.05); } 100% { transform: translate(-50%, 0) scale(1); } }
   .stage-banner {
-    top: calc(env(safe-area-inset-top, 0px) + 100px); max-width: calc(100vw - 24px); padding: 9px 22px 10px; border-radius: 22px; gap: 0;
+    top: calc(env(safe-area-inset-top, 0px) + 118px); max-width: calc(100vw - 24px); padding: 9px 22px 10px; border-radius: 22px; gap: 0;
     background: linear-gradient(140deg, color-mix(in srgb, var(--sb, var(--cognitive)) 88%, transparent), color-mix(in srgb, color-mix(in srgb, var(--sb, var(--cognitive)) 74%, #000) 86%, transparent));
     -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
     border: 1px solid rgba(255, 255, 255, .24);
@@ -3961,8 +3961,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     100% { opacity: 0; transform: translate(-50%, -86%) scale(.95); }
   }
   @media (min-width: 760px) {
-    #gComboPill { top: calc(env(safe-area-inset-top, 0px) + 78px); }
-    .stage-banner { top: calc(env(safe-area-inset-top, 0px) + 118px); }
+    #gComboPill { top: calc(env(safe-area-inset-top, 0px) + 84px); }
+    .stage-banner { top: calc(env(safe-area-inset-top, 0px) + 126px); }
   }
   @media (prefers-reduced-motion: reduce) {
     .badge::after, .crs-item:first-child .crs-go::after, .ring.max::before, .category.cat-enter, .category.cat-enter .check-grid > *,
@@ -8727,14 +8727,14 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     c.className = 'float-chip ' + (opts.variant || 'mint') + (opts.big ? ' big' : '') + (opts.cls ? ' ' + opts.cls : '');
     if (opts.html) c.innerHTML = opts.html; else c.textContent = text;
     c.setAttribute('aria-hidden', 'true');
-    c.style.left = (r.left + r.width / 2 + (opts.dx || 0)).toFixed(1) + 'px';
+    c.style.left = (r.left + r.width / 2 + (opts.dx != null ? opts.dx : (text === '+1' ? -24 : 0))).toFixed(1) + 'px';
     c.style.top = ((opts.anchorBottom ? r.bottom : r.top + r.height / 2) + (opts.dy || 0)).toFixed(1) + 'px';
     if (opts.delay) c.style.animationDelay = opts.delay + 'ms';
     document.body.appendChild(c);
     setTimeout(() => c.remove(), 1250 + (opts.delay || 0));
   }
   function comboChipFloat(el) {
-    if (gCombo >= 2) floatChip(el, '', { html: ciIcon('fire') + ' ×' + gCombo, variant: 'hot', dy: -14, dx: 22, delay: 40, cls: 'combo' });
+    if (gCombo >= 2) floatChip(el, '', { html: ciIcon('fire') + ' ×' + gCombo, variant: 'hot', dy: -14, dx: 32, delay: 40, cls: 'combo' });
   }
   function shockRing(el, color) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
