@@ -4471,7 +4471,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     if (fb) {
       fb.setAttribute('aria-label', L('운동 종류 필터', 'Filter exercise type', '筛选运动类型'));
       fb.innerHTML = '<button type="button" data-p="all" aria-pressed="' + (exFilter === 'all') + '">' + L('전체', 'All', '全部') + '</button>' +
-        EX_PILLARS.map(p => '<button type="button" data-p="' + p.id + '" aria-pressed="' + (exFilter === p.id) + '"><span aria-hidden="true">' + p.ic + '</span>' + exPName(p) + '</button>').join('');
+        EX_PILLARS.map(p => '<button type="button" data-p="' + p.id + '" aria-pressed="' + (exFilter === p.id) + '">' + exPName(p) + '</button>').join('');
       fb.querySelectorAll('button').forEach(b => b.addEventListener('click', () => setExFilter(b.dataset.p)));
     }
     const tb = document.getElementById('exTalk');
