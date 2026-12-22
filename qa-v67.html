@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Clear v67 QA Harness (temporary)</title>
+<meta name="robots" content="noindex">
+<style>
+  html, body { margin: 0; padding: 0; background: #0b1114; }
+  iframe#f { display: block; position: absolute; left: 0; top: 0; width: 390px; height: 844px; border: 0; background: #fff; }
+  #status { position: fixed; left: 400px; top: 0; padding: 8px 12px; font: 12px/1.4 monospace; color: #e6f7f2; background: #123; white-space: pre-wrap; max-width: 60vw; }
+</style></head>
+<body>
+<iframe id="f" title="Clear app QA frame"></iframe>
+<div id="status">loading…</div>
+<script>
+(function () {
+  const qs = new URLSearchParams(location.search);
+  const mode = qs.get('mode') || 'main';
+  const wpx = parseInt(qs.get('w') || '390', 10);
+  const hpx = parseInt(qs.get('h') || '844', 10);
+  const f = document.getElementById('f');
+  f.style.width = wpx + 'px'; f.style.height = hpx + 'px';
+  const qerr = [];
+  let loadSeq = 0;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const setStatus = t => { document.getElementById('status').textContent = t; };
+  window.QA = { ready: false, result: null, errors: qerr };
+
+  function setLS(obj) {
+    try { localStorage.clear(); } catch (e) {}
+    Object.keys(obj).forEach(k => { try { localStorage.setItem(k, obj[k]); } catch (e) {} });
+  }
+  function hookFrame(w) {
+    try {
+      if (w.__qaHook) return;
+      w.__qaHook = true;
+      w.addEventListener('error', ev => qerr.push('err:' + (ev.message || ev.type)));
+      w.addEventListener('unhandledrejection', ev => qerr.push('rej:' + (ev.reason && ev.reason.message || ev.reason)));
+    } catch (e) {}
+  }
+  function hookConsole(w) {
+    try { if (!w.__qaConsole) { w.__qaConsole = true; w.console.error = function () { qerr.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 220)); }; } } catch (e) {}
+  }
+  function loadFrame(url, setupLS) {
+    return new Promise(resolve => {
+      if (setupLS !== undefined) setLS(setupLS);
+      qerr.length = 0;
+      const tag = 'qa_tag=r' + (++loadSeq) + '-' + Date.now();
+      const full = url + (url.indexOf('?') >= 0 ? '&' : '?') + tag;
+      let done = false, tries = 0;
+      const finish = ok => { if (done) return; done = true; clearInterval(timer); f.onload = null; resolve(ok); };
+      f.onload = () => { try { hookFrame(f.contentWindow); } catch (e) {} };
+      f.src = full;
+      const timer = setInterval(() => {
+        tries++;
+        let w, d;
+        try { w = f.contentWindow; d = w && w.document; } catch (e) { return; }
+        let hasTag = false;
+        try { hasTag = String(w.location.href).indexOf('qa_tag=r' + loadSeq + '-') >= 0; } catch (e) { hasTag = false; }
+        if (hasTag) hookFrame(w);
+        if (hasTag && w && w.__qaHook && d && d.getElementById('gameScreen') && typeof w.openGames === 'function' && typeof w.calcTimeLimit === 'function') {
+          setTimeout(() => finish(true), 350);
+        } else if (tries > 300) finish(false);
+      }, 100);
+    });
+  }
+  function parseAns(txt) {
+    const m = String(txt || '').trim().match(/^(-?\d+)\s*([+−\-×÷])\s*(-?\d+)$/);
+    if (!m) return null;
+    const a = Number(m[1]), b = Number(m[3]), op = m[2];
+    return op === '+' ? a + b : (op === '−' || op === '-') ? a - b : op === '×' ? a * b : a / b;
+  }
+
+  async function runMain() {
+    const LS = { brainfit_lang: 'ko', ttoryeot_lang: 'ko', mindgarden_intro: '1' };
+    const ok = await loadFrame('./index.html?qa=v67-main-' + Date.now(), LS);
+    if (!ok) return { mode: 'main', load: false, errors: qerr.slice() };
+    const w = f.contentWindow, d = w.document;
+    hookConsole(w);
+    await sleep(300);
+    const Q = sel => d.querySelector(sel);
+    const alt = () => d.getElementById('gameAlt');
+    const txt = el => el ? el.textContent.trim() : null;
+    const barPct = () => { const b = d.getElementById('calcTimerBar'); if (!b) return null; const pb = b.parentElement.getBoundingClientRect(); const rb = b.getBoundingClientRect(); return pb.width ? +(rb.width / pb.width * 100).toFixed(1) : null; };
+    const secTxt = () => { const el = d.getElementById('calcTimerSec'); return el ? el.textContent : null; };
+    const res = { mode: 'main', load: true, errors: [] };
+    try { res.formula = w.eval('[1,2,3,10,15,16,21,50].map(function(s){ return calcTimeLimit(s); })'); } catch (e) { res.formulaErr = String(e); }
+    try { res.config = { configured: w.eval('lbIsConfigured()'), url: w.eval('CLEAR_LB_CONFIG.supabaseUrl'), table: w.eval('CLEAR_LB_CONFIG.table'), keyPrefix: String(w.eval('CLEAR_LB_CONFIG.supabaseAnonKey')).slice(0, 13) }; } catch (e) { res.configErr = String(e); }
+    try { res.chMeta = w.eval("JSON.stringify({ calc: CH_META.calc, url: challengeUrl({ v: 1, g: 'calc', s: 3, dir: 'high' }).slice(-24) })"); } catch (e) { res.chMetaErr = String(e); }
+
+    // ---- 1. 시작: 3초 카운트다운 없이 즉시 타이머 시작 ----
+    w.eval("openGames('calc')");
+    await sleep(130);
+    res.initial = {
+      readyCountdownShown: !!Q('.ready-count') || /준비하세요/.test(alt().innerText),
+      hasTimer: !!Q('.calc-timer'),
+      hasPill: !!Q('.calc-timer-pill'),
+      hasBar: !!Q('.calc-timer-bar'),
+      pillText: Q('#calcTimerPill') ? Q('#calcTimerPill').innerText.replace(/\s+/g, ' ').trim() : null,
+      sec: secTxt(),
+      barTransition: d.getElementById('calcTimerBar') ? d.getElementById('calcTimerBar').style.transition : null,
+      barPct: barPct(),
+      barAriaMax: d.getElementById('calcTimerBar') ? d.getElementById('calcTimerBar').parentElement.getAttribute('aria-valuemax') : null,
+      stage: w.eval('calcStage'), q: w.eval('calcQ'), lives: w.eval('calcLives'), intervals: w.eval('gameIntervals.length'),
+      expr: txt(Q('.calc-expr')),
+      hint: txt(Q('#calcHint'))
+    };
+    await sleep(1300);
+    const sec1 = parseFloat(secTxt());
+    res.drained = { sec: secTxt(), barPct: barPct(), drainedBy: +(parseFloat(res.initial.sec) - sec1).toFixed(1) };
+
+    // ---- 2. 마지막 2.5초 허리(hurry) → 시간 초과 → 목숨 차감 & 다음 문제 타이머 리셋 ----
+    const t0 = Date.now();
+    let hurry = null, timeout = null;
+    while (Date.now() - t0 < 10500) {
+      const tw = d.getElementById('calcTimer');
+      if (!hurry && tw && tw.classList.contains('hurry')) {
+        hurry = {
+          atMs: Date.now() - t0,
+          sec: secTxt(),
+          timerClass: tw.className,
+          pillColor: getComputedStyle(Q('#calcTimerPill')).color,
+          barBg: String(getComputedStyle(d.getElementById('calcTimerBar')).backgroundImage).slice(0, 160)
+        };
+      }
+      const ga = alt();
+      if (ga && /시간 초과!/.test(ga.innerText)) {
+        timeout = {
+          atMs: Date.now() - t0,
+          seenText: true,
+          pillText: Q('#calcTimerPill') ? Q('#calcTimerPill').innerText.replace(/\s+/g, ' ').trim() : null,
+          hintText: txt(Q('#calcHint')),
+          timerClass: tw ? tw.className : null,
+          cardClass: Q('.calc-card') ? Q('.calc-card').className : null,
+          lives: w.eval('calcLives'),
+          q: w.eval('calcQ'),
+          streak: w.eval('calcStreak')
+        };
+        break;
+      }
+      await sleep(40);
+    }
+    res.hurry = hurry;
+    res.timeout = timeout;
+    await sleep(1050);
+    res.afterTimeout = {
+      pill: Q('#calcTimerPill') ? Q('#calcTimerPill').innerText.replace(/\s+/g, ' ').trim() : null,
+      sec: secTxt(),
+      barPct: barPct(),
+      barTransition: d.getElementById('calcTimerBar') ? d.getElementById('calcTimerBar').style.transition : null,
+      stage: w.eval('calcStage'), q: w.eval('calcQ'), lives: w.eval('calcLives'), ok: w.eval('calcOk'),
+      expr: txt(Q('.calc-expr'))
+    };
+
+    // ---- 3. 정답 클릭 → 타이머 정지(고정), 3문제 클리어 → 다음 스테이지 타이머 리셋 ----
+    const clickCorrect = () => {
+      const expr = txt(Q('.calc-expr'));
+      const ans = parseAns(expr);
+      const btns = Array.from(d.querySelectorAll('.stbtns .calc-btn'));
+      const btn = btns.find(b => Number(b.dataset.v) === ans);
+      if (!btn) return { clicked: false, expr: expr, ans: ans, options: btns.map(b => b.dataset.v) };
+      btn.click();
+      return { clicked: true, expr: expr, ans: ans };
+    };
+    const a1 = clickCorrect();
+    await sleep(430);
+    const a2 = clickCorrect();
+    await sleep(480);
+    res.stageProgression = {
+      a1: a1, a2: a2,
+      stage: w.eval('calcStage'), q: w.eval('calcQ'), ok: w.eval('calcOk'), lives: w.eval('calcLives'),
+      sec: secTxt(),
+      pillText: Q('#calcTimerPill') ? Q('#calcTimerPill').innerText.replace(/\s+/g, ' ').trim() : null,
+      barTransition: d.getElementById('calcTimerBar') ? d.getElementById('calcTimerBar').style.transition : null,
+      barPct: barPct(),
+      expr: txt(Q('.calc-expr'))
+    };
+
+    // 정답 직후 타이머 정지 확인 (스테이지 2 첫 문제)
+    const freezeBefore = secTxt();
+    const fc = clickCorrect();
+    await sleep(40);
+    const f1 = secTxt();
+    const fTrans = d.getElementById('calcTimerBar') ? d.getElementById('calcTimerBar').style.transition : null;
+    const fWidth = d.getElementById('calcTimerBar') ? d.getElementById('calcTimerBar').style.width : null;
+    await sleep(160);
+    const f2 = secTxt();
+    res.answerFreeze = { click: fc, before: freezeBefore, at40ms: f1, at200ms: f2, frozen: f1 === f2, barTransition: fTrans, barWidth: fWidth, intervals: w.eval('gameIntervals.length') };
+    await sleep(360);
+
+    // ---- 4. 새 게임 버튼: 이전 타이머 인터벌 정리 후 새 타이머 1개만 ----
+    const ngBtn = Array.from(d.querySelectorAll('#gameScreen button')).find(b => (b.getAttribute('onclick') || '').indexOf('setGame(curGame)') >= 0);
+    const ngBefore = { stage: w.eval('calcStage'), q: w.eval('calcQ'), intervals: w.eval('gameIntervals.length'), sec: secTxt() };
+    if (ngBtn) ngBtn.click();
+    await sleep(140);
+    res.newGame = {
+      found: !!ngBtn,
+      before: ngBefore,
+      after: { stage: w.eval('calcStage'), q: w.eval('calcQ'), lives: w.eval('calcLives'), intervals: w.eval('gameIntervals.length'), sec: secTxt(), hasTimer: !!Q('.calc-timer'), barTransition: d.getElementById('calcTimerBar') ? d.getElementById('calcTimerBar').style.transition : null }
+    };
+
+    // ---- 5. 게임 모달 닫기: 타이머/클럭 정리 ----
+    w.eval('closeGames()');
+    await sleep(120);
+    res.closeGames = { intervals: w.eval('gameIntervals.length'), gTimerId: w.eval('gTimerId'), screenOpen: d.getElementById('gameScreen').classList.contains('open') };
+
+    // ---- 6. 결과 화면 → 순위표 열기/닫기: calc 순위표 + Supabase 설정 유지 + 도전장 ----
+    w.eval("openGames('calc')");
+    await sleep(150);
+    w.eval('finishCalc()');
+    await sleep(150);
+    res.result = {
+      display: d.getElementById('gameResult').style.display,
+      title: txt(Q('#gameResult .res-title')),
+      lastGame: w.eval('lastGameResult && lastGameResult.id'),
+      chMetric: w.eval('JSON.stringify(lastGameResult && lastGameResult.ch)')
+    };
+    w.eval('openResultLeaderboard()');
+    await sleep(350);
+    res.leaderboard = {
+      open: d.getElementById('lbModal') ? d.getElementById('lbModal').classList.contains('open') : false,
+      game: w.eval('LB_STATE.game'), tab: w.eval('LB_STATE.tab'), intervals: w.eval('gameIntervals.length'),
+      hasBody: !!d.getElementById('lbBody'), bodyLen: d.getElementById('lbBody') ? d.getElementById('lbBody').innerText.length : 0
+    };
+    w.eval('closeLeaderboard()');
+    await sleep(100);
+
+    // 친구 도전장(calc): decodeChallenge + 결과 화면 VS 비교 표시
+    const payload = btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, g: 'calc', s: 3, dir: 'high', n: 'QA' })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    let dec = null, chVs = null;
+    try { dec = w.eval("JSON.stringify(decodeChallenge('" + payload + "'))"); } catch (e) { dec = 'ERR ' + e; }
+    try {
+      w.eval("activeChallenge = decodeChallenge('" + payload + "')");
+      w.eval('finishCalc()');
+      await sleep(160);
+      chVs = {
+        active: w.eval('JSON.stringify(activeChallenge)'),
+        hasVs: !!Q('#gameResult .ch-vs'),
+        vsClass: Q('#gameResult .ch-vs') ? Q('#gameResult .ch-vs').className : null,
+        head: txt(Q('#gameResult .ch-vs-head')),
+        themName: txt(Q('#gameResult .ch-vs-them-name')),
+        goal: txt(Q('#gameResult .ch-vs-goal'))
+      };
+    } catch (e) { chVs = 'ERR ' + e; }
+    res.challenge = { payload: payload, decoded: dec, resultVs: chVs };
+
+    res.errors = qerr.slice();
+    return res;
+  }
+
+  async function runLangs() {
+    const langs = ['en', 'zh', 'hi', 'es', 'fr', 'pt', 'ru', 'de', 'ja', 'ko'];
+    const out = { mode: 'langs', langs: {} };
+    for (let i = 0; i < langs.length; i++) {
+      const lang = langs[i];
+      const ok = await loadFrame('./index.html?qa=v67-lang-' + lang + '-' + Date.now(), { brainfit_lang: lang, ttoryeot_lang: lang, mindgarden_intro: '1' });
+      if (!ok) { out.langs[lang] = { load: false, errors: qerr.slice() }; continue; }
+      const w = f.contentWindow, d = w.document;
+      hookConsole(w);
+      await sleep(200);
+      const R = { load: true };
+      try {
+        R.translated = {
+          timeout: w.eval("L('시간 초과!', 'Time is up!', '时间到！')"),
+          remaining: w.eval("L('남은 시간', 'Time left', '剩余时间')"),
+          sec: w.eval("L('초', 's', '秒')"),
+          choose: w.eval("L('정답을 고르세요', 'Choose the answer')")
+        };
+        w.eval('calcTimeLimit = function () { return 500; }');
+        w.eval("openGames('calc')");
+        await sleep(130);
+        R.initial = {
+          readyOverlay: !!d.querySelector('.ready-count'),
+          hasTimer: !!d.querySelector('.calc-timer'),
+          pill: d.getElementById('calcTimerPill') ? d.getElementById('calcTimerPill').innerText.replace(/\s+/g, ' ').trim() : null,
+          hint: d.getElementById('calcHint') ? d.getElementById('calcHint').innerText.replace(/\s+/g, ' ').trim() : null,
+          expr: d.querySelector('.calc-expr') ? d.querySelector('.calc-expr').textContent.trim() : null
+        };
+        const t0 = Date.now();
+        while (Date.now() - t0 < 1800) {
+          const tw = d.getElementById('calcTimer');
+          if (tw && tw.classList.contains('timeout')) {
+            R.timeout = {
+              pill: d.getElementById('calcTimerPill') ? d.getElementById('calcTimerPill').innerText.replace(/\s+/g, ' ').trim() : null,
+              hint: d.getElementById('calcHint') ? d.getElementById('calcHint').innerText.replace(/\s+/g, ' ').trim() : null,
+              cardTimeout: !!d.querySelector('.calc-card.timeout'),
+              lives: w.eval('calcLives'),
+              gameText: d.getElementById('gameAlt') ? d.getElementById('gameAlt').innerText.replace(/\s+/g, ' ').trim().slice(0, 240) : null
+            };
+            break;
+          }
+          await sleep(30);
+        }
+        const screenText = ['gameAlt', 'gameLabelText', 'gameFocus', 'gameNoteBody', 'kbHint'].map(id => { const el = d.getElementById(id); return el ? (el.innerText || el.textContent || '') : ''; }).join(' ').replace(/\s+/g, ' ').trim();
+        R.hangul = lang === 'ko' ? [] : (screenText.match(/[\uac00-\ud7a3\u3130-\u318f]+/g) || []).slice(0, 10);
+        R.screenText = screenText.slice(0, 260);
+        R.docTitle = d.title;
+      } catch (e) { R.fatal = String(e && e.stack || e); }
+      R.errors = qerr.slice();
+      out.langs[lang] = R;
+    }
+    return out;
+  }
+
+  async function runShot() {
+    const lang = qs.get('lang') || 'ko';
+    const waitMs = parseInt(qs.get('wait') || '1400', 10);
+    const ok = await loadFrame('./index.html?qa=v67-shot-' + Date.now(), { brainfit_lang: lang, ttoryeot_lang: lang, mindgarden_intro: '1' });
+    if (!ok) return { mode: 'shot', load: false, errors: qerr.slice() };
+    const w = f.contentWindow, d = w.document;
+    await sleep(250);
+    w.eval("openGames('calc')");
+    await sleep(waitMs);
+    // Freeze for a crisp capture: pin the bar at its current width and stop the ticking interval/timeout.
+    w.eval("(function(){ var bar=document.getElementById('calcTimerBar'); if(bar){ var p=bar.parentElement.getBoundingClientRect().width; var r=bar.getBoundingClientRect().width; var pct=p?(r/p*100):0; bar.style.transition='none'; bar.style.width=pct+'%'; } clearGameTimers(); })()");
+    await sleep(60);
+    return {
+      mode: 'shot', load: true, lang: lang,
+      pill: d.getElementById('calcTimerPill') ? d.getElementById('calcTimerPill').innerText.replace(/\s+/g, ' ').trim() : null,
+      expr: d.querySelector('.calc-expr') ? d.querySelector('.calc-expr').textContent.trim() : null,
+      timerClass: d.getElementById('calcTimer') ? d.getElementById('calcTimer').className : null,
+      barPct: d.getElementById('calcTimerBar') ? +(d.getElementById('calcTimerBar').getBoundingClientRect().width / d.getElementById('calcTimerBar').parentElement.getBoundingClientRect().width * 100).toFixed(1) : null,
+      hint: d.getElementById('calcHint') ? d.getElementById('calcHint').innerText.replace(/\s+/g, ' ').trim() : null,
+      errors: qerr.slice()
+    };
+  }
+
+  window.addEventListener('load', async () => {
+    try {
+      const r = mode === 'langs' ? await runLangs() : mode === 'shot' ? await runShot() : await runMain();
+      if (r) {
+        window.QA.result = r;
+        window.QA.ready = true;
+        document.title = 'QA ready v67 ' + mode;
+        setStatus('DONE v67 ' + mode + '\n' + JSON.stringify(r, null, 2));
+      }
+    } catch (e) {
+      setStatus('FATAL ' + String(e && e.stack || e));
+      document.title = 'QA FATAL';
+    }
+  });
+})();
+</script>
+</body></html>
