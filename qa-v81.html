@@ -197,7 +197,7 @@
       ck('sw.js CACHE_NAME mindgarden-v81', /const CACHE_NAME = 'mindgarden-v81'/.test(swRes.text));
       const assetsM = swRes.text.match(/const ASSETS = \[([\s\S]*?)\];/);
       const swAssets = assetsM ? (assetsM[1].match(/'([^']+)'/g) || []).map(x => x.slice(1, -1)) : [];
-      ck('sw.js precache list has 16 exercise webp + og + docs + icons', swAssets.filter(u => u.indexOf('assets/exercise/') === 0).length === 16 && swAssets.indexOf('./assets/og-clear.png') >= 0 && swAssets.indexOf('./about.html') >= 0 && swAssets.indexOf('./privacy.html') >= 0 && swAssets.indexOf('./manifest.json') >= 0 && swAssets.indexOf('./icon-512.png') >= 0, 'n=' + swAssets.length);
+      ck('sw.js precache list has 16 exercise webp + og + docs + icons', swAssets.filter(u => u.indexOf('./assets/exercise/') === 0).length === 16 && swAssets.indexOf('./assets/og-clear.png') >= 0 && swAssets.indexOf('./about.html') >= 0 && swAssets.indexOf('./privacy.html') >= 0 && swAssets.indexOf('./manifest.json') >= 0 && swAssets.indexOf('./icon-512.png') >= 0, 'n=' + swAssets.length + ' ex=' + swAssets.filter(u => u.indexOf('./assets/exercise/') === 0).length);
       let bad = [];
       for (const u of swAssets) { const r = await get(u); if (!r.ok) bad.push(u + ':' + r.status); }
       ck('all sw.js precache URLs return 200 (' + swAssets.length + ')', bad.length === 0, bad.join(','));
