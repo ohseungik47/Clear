@@ -148,10 +148,11 @@
       E(w, "curGame='memory'; showResult({title:L('모든 짝을 맞췄어요!','All pairs matched!'),stats:[[L('12수','12 moves'),L('이동','Moves')],[L('0:34','0:34'),L('시간','Time')],[L('12수 · 0:34','12 moves · 0:34'),L('최고 기록','Best')]],record:true,bench:0.6,challenge:{s:12,t:34,d:'normal'}});");
       await sleep(900);
     }
-    else if (go === 'combo') {
-      // open calc, answer a few correctly quickly and shoot during combo
-      w.openGames('calc'); await sleep(700);
-      for (let k = 0; k < 6; k++) {
+    else if (go === 'combo' || go === 'combo5') {
+      // open calc, answer correctly in a row and shoot during the upgraded combo FX
+      const want = go === 'combo5' ? 5 : 10;
+      w.openGames('calc'); await sleep(650);
+      for (let k = 0; k < want; k++) {
         const expr = T(d.querySelector('.calc-expr'));
         const m = expr.match(/^(\d+)\s*([+−×÷])\s*(\d+)$/);
         if (!m) break;
@@ -159,16 +160,18 @@
         const ans = op === '+' ? a + b : op === '−' ? a - b : op === '×' ? a * b : a / b;
         const btn = Array.from(d.querySelectorAll('#gameAlt .calc-btn')).find(x => Number(x.dataset.v) === ans);
         if (btn) btn.click();
-        await sleep(360);
+        await sleep(k === want - 1 ? 150 : 420);
       }
-      await sleep(200);
     }
     d.documentElement.style.scrollBehavior = 'auto';
     if (scroll === 'bottom') w.scrollTo(0, d.documentElement.scrollHeight);
     else if (scroll) { const a = d.getElementById(scroll); if (a) { const top = a.getBoundingClientRect().top + w.scrollY - off; w.scrollTo(0, Math.max(0, top)); } }
-    await sleep(360);
-    d.querySelectorAll('.toast').forEach(t => t.remove());
-    d.querySelectorAll('.cf').forEach(t => t.remove());
+    if (go === 'combo' || go === 'combo5') { d.querySelectorAll('.toast').forEach(t => t.remove()); }
+    else {
+      await sleep(360);
+      d.querySelectorAll('.toast').forEach(t => t.remove());
+      d.querySelectorAll('.cf').forEach(t => t.remove());
+    }
     setStatus('VIEW lang=' + lang + ' go=' + go + ' errors=' + qerr.length + ' view=' + d.body.dataset.view + ' y=' + Math.round(w.scrollY));
   }
 
