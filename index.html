@@ -434,7 +434,6 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   .sheet-btn { width: 100%; padding: 14px; border-radius: 14px; border: 0; background: var(--ink); color: var(--bg); font: inherit; font-size: 16px; cursor: pointer; margin-bottom: 12px; }
   #restoreTxt { width: 100%; min-height: 90px; margin: 0 0 12px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
   .sheet-link { display: block; margin: 8px 0; color: var(--ink-muted); font-size: 14.5px; }
-  .sheet-close { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: transparent; color: var(--ink); font: inherit; font-size: 16px; cursor: pointer; }
   /* 하이퀄리티 마감 */
   * { -webkit-tap-highlight-color: transparent; }
   html { scroll-behavior: smooth; }
@@ -1290,19 +1289,19 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   .hub-card { box-shadow: var(--shadow-card); }
 
   /* --- 스프링 마이크로 인터랙션 --- */
-  .qc, .check-item, .share, .quick button, .game-btn, .level, .gpick, .sheet-btn, .sheet-close, .hero-go, .tip-next, .bd-btn, .tsel button, .risk-btn, .routine-btn, .tm, .x-close, .moods button, .mic, .intro-btn, .hadd button, .mcard, .numcell, .pad, .hub-card, .swbtn, .wcell, .diffcell, .trcell, .sp-shape-btn {
+  .qc, .check-item, .share, .quick button, .game-btn, .level, .gpick, .sheet-btn, .hero-go, .tip-next, .bd-btn, .tsel button, .risk-btn, .routine-btn, .tm, .x-close, .moods button, .mic, .intro-btn, .hadd button, .mcard, .numcell, .pad, .hub-card, .swbtn, .wcell, .diffcell, .trcell, .sp-shape-btn {
     transition: transform .2s var(--spring), background .2s ease, border-color .2s ease, box-shadow .2s ease, color .2s ease, opacity .2s ease;
   }
   @media (hover: hover) {
     .qc:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); }
     .qc:hover .qi { transform: translateY(-2px) scale(1.1); }
     .check-item:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); box-shadow: 0 10px 22px -14px color-mix(in srgb, var(--accent) 70%, transparent); }
-    .share:hover, .quick button:hover, .game-btn:hover, .level:hover, .gpick:hover, .sheet-btn:hover, .sheet-close:hover, .tip-next:hover, .bd-btn:hover, .tsel button:hover, .risk-btn:hover, .routine-btn:hover, .tm:hover, .x-close:hover, .moods button:hover, .mic:hover, .hero-go:hover, .hadd button:hover { transform: translateY(-2px); box-shadow: 0 10px 20px -14px rgba(0,0,0,.4); }
+    .share:hover, .quick button:hover, .game-btn:hover, .level:hover, .gpick:hover, .sheet-btn:hover, .tip-next:hover, .bd-btn:hover, .tsel button:hover, .risk-btn:hover, .routine-btn:hover, .tm:hover, .x-close:hover, .moods button:hover, .mic:hover, .hero-go:hover, .hadd button:hover { transform: translateY(-2px); box-shadow: 0 10px 20px -14px rgba(0,0,0,.4); }
     .game-btn:hover, .level:hover, .gpick:hover, .quick button:hover, .share:hover { border-color: var(--accent); }
     .hub-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lift); }
   }
   .qc .qi { transition: transform .24s var(--spring); }
-  .qc:active, .share:active, .quick button:active, .game-btn:active, .level:active, .gpick:active, .sheet-btn:active, .sheet-close:active, .hero-go:active, .bd-btn:active, .tsel button:active, .risk-btn:active, .routine-btn:active, .tm:active, .x-close:active, .moods button:active, .mic:active, .intro-btn:active, .hadd button:active, .tip-next:active { transform: scale(.94); transition-duration: .08s; }
+  .qc:active, .share:active, .quick button:active, .game-btn:active, .level:active, .gpick:active, .sheet-btn:active, .hero-go:active, .bd-btn:active, .tsel button:active, .risk-btn:active, .routine-btn:active, .tm:active, .x-close:active, .moods button:active, .mic:active, .intro-btn:active, .hadd button:active, .tip-next:active { transform: scale(.94); transition-duration: .08s; }
   .check-item:active, .tab:active, .dn:active { transform: scale(.96); }
 
   /* --- 홈 진행 링 스윕 --- */
@@ -1391,8 +1390,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   .toast-btn:active { transform: scale(.93); }
 
   /* --- 44px+ 터치 타깃 & 일관된 포커스 --- */
-  .tab, .level, .gpick, .game-btn, .share, .quick button, .dn, .tool-btn, .tip-next, .sheet-btn, .sheet-close, .tsel button, .x-close, .hero-go, .bd-btn, .risk-btn, .routine-btn, .tm, .menu button, footer button, .moods button, .hx, .hadd button, .call-btn, .mic, .intro-btn, .sheet-link { min-height: 44px; }
-  .level, .gpick, .game-btn, .share, .quick button, .tip-next, .sheet-btn, .sheet-close, .tsel button, .bd-btn, .risk-btn, .routine-btn, .tm, .menu button, footer button, .moods button, .mic, .intro-btn, .call-btn, .sheet-link { display: inline-flex; align-items: center; justify-content: center; }
+  .tab, .level, .gpick, .game-btn, .share, .quick button, .dn, .tool-btn, .tip-next, .sheet-btn, .tsel button, .x-close, .hero-go, .bd-btn, .risk-btn, .routine-btn, .tm, .menu button, footer button, .moods button, .hx, .hadd button, .call-btn, .mic, .intro-btn, .sheet-link { min-height: 44px; }
+  .level, .gpick, .game-btn, .share, .quick button, .tip-next, .sheet-btn, .tsel button, .bd-btn, .risk-btn, .routine-btn, .tm, .menu button, footer button, .moods button, .mic, .intro-btn, .call-btn, .sheet-link { display: inline-flex; align-items: center; justify-content: center; }
   .level, .gpick { padding: 8px 14px; }
   .share { padding: 8px 12px; }
   .tip-next { padding: 8px 2px; }
@@ -5463,7 +5462,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       if (e.key === 'Escape') {
         const gs = document.getElementById('gameScreen');
         if (gs && gs.classList.contains('open')) gsBack();
-        closeSettings();
+        document.querySelectorAll('.sheet.open').forEach(closeSheetNode);
         return;
       }
       const gs = document.getElementById('gameScreen');
@@ -5867,7 +5866,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       '<div class="bs-grid">' + BRISK.map(x => '<label class="bs-item" data-bs="' + x.id + '"><input type="checkbox" data-bid="' + x.id + '"><span class="bs-ico" aria-hidden="true">' + x.ico + '</span><span>' + x.q + '</span></label>').join('') + '</div>' +
       '<div class="bs-preview"><span class="bs-score" id="bsScore">--</span><div><span class="bs-grade" id="bsGrade"></span><p id="bsMsg"></p></div></div>' +
       '<button type="button" class="sheet-btn" id="bsSave">' + L('점수 확인하고 저장하기', 'Save and see my score', '保存并查看分数') + '</button>' +
-      '<button type="button" class="sheet-close" onclick="closeBrainCheck()">' + L('닫기', 'Close', '关闭') + '</button></div>';
+      '</div>';
     document.body.appendChild(sh);
     sh.querySelectorAll('input[data-bid]').forEach(cb => cb.addEventListener('change', () => {
       cb.closest('.bs-item').classList.toggle('on', cb.checked);
@@ -6424,8 +6423,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       '<button type="button" class="sheet-btn" onclick="restoreBackup()">' + L('♻️ 복원하기', '♻️ Restore') + '</button>' +
       '<p class="sheet-p" id="sheetMsg"></p>' +
       '<a class="sheet-link" href="./privacy.html" target="_blank" rel="noopener">' + L('개인정보처리방침', 'Privacy Policy') + '</a>' +
-      '<p class="sheet-p">' + L('클리어 v1.0', 'Clear v1.0') + '</p>' +
-      '<button type="button" class="sheet-close" onclick="closeSettings()">' + L('닫기', 'Close') + '</button></div>';
+      '<p class="sheet-p">' + L('클리어 v1.0', 'Clear v1.0') + '</p></div>';
     document.body.appendChild(ov);
     applyLangButtons();
   }
@@ -6561,11 +6559,11 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       ['mid', L('중년기', 'Midlife') + L(' (약 45~65세)', ' (about 45–65)')],
       ['late', L('노년기', 'Later life') + L(' (65세 이후)', ' (65+)')]
     ];
-    risk.innerHTML = '<div class="sheet-card"><h3>' + L('🧭 내 위험요인 점검', '🧭 My Risk Check') + '</h3><p class="sheet-p">' + L('치매 위험요인 14가지(랜싯 위원회 2024) 중 해당하는 것만 체크하세요. 진단이 아니라, 생활 속에서 먼저 챙길 것을 찾는 점검이에요.', "Check only what applies to you from the 14 dementia risk factors (Lancet Commission 2024). This is not a diagnosis — it's a check to find what to look after first in daily life.") + '</p>' + STAGES.map(([key, label]) => '<div class="rk-h">' + label + '</div>' + RISKS.map((r, i) => r[2] === key ? '<label class="rk"><input type="checkbox" data-r="' + i + '"> <span><b>' + r[0] + ' ' + r[1] + '</b><br>' + r[4] + '</span></label>' : '').join('')).join('') + '<button type="button" class="sheet-btn" style="margin-top:14px" onclick="showRisk()">' + L('결과 보기', 'See results') + '</button><div id="riskOut"></div><button type="button" class="sheet-close" onclick="closeRisk()">' + L('닫기', 'Close') + '</button></div>';
+    risk.innerHTML = '<div class="sheet-card"><h3>' + L('🧭 내 위험요인 점검', '🧭 My Risk Check') + '</h3><p class="sheet-p">' + L('치매 위험요인 14가지(랜싯 위원회 2024) 중 해당하는 것만 체크하세요. 진단이 아니라, 생활 속에서 먼저 챙길 것을 찾는 점검이에요.', "Check only what applies to you from the 14 dementia risk factors (Lancet Commission 2024). This is not a diagnosis — it's a check to find what to look after first in daily life.") + '</p>' + STAGES.map(([key, label]) => '<div class="rk-h">' + label + '</div>' + RISKS.map((r, i) => r[2] === key ? '<label class="rk"><input type="checkbox" data-r="' + i + '"> <span><b>' + r[0] + ' ' + r[1] + '</b><br>' + r[4] + '</span></label>' : '').join('')).join('') + '<button type="button" class="sheet-btn" style="margin-top:14px" onclick="showRisk()">' + L('결과 보기', 'See results') + '</button><div id="riskOut"></div></div>';
     document.body.appendChild(risk);
     const br = document.createElement('div');
     br.id = 'breathSheet'; br.className = 'sheet';
-    br.innerHTML = '<div class="sheet-card breath-card"><h3>' + L('🧘 1분 호흡', '🧘 1-Minute Breathing') + '</h3><div class="breath"></div><div class="breath-t"></div><button type="button" class="sheet-close" onclick="closeBreath()">' + L('닫기', 'Close') + '</button></div>';
+    br.innerHTML = '<div class="sheet-card breath-card"><h3>' + L('🧘 1분 호흡', '🧘 1-Minute Breathing') + '</h3><div class="breath"></div><div class="breath-t"></div></div>';
     document.body.appendChild(br);
     applyPrefs();
   }
@@ -6624,7 +6622,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   function buildMonth() {
     const o = document.createElement('div');
     o.id = 'monthSheet'; o.className = 'sheet';
-    o.innerHTML = '<div class="sheet-card"><h3>' + L('월간 기록', 'Monthly Record') + '</h3><div id="monthBody"></div><button type="button" class="sheet-close" onclick="closeMonth()">' + L('닫기', 'Close') + '</button></div>';
+    o.innerHTML = '<div class="sheet-card"><h3>' + L('월간 기록', 'Monthly Record') + '</h3><div id="monthBody"></div></div>';
     document.body.appendChild(o);
   }
   function closeMonth() { document.getElementById('monthSheet').classList.remove('open'); }
@@ -6723,7 +6721,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     document.querySelector('[data-cat="diet"] .check-grid').insertAdjacentHTML('afterend', '<p class="dhint" id="dietHint"></p>');
     const o = document.createElement('div');
     o.id = 'routSheet'; o.className = 'sheet';
-    o.innerHTML = '<div class="sheet-card"><h3>' + L('5분 따라하기', '5-Minute Follow-Along') + '</h3><p class="sheet-p">' + L('무리하지 말고 어지러우면 바로 멈추세요. 균형 동작은 벽이나 의자를 잡고 하세요.', "Don't overdo it — stop right away if you feel dizzy. Hold a wall or chair for balance moves.") + '</p><div id="routBody"></div><button type="button" class="sheet-close" onclick="closeRoutine()">' + L('닫기', 'Close') + '</button></div>';
+    o.innerHTML = '<div class="sheet-card"><h3>' + L('5분 따라하기', '5-Minute Follow-Along') + '</h3><p class="sheet-p">' + L('무리하지 말고 어지러우면 바로 멈추세요. 균형 동작은 벽이나 의자를 잡고 하세요.', "Don't overdo it — stop right away if you feel dizzy. Hold a wall or chair for balance moves.") + '</p><div id="routBody"></div></div>';
     document.body.appendChild(o);
   }
   function renderChallenge() {
@@ -7059,7 +7057,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     document.getElementById('homeQuick').insertAdjacentHTML('afterend', '<button type="button" class="bd-btn" id="bdBtn"></button>');
     const o = document.createElement('div');
     o.id = 'badgeSheet'; o.className = 'sheet';
-    o.innerHTML = '<div class="sheet-card"><h3>' + L('🏆 배지 도감', '🏆 Badge Collection') + '</h3><div id="bdList"></div><button type="button" class="sheet-close" onclick="document.getElementById(&quot;badgeSheet&quot;).classList.remove(&quot;open&quot;)">' + L('닫기', 'Close') + '</button></div>';
+    o.innerHTML = '<div class="sheet-card"><h3>' + L('🏆 배지 도감', '🏆 Badge Collection') + '</h3><div id="bdList"></div></div>';
     document.body.appendChild(o);
     document.getElementById('bdBtn').onclick = () => { renderBadges(); o.classList.add('open'); };
     renderBadges();
@@ -7266,7 +7264,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     document.getElementById('tmBtn').insertAdjacentHTML('afterend', '<button type="button" class="tm gd" onclick="openGuide()">' + L('📘 운동 가이드 · 동작 따라하기', '📘 Exercise Guide · Follow the Moves') + '</button>');
     const o = document.createElement('div');
     o.id = 'guideSheet'; o.className = 'sheet';
-    o.innerHTML = '<div class="sheet-card"><h3>' + L('📘 운동 가이드', '📘 Exercise Guide') + '</h3><p class="sheet-p">' + L('WHO는 성인에게 주 150분 이상의 중강도 유산소 운동과 주 2일 이상의 근력운동을 권해요. 65세 이상은 균형운동을 주 3일 이상 더하라고 해요.', 'WHO recommends adults get 150+ minutes of moderate aerobic activity a week and strength training on 2+ days. Adults 65 and older should add balance exercises on 3+ days.') + '</p><div class="rk-card"><h4>' + L('이번 주 추천 구성 예시', 'Sample weekly plan') + '</h4><p>' + L('월·수·금: 걷기 30분 + 근력 2~3가지<br>화·목: 걷기 30분 + 균형 2가지 + 스트레칭<br>토: 이중과제 걷기 + 가벼운 율동 · 일: 쉬거나 가벼운 산책', 'Mon·Wed·Fri: 30 min walking + 2–3 strength moves<br>Tue·Thu: 30 min walking + 2 balance moves + stretching<br>Sat: dual-task walking + light rhythm moves · Sun: rest or a light walk') + '</p></div><div class="gpicks" id="guideChips"></div><div id="guideList"></div><div class="rk-card"><h4>' + L('안전 수칙', 'Safety Rules') + '</h4><p>' + L('운동 전 5분 가볍게 몸을 풀고, 운동 뒤에는 스트레칭으로 마무리하세요. 통증이 생기면 멈추고, 물을 충분히 드세요.', 'Warm up lightly for 5 minutes before exercise and finish with stretching. Stop if you feel pain, and drink enough water.') + '</p><p class="rk-care">' + L('⚠️ 가슴 통증·심한 어지러움·평소와 다른 숨참이 있으면 즉시 중단하고 진료받으세요. 심장·관절·혈압 질환이 있거나 약을 복용 중이면 시작 전에 의사와 상의하세요.', '⚠️ Stop immediately and get medical care for chest pain, severe dizziness, or unusual breathlessness. If you have a heart, joint, or blood-pressure condition or take medication, talk with your doctor before starting.') + '</p></div><button type="button" class="sheet-close" onclick="closeSheet(\'guideSheet\')">' + L('닫기', 'Close') + '</button></div>';
+    o.innerHTML = '<div class="sheet-card"><h3>' + L('📘 운동 가이드', '📘 Exercise Guide') + '</h3><p class="sheet-p">' + L('WHO는 성인에게 주 150분 이상의 중강도 유산소 운동과 주 2일 이상의 근력운동을 권해요. 65세 이상은 균형운동을 주 3일 이상 더하라고 해요.', 'WHO recommends adults get 150+ minutes of moderate aerobic activity a week and strength training on 2+ days. Adults 65 and older should add balance exercises on 3+ days.') + '</p><div class="rk-card"><h4>' + L('이번 주 추천 구성 예시', 'Sample weekly plan') + '</h4><p>' + L('월·수·금: 걷기 30분 + 근력 2~3가지<br>화·목: 걷기 30분 + 균형 2가지 + 스트레칭<br>토: 이중과제 걷기 + 가벼운 율동 · 일: 쉬거나 가벼운 산책', 'Mon·Wed·Fri: 30 min walking + 2–3 strength moves<br>Tue·Thu: 30 min walking + 2 balance moves + stretching<br>Sat: dual-task walking + light rhythm moves · Sun: rest or a light walk') + '</p></div><div class="gpicks" id="guideChips"></div><div id="guideList"></div><div class="rk-card"><h4>' + L('안전 수칙', 'Safety Rules') + '</h4><p>' + L('운동 전 5분 가볍게 몸을 풀고, 운동 뒤에는 스트레칭으로 마무리하세요. 통증이 생기면 멈추고, 물을 충분히 드세요.', 'Warm up lightly for 5 minutes before exercise and finish with stretching. Stop if you feel pain, and drink enough water.') + '</p><p class="rk-care">' + L('⚠️ 가슴 통증·심한 어지러움·평소와 다른 숨참이 있으면 즉시 중단하고 진료받으세요. 심장·관절·혈압 질환이 있거나 약을 복용 중이면 시작 전에 의사와 상의하세요.', '⚠️ Stop immediately and get medical care for chest pain, severe dizziness, or unusual breathlessness. If you have a heart, joint, or blood-pressure condition or take medication, talk with your doctor before starting.') + '</p></div></div>';
     document.body.appendChild(o);
     document.getElementById('guideChips').innerHTML = '<button type="button" class="gpick" data-gc="all" aria-pressed="true" onclick="renderGuide(\'all\', this)">' + L('전체', 'All') + '</button>' + EXC.map(c => '<button type="button" class="gpick" data-gc="' + c[0] + '" aria-pressed="false" onclick="renderGuide(\'' + c[0] + '\', this)">' + c[1] + '</button>').join('');
     renderGuide('all');
@@ -7282,16 +7280,16 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       if (!document.hidden && dateKey(new Date()) !== dateKey(todayD)) location.reload();
     });
   }
+  function closeSheetNode(sh) {
+    if (!sh) return;
+    const fb = { brainSheet: 'closeBrainCheck', settings: 'closeSettings', riskSheet: 'closeRisk', breathSheet: 'closeBreath', monthSheet: 'closeMonth', routSheet: 'closeRoutine' }[sh.id];
+    if (fb && typeof window[fb] === 'function') window[fb](); else sh.classList.remove('open');
+  }
   function addXButtons() {
     const mk = fn => { const x = document.createElement('button'); x.type = 'button'; x.className = 'x-close'; x.setAttribute('aria-label', L('닫기', 'Close')); x.textContent = '✕'; x.onclick = fn; return x; };
     document.querySelectorAll('.sheet-card').forEach(card => {
       if (card.querySelector(':scope > .x-close')) return;
-      card.insertBefore(mk(() => {
-        const cs = card.querySelectorAll('.sheet-close');
-        if (cs.length) { cs[cs.length - 1].click(); return; }
-        const sh = card.closest('.sheet'), fb = { routSheet: 'closeRoutine', breathSheet: 'closeBreath' }[sh.id];
-        if (fb && typeof window[fb] === 'function') window[fb](); else sh.classList.remove('open');
-      }), card.firstChild);
+      card.insertBefore(mk(() => closeSheetNode(card.closest('.sheet'))), card.firstChild);
     });
     const bar = document.querySelector('#gameScreen .gs-bar');
     if (bar && !bar.querySelector('.x-close')) bar.appendChild(mk(() => closeGames()));
