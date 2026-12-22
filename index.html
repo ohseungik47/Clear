@@ -5131,11 +5131,20 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       store = {};
       goals = normalizeGoals(null);
       saveStore();
+      // v82: '전체 기록 초기화' — 게임 최고 기록·플레이 횟수·기준 벤치마크·오늘의 약속·순위표 전송 기록까지 함께 지워요 (설정·언어·닉네임은 유지)
+      try {
+        var _rk = Object.keys(localStorage).filter(function (k) {
+          return k === 'mindgarden_pledge' || k === 'mindgarden_plays' || k === 'mindgarden_bench' || k === 'mindgarden_lb_sent' || k === 'clear_lb_hist' || /^mindgarden_best_/.test(k) || /^mindgarden_gb_/.test(k) || /^clear_lb_last_/.test(k);
+        });
+        _rk.forEach(function (k) { localStorage.removeItem(k); });
+        if (typeof loadPledge === 'function') loadPledge();
+      } catch (e2) {}
       try { renderGoalSettings(); } catch (e2) {}
       try { if (typeof renderBodyCard === 'function') renderBodyCard(); } catch (e2) {}
       try { renderRx(); renderBrain(); } catch (e2) {}
       render();
       try { if (document.getElementById('trendCard')) renderTrend(); } catch (e2) {}
+      try { if (document.getElementById('hubGrid')) renderHub(); } catch (e2) {}
       toast(L('기록을 모두 지웠어요', 'All records deleted', '已删除所有记录'));
     }
   }
@@ -9406,8 +9415,68 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     }
   }
   function closeSettings() { const s = document.getElementById('settings'); if (s) shutSheet(s); }
+  // v82: 백업에 게임 최고 기록·플레이 횟수·기준 벤치마크·오늘의 약속까지 함께 담아요 (기기 변경 시 100% 이전)
+  function backupExtras() {
+    const o = { pledge: null, best: {}, gb: {}, plays: {}, bench: {} };
+    try { const pl = JSON.parse(localStorage.getItem(PLEDGE_KEY) || 'null'); if (pl && typeof pl === 'object' && !Array.isArray(pl)) o.pledge = pl; } catch (e) {}
+    try { o.plays = JSON.parse(localStorage.getItem('mindgarden_plays') || '{}') || {}; } catch (e) {}
+    try { o.bench = JSON.parse(localStorage.getItem('mindgarden_bench') || '{}') || {}; } catch (e) {}
+    try {
+      Object.keys(localStorage).forEach(k => {
+        if (/^mindgarden_best_/.test(k)) { try { o.best[k.slice('mindgarden_best_'.length)] = JSON.parse(localStorage.getItem(k)); } catch (e1) {} }
+        else if (/^mindgarden_gb_/.test(k)) { try { o.gb[k.slice('mindgarden_gb_'.length)] = JSON.parse(localStorage.getItem(k)); } catch (e1) {} }
+      });
+    } catch (e) {}
+    return o;
+  }
+  function sanitizeExtras(x) {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
+    const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
+    const out = { pledge: null, best: {}, gb: {}, plays: {}, bench: {} };
+    const pl = x.pledge;
+    if (pl && typeof pl === 'object' && !Array.isArray(pl) && pl.d === todayKeyStr) {
+      const k = String(pl.k || '');
+      if (k === 'custom') { const t = String(pl.t == null ? '' : pl.t).replace(/\s+/g, ' ').trim().slice(0, 40); if (t) out.pledge = { d: todayKeyStr, k: 'custom', t: t, done: pl.done ? 1 : 0 }; }
+      else if (PLEDGE_PRESETS.some(p => p.id === k)) out.pledge = { d: todayKeyStr, k: k, t: '', done: pl.done ? 1 : 0 };
+    }
+    ['easy', 'normal', 'hard', 'master'].forEach(k => {
+      const v = x.best && x.best[k];
+      if (v && typeof v === 'object' && !Array.isArray(v)) { const m = num(v.moves), s = num(v.sec); if (m != null && s != null && m >= 0 && m < 100000 && s >= 0 && s < 1000000) out.best[k] = { moves: m, sec: s }; }
+    });
+    if (x.gb && typeof x.gb === 'object' && !Array.isArray(x.gb)) {
+      Object.keys(x.gb).forEach(k => {
+        if (!GAME_META[k]) return;
+        const v = x.gb[k];
+        if (!v || typeof v !== 'object' || Array.isArray(v)) return;
+        const clean = {};
+        Object.keys(v).forEach(f => { const n = num(v[f]); if (n != null && Math.abs(n) < 1e7) clean[f] = n; });
+        if (Object.keys(clean).length) out.gb[k] = clean;
+      });
+    }
+    if (x.plays && typeof x.plays === 'object' && !Array.isArray(x.plays)) {
+      Object.keys(x.plays).forEach(k => { if (GAME_META[k]) { const n = num(x.plays[k]); if (n != null && n >= 0 && n < 1e6) out.plays[k] = Math.round(n); } });
+    }
+    if (x.bench && typeof x.bench === 'object' && !Array.isArray(x.bench)) {
+      Object.keys(x.bench).forEach(k => { if (GAME_META[k]) { const n = num(x.bench[k]); if (n != null && n >= 0 && n <= 100) out.bench[k] = n; } });
+    }
+    return out;
+  }
+  function applyBackupExtras(x) {
+    const ex = sanitizeExtras(x);
+    if (!ex) return;
+    try {
+      if (ex.pledge) localStorage.setItem(PLEDGE_KEY, JSON.stringify(ex.pledge)); else localStorage.removeItem(PLEDGE_KEY);
+      if (typeof loadPledge === 'function') loadPledge();
+      Object.keys(ex.best).forEach(k => localStorage.setItem('mindgarden_best_' + k, JSON.stringify(ex.best[k])));
+      Object.keys(ex.gb).forEach(k => localStorage.setItem('mindgarden_gb_' + k, JSON.stringify(ex.gb[k])));
+      if (Object.keys(ex.plays).length) localStorage.setItem('mindgarden_plays', JSON.stringify(ex.plays)); else localStorage.removeItem('mindgarden_plays');
+      if (Object.keys(ex.bench).length) localStorage.setItem('mindgarden_bench', JSON.stringify(ex.bench)); else localStorage.removeItem('mindgarden_bench');
+    } catch (e) {}
+  }
   function copyBackup() {
-    const txt = JSON.stringify(store), msg = document.getElementById('sheetMsg');
+    let out;
+    try { out = Object.assign({}, store, { _backup: backupExtras() }); } catch (e) { out = store; }
+    const txt = JSON.stringify(out), msg = document.getElementById('sheetMsg');
     const manual = () => { document.getElementById('restoreTxt').value = txt; msg.textContent = L('아래 칸의 내용을 직접 복사해 보관하세요.', 'Copy the text in the box below and keep it safe.'); };
     if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => { msg.textContent = L('복사했어요. 메모장이나 메시지에 붙여넣어 보관하세요.', 'Copied. Paste it into a note or message to keep it.'); }, manual);
     else manual();
@@ -9417,9 +9486,15 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     try {
       const raw = JSON.parse(document.getElementById('restoreTxt').value);
       if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('bad');
+      const extra = raw._backup;
       const d = sanitizeStore(raw);
+      if (d._backup !== undefined) delete d._backup;
       if (!confirm(L('현재 기록을 백업 내용으로 바꿀까요?', 'Replace your current records with this backup?'))) return;
       store = d; saveStore(); goals = normalizeGoals(store._goals); try { renderGoalSettings(); } catch (e2) {} render(); if (typeof renderBodyCard === 'function') renderBodyCard();
+      if (extra && typeof extra === 'object') { try { applyBackupExtras(extra); } catch (e3) {} }
+      try { renderPledge(); } catch (e4) {}
+      try { if (document.getElementById('hubGrid')) renderHub(); } catch (e4) {}
+      try { if (document.getElementById('bdBtn')) renderBadges(); } catch (e4) {}
       msg.textContent = L('복원했어요.', 'Restored.');
     } catch (e) { msg.textContent = L('백업 내용이 올바르지 않아요.', "This backup isn't valid."); }
   }

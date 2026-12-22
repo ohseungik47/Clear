@@ -87,7 +87,7 @@
       o.mindgarden_gb_stroop = JSON.stringify({ stage: 5, q: 12 });
       o.mindgarden_bench = JSON.stringify({ memory: 18, calc: 22, digits: 15, diff: 20, stroop: 25 });
     }
-    if (seed === true || seed === '1' || seed === 'lb') o.mindgarden_v1 = seedStore(seed === 'full');
+    if (seed === true || seed === '1' || seed === 'lb' || seed === 'full') o.mindgarden_v1 = seedStore(seed === 'full');
     if (seed === 'full') {
       o.clear_nickname = '테스터';
       o.clear_lb_optin = '1';
@@ -443,7 +443,9 @@
       ck('export: copyBackup produced valid JSON', !!exp && typeof exp === 'object', exported.length + ' chars; keys=' + (exp ? Object.keys(exp).length : 0));
       const expKeys = exp ? Object.keys(exp) : [];
       ck('export: includes dates/_body/_brainHist/_goals/_habits/_checkups', exp && exp._body && exp._brainHist && exp._goals && exp._habits && exp._checkups && expKeys.filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).length === 12, expKeys.filter(k => /^\d{4}/.test(k)).length + ' dates');
-      ck('export: does NOT contain pledge (separate store)', !exported.includes('mindgarden_pledge'), '');
+      const expStore = exp ? JSON.parse(JSON.stringify(exp)) : null; if (expStore) delete expStore._backup;
+      ck('export: includes records extras (_backup: pledge/best/gb/plays/bench)', !!(exp && exp._backup && exp._backup.pledge && exp._backup.pledge.t === '물 2잔 마시기' && exp._backup.best && exp._backup.best.normal && exp._backup.gb && exp._backup.gb.calc && exp._backup.plays && exp._backup.bench), JSON.stringify(exp && exp._backup ? Object.keys(exp._backup) : null));
+      const origPledge = localStorage.getItem('mindgarden_pledge'), origGb = localStorage.getItem('mindgarden_gb_calc'), origBest = localStorage.getItem('mindgarden_best_normal'), origPlays = localStorage.getItem('mindgarden_plays'), origBench = localStorage.getItem('mindgarden_bench'), origNick = localStorage.getItem('clear_nickname');
       // snapshot trends/streak before wipe
       const beforeStreak = (d.getElementById('streakText') || {}).textContent || '';
       w.showCat('health'); await sleep(160); const tc0 = d.getElementById('trendCard'); if (tc0) { tc0.open = true; w.renderTrend(); } await sleep(120);
@@ -460,26 +462,29 @@
       const tc1 = d.getElementById('trendCard'); if (tc1) { tc1.open = true; w.renderTrend(); }
       await sleep(120);
       const wipeStats = (d.getElementById('trendStats') || {}).innerText || '';
-      ck('wipe: trend shows empty state', !(d.getElementById('trendChart') || {}).querySelector || true, ''); // checked via text below
-      const wipeEmpty = (d.getElementById('trendChart') || {}).innerText || '';
+      const tchartW = d.getElementById('trendChart');
+      ck('wipe: trend SVG gone', !(tchartW && tchartW.querySelector('svg')), '');
+      const wipeEmpty = (tchartW || {}).innerText || '';
       ck('wipe: trend empty message', wipeEmpty.length > 0 && wipeStats.length === 0, wipeEmpty.slice(0, 40));
       ck('wipe: body card reset', !(localStorage.getItem('mindgarden_v1') || '').includes('_body'), '');
-      // Wipe leftovers check: pledge / game best / plays / nickname remain?
-      const leftovers = ['mindgarden_pledge', 'mindgarden_gb_calc', 'mindgarden_best_normal', 'mindgarden_plays', 'clear_nickname'].filter(k => localStorage.getItem(k));
+      const leftovers = ['mindgarden_pledge', 'mindgarden_gb_calc', 'mindgarden_best_normal', 'mindgarden_plays', 'mindgarden_bench', 'mindgarden_lb_sent'].filter(k => localStorage.getItem(k));
       ck('wipe: leftover localStorage record keys', leftovers.length === 0, leftovers.join(','));
+      ck('wipe: settings kept (language + nickname)', localStorage.getItem('brainfit_lang') === 'ko' && localStorage.getItem('clear_nickname') === origNick, localStorage.getItem('clear_nickname'));
       w.showCat('home'); await sleep(120);
       // 3) restore exported JSON
       d.getElementById('restoreTxt').value = exported;
       try { w.restoreBackup(); } catch (e) { ck('restore: no exception', false, e.message); }
       await sleep(320);
       let restored = null; try { restored = JSON.parse(localStorage.getItem('mindgarden_v1') || '{}'); } catch (e) {}
-      const same = JSON.stringify(restored) === JSON.stringify(exp);
+      const same = JSON.stringify(restored) === JSON.stringify(expStore);
       let diffKey = '';
-      if (!same && restored && exp) {
-        const ks = new Set([...Object.keys(restored), ...Object.keys(exp)]);
-        for (const k of ks) { if (JSON.stringify(restored[k]) !== JSON.stringify(exp[k])) { diffKey = k; break; } }
+      if (!same && restored && expStore) {
+        const ks = new Set([...Object.keys(restored), ...Object.keys(expStore)]);
+        for (const k of ks) { if (JSON.stringify(restored[k]) !== JSON.stringify(expStore[k])) { diffKey = k; break; } }
       }
       ck('restore: every store field identical to export', same, diffKey ? ('diff at ' + diffKey) : '');
+      ck('restore: pledge restored (today custom promise)', localStorage.getItem('mindgarden_pledge') === origPledge, (d.getElementById('plgActive') || {}).innerText ? (d.getElementById('plgActive').innerText || '').replace(/\s+/g, ' ').slice(0, 50) : 'missing');
+      ck('restore: game best/plays/bench restored', localStorage.getItem('mindgarden_gb_calc') === origGb && localStorage.getItem('mindgarden_best_normal') === origBest && localStorage.getItem('mindgarden_plays') === origPlays && localStorage.getItem('mindgarden_bench') === origBench, 'gb=' + !!localStorage.getItem('mindgarden_gb_calc') + ' best=' + !!localStorage.getItem('mindgarden_best_normal'));
       const afterStreak = (d.getElementById('streakText') || {}).textContent || '';
       ck('restore: streak text restored', afterStreak === beforeStreak && afterStreak.length > 0, afterStreak.slice(0, 30));
       w.showCat('health'); await sleep(140); const tc2 = d.getElementById('trendCard'); if (tc2) { tc2.open = true; w.renderTrend(); } await sleep(120);
@@ -505,6 +510,7 @@
         ['xss', JSON.stringify({ '2026-12-22': { exercise: 5, diet: ['<img src=x onerror="window.__xss=1">'], custom: ['<script>window.__xss=2<\/script>'], note: '<img src=x onerror="window.__xss=3">' }, _habits: [{ id: 'h', t: '<img src=x onerror="window.__xss=4">' }] }) ]
       ];
       const beforeBad = localStorage.getItem('mindgarden_v1');
+      const baseScripts = d.querySelectorAll('script:not([src])').length;
       const corruptRes = [];
       for (const [name, raw] of tests) {
         let threw = '';
@@ -517,20 +523,20 @@
         const msg = (d.getElementById('sheetMsg') || {}).textContent || '';
         const now = localStorage.getItem('mindgarden_v1') || '';
         const probe = d.createElement('div'); probe.innerHTML = now;
-        const injected = probe.querySelectorAll('img[src="x"], script').length;
-        // check the displayed page for injected onerror imgs
-        const liveInjected = d.querySelectorAll('img[src="x"], script:not([src])').length;
-        corruptRes.push({ name, threw, msg: msg.slice(0, 40), validChanged: now !== beforeBad, injected, liveInjected, xss: window.__xss || 0, hasNaN: /NaN|undefined|Infinity/.test(d.body.innerText || '') });
+        const probeInj = probe.querySelectorAll(':scope > img[src="x"]').length;
+        const liveImgX = d.querySelectorAll('img[src="x"]').length;
+        const liveInjected = liveImgX + Math.max(0, d.querySelectorAll('script:not([src])').length - baseScripts);
+        corruptRes.push({ name, threw, msg: msg.slice(0, 40), unchanged: now === beforeBad, changed: now !== beforeBad, probeInj, liveInjected, xss: window.__xss || 0, hasNaN: /NaN|undefined|Infinity/.test(d.body.innerText || '') });
         // restore the good backup again for next iteration
         d.getElementById('restoreTxt').value = exported; try { w.restoreBackup(); } catch (e) {} await sleep(80);
       }
       const invalidNames = ['bad-json', 'array', 'null', 'string', 'empty'];
-      const invalidThrew = corruptRes.filter(x => invalidNames.indexOf(x.name) >= 0 && (x.threw || x.xss || x.liveInjected || x.injected));
-      ck('corrupt: invalid JSON inputs rejected without crash/XSS', invalidThrew.length === 0, invalidThrew.map(x => x.name + ':' + x.threw).join(','));
+      const invalidThrew = corruptRes.filter(x => invalidNames.indexOf(x.name) >= 0 && (x.threw || x.xss || x.liveInjected || x.probeInj || !x.unchanged));
+      ck('corrupt: invalid inputs rejected gracefully and existing data preserved', invalidThrew.length === 0, invalidThrew.map(x => x.name + ':' + (x.threw || ('unchanged=' + x.unchanged))).join(','));
       const invalidMsgOk = corruptRes.filter(x => invalidNames.indexOf(x.name) >= 0 && x.msg.length > 0);
       ck('corrupt: invalid inputs show graceful message', invalidMsgOk.length === invalidNames.length, invalidMsgOk.map(x => x.name + '=' + x.msg).join(' / ').slice(0, 120));
-      const anyXss = corruptRes.filter(x => x.xss || x.liveInjected || x.injected);
-      ck('corrupt/xss: no injected elements or script exec', anyXss.length === 0, anyXss.map(x => x.name + '(inj=' + x.injected + ',live=' + x.liveInjected + ',xss=' + x.xss + ')').join(','));
+      const anyXss = corruptRes.filter(x => x.xss || x.liveInjected || x.probeInj);
+      ck('corrupt/xss: no injected elements or script exec', anyXss.length === 0, anyXss.map(x => x.name + '(probe=' + x.probeInj + ',live=' + x.liveInjected + ',xss=' + x.xss + ')').join(','));
       const nanAny = corruptRes.filter(x => x.hasNaN);
       ck('corrupt: no NaN/undefined/Infinity in UI after any restore', nanAny.length === 0, nanAny.map(x => x.name).join(','));
       ck('corrupt: prototype pollution absent', ({}).polluted === undefined, String(({}).polluted));
@@ -542,7 +548,7 @@
       d.getElementById('restoreTxt').value = exported; try { w.restoreBackup(); } catch (e) {}
       await sleep(200);
       const finalStore = JSON.parse(localStorage.getItem('mindgarden_v1') || '{}');
-      ck('after corrupt tests: good backup restores identically', JSON.stringify(finalStore) === JSON.stringify(exp), '');
+      ck('after corrupt tests: good backup restores identically', JSON.stringify(finalStore) === JSON.stringify(expStore), '');
       const failed = out.filter(x => !x.ok);
       finish({ checks: out, corrupt: corruptRes, fail: failed }, 'BACKUP pass=' + (out.length - failed.length) + '/' + out.length + '\n' + failed.map(x => 'FAIL ' + x.n + ' :: ' + x.info).join('\n'));
       return;
