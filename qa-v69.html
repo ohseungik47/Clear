@@ -124,6 +124,16 @@
     const getDay = () => JSON.parse(E('JSON.stringify(store["' + todayKey + '"]) || "null"'));
     res.log = {};
     const tileClick = id => { const cb = d.querySelector('#opt-exercise input[value="' + id + '"]'); const lab = cb.closest('label'); lab.click(); };
+    // clean-day auto 10 min test (first aerobic check fills 10 min; non-aerobic adds none)
+    E('(function(){ var k=dateKey(todayD); delete store[k]; saveStore(); render(); })()'); await sleep(80);
+    tileClick('run'); await sleep(90);
+    res.auto10 = { day: JSON.parse(E('JSON.stringify(store[dateKey(todayD)]||null)')), stats: JSON.parse(E('JSON.stringify(exWeekStats())')), toast: (d.querySelector('.toast') || {}).textContent || '' };
+    tileClick('swim'); await sleep(80);
+    res.auto10.afterSecondAerobic = JSON.parse(E('JSON.stringify(store[dateKey(todayD)]||null)')).exercise;
+    E('(function(){ var k=dateKey(todayD); delete store[k]; saveStore(); render(); })()'); await sleep(60);
+    tileClick('balance'); await sleep(80);
+    res.auto10.balanceOnly = { day: JSON.parse(E('JSON.stringify(store[dateKey(todayD)]||null)')), stats: JSON.parse(E('JSON.stringify(exWeekStats())')) };
+    E('(function(){ var k=dateKey(todayD); delete store[k]; saveStore(); render(); })()'); await sleep(60);
     tileClick('walk'); await sleep(90);
     res.log.afterWalk = { day: getDay(), stats: JSON.parse(E('JSON.stringify(exWeekStats())')), toast: (d.querySelector('.toast') || {}).textContent || '', toastUndo: !!d.querySelector('.toast .toast-btn') };
     res.log.afterWalkPillar = Array.from(d.querySelectorAll('#exPillars .exp-item')).map(x => x.dataset.p + ':' + x.querySelector('.exp-val').textContent.trim() + (x.classList.contains('done') ? '✓' : '')).join(' | ');
