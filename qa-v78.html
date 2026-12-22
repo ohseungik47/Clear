@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Clear v78 QA Harness (temporary)</title>
+<meta name="robots" content="noindex">
+<style>
+  html, body { margin: 0; padding: 0; background: #0b1114; }
+  iframe#f { display: block; border: 0; background: #fff; }
+  #status { padding: 10px 14px; font: 12px/1.5 monospace; color: #e6f7f2; white-space: pre-wrap; word-break: break-word; }
+  body.clean #status { display: none; }
+  body.clean { overflow: hidden; }
+</style></head>
+<body>
+<iframe id="f" title="Clear app QA frame"></iframe>
+<div id="status">loading…</div>
+<script>
+(function () {
+  const qs = new URLSearchParams(location.search);
+  const qerr = [];
+  let loadSeq = 0;
+  const f = document.getElementById('f');
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const setStatus = t => { document.getElementById('status').textContent = t; };
+  window.QA = { ready: false, done: false, result: null, progress: '', errors: qerr };
+
+  function setLS(obj) {
+    try { localStorage.clear(); } catch (e) {}
+    Object.keys(obj || {}).forEach(k => { try { localStorage.setItem(k, obj[k]); } catch (e) {} });
+  }
+  function hookFrame(w) {
+    try {
+      if (w.__qaHook) return;
+      w.__qaHook = true;
+      w.addEventListener('error', ev => qerr.push('err:' + (ev.message || ev.type)));
+      w.addEventListener('unhandledrejection', ev => qerr.push('rej:' + ((ev.reason && ev.reason.message) || ev.reason)));
+      if (!w.__qaConsole) {
+        w.__qaConsole = true;
+        w.console.error = function () { qerr.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 240)); };
+      }
+    } catch (e) {}
+  }
+  function readyOk(w, d) {
+    if (!d || !d.getElementById('gameScreen')) return false;
+    const fns = ['openHealthGuide', 'openGames', 'openGame', 'closeGames', 'showCat', 'showResult', 'setGame', 'fingerWeekStats', 'renderHomeFinger', 'togglePledgeDone', 'setPledge', 'ciIcon', 'icoEmoji', 'shutSheet'];
+    for (let i = 0; i < fns.length; i++) { if (typeof w[fns[i]] !== 'function') return false; }
+    return d.querySelectorAll('#homeQuick .qc').length === 6 &&
+      !!d.getElementById('radarCard') && !!d.querySelector('#radarBody .rdr-chart') &&
+      d.querySelectorAll('#courseBody .crs-item').length === 3 &&
+      (d.querySelectorAll('#pledgeCard .plg-pick').length === 5 || !!d.getElementById('plgActive'));
+  }
+  function loadFrame(url, setupLS) {
+    return new Promise(resolve => {
+      if (setupLS !== undefined) setLS(setupLS);
+      qerr.length = 0;
+      const tag = 'qa_tag=r' + (++loadSeq) + '-' + Date.now();
+      const full = url + (url.indexOf('?') >= 0 ? '&' : '?') + tag;
+      let done = false, tries = 0;
+      const finish = ok => { if (done) return; done = true; clearInterval(timer); f.onload = null; f.style.visibility = ''; resolve(ok); };
+      f.onload = () => { try { hookFrame(f.contentWindow); } catch (e) {} };
+      f.src = full;
+      const timer = setInterval(() => {
+        tries++;
+        let w, d;
+        try { w = f.contentWindow; d = w && w.document; } catch (e) { return; }
+        let hasTag = false;
+        try { hasTag = String(w.location.href).indexOf('qa_tag=r' + loadSeq + '-') >= 0; } catch (e) {}
+        if (hasTag) hookFrame(w);
+        if (hasTag && readyOk(w, d)) {
+          setTimeout(() => finish(true), 480);
+        } else if (tries > 500) finish(false);
+      }, 100);
+    });
+  }
+  function waitReload(condFn, timeout) {
+    const t0 = Date.now();
+    return new Promise(resolve => {
+      const tm = setInterval(() => {
+        let w, d;
+        try { w = f.contentWindow; d = w && w.document; } catch (e) { w = null; }
+        if (w) { hookFrame(w); }
+        let ok = false;
+        try { ok = w && d && readyOk(w, d) && (!condFn || condFn(w, d)); } catch (e) {}
+        if (ok) { clearInterval(tm); setTimeout(() => resolve(w), 200); }
+        else if (Date.now() - t0 > (timeout || 12000)) { clearInterval(tm); resolve(null); }
+      }, 120);
+    });
+  }
+  function genStore() {
+    const pad = n => String(n).padStart(2, '0');
+    const keyFor = off => { const d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+    const st = {};
+    st[keyFor(0)] = { exercise: 20, exerciseTypes: ['walk', 'strength'], diet: ['leafy', 'berries', 'tea', 'grains', 'fish', 'lowfry'], social: false, socialTypes: [], cognitive: ['reading', 'puzzle', 'quickcalc'], health: ['sleep', 'sleepreg', 'bp', 'hearing', 'mood', 'breath'], sleepH: 7.5 };
+    st[keyFor(1)] = { exercise: 15, exerciseTypes: ['walk', 'bike'], diet: ['leafy', 'veg', 'grains', 'oil', 'fish', 'lowfry'], social: true, socialTypes: ['call'], cognitive: ['reading', 'crossword'], health: ['sleep', 'bp', 'nosmoke', 'hearing', 'vision'], sleepH: 7.2 };
+    st[keyFor(2)] = { exercise: 0, diet: ['leafy', 'tea', 'grains'], social: false, socialTypes: [], cognitive: ['puzzle'], health: ['sleepreg', 'bp', 'ldl', 'noise'], sleepH: 7.8 };
+    st[keyFor(3)] = { exercise: 25, exerciseTypes: ['strength', 'pushup'], diet: ['veg', 'berries', 'nuts', 'seafood'], social: true, socialTypes: ['msg', 'class'], cognitive: ['puzzle', 'calligraphy'], health: ['sleep', 'nosmoke', 'hearing', 'vision', 'mood', 'breath'], sleepH: 8 };
+    st[keyFor(4)] = { exercise: 10, exerciseTypes: ['walk'], diet: ['leafy', 'beans', 'poultry'], social: false, socialTypes: [], cognitive: ['reading', 'skill', 'music'], health: ['bp', 'vision', 'safe', 'mood'], sleepH: 7 };
+    st[keyFor(5)] = { exercise: 0, diet: ['grains', 'fish'], social: true, socialTypes: ['family', 'meal'], cognitive: ['spot'], health: ['sleep', 'bp', 'breath'], sleepH: 7.2 };
+    st[keyFor(6)] = { exercise: 0, diet: ['berries', 'nuts', 'egg'], social: false, socialTypes: [], cognitive: ['reading'], health: [], sleepH: 7.5 };
+    st[keyFor(7)] = { exercise: 15, exerciseTypes: ['walk'], diet: ['leafy', 'grains', 'fish'], social: true, socialTypes: ['call'], cognitive: ['puzzle', 'reading'], health: ['sleep', 'bp'], sleepH: 7.2 };
+    st[keyFor(8)] = { exercise: 0, diet: ['leafy', 'veg', 'nuts'], social: false, socialTypes: [], cognitive: ['reading', 'crossword'], health: ['bp', 'hearing'], sleepH: 7 };
+    st[keyFor(9)] = { exercise: 20, exerciseTypes: ['walk', 'balance'], diet: ['leafy', 'grains', 'beans', 'fish', 'lowfry'], social: true, socialTypes: ['club', 'talk'], cognitive: ['puzzle', 'lecture', 'music'], health: ['sleep', 'bp', 'vision'], sleepH: 7.5 };
+    st[keyFor(10)] = { exercise: 15, exerciseTypes: ['walk'], diet: ['veg', 'berries', 'egg'], social: false, socialTypes: [], cognitive: ['reading'], health: ['sleep'], sleepH: 7 };
+    st[keyFor(11)] = { exercise: 0, diet: ['grains', 'oil', 'poultry'], social: false, socialTypes: [], cognitive: ['puzzle', 'writing'], health: ['bp', 'hearing', 'mood', 'breath'], sleepH: 6.5 };
+    st[keyFor(12)] = { exercise: 10, exerciseTypes: ['walk'], diet: ['leafy', 'grains'], social: true, socialTypes: ['family'], cognitive: ['skill'], health: ['sleep', 'bp'], sleepH: 7.3 };
+    st[keyFor(13)] = { exercise: 0, diet: ['berries', 'nuts'], social: false, socialTypes: [], cognitive: ['music'], health: [], sleepH: 7 };
+    return JSON.stringify(st);
+  }
+  function baseLS(lang, seed) {
+    const o = { brainfit_lang: lang, ttoryeot_lang: lang, mindgarden_intro: '1' };
+    if (seed) o.mindgarden_v1 = genStore();
+    return o;
+  }
+
+  const wpx = parseInt(qs.get('w') || '390', 10);
+  const hpx = parseInt(qs.get('h') || '844', 10);
+  if (wpx) { f.style.width = wpx + 'px'; f.style.height = hpx + 'px'; }
+  if (qs.get('clean') === '1') document.body.classList.add('clean');
+
+  const E = (w, code) => { try { return w.eval(code); } catch (e) { return 'ERR:' + (e && e.message); } };
+  const J = (w, code) => { const r = E(w, code); if (typeof r === 'string' && r.indexOf('ERR:') === 0) return { __err: r }; try { return JSON.parse(r); } catch (e) { return { __raw: String(r) }; } };
+  const T = (el) => el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : '';
+  const txt = s => String(s || '').replace(/\s+/g, ' ').trim();
+  const q = (d, sel) => d.querySelector(sel);
+  const qa = (d, sel) => Array.from(d.querySelectorAll(sel));
+  async function waitFor(fn, timeout, step) {
+    const t0 = Date.now();
+    while (Date.now() - t0 < (timeout || 12000)) {
+      let v; try { v = fn(); } catch (e) {}
+      if (v) return v;
+      await sleep(step || 60);
+    }
+    return null;
+  }
+  function timers(w) {
+    const s = E(w, 'JSON.stringify({iv: gameIntervals.length, to: gameTimers.length, gTimerId: gTimerId ? 1 : 0, schTimer: schTimer ? 1 : 0, routT: routT ? 1 : 0, breathT: breathTimer ? 1 : 0})');
+    if (typeof s === 'string' && s.indexOf('ERR:') !== 0) { try { return JSON.parse(s); } catch (e) {} }
+    return { __err: s };
+  }
+  function resultShown(d) {
+    const r = d.getElementById('gameResult');
+    return !!(r && r.style.display !== 'none' && r.querySelector('.res-card'));
+  }
+  function push(r, n, ok, info) { r.checks.push({ n: n, ok: !!ok, info: info === undefined ? '' : info }); return !!ok; }
+  function summary(r) {
+    if (!r || !r.checks) return r;
+    r.fail = r.checks.filter(c => !c.ok).map(c => ({ n: c.n, info: c.info }));
+    r.passN = r.checks.filter(c => c.ok).length; r.failN = r.fail.length;
+    r.errors = qerr.slice();
+    return r;
+  }
+
+  // ============================== VIEW (screenshots) ==============================
+  async function runView() {
+    const lang = qs.get('lang') || 'ko';
+    const theme = qs.get('theme') || '';
+    const go = qs.get('go') || 'home';
+    const scroll = qs.get('scroll') || '';
+    const off = parseInt(qs.get('off') || '0', 10);
+    const seed = qs.get('seed') !== '0';
+    const LS = baseLS(lang, seed);
+    if (theme) { LS.mindgarden_theme = theme; }
+    const ok = await loadFrame('./index.html?qa=v78-view-' + Date.now(), LS);
+    if (!ok) { setStatus('load failed'); return; }
+    const w = f.contentWindow, d = w.document;
+    await sleep(460);
+    if (go.indexOf('tab:') === 0) { w.showCat(go.slice(4)); await sleep(420); }
+    else if (go === 'hub') { w.openGames(); await sleep(560); }
+    else if (go.indexOf('game:') === 0) { w.openGames(go.slice(5)); await sleep(1500); }
+    else if (go === 'combo') {
+      w.openGames('calc'); await sleep(820);
+      let froze = false;
+      for (let k = 0; k < 40 && !froze; k++) {
+        const expr = T(q(d, '.calc-expr'));
+        const m = expr.match(/^(\d+)\s*([+−×÷])\s*(\d+)$/);
+        if (!m) { await sleep(90); continue; }
+        const a = +m[1], b = +m[3], op = m[2];
+        const ans = op === '+' ? a + b : op === '−' ? a - b : op === '×' ? a * b : a / b;
+        const btn = qa(d, '#gameAlt .calc-btn').find(x => Number(x.dataset.v) === ans);
+        if (btn) btn.click();
+        for (let t = 0; t < 20; t++) {
+          await sleep(22);
+          if (q(d, '.stage-banner')) { await sleep(120); froze = true; break; }
+        }
+      }
+      // freeze the exact FX moment so screenshots keep the same frame
+      try { w.clearGameTimers(); } catch (e) {}
+      try { const mx = w.setTimeout(function () {}, 0); for (let i = 1; i <= mx + 120; i++) { w.clearTimeout(i); w.clearInterval(i); } } catch (e) {}
+      const fz = d.createElement('style'); fz.textContent = '*, *::before, *::after { animation-play-state: paused !important; }'; d.head.appendChild(fz);
+      d.querySelectorAll('.toast').forEach(t => t.remove());
+      d.title = 'froze=' + froze + ' banner=' + !!q(d, '.stage-banner') + ' pill=' + !!q(d, '#gComboPill.on') + ' chip=' + !!q(d, '.float-chip.stage-chip') + ' combo=' + !!q(d, '.float-chip.combo') + ' plus=' + !!q(d, '.float-chip.mint');
+    }
+    else if (go === 'gamefx') {
+      // freeze a mid-combo frame of calc (no banner) for layout check
+      w.openGames('calc'); await sleep(700);
+      for (let k = 0; k < 5; k++) {
+        const expr = T(q(d, '.calc-expr'));
+        const m = expr.match(/^(\d+)\s*([+−×÷])\s*(\d+)$/);
+        if (!m) break;
+        const a = +m[1], b = +m[3], op = m[2];
+        const ans = op === '+' ? a + b : op === '−' ? a - b : op === '×' ? a * b : a / b;
+        const btn = qa(d, '#gameAlt .calc-btn').find(x => Number(x.dataset.v) === ans);
+        if (btn) btn.click();
+        await sleep(320);
+      }
+    }
+    d.documentElement.style.scrollBehavior = 'auto';
+    if (scroll === 'bottom') w.scrollTo(0, d.documentElement.scrollHeight);
+    else if (scroll) { const a = d.getElementById(scroll); if (a) { const top = a.getBoundingClientRect().top + w.scrollY - off; w.scrollTo(0, Math.max(0, top)); } }
+    await sleep(380);
+    d.querySelectorAll('.toast').forEach(t => t.remove());
+    d.querySelectorAll('.cf').forEach(t => t.remove());
+    setStatus('VIEW lang=' + lang + ' go=' + go + ' errors=' + qerr.length + ' view=' + d.body.dataset.view + ' y=' + Math.round(w.scrollY) + ' title=' + d.title);
+  }
+
+  // ============================== CORE: header, home, dynamic, undo, dates, pledge, theme, fs ==============================
+  async function runCore() {
+    const r = { checks: [] };
+    const ok = await loadFrame('./index.html?qa=v78-core-' + Date.now(), baseLS('ko', false));
+    if (!ok) { push(r, 'core load', false, qerr.join('; ')); return summary(r); }
+    let w = f.contentWindow, d = w.document;
+    await sleep(600);
+
+    // ---- initial hero & icons ----
+    const emojiRe = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+    const heroTxt = T(q(d, 'header.hero'));
+    const heroEmoji = (heroTxt.match(new RegExp(emojiRe.source, 'gu')) || []);
+    push(r, 'hero has no raw emoji', heroEmoji.length === 0, heroEmoji.join(','));
+    push(r, 'hero badges = 5 svg + lv', qa(d, '.badges .badge').length === 6 && qa(d, '.badges .badge svg.ci').length === 5, qa(d, '.badges .badge').length + '/' + qa(d, '.badges .badge svg.ci').length);
+    push(r, 'streak flame svg', !!q(d, '#streakText svg.ci-fire'), T(q(d, '#streakText')));
+    push(r, 'header theme btn svg', !!q(d, '#themeBtn svg'), q(d, '#themeBtn') && q(d, '#themeBtn').innerHTML.slice(0, 60));
+    push(r, 'header fs btn', T(q(d, '#fsBtn')) === '가', T(q(d, '#fsBtn')));
+    push(r, 'ring initial 0%', T(q(d, '#ringPct')) === '0' && q(d, '#ringFg') && q(d, '#ringFg').style.strokeDashoffset === '264' && !q(d, '.ring.hi') && !q(d, '.ring.max'), T(q(d, '#ringPct')) + ' off=' + (q(d, '#ringFg') || {}).style.strokeDashoffset);
+    const lvTxt = T(q(d, '.badge.lv'));
+    push(r, 'level pill sane', /^Lv\.\d+ .+ · \d+XP$/.test(lvTxt) && lvTxt.indexOf('NaN') < 0, lvTxt);
+    push(r, 'radar renders', !!q(d, '#radarBody svg.rdr-chart') && qa(d, '#radarBody .rdr-leg').length === 5, qa(d, '#radarBody .rdr-leg').length);
+    push(r, 'course 3 items', qa(d, '#courseBody .crs-item').length === 3 && !!q(d, '#courseBody .crs-ico svg'), qa(d, '#courseBody .crs-item').length);
+    push(r, 'pledge presets 5', qa(d, '#pledgeCard .plg-pick').length === 5, qa(d, '#pledgeCard .plg-pick').length);
+    push(r, 'home no NaN/undefined', !/NaN|undefined|Infinity/.test(T(q(d, '.wrap'))), '');
+    // glass bar sticky + scrolled class
+    const navCs = w.getComputedStyle(q(d, '.wrap > .daynav'));
+    push(r, 'daynav sticky glass', navCs.position === 'sticky' && (navCs.backdropFilter || navCs.webkitBackdropFilter || '').indexOf('blur') >= 0, navCs.position + ' ' + navCs.backdropFilter);
+    w.scrollTo(0, 400); await sleep(120);
+    push(r, 'daynav scrolled hairline', q(d, '.wrap > .daynav').classList.contains('scrolled'), q(d, '.wrap > .daynav').className);
+    w.scrollTo(0, 0); await sleep(80);
+
+    // ---- home accordion open/close ----
+    const hm = q(d, '#homeMore');
+    push(r, 'homeMore starts closed', !!hm && !hm.open, hm ? String(hm.open) : 'missing');
+    if (hm) { q(d, '#homeMore > summary').click(); await sleep(340); push(r, 'homeMore opens', hm.open && q(d, '#homeMore .clean-body').offsetHeight > 40, hm.open + ':' + (q(d, '#homeMore .clean-body') || {}).offsetHeight); q(d, '#homeMore > summary').click(); await sleep(260); push(r, 'homeMore closes', !hm.open, ''); }
+
+    // ---- progress ring + tabs/undo ----
+    w.showCat('exercise'); await sleep(300);
+    const exCb = q(d, '#opt-exercise input[type=checkbox]');
+    exCb.click(); await sleep(220);
+    push(r, 'exercise tile auto +10min', q(d, '#exerciseVal').value === '10' && /10분/.test(T(q(d, '#exToday'))), q(d, '#exerciseVal').value + ' | ' + T(q(d, '#exToday')));
+    push(r, 'exercise pillar bar moves', parseFloat(qa(d, '#exPillars .exp-bar i')[0].style.width) > 0, qa(d, '#exPillars .exp-bar i')[0].style.width);
+    // undo toast
+    const toastEl = q(d, '.toast');
+    push(r, 'undo toast appears', !!toastEl && !!q(d, '.toast .toast-btn'), toastEl ? T(toastEl) : 'none');
+    if (q(d, '.toast .toast-btn')) { q(d, '.toast .toast-btn').click(); await sleep(250); }
+    push(r, 'undo reverts tile', !q(d, '#opt-exercise input[type=checkbox]').checked && q(d, '#exerciseVal').value === '0' && T(q(d, '.wrap')).indexOf('NaN') < 0, q(d, '#exerciseVal').value);
+    // re-check and set 30
+    q(d, '#opt-exercise input[type=checkbox]').click(); await sleep(160);
+    const ev = q(d, '#exerciseVal'); ev.value = '30'; ev.dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(220);
+    push(r, 'exercise set 30', ev.value === '30' && /30분/.test(T(q(d, '#exToday'))), ev.value + ' | ' + T(q(d, '#exToday')));
+    // diet 5
+    w.showCat('diet'); await sleep(280);
+    let dietCbs = qa(d, '#opt-diet input[type=checkbox]');
+    for (let i = 0; i < 5; i++) { dietCbs[i].click(); await sleep(50); }
+    push(r, 'diet 5 logged', /5\/16/.test(T(q(d, '#dtN'))), T(q(d, '#dtN')));
+    // social
+    w.showCat('social'); await sleep(280);
+    q(d, '#socialToggle').click(); await sleep(200);
+    push(r, 'social toggled', q(d, '#socialToggle').checked && /1\/1|1/.test(T(q(d, '#soDays'))), T(q(d, '#soDays')));
+    // cognitive 2
+    w.showCat('cognitive'); await sleep(280);
+    let cgCbs = qa(d, '#opt-cognitive input[type=checkbox]');
+    cgCbs[0].click(); await sleep(60); cgCbs[1].click(); await sleep(80);
+    push(r, 'cognitive 2 logged', /2\/16/.test(T(q(d, '#cgN'))), T(q(d, '#cgN')));
+    // check ring pct 80 and hi class after animation
+    await sleep(950);
+    push(r, 'ring pct 80', T(q(d, '#ringPct')) === '80', T(q(d, '#ringPct')));
+    push(r, 'ring hi glow at 80%', q(d, '.ring').classList.contains('hi') && !q(d, '.ring').classList.contains('max'), q(d, '.ring').className);
+    const off80 = parseFloat(q(d, '#ringFg').style.strokeDashoffset);
+    push(r, 'ring strokeDashoffset ~52.8', Math.abs(off80 - 264 * 0.2) < 1.5, String(off80));
+    // health 4 -> 100
+    w.showCat('health'); await sleep(300);
+    let hlCbs = qa(d, '#opt-health input[type=checkbox]');
+    for (let i = 0; i < 4; i++) { hlCbs[i].click(); await sleep(50); }
+    await sleep(1000);
+    push(r, 'ring pct 100', T(q(d, '#ringPct')) === '100', T(q(d, '#ringPct')));
+    push(r, 'ring max pulse at 100%', q(d, '.ring').classList.contains('max'), q(d, '.ring').className);
+    push(r, 'ring offset 0', parseFloat(q(d, '#ringFg').style.strokeDashoffset || '999') < 1, q(d, '#ringFg').style.strokeDashoffset);
+    push(r, 'health 4 logged', /4\/16/.test(T(q(d, '#hToday'))), T(q(d, '#hToday')));
+    push(r, 'hero complete message + toast/cf', /모두 채웠어요/.test(T(q(d, '#heroMsg'))) && qa(d, '.cf').length > 0, T(q(d, '#heroMsg')) + ' cf=' + qa(d, '.cf').length);
+    push(r, 'badges unlocked count >=1 (lv excluded)', qa(d, '.badges .badge:not(.off):not(.lv)').length >= 1, qa(d, '.badges .badge:not(.off):not(.lv)').length);
+    // radar updates with data
+    const polyPts = q(d, '#radarBody .rdr-poly').getAttribute('points');
+    push(r, 'radar polygon has data', polyPts && polyPts.split(' ').length === 5, polyPts && polyPts.slice(0, 40));
+    // 5-min course jump
+    w.showCat('home'); await sleep(260);
+    const crsItems = qa(d, '#courseBody .crs-item');
+    const target0 = crsItems[0].dataset.d;
+    q(d, '#courseBody .crs-item .crs-go').click(); await sleep(420);
+    const jumped = target0 === 'cognitive' ? q(d, '#gameScreen').classList.contains('open') : (d.body.dataset.view === target0);
+    push(r, 'course CTA jumps to domain', jumped, target0 + ' -> ' + d.body.dataset.view + ' gs=' + q(d, '#gameScreen').classList.contains('open'));
+    if (q(d, '#gameScreen').classList.contains('open')) { w.closeGames(); await sleep(200); }
+    w.showCat('home'); await sleep(200);
+
+    // ---- filters ----
+    const FILT = [['exercise', '#exFilters', '#opt-exercise', 4], ['diet', '#dtFilters', '#opt-diet', 4], ['social', '#soFilters', '#opt-social', 4], ['cognitive', '#cgFilters', '#opt-cognitive', 4], ['health', '#hlFilters', '#opt-health', 4]];
+    for (const [cat, fsel, osel, n] of FILT) {
+      w.showCat(cat); await sleep(240);
+      const btns = qa(d, fsel + ' button');
+      const firstP = btns[1].dataset.p;
+      btns[1].click(); await sleep(160);
+      const vis1 = qa(d, osel + ' .exg').filter(g => !g.hidden).map(g => g.dataset.p);
+      const all1 = qa(d, osel + ' .exg').length;
+      btns[0].click(); await sleep(140);
+      const visAll = qa(d, osel + ' .exg').filter(g => !g.hidden).length;
+      push(r, cat + ' filter works', all1 === n && vis1.length === 1 && vis1[0] === firstP && visAll === n, 'n=' + all1 + ' sel=' + firstP + ' vis1=' + vis1.join(',') + ' all=' + visAll);
+    }
+
+    // ---- date switching isolation ----
+    w.showCat('home'); await sleep(220);
+    const todayKey = E(w, 'todayKeyStr');
+    const prevBtn = q(d, '.daynav .dn[onclick*="shiftDay(-1)"]');
+    const nextBtn = q(d, '.daynav .dn[onclick*="shiftDay(1)"]');
+    prevBtn.click(); await sleep(950);
+    push(r, 'prev date -> yesterday empty', /어제/.test(T(q(d, '#todayDate'))) && T(q(d, '#ringPct')) === '0' && !q(d, '.ring.hi') && !q(d, '.ring.max'), T(q(d, '#todayDate')) + ' pct=' + T(q(d, '#ringPct')));
+    push(r, 'yesterday isolated from today', E(w, 'dayOffset') === -1 && E(w, 'viewDate().getDate()') !== E(w, 'todayD.getDate()'), 'off=' + E(w, 'dayOffset'));
+    w.showCat('exercise'); await sleep(260);
+    const ev2 = q(d, '#exerciseVal'); ev2.value = '5'; ev2.dispatchEvent(new w.Event('change', { bubbles: true })); await sleep(260);
+    push(r, 'yesterday logs exercise 5', ev2.value === '5', ev2.value);
+    nextBtn.click(); await sleep(950);
+    push(r, 'next returns to today with today data', !/어제/.test(T(q(d, '#todayDate'))) && T(q(d, '#ringPct')) === '100' && q(d, '#exerciseVal').value === '30', T(q(d, '#todayDate')) + ' pct=' + T(q(d, '#ringPct')) + ' ex=' + q(d, '#exerciseVal').value);
+    prevBtn.click(); await sleep(700);
+    push(r, 'yesterday data persisted separately', q(d, '#exerciseVal').value === '5', q(d, '#exerciseVal').value);
+    nextBtn.click(); await sleep(700);
+    push(r, 'today unchanged after roundtrip', q(d, '#exerciseVal').value === '30', q(d, '#exerciseVal').value);
+    nextBtn.click(); await sleep(200);
+    push(r, 'next at today stays clamped', E(w, 'dayOffset') === 0, E(w, 'dayOffset'));
+
+    // ---- pledge: preset, undo, custom, empty, cycle, reload persist ----
+    w.showCat('home'); await sleep(240);
+    q(d, '#pledgeCard .plg-pick').click(); await sleep(220);
+    push(r, 'pledge preset sets active', !!q(d, '#plgActive') && T(q(d, '#plgActive b')).length > 0, T(q(d, '#plgActive')));
+    const pb = q(d, '.toast .toast-btn'); if (pb) { pb.click(); await sleep(200); }
+    push(r, 'pledge undo back to presets', !q(d, '#plgActive') && qa(d, '#pledgeCard .plg-pick').length === 5, qa(d, '#pledgeCard .plg-pick').length);
+    qa(d, '#pledgeCard .plg-pick')[1].click(); await sleep(200);
+    q(d, '#plgActive .plg-change').click(); await sleep(200);
+    push(r, 'pledge change -> presets again', !q(d, '#plgActive') && qa(d, '#pledgeCard .plg-pick').length === 5, '');
+    // empty custom edge
+    q(d, '#plgAdd').click(); await sleep(160);
+    push(r, 'pledge empty input ignored', !q(d, '#plgActive') && /적어주세요/.test(T(q(d, '.toast'))), T(q(d, '.toast')));
+    const pin = q(d, '#plgInput'); pin.value = '물 2잔 마시기';
+    q(d, '#plgAdd').click(); await sleep(220);
+    push(r, 'pledge custom saved', !!q(d, '#plgActive') && T(q(d, '#plgActive b')) === '물 2잔 마시기', T(q(d, '#plgActive b')));
+    q(d, '#plgCheck').click(); await sleep(260);
+    push(r, 'pledge done toggles', q(d, '#plgActive').classList.contains('done') && !!q(d, '#plgActive.done'), '');
+    // reload keep LS -> navigate directly (loadFrame would clear LS)
+    qerr.length = 0;
+    await new Promise(res => { f.onload = () => res(); const tag = 'qa_tag=keep-' + Date.now(); f.src = './index.html?' + tag; });
+    w = await waitReload((ww, dd) => dd.querySelector('#plgActive'), 8000);
+    d = w ? w.document : d;
+    push(r, 'pledge persists after reload', !!w && !!q(d, '#plgActive') && T(q(d, '#plgActive b')) === '물 2잔 마시기', w ? T(q(d, '#plgActive b')) : 'reload fail');
+    push(r, 'today data persists after reload', !!w && T(q(d, '#ringPct')) === '100', w ? T(q(d, '#ringPct')) : '');
+
+    // ---- theme toggle + persistence ----
+    if (w) {
+      q(d, '#themeBtn').click(); await sleep(300);
+      push(r, 'dark toggle on', d.documentElement.getAttribute('data-theme') === 'dark' && w.localStorage.getItem('mindgarden_theme') === 'dark', d.documentElement.getAttribute('data-theme'));
+      push(r, 'theme btn icon swapped to sun', !!q(d, '#themeBtn svg.ci-sun'), q(d, '#themeBtn').innerHTML.slice(0, 50));
+      // dark contrast spot checks
+      const contrast = await darkContrast(w, d);
+      push(r, 'dark contrast key pairs >= 3.2', contrast.min >= 3.2, JSON.stringify(contrast));
+      // reload keep
+      await new Promise(res => { f.onload = () => res(); f.src = './index.html?qa_tag=keep2-' + Date.now(); });
+      w = await waitReload((ww, dd) => dd.documentElement.getAttribute('data-theme') === 'dark', 8000);
+      d = w ? w.document : d;
+      push(r, 'dark persists after reload', !!w && d.documentElement.getAttribute('data-theme') === 'dark' && !!q(d, '#themeBtn svg.ci-sun'), w ? d.documentElement.getAttribute('data-theme') : 'reload fail');
+      q(d, '#themeBtn').click(); await sleep(300);
+      push(r, 'light toggle back', d.documentElement.getAttribute('data-theme') === 'light' && !!q(d, '#themeBtn svg.ci-moon'), d.documentElement.getAttribute('data-theme'));
+      // font size toggle
+      q(d, '#fsBtn').click(); await sleep(400);
+      const fsState = J(w, 'JSON.stringify({zoom: document.body.style.zoom, cls: document.documentElement.className, btn: document.getElementById("fsBtn").textContent, prefs: localStorage.getItem("mindgarden_prefs")})');
+      push(r, 'font large applies', String(fsState.zoom) === '1.12' && /fs-large/.test(fsState.cls || ''), JSON.stringify(fsState));
+      const clip = await fontSizeScan(w, d);
+      push(r, 'font large no severe overflow (home)', clip.pageOverflow === false && clip.wide.length === 0, JSON.stringify(clip));
+      q(d, '#fsBtn').click(); await sleep(320);
+      push(r, 'font normal restores', J(w, 'JSON.stringify({zoom: document.body.style.zoom})').zoom === '1', J(w, 'JSON.stringify({zoom: document.body.style.zoom})').zoom);
+    }
+
+    r.timersAtEnd = timers(w);
+    return summary(r);
+  }
+
+  async function darkContrast(w, d) {
+    const parse = c => { const m = String(c).match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(',').map(x => parseFloat(x)); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+    const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+    const bgOf = el => { let e = el; while (e && e.nodeType === 1) { const cs = w.getComputedStyle(e); const c = parse(cs.backgroundColor); if (c && c.a > 0.5) return c; e = e.parentElement; } return parse(w.getComputedStyle(d.body).backgroundColor) || { r: 11, g: 17, b: 20, a: 1 }; };
+    const ratio = (a, b) => { const la = lum(a), lb = lum(b); const hi = Math.max(la, lb), lo = Math.min(la, lb); return (hi + 0.05) / (lo + 0.05); };
+    const sels = ['.wrap > .daynav #todayDate', '.hero h1', '.hero .tagline', '.hero .streak', '.badge.lv', '.hero-msg', '#homeQuick .qc b', '#homeQuick .qc small', '#rxCard .rx-kicker', '#rxCard .rx-title', '#radarCard .rdr-titles h2', '#courseCard .crs-titles h2', '#pledgeCard .plg-titles h2', '#homeMore .clean-sum b', '#homeMore .clean-sum small', '.bottombar .tab[aria-pressed="true"] span:last-child'];
+    const out = []; let min = 99;
+    for (const s of sels) {
+      const el = q(d, s); if (!el) continue;
+      const cs = w.getComputedStyle(el); const fg = parse(cs.color); if (!fg) continue;
+      const bg = bgOf(el); const r = ratio(fg, bg);
+      if (r < min) min = r;
+      if (r < 3.2) out.push({ s: s, r: Math.round(r * 100) / 100, fg: cs.color });
+    }
+    return { min: Math.round(min * 100) / 100, low: out };
+  }
+  async function fontSizeScan(w, d) {
+    const res = { pageOverflow: false, wide: [] };
+    const cats = ['home', 'exercise', 'diet', 'social', 'cognitive', 'health'];
+    for (const c of cats) {
+      w.showCat(c); await sleep(260);
+      if (d.documentElement.scrollWidth > w.innerWidth + 1) res.pageOverflow = c;
+      qa(d, '.wrap *').forEach(el => {
+        if (el.closest('svg') || el.closest('[hidden]')) return;
+        if (el.offsetParent === null && w.getComputedStyle(el).position !== 'fixed') return;
+        const cs = w.getComputedStyle(el);
+        if (['auto', 'scroll', 'hidden', 'clip'].indexOf(cs.overflowX) >= 0) return;
+        if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2) {
+          const rc = el.getBoundingClientRect();
+          if (rc.right > w.innerWidth + 2 || rc.left < -2) res.wide.push(c + ':' + (typeof el.className === 'string' ? el.className : el.tagName).slice(0, 30) + ':' + T(el).slice(0, 20));
+        }
+      });
+    }
+    res.wide = Array.from(new Set(res.wide)).slice(0, 8);
+    w.showCat('home');
+    return res;
+  }
+
+  // ============================== BMI ==============================
+  async function runBmi() {
+    const r = { checks: [] };
+    const pad = n => String(n).padStart(2, '0');
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    const yKey = y.getFullYear() + '-' + pad(y.getMonth() + 1) + '-' + pad(y.getDate());
+    const st = {}; st[yKey] = { exercise: 0, diet: [], social: false, cognitive: [], health: [] };
+    st._body = [{ d: yKey, h: 170, w: 70, bmi: 24.2, std: 'kr' }];
+    const LS = baseLS('ko', true); LS.mindgarden_v1 = JSON.stringify(st);
+    const ok = await loadFrame('./index.html?qa=v78-bmi-' + Date.now(), LS);
+    if (!ok) { push(r, 'bmi load', false, qerr.join('; ')); return summary(r); }
+    let w = f.contentWindow, d = w.document; await sleep(500);
+    w.showCat('health'); await sleep(360);
+    const card = q(d, '#bmiCard');
+    push(r, 'bmi details exists', !!card, '');
+    if (card && !card.open) { q(d, '#bmiCard > summary').click(); await sleep(320); }
+    push(r, 'bmi opens', card && card.open, '');
+    const setVal = (id, v) => { const el = q(d, '#' + id); el.value = v; el.dispatchEvent(new w.Event('input', { bubbles: true })); };
+    const resTxt = () => T(q(d, '#bmiResult'));
+    // live calc
+    setVal('bmiH', '170'); setVal('bmiW', '65'); await sleep(120);
+    let t = resTxt();
+    push(r, 'BMI live calc 22.5', /22\.5/.test(t) && !/NaN|Infinity|undefined/.test(t), t.slice(0, 70));
+    push(r, 'KR default normal', /정상/.test(T(q(d, '#bmiResult .bmi-cat'))) && q(d, '[data-std="kr"]').getAttribute('aria-pressed') === 'true', T(q(d, '#bmiResult .bmi-cat')));
+    // standard toggle: 72kg/170 => 24.9
+    setVal('bmiW', '72'); await sleep(120);
+    const krCat = T(q(d, '#bmiResult .bmi-cat'));
+    q(d, '[data-std="who"]').click(); await sleep(140);
+    const whoCat = T(q(d, '#bmiResult .bmi-cat'));
+    push(r, 'KR vs WHO toggles category (24.9)', /과체중/.test(krCat) && /정상/.test(whoCat), krCat + ' / ' + whoCat);
+    q(d, '[data-std="kr"]').click(); await sleep(120);
+    // 65+ warning
+    setVal('bmiH', '170'); setVal('bmiW', '52'); setVal('bmiA', '70'); setVal('bmiWaist', ''); setVal('bmiSbp', ''); await sleep(140);
+    push(r, '65+ low BMI care note', !!q(d, '#bmiResult .bmi-note.care'), qa(d, '#bmiResult .bmi-note.care').length ? T(q(d, '#bmiResult .bmi-note.care')).slice(0, 60) : 'none');
+    setVal('bmiA', '40'); await sleep(120);
+    push(r, 'age 40 no 65+ note', !q(d, '#bmiResult .bmi-note.care'), '');
+    // weight drop note with previous record 70 -> 68
+    setVal('bmiH', '170'); setVal('bmiW', '68'); setVal('bmiA', '70'); await sleep(140);
+    push(r, '65+ weight drop note reflects 2kg', !!q(d, '#bmiResult .bmi-note.care') && /2kg|2 kg|2 kg|2kg/.test(T(q(d, '#bmiResult .bmi-note.care') + ' ' + q(d, '#bmiResult').innerHTML)), T(q(d, '#bmiResult .bmi-note.care')).slice(0, 70));
+    // waist + sbp notes
+    setVal('bmiWaist', '95'); setVal('bmiSbp', '150'); await sleep(140);
+    push(r, 'waist & sbp notes', /허리둘레가 키의 절반/.test(resTxt()) && /수축기 혈압 150/.test(resTxt()), '');
+    // invalid inputs
+    const bads = [['0', '65', '0'], ['-5', '65', '-1'], ['', '', 'empty'], ['1e9', '1e9', 'huge'], ['abc', 'abc', 'abc'], ['170', '9999', 'huge w'], ['170', '0', '0 w']];
+    const badRes = [];
+    for (const [h, wv, name] of bads) {
+      setVal('bmiH', h); setVal('bmiW', wv); await sleep(80);
+      const tt = resTxt();
+      const bad = /NaN|Infinity|undefined|kg\/m²/.test(tt) || !tt.length;
+      badRes.push({ name: name, ok: !bad && !!q(d, '#bmiResult .bmi-empty'), t: tt.slice(0, 40) });
+    }
+    push(r, 'invalid BMI inputs graceful', badRes.every(x => x.ok), JSON.stringify(badRes));
+    // invalid save
+    setVal('bmiH', ''); setVal('bmiW', ''); q(d, '#bmiSave').click(); await sleep(160);
+    push(r, 'invalid save blocked with toast', /입력해 주세요/.test(T(q(d, '.toast'))) && qa(d, '#bmiHist li').length === 0, T(q(d, '.toast')));
+    // valid save
+    setVal('bmiH', '170'); setVal('bmiW', '68'); setVal('bmiA', '70'); setVal('bmiWaist', '82'); setVal('bmiSbp', '122'); await sleep(120);
+    q(d, '#bmiSave').click(); await sleep(260);
+    push(r, 'save adds history row', qa(d, '#bmiHist li').length === 1 && /BMI 23\.5/.test(T(q(d, '#bmiHist'))), T(q(d, '#bmiHist')).slice(0, 80));
+    push(r, 'save toast', /저장했어요/.test(T(q(d, '.toast'))), T(q(d, '.toast')));
+    // save again same day updates (not duplicate)
+    setVal('bmiW', '67'); await sleep(100); q(d, '#bmiSave').click(); await sleep(220);
+    push(r, 'same-day save updates row', qa(d, '#bmiHist li').length === 1 && /67\.0kg/.test(T(q(d, '#bmiHist'))), T(q(d, '#bmiHist')).slice(0, 80));
+    // std toggled & saved persists after reload
+    q(d, '[data-std="who"]').click(); await sleep(100); q(d, '#bmiSave').click(); await sleep(200);
+    await new Promise(res => { f.onload = () => res(); f.src = './index.html?qa_tag=bmiKeep-' + Date.now(); });
+    w = await waitReload((ww, dd) => dd.getElementById('bmiCard') && ww.document.documentElement.lang === 'ko', 8000);
+    d = w ? w.document : d; await sleep(300);
+    if (w) { w.showCat('health'); await sleep(320); const c2 = q(d, '#bmiCard'); if (c2 && !c2.open) q(d, '#bmiCard > summary').click(); await sleep(280); }
+    push(r, 'BMI history persists after reload', !!w && qa(d, '#bmiHist li').length === 1 && /67\.0kg/.test(T(q(d, '#bmiHist'))), w ? T(q(d, '#bmiHist')).slice(0, 60) : 'reload fail');
+    push(r, 'WHO std persists & inputs restored', !!w && q(d, '[data-std="who"]').getAttribute('aria-pressed') === 'true' && q(d, '#bmiH').value === '170', w ? q(d, '[data-std="who"]').getAttribute('aria-pressed') + ' h=' + q(d, '#bmiH').value : '');
+    return summary(r);
+  }
+
+  // ============================== SHEETS ==============================
+  async function runSheets() {
+    const r = { checks: [] };
+    const ok = await loadFrame('./index.html?qa=v78-sheets-' + Date.now(), baseLS('ko', true));
+    if (!ok) { push(r, 'sheets load', false, qerr.join('; ')); return summary(r); }
+    let w = f.contentWindow, d = w.document; await sleep(600);
+    w.confirm = () => true;
+    const esc = () => { d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); };
+    const closeX = async (sheetId) => {
+      const sh = q(d, '#' + sheetId);
+      const x = sh && sh.querySelector('.sheet-card > .x-close');
+      if (x) x.click();
+      await sleep(320);
+      return sh && !sh.classList.contains('open');
+    };
+
+    // ---- guide sheets (5) ----
+    const guides = [['guideSheet', 'openGuide', '#guideList img', 16], ['soGuideSheet', 'openSocialGuide', '#soGuideList .rk-card, #soGuideBody .rk-card', 0], ['cgGuideSheet', 'openCognitiveGuide', '#cgGuideList .rk-card, #cgGuideBody .rk-card', 0], ['dtGuideSheet', 'openDietGuide', '#dtGuideList .rk-card, #dtGuideBody .rk-card', 0], ['hlGuideSheet', 'openHealthGuide', '#hlGuideBody .rk-card, #hlGuideList .rk-card', 0]];
+    for (const [id, fn, sel, imgN] of guides) {
+      E(w, fn + '()'); await sleep(360);
+      const sh = q(d, '#' + id);
+      const h3 = sh && sh.querySelector('.sheet-card h3');
+      push(r, id + ' opens + svg header', !!sh && sh.classList.contains('open') && !!h3 && !!h3.querySelector('svg.ci'), h3 ? T(h3).slice(0, 26) : 'no-sheet');
+      const srcCount = qa(d, '#' + id + ' .gd-src li').length;
+      push(r, id + ' has citations', srcCount > 0, srcCount);
+      if (imgN) {
+        const imgs = qa(d, '#' + id + ' img');
+        imgs.forEach(im => { im.loading = 'eager'; });
+        sh.querySelector('.sheet-card').scrollTop = 99999; await sleep(300); sh.querySelector('.sheet-card').scrollTop = 0;
+        const loaded = await waitFor(() => imgs.filter(im => im.complete && im.naturalWidth > 0).length === imgN, 9000, 150);
+        push(r, 'guide 16 webp images naturalWidth>0', imgs.length === imgN && !!loaded, imgs.length + ' loaded=' + imgs.filter(im => im.naturalWidth > 0).length);
+        // cite the image names
+        const missing = imgs.filter(im => !/assets\/exercise\/.+\.webp/.test(im.getAttribute('src') || '')).map(im => im.getAttribute('src'));
+        push(r, 'guide image srcs are exercise webp', missing.length === 0, missing.slice(0, 2).join(','));
+      }
+      const closed = await closeX(id);
+      push(r, id + ' closes via X', closed, '');
+    }
+    // Esc closes a sheet
+    E(w, 'openGuide()'); await sleep(320); esc(); await sleep(360);
+    push(r, 'Esc closes sheet (with closing anim)', !q(d, '#guideSheet').classList.contains('open') && !q(d, '#guideSheet').classList.contains('closing'), q(d, '#guideSheet').className);
+
+    // ---- brain check ----
+    E(w, 'openBrainCheck()'); await sleep(360);
+    const bids = qa(d, '#brainSheet input[data-bid]');
+    push(r, 'brain check 12 questions', bids.length === 12 && q(d, '#brainSheet').classList.contains('open'), bids.length);
+    bids.forEach(b => { b.click(); }); await sleep(220);
+    const bsScore = parseInt(T(q(d, '#bsScore')), 10);
+    push(r, 'brain check score 0-100 + tier', bsScore >= 0 && bsScore <= 100 && T(q(d, '#bsGrade')).length > 0, bsScore + ' / ' + T(q(d, '#bsGrade')));
+    q(d, '#bsSave').click(); await sleep(360);
+    push(r, 'brain check saves & closes', !q(d, '#brainSheet').classList.contains('open') && E(w, 'JSON.stringify(store._brain||{})').indexOf('"a"') >= 0, q(d, '#brainSheet').className);
+    push(r, '5-min prescription rendered', !!q(d, '#rxList .rx-item, #rxList > *') && T(q(d, '#rxTotal')).length > 0, T(q(d, '#rxDone')));
+    // 12 questions none checked -> score 100
+    E(w, 'openBrainCheck()'); await sleep(320);
+    qa(d, '#brainSheet input[data-bid]').forEach(b => { if (b.checked) b.click(); }); await sleep(220);
+    push(r, 'brain check 0 checked => 100', T(q(d, '#bsScore')) === '100', T(q(d, '#bsScore')));
+    esc(); await sleep(340);
+
+    // ---- risk check ----
+    E(w, 'openRisk()'); await sleep(340);
+    const rks = qa(d, '#riskSheet input[data-r]');
+    push(r, 'risk 14 items', rks.length === 14, rks.length);
+    rks[0].click(); rks[1].click(); rks[2].click(); await sleep(160);
+    E(w, 'showRisk()'); await sleep(220);
+    push(r, 'risk result counts 3 & lists', /3/.test(T(q(d, '#riskOut'))) && qa(d, '#riskOut .rk-card').length >= 4, T(q(d, '#riskOut')).slice(0, 70));
+    rks.forEach(b => { if (b.checked) b.click(); }); await sleep(120);
+    E(w, 'showRisk()'); await sleep(200);
+    push(r, 'risk empty result message', /체크한 항목이 없어요/.test(T(q(d, '#riskOut'))), T(q(d, '#riskOut')).slice(0, 60));
+    const rClosed = await closeX('riskSheet');
+    push(r, 'risk closes via X', rClosed, '');
+
+    // ---- 1-min breath ----
+    w.showCat('health'); await sleep(300);
+    const hb = q(d, '#accHealthMind'); if (hb && !hb.open) { q(d, '#accHealthMind > summary').click(); await sleep(300); }
+    E(w, 'openBreath()'); await sleep(300);
+    push(r, 'breath opens', q(d, '#breathSheet').classList.contains('open'), q(d, '#breathSheet').className);
+    await sleep(1500);
+    const bt1 = T(q(d, '#breathSheet .breath-t'));
+    push(r, 'breath ticks (inhale 1/6)', /들이쉬세요|Breathe in/.test(bt1) && !!E(w, 'breathTimer'), bt1);
+    const brClosed = await closeX('breathSheet');
+    push(r, 'breath closes via X', brClosed, '');
+    const btA = T(q(d, '#breathSheet .breath-t'));
+    await sleep(1400);
+    const btB = T(q(d, '#breathSheet .breath-t'));
+    push(r, 'breath timer cleaned after close', btA === btB, btA + ' -> ' + btB);
+    push(r, 'breathTimer null after close', E(w, 'breathTimer === null'), String(E(w, 'breathTimer')));
+
+    // ---- 5-min routine ----
+    E(w, 'openRoutine()'); await sleep(300);
+    push(r, 'routine opens with 1/8 + countdown', q(d, '#routSheet').classList.contains('open') && /1 \/ 8/.test(T(q(d, '#routBody'))) && parseInt(T(q(d, '#routBody .rcount')), 10) === 30, T(q(d, '#routBody .rcount')));
+    await sleep(1150);
+    push(r, 'routine ticks down', parseInt(T(q(d, '#routBody .rcount')), 10) === 29, T(q(d, '#routBody .rcount')));
+    const roClosed = await closeX('routSheet');
+    push(r, 'routine closes via X', roClosed, '');
+    const rnA = T(q(d, '#routBody .rcount'));
+    await sleep(1250);
+    const rnB = T(q(d, '#routBody .rcount'));
+    push(r, 'routine interval cleaned after close', rnA === rnB && E(w, 'routT === null'), rnA + ' -> ' + rnB);
+
+    // ---- month ----
+    E(w, 'openMonth()'); await sleep(340);
+    const now = new Date(); const dim = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const mcs = qa(d, '#monthBody .mg .mc');
+    push(r, 'month calendar renders days + today', q(d, '#monthSheet').classList.contains('open') && mcs.length === dim && !!q(d, '#monthBody .mc.td'), mcs.length + '/' + dim);
+    // dots accuracy vs store
+    const stStore = J(w, 'JSON.stringify(JSON.parse(localStorage.getItem("mindgarden_v1")||"{}"))') || {};
+    let actDays = 0;
+    for (let dd = 1; dd <= dim; dd++) {
+      const key = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
+      const x = stStore[key];
+      if (x && ((x.exercise || 0) > 0 || (x.diet || []).length || x.social || (x.cognitive || []).length || (x.health || []).length)) actDays++;
+    }
+    const colored = mcs.filter(mc => parseFloat((mc.style.getPropertyValue('--s') || '0')) > 0).length;
+    push(r, 'month dots match active days', colored === actDays && actDays > 0, colored + '/' + actDays);
+    const title0 = T(q(d, '#monthBody .mh b'));
+    q(d, '#monthBody .mh button').click(); await sleep(220);
+    const title1 = T(q(d, '#monthBody .mh b'));
+    qa(d, '#monthBody .mh button')[1].click(); await sleep(220);
+    const title2 = T(q(d, '#monthBody .mh b'));
+    push(r, 'month prev/next works', title1 !== title0 && title2 === title0, title0 + ' | ' + title1 + ' | ' + title2);
+    const mClosed = await closeX('monthSheet');
+    push(r, 'month closes via X', mClosed, '');
+
+    // ---- badges ----
+    w.showCat('home'); await sleep(220);
+    q(d, '#bdBtn').click(); await sleep(360);
+    const bdEls = qa(d, '#bdList .bd');
+    push(r, 'badge sheet 12 badges + svg icons', q(d, '#badgeSheet').classList.contains('open') && bdEls.length === 12 && qa(d, '#bdList .bd i svg.ci').length === 12, bdEls.length + ' svg=' + qa(d, '#bdList .bd i svg.ci').length);
+    const unlocked = bdEls.filter(x => !x.classList.contains('off')).length;
+    push(r, 'badge unlocked/locked mix sane', unlocked >= 2 && unlocked < 12, 'unlocked=' + unlocked);
+    push(r, 'badge btn label svg + count', !!q(d, '#bdBtn svg.ci') && /\d+\/12/.test(T(q(d, '#bdBtn'))), T(q(d, '#bdBtn')));
+    const bClosed = await closeX('badgeSheet');
+    push(r, 'badge sheet closes via X', bClosed, '');
+
+    // ---- settings / backup ----
+    E(w, 'openSettings()'); await sleep(340);
+    push(r, 'settings opens', q(d, '#settings').classList.contains('open'), '');
+    // copy backup
+    const btns = qa(d, '#settings .sheet-btn');
+    const copyBtn = btns.find(b => (b.getAttribute('onclick') || '').indexOf('copyBackup') >= 0);
+    w.navigator.clipboard = { writeText: () => Promise.resolve() };
+    if (copyBtn) copyBtn.click(); await sleep(240);
+    const beforeStore = E(w, 'JSON.stringify(store)');
+    const exported = q(d, '#restoreTxt') ? q(d, '#restoreTxt').value : '';
+    let expOk = false; try { const parsed = JSON.parse(exported); expOk = parsed && typeof parsed === 'object' && Object.keys(parsed).length > 3; } catch (e) {}
+    push(r, 'backup export valid JSON', expOk && exported === beforeStore, 'len=' + exported.length);
+    // bad JSON import
+    q(d, '#restoreTxt').value = '{bad json';
+    const restoreBtn = btns.find(b => (b.getAttribute('onclick') || '').indexOf('restoreBackup') >= 0);
+    restoreBtn.click(); await sleep(200);
+    push(r, 'bad JSON import graceful, data intact', /올바르지 않아요/.test(T(q(d, '#sheetMsg'))) && E(w, 'JSON.stringify(store)') === beforeStore, T(q(d, '#sheetMsg')));
+    // other invalid shapes
+    for (const bad of ['null', '[]', '123', '"str"']) {
+      q(d, '#restoreTxt').value = bad; restoreBtn.click(); await sleep(120);
+    }
+    push(r, 'non-object imports handled without wipe', E(w, 'JSON.stringify(store)') === beforeStore && !/NaN/.test(T(q(d, '#sheetMsg'))), T(q(d, '#sheetMsg')));
+    // valid import
+    const alt = JSON.parse(exported); const tk = E(w, 'todayKeyStr');
+    alt[tk] = { exercise: 42, diet: ['leafy'], social: true, cognitive: [], health: [] };
+    q(d, '#restoreTxt').value = JSON.stringify(alt); restoreBtn.click(); await sleep(260);
+    push(r, 'valid import restores', /복원했어요/.test(T(q(d, '#sheetMsg'))) && E(w, 'getEntry(todayKeyStr).exercise') === 42, T(q(d, '#sheetMsg')));
+    // language switch ko -> en
+    const langBtn = q(d, '#settings [data-lang-btn="en"]');
+    langBtn.click();
+    w = await waitReload((ww, dd) => dd.documentElement.lang === 'en' && ww.getComputedStyle(dd.querySelector('#todayDate')).display !== 'none', 9000);
+    d = w ? w.document : d; await sleep(300);
+    push(r, 'language switch to en reloads', !!w && d.documentElement.lang === 'en' && T(q(d, 'header.hero h1')) === 'Clear', w ? d.documentElement.lang + '/' + T(q(d, 'header.hero h1')) : 'reload fail');
+    push(r, 'en hero badges svg & theme btn svg', !!w && qa(d, '.badges .badge svg.ci').length === 5 && !!q(d, '#themeBtn svg'), w ? qa(d, '.badges .badge svg.ci').length : '');
+    // switch back to ko via settings
+    if (w) { E(w, 'openSettings()'); await sleep(320); q(d, '#settings [data-lang-btn="ko"]').click(); w = await waitReload((ww, dd) => dd.documentElement.lang === 'ko', 9000); d = w ? w.document : d; }
+    push(r, 'language switch back to ko', !!w && d.documentElement.lang === 'ko', w ? d.documentElement.lang : '');
+    return summary(r);
+  }
+
+  // ============================== GAMES ==============================
+  const GAME_IDS = ['memory', 'touch', 'digits', 'diff', 'stroop', 'seq', 'words', 'calc', 'speed', 'trail', 'nback', 'pattern'];
+  const qsel = (d, sel) => d.querySelector(sel);
+  function clickIn(d, sel, root) { const el = (root || d).querySelector(sel); if (el) { el.click(); return true; } return false; }
+  async function openFresh(w, d, id) {
+    if (d.getElementById('gameScreen').classList.contains('open')) { w.closeGames(); await sleep(120); }
+    w.openGames(); await sleep(240);
+    const card = d.querySelector('#hubGrid .hub-card[data-game="' + id + '"]');
+    if (!card) return 'no-hub-card';
+    card.click(); await sleep(200);
+    const gv = d.getElementById('gameView');
+    if (!gv || !gv.classList.contains('active')) return 'not-gameview';
+    return null;
+  }
+  async function exitToClose(w, d) {
+    let guard = 0;
+    while (d.getElementById('gameScreen').classList.contains('open') && guard++ < 4) {
+      const b = d.querySelector('#gameScreen .gs-back');
+      if (b) b.click(); else w.closeGames();
+      await sleep(150);
+    }
+    return !d.getElementById('gameScreen').classList.contains('open');
+  }
+  async function runGames() {
+    const r = { checks: [] };
+    const ok = await loadFrame('./index.html?qa=v78-games-' + Date.now(), baseLS('ko', true));
+    if (!ok) { push(r, 'games load', false, qerr.join('; ')); return summary(r); }
+    let w = f.contentWindow, d = w.document; await sleep(500);
+    w.navigator.clipboard = { writeText: () => Promise.resolve() };
+    // hub 12 cards
+    w.openGames(); await sleep(420);
+    push(r, 'hub 12 cards', qa(d, '#hubGrid .hub-card').length === 12 && qa(d, '#hubGrid .hub-card .hub-ico svg').length === 12, qa(d, '#hubGrid .hub-card').length);
+    w.closeGames(); await sleep(200);
+
+    // start & exit each game (real card click path), then re-enter & close
+    const per = {};
+    for (const id of GAME_IDS) {
+      const err = await openFresh(w, d, id); await sleep(620);
+      const info1 = J(w, 'JSON.stringify({game: curGame, gv: document.getElementById("gameView").classList.contains("active"), alt: (document.getElementById("gameAlt")||{}).children.length||0, hud: document.querySelectorAll("#gameAlt .g-hud, #gameAlt .g-chip").length, html: (document.getElementById("gameAlt")||{}).innerHTML.length||0})');
+      const op = !err && info1.game === id && info1.gv && (id === 'memory' ? qa(d, '#memoryGrid .mcard').length > 0 : info1.html > 50);
+      // exit via back → hub → close via x
+      const closed1 = await exitToClose(w, d);
+      const tm1 = timers(w);
+      const clean1 = tm1.iv === 0 && tm1.to === 0 && tm1.gTimerId === 0 && tm1.schTimer === 0;
+      // re-enter (from hub card) & close via Esc
+      const err2 = await openFresh(w, d, id); await sleep(450);
+      const op2 = !err2;
+      d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(500);
+      // Esc in game view goes back to hub (gsBack) — close again via Esc
+      d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(250);
+      let closed2 = !d.getElementById('gameScreen').classList.contains('open');
+      if (!closed2) closed2 = await exitToClose(w, d);
+      const tm2 = timers(w);
+      const clean2 = tm2.iv === 0 && tm2.to === 0 && tm2.gTimerId === 0 && tm2.schTimer === 0;
+      per[id] = { open: op, closed1: closed1, clean1: clean1, tm1: tm1, op2: op2, closed2: closed2, clean2: clean2, tm2: tm2 };
+      push(r, 'game ' + id + ' start/exit/re-enter clean', op && closed1 && clean1 && op2 && closed2 && clean2, JSON.stringify(per[id]));
+    }
+
+    // ---- result copy + challenge + leaderboard ----
+    w.openGames('memory'); await sleep(900);
+    E(w, "showResult({title: L('모든 짝을 맞췄어요!','All pairs matched!'), stats: [[L('12수','12 moves'), L('이동','Moves')], [L('0:34','0:34'), L('시간','Time')], [L('12수 · 0:34','12 moves · 0:34'), L('최고 기록','Best')]], record: true, bench: 0.6, challenge: {s: 12, t: 34, d: 'normal'}});");
+    await sleep(700);
+    push(r, 'result card rendered with svg buttons', resultShown(d) && !!q(d, '#gameResult .res-share'), T(q(d, '#gameResult .res-title')));
+    let copied = '';
+    w.navigator.clipboard = { writeText: t => { copied = t; return Promise.resolve(); } };
+    const copyBtn = q(d, '#gameResult .res-share');
+    if (copyBtn) copyBtn.click(); await sleep(250);
+    push(r, 'copy result puts text on clipboard', copied.length > 10 && /클리어|Clear|클리어|기록/.test(copied), copied.slice(0, 60).replace(/\n/g, ' / '));
+    push(r, 'result has share button + lb button', !!q(d, '#gameResult .res-ch-btn') && !!q(d, '#gameResult .res-lb'), '');
+    // leaderboard modal
+    push(r, 'supabase config present/valid', E(w, 'lbIsConfigured()') === true, E(w, 'JSON.stringify(CLEAR_LB_CONFIG).slice(0,80)'));
+    if (q(d, '#gameResult .res-lb')) q(d, '#gameResult .res-lb').click(); else E(w, 'openResultLeaderboard()');
+    await sleep(600);
+    push(r, 'leaderboard modal opens', q(d, '#lbModal').classList.contains('open'), q(d, '#lbModal').className);
+    // switch to mine tab
+    const mineTab = q(d, '#lbTabMine');
+    if (mineTab) mineTab.click(); await sleep(400);
+    const selMine = q(d, '#lbTabMine').getAttribute('aria-selected');
+    if (q(d, '#lbTabGlobal')) q(d, '#lbTabGlobal').click(); await sleep(300);
+    push(r, 'leaderboard tabs switch cleanly', selMine === 'true', 'mine=' + selMine + ' global=' + (q(d, '#lbTabGlobal') || {}).getAttribute('aria-selected'));
+    // Esc closes leaderboard
+    d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(360);
+    push(r, 'leaderboard Esc closes', !q(d, '#lbModal').classList.contains('open'), q(d, '#lbModal').className);
+    w.closeGames(); await sleep(200);
+
+    // ---- friend challenge via ?ch= URL ----
+    // Build payload with app's own encoder: {g:'memory', s:12, d:'normal', t:34, n:'테스터', b:60}
+    const payload = J(w, "JSON.stringify({v:1, g:'memory', s:12, d:'normal', t:34, n:'테스터', b:60})");
+    const chCode = E(w, "encodeChallenge({g:'memory', s:12, d:'normal', t:34, n:'테스터', b:60})");
+    qerr.length = 0;
+    await new Promise(res => { f.onload = () => res(); f.src = './index.html?ch=' + encodeURIComponent(chCode) + '&qa_tag=ch-' + Date.now(); });
+    w = await waitReload((ww, dd) => dd.querySelector('.ch-ov, #chBanner, .ch-banner, .ch-card'), 9000);
+    d = w ? w.document : d; await sleep(400);
+    const chEl = w ? q(d, '.ch-ov, #chBanner, .ch-banner, .ch-card') : null;
+    push(r, 'challenge banner shows for ?ch=', !!chEl, chEl ? T(chEl).slice(0, 80) : 'none');
+    if (chEl) {
+      push(r, 'challenge banner names challenger', /테스터/.test(T(chEl)), '');
+      // start challenge → memory game + VS compare after result
+      const startBtn = q(d, '.ch-start, .ch-ov .game-btn.primary, .ch-ov button');
+      if (startBtn) startBtn.click(); await sleep(900);
+      push(r, 'challenge starts memory game', q(d, '#gameScreen').classList.contains('open') && E(w, 'curGame') === 'memory', E(w, 'curGame') + ' open=' + q(d, '#gameScreen').classList.contains('open'));
+      // simulate result with matching challenge payload
+      E(w, "showResult({title: L('모든 짝을 맞췄어요!','All pairs matched!'), stats: [[L('12수','12 moves'), L('이동','Moves')], [L('0:34','0:34'), L('시간','Time')], [L('12수 · 0:34','12 moves · 0:34'), L('최고 기록','Best')]], record: true, bench: 0.6, challenge: {s: 12, t: 34, d: 'normal'}});");
+      await sleep(600);
+      push(r, 'challenge VS comparison renders', !!q(d, '#gameResult .ch-vs, #gameResult .ch-compare, #gameResult .ch-vs-row, #gameResult [class*="ch-"]'), qa(d, '#gameResult [class*="ch-"]').length);
+    }
+    return summary(r);
+  }
+
+  // ============================== LANGUAGE SWEEP (10 langs) + emoji/icons on touched UI ==============================
+  async function sweepView(w, d, lang) {
+    const norm = s => String(s || '').replace(/\s+/g, ' ').trim();
+    const hanRe = /[\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F]+/g;
+    const collect = (root) => {
+      let text = '';
+      const walk = (el) => {
+        if (!el) return;
+        if (el.nodeType === 3) { text += el.nodeValue + ' '; return; }
+        if (el.nodeType !== 1) return;
+        if (el.closest && el.closest('svg')) return;
+        const cs = w.getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden') return;
+        if (el.hidden) return;
+        if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+        for (const ch of el.childNodes) walk(ch);
+      };
+      walk(root); return norm(text);
+    };
+    const text = collect(d.body);
+    const han = lang === 'ko' ? [] : Array.from(new Set(text.match(hanRe) || []));
+    const broken = (text.match(/\{n\}|undefined|NaN|\[object|ERR:/g) || []);
+    const over = [];
+    const scope = d.querySelector('.wrap');
+    const els = scope ? scope.querySelectorAll('*') : [];
+    els.forEach(el => {
+      if (el.closest('svg')) return;
+      if (el.closest('[hidden]')) return;
+      if (el.offsetParent === null && w.getComputedStyle(el).position !== 'fixed') return;
+      const cs = w.getComputedStyle(el);
+      if (['auto', 'scroll', 'hidden', 'clip'].indexOf(cs.overflowX) >= 0) return;
+      if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 2) over.push((typeof el.className === 'string' ? el.className : el.tagName) + ':' + norm(el.textContent).slice(0, 26));
+    });
+    const pageOverflow = d.documentElement.scrollWidth > w.innerWidth + 1;
+    // raw emoji inside hero & prominent sheet headers (must be 0 across all languages)
+    const heroTxt = collect(d.querySelector('header.hero'));
+    const heroEmoji = (heroTxt.match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu) || []);
+    return { han: han.slice(0, 12), broken: Array.from(new Set(broken)).slice(0, 6), over: Array.from(new Set(over)).slice(0, 8), pageOverflow, heroEmoji };
+  }
+  async function runLangs() {
+    const langs = ['en', 'zh', 'hi', 'es', 'fr', 'pt', 'ru', 'de', 'ja', 'ko'];
+    const out = {};
+    for (const l of langs) {
+      window.QA.progress = 'lang:' + l; setStatus('progress ' + window.QA.progress);
+      const ok = await loadFrame('./index.html?qa=v78-lang-' + l + '-' + Date.now(), baseLS(l, true));
+      if (!ok) { out[l] = { load: false, errors: qerr.slice() }; continue; }
+      const w = f.contentWindow, d = w.document;
+      await sleep(340);
+      const res = { views: {} };
+      res.hanHero = [];
+      res.views.home = await sweepView(w, d, l);
+      for (const v of ['exercise', 'diet', 'social', 'cognitive', 'health']) {
+        w.showCat(v); await sleep(240);
+        res.views[v] = await sweepView(w, d, l);
+      }
+      w.showCat('cognitive');
+      w.openGames(); await sleep(420);
+      res.views.hub = await sweepView(w, d, l);
+      w.openGame('memory'); await sleep(650);
+      res.views.memory = await sweepView(w, d, l);
+      w.openGame('calc'); await sleep(500);
+      res.views.calc = await sweepView(w, d, l);
+      // Sheet headers: risk / breath / badges / guide / brain / settings
+      E(w, 'closeGames()'); await sleep(150);
+      w.showCat('home'); await sleep(200);
+      const headerCheck = {};
+      const pairs = [['guideSheet', 'openGuide'], ['soGuideSheet', 'openSocialGuide'], ['cgGuideSheet', 'openCognitiveGuide'], ['dtGuideSheet', 'openDietGuide'], ['hlGuideSheet', 'openHealthGuide'], ['brainSheet', 'openBrainCheck'], ['riskSheet', 'openRisk'], ['breathSheet', 'openBreath'], ['badgeSheet', "document.getElementById('bdBtn').click()"], ['settings', 'openSettings'], ['monthSheet', 'openMonth'], ['routSheet', 'openRoutine']];
+      for (const [id, fn] of pairs) {
+        E(w, fn); await sleep(260);
+        const sh = d.getElementById(id);
+        const h3 = sh && sh.querySelector('.sheet-card h3');
+        const t = h3 ? T(h3) : '';
+        headerCheck[id] = { open: !!(sh && sh.classList.contains('open')), svg: !!(h3 && h3.querySelector('svg.ci')), emoji: (t.match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu) || []).length, t: t.slice(0, 30) };
+        E(w, 'shutSheet(document.getElementById("' + id + '"))'); await sleep(60);
+        d.querySelectorAll('.sheet.closing').forEach(x => x.classList.remove('open', 'closing'));
+        d.getElementById('routBody') && (d.getElementById('routBody').innerHTML = '');
+        await sleep(60);
+      }
+      res.headers = headerCheck;
+      // language-specific leftovers inside visible sheet headers under ko? (for non-ko: check header text for hangul)
+      res.headerHan = [];
+      if (l !== 'ko') {
+        Object.keys(headerCheck).forEach(id => { const t = headerCheck[id].t; if (/[\uAC00-\uD7A3]/.test(t)) res.headerHan.push(id + ':' + t); });
+      }
+      res.errors = qerr.slice(0, 8);
+      out[l] = res;
+      d.querySelectorAll('.toast,.cf').forEach(x => x.remove());
+      await sleep(80);
+    }
+    return { mode: 'langs', out };
+  }
+
+  // ============================== DARK MODE SWEEP ==============================
+  async function runDark() {
+    const r = { checks: [] };
+    const LS = baseLS('ko', true); LS.mindgarden_theme = 'dark';
+    const ok = await loadFrame('./index.html?qa=v78-dark-' + Date.now(), LS);
+    if (!ok) { push(r, 'dark load', false, qerr.join('; ')); return summary(r); }
+    const w = f.contentWindow, d = w.document; await sleep(500);
+    const res = await darkContrast(w, d);
+    push(r, 'dark home contrast ok', res.min >= 3.2 && res.low.length === 0, JSON.stringify(res));
+    for (const c of ['exercise', 'diet', 'social', 'cognitive', 'health']) {
+      w.showCat(c); await sleep(260);
+      const rc = await darkContrast(w, d);
+      push(r, 'dark ' + c + ' contrast ok', rc.min >= 3.2 && rc.low.length === 0, JSON.stringify(rc.low));
+    }
+    // dark sheet (guide + settings)
+    w.showCat('home'); await sleep(200);
+    E(w, 'openGuide()'); await sleep(380);
+    const sh = await darkContrast(w, d);
+    push(r, 'dark guide sheet contrast ok', sh.min >= 3.2, JSON.stringify(sh.low));
+    E(w, 'closeSheet("guideSheet")'); await sleep(60); d.querySelectorAll('.sheet.closing').forEach(x => x.classList.remove('open', 'closing'));
+    return summary(r);
+  }
+
+  // ============================== START ==============================
+  window.addEventListener('load', async () => {
+    const mode = qs.get('mode') || 'view';
+    try {
+      if (mode === 'view') { await runView(); window.QA.ready = true; window.QA.done = true; return; }
+      let r;
+      if (mode === 'core') r = await runCore();
+      else if (mode === 'bmi') r = await runBmi();
+      else if (mode === 'sheets') r = await runSheets();
+      else if (mode === 'games') r = await runGames();
+      else if (mode === 'langs') r = await runLangs();
+      else if (mode === 'dark') r = await runDark();
+      else r = { mode: mode, fatal: 'unknown mode' };
+      window.QA.result = r; window.QA.ready = true; window.QA.done = true;
+      setStatus('DONE ' + mode + ' pass=' + (r && r.passN) + ' fail=' + (r && r.failN) + ' errors=' + qerr.length);
+    } catch (e) {
+      window.QA.result = { fatal: String(e && e.stack || e), errors: qerr.slice() }; window.QA.ready = true; window.QA.done = true;
+      setStatus('FATAL ' + (e && e.stack || e));
+    }
+  });
+})();
+</script>
+</body></html>

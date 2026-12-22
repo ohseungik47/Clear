@@ -1514,8 +1514,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   .g-chip.g-streak b { color: #B4670F; }
   :root[data-theme="dark"] .g-chip.g-streak b { color: #F4B860; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .g-chip.g-streak b { color: #F4B860; } }
-  .g-chip:has(#gTimer)::before, .g-chip:has(#schTime)::before { content: '⏱'; font-size: 12px; line-height: 1; opacity: .82; margin-right: -1px; }
-  #touchComboChip::before { content: '🔥'; font-size: 12px; line-height: 1; }
+  .g-chip:has(#gTimer)::before, .g-chip:has(#schTime)::before, #touchComboChip::before { content: none; display: none; }
 
   /* 글로우 진행 바 */
   .g-progress { height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--line) 60%, var(--bg)); box-shadow: inset 0 1px 2px rgba(0,0,0,.14); margin: 0 0 14px; }
@@ -3816,6 +3815,166 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   }
   .toast { bottom: calc(22px + env(safe-area-inset-bottom, 0px) + var(--nav-h, 69px) + var(--ad-h, 44px) + var(--ad-gap, 8px)); }
 
+
+  /* =====================================================================
+     v78 · Ultra-Polish Design & Motion FX + Hero SVG badges + FX 레인 정리
+     ===================================================================== */
+
+  /* ---------- 1) 히어로 · 배지 · 상단 툴 아이콘(SVG) ---------- */
+  .hero .streak .ci { width: 19px; height: 19px; vertical-align: -4px; margin-right: 2px; }
+  .hero .streak { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px; }
+  .hero .streak strong { color: #F2C14E; }
+  .badge { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 5px; }
+  .badge > span { position: relative; z-index: 1; }
+  .badge .ci { width: 17px; height: 17px; vertical-align: 0; }
+  .badge.off .ci { filter: grayscale(.75); opacity: .8; }
+  .badge.off > span { opacity: .9; }
+  .badge.lv { position: relative; overflow: hidden; }
+  .badge:not(.off):not(.lv)::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(105deg, transparent 32%, rgba(255, 255, 255, .38) 48%, transparent 64%); transform: translateX(-130%); animation: badgeSheen 5.4s ease-in-out infinite; }
+  .badge:nth-child(2)::after { animation-delay: .9s; }
+  .badge:nth-child(3)::after { animation-delay: 1.8s; }
+  .badge:nth-child(4)::after { animation-delay: 2.7s; }
+  .badge:nth-child(5)::after { animation-delay: 3.6s; }
+  @keyframes badgeSheen { 0%, 64% { transform: translateX(-130%); } 88%, 100% { transform: translateX(130%); } }
+  .hero-go { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
+  .hero-go .ci { width: 17px; height: 17px; vertical-align: 0; }
+  .tool-btn .ci { width: 22px; height: 22px; vertical-align: 0; }
+  .tool-btn.theme-toggle .ci { width: 23px; height: 23px; }
+  .ws span .ci { width: 23px; height: 23px; vertical-align: -5px; }
+  .sheet-card h3 .ci { width: 26px; height: 26px; vertical-align: -5px; margin-right: 4px; }
+  .hcard > b .ci { width: 20px; height: 20px; vertical-align: -4px; margin-right: 2px; }
+  .hcard a .ci { width: 19px; height: 19px; vertical-align: -4px; }
+  .sheet-btn .ci, #sfxBtn .ci, .bd-btn .ci { width: 19px; height: 19px; vertical-align: -4px; margin-right: 3px; }
+  footer button .ci { width: 16px; height: 16px; vertical-align: -3px; }
+  .menu b .ci { width: 18px; height: 18px; vertical-align: -4px; }
+  .menu p span .ci { width: 17px; height: 17px; vertical-align: -4px; }
+  .chal b .ci, .tip b .ci, .insight b .ci { width: 17px; height: 17px; vertical-align: -3px; margin-right: 2px; }
+  .dhint .ci, .plg-kicker .ci, .rdr-kicker .ci, .crs-kicker .ci { width: 15px; height: 15px; vertical-align: -3px; margin-right: 2px; }
+  .bd i { display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .bd i .ci { width: 30px; height: 30px; vertical-align: 0; }
+  .g-chip .ci { width: 17px; height: 17px; vertical-align: -3px; }
+  .touchCombo .ci { width: 15px; height: 15px; vertical-align: -3px; }
+
+  /* ---------- 2) 링 글로우(70%+ 민트 · 100% 맥스 펄스) ---------- */
+  .hero .ring { isolation: isolate; }
+  .hero .ring::before { content: ''; position: absolute; inset: -16%; z-index: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, rgba(94, 234, 212, .48), rgba(94, 234, 212, .12) 58%, transparent 76%); opacity: 0; transform: scale(.86); transition: opacity .5s ease, transform .5s cubic-bezier(.22, 1, .36, 1); filter: blur(2px); }
+  .ring svg, .ring .ring-txt { position: relative; z-index: 1; }
+  .ring-fg { transition: stroke-dashoffset .75s cubic-bezier(.22, 1, .36, 1), stroke .45s ease, filter .45s ease; }
+  .ring.hi::before { opacity: .8; transform: scale(1); }
+  .ring.hi .ring-fg { stroke: #5EEAD4; filter: drop-shadow(0 0 8px rgba(94, 234, 212, .7)); }
+  .ring.max::before { opacity: 1; animation: ringHalo 2.4s ease-in-out infinite alternate; }
+  .ring.max .ring-fg { stroke: #8AF7E3; filter: drop-shadow(0 0 12px rgba(94, 234, 212, .95)); }
+  @keyframes ringHalo { from { transform: scale(.97); opacity: .72; } to { transform: scale(1.06); opacity: 1; } }
+
+  /* ---------- 3) 탭 전환 · 홈 리빌 (빠르고 또렷한 180–240ms 스태거) ---------- */
+  .category.cat-enter { animation: catInV78 .22s cubic-bezier(.22, 1, .36, 1) both; }
+  @keyframes catInV78 { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .category.cat-enter .check-grid > *, .category.cat-enter .hcard, .category.cat-enter .chk, .category.cat-enter .chk-title { animation: riseInV78 .2s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: 0s; }
+  .category.cat-enter .check-grid > :nth-child(1) { animation-delay: 0s; }
+  .category.cat-enter .check-grid > :nth-child(2) { animation-delay: .02s; }
+  .category.cat-enter .check-grid > :nth-child(3) { animation-delay: .04s; }
+  .category.cat-enter .check-grid > :nth-child(4) { animation-delay: .06s; }
+  .category.cat-enter .check-grid > :nth-child(5) { animation-delay: .08s; }
+  .category.cat-enter .check-grid > :nth-child(6) { animation-delay: .095s; }
+  .category.cat-enter .check-grid > :nth-child(7) { animation-delay: .11s; }
+  .category.cat-enter .check-grid > :nth-child(8) { animation-delay: .12s; }
+  .category.cat-enter .check-grid > :nth-child(9) { animation-delay: .13s; }
+  .category.cat-enter .check-grid > :nth-child(10) { animation-delay: .14s; }
+  .category.cat-enter .check-grid > :nth-child(n+11) { animation-delay: .15s; }
+  @keyframes riseInV78 { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+  body[data-view="home"] .wrap.view-enter > .hq .qc { animation: riseInV78 .22s cubic-bezier(.22, 1, .36, 1) both; }
+  body[data-view="home"] .wrap.view-enter > .hq .qc:nth-child(2) { animation-delay: .025s; }
+  body[data-view="home"] .wrap.view-enter > .hq .qc:nth-child(3) { animation-delay: .05s; }
+  body[data-view="home"] .wrap.view-enter > .hq .qc:nth-child(4) { animation-delay: .075s; }
+  body[data-view="home"] .wrap.view-enter > .hq .qc:nth-child(5) { animation-delay: .1s; }
+  body[data-view="home"] .wrap.view-enter > .hq .qc:nth-child(6) { animation-delay: .125s; }
+  body[data-view="home"] .wrap.view-enter > #radarCard, body[data-view="home"] .wrap.view-enter > #courseCard, body[data-view="home"] .wrap.view-enter > #pledgeCard { animation: riseInV78 .22s cubic-bezier(.22, 1, .36, 1) both; animation-delay: .04s; }
+  body[data-view="home"] .wrap.view-enter > #homeMore { animation: riseInV78 .22s cubic-bezier(.22, 1, .36, 1) both; animation-delay: .06s; }
+
+  /* ---------- 4) 글래스모픽 상단 바 · 스티키 시트 헤더 ---------- */
+  .daynav { position: sticky; top: 0; z-index: 32; margin: 0 -6px 14px; padding: 8px 6px; border-radius: 0 0 20px 20px; background: color-mix(in srgb, var(--bg) 76%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.25); backdrop-filter: blur(14px) saturate(1.25); border-bottom: 1px solid transparent; transition: background .25s ease, border-color .25s ease, box-shadow .25s ease; }
+  .daynav.scrolled { background: color-mix(in srgb, var(--bg) 88%, transparent); border-bottom-color: color-mix(in srgb, var(--line) 78%, transparent); box-shadow: 0 12px 26px -20px rgba(0, 0, 0, .5); }
+  .tabs.bottombar { -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); }
+  .gs-bar { -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); }
+  .sheet { background: rgba(4, 12, 10, .52); }
+  .sheet-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 42%, var(--bg)), var(--bg) 160px); box-shadow: 0 -18px 46px -22px rgba(0, 0, 0, .55); }
+  .x-close { -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); }
+
+  /* ---------- 5) 시트 스프링 오픈/클로즈 · 아코디언 부드러운 펼침 ---------- */
+  .sheet.open { animation: sheetFadeV78 .2s ease both; }
+  .sheet.open .sheet-card { animation: sheetUpV78 .34s cubic-bezier(.22, 1.18, .36, 1) both; }
+  @keyframes sheetFadeV78 { from { opacity: 0; } }
+  @keyframes sheetUpV78 { 0% { transform: translateY(42px) scale(.985); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  .sheet.closing { animation: sheetFadeOutV78 .2s ease both; pointer-events: none; }
+  .sheet.closing .sheet-card { animation: sheetDownV78 .2s cubic-bezier(.4, 0, .7, .3) both; }
+  @keyframes sheetFadeOutV78 { to { opacity: 0; } }
+  @keyframes sheetDownV78 { to { transform: translateY(30px) scale(.99); opacity: 0; } }
+  .clean-acc .cs-chev { transition: transform .24s cubic-bezier(.22, 1.2, .36, 1); }
+  .clean-acc[open] > summary.clean-sum { background: color-mix(in srgb, var(--accent, var(--health)) 5%, transparent); }
+
+  /* ---------- 6) 배지 · 맞춤 코스 CTA 광택 스윕 ---------- */
+  .crs-go { position: relative; overflow: hidden; }
+  .crs-item:first-child .crs-go { background: linear-gradient(155deg, color-mix(in srgb, var(--pc) 90%, #000), color-mix(in srgb, var(--pc) 72%, #000)); color: #fff; border-color: transparent; box-shadow: 0 8px 16px -10px var(--pc), inset 0 1px 0 rgba(255, 255, 255, .3); }
+  .crs-item:first-child .crs-go:hover { border-color: transparent; color: #fff; filter: brightness(1.06); }
+  .crs-item:first-child .crs-go::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 32%, rgba(255, 255, 255, .44) 50%, transparent 68%); transform: translateX(-130%); animation: ctaSheen 3.6s ease-in-out infinite; }
+  @keyframes ctaSheen { 0%, 58% { transform: translateX(-130%); } 88%, 100% { transform: translateX(130%); } }
+  :root[data-theme="dark"] .crs-item:first-child .crs-go { background: linear-gradient(155deg, color-mix(in srgb, var(--pc) 58%, #000), color-mix(in srgb, var(--pc) 44%, #000)); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .crs-item:first-child .crs-go { background: linear-gradient(155deg, color-mix(in srgb, var(--pc) 58%, #000), color-mix(in srgb, var(--pc) 44%, #000)); } }
+
+  /* ---------- 7) 게임 FX 레인 정리 (콤보 필 · 스테이지 배너 · 플로팅 칩 비겹침) ---------- */
+  #gComboPill { top: calc(env(safe-area-inset-top, 0px) + 62px); padding: 5px 13px 6px; font-size: 11.5px; gap: 5px; }
+  #gComboPill b { font-size: 16.5px; }
+  #gComboPill .ci { width: 18px; height: 18px; vertical-align: -4px; margin-right: 1px; }
+  #gComboPill.on { transform: translate(-50%, 0) scale(.94); }
+  #gComboPill.on.c3 { transform: translate(-50%, 0) scale(.98); }
+  #gComboPill.on.hot { transform: translate(-50%, 0) scale(1.01); }
+  #gComboPill.on.blaze { transform: translate(-50%, 0) scale(1.04); }
+  #gComboPill.hit { animation: comboPopV78 .3s cubic-bezier(.34, 1.56, .64, 1); }
+  @keyframes comboPopV78 { 0% { transform: translate(-50%, 0) scale(.82); } 55% { transform: translate(-50%, -2px) scale(1.05); } 100% { transform: translate(-50%, 0) scale(1); } }
+  .stage-banner {
+    top: calc(env(safe-area-inset-top, 0px) + 100px); max-width: calc(100vw - 24px); padding: 9px 22px 10px; border-radius: 22px; gap: 0;
+    background: linear-gradient(140deg, color-mix(in srgb, var(--sb, var(--cognitive)) 88%, transparent), color-mix(in srgb, color-mix(in srgb, var(--sb, var(--cognitive)) 74%, #000) 86%, transparent));
+    -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+    border: 1px solid rgba(255, 255, 255, .24);
+    box-shadow: 0 18px 40px -14px color-mix(in srgb, var(--sb, var(--cognitive)) 72%, #000), inset 0 1px 0 rgba(255, 255, 255, .42);
+    animation: stageBannerInV78 .44s cubic-bezier(.2, 1.28, .4, 1) both;
+  }
+  @keyframes stageBannerInV78 { 0% { opacity: 0; transform: translate(-50%, 12px) scale(.86); } 100% { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+  .stage-banner b { font-size: 16px; }
+  .stage-banner small { font-size: 11.5px; }
+  .float-chip { animation: floatChipV78 .78s cubic-bezier(.2, .85, .3, 1) both; }
+  @keyframes floatChipV78 {
+    0% { opacity: 0; transform: translate(-50%, -20%) scale(.55); }
+    16% { opacity: 1; transform: translate(-50%, -68%) scale(1.1); }
+    34% { opacity: 1; transform: translate(-50%, -90%) scale(1); }
+    62% { opacity: .86; transform: translate(-50%, -116%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -148%) scale(.94); }
+  }
+  .float-chip.combo { z-index: 97; }
+  .float-chip.stage-chip { z-index: 89; animation: floatChipStage .92s cubic-bezier(.2, .85, .3, 1) both; }
+  @keyframes floatChipStage {
+    0% { opacity: 0; transform: translate(-50%, -30%) scale(.58); }
+    22% { opacity: 1; transform: translate(-50%, -50%) scale(1.09); }
+    42% { transform: translate(-50%, -50%) scale(1); }
+    74% { opacity: 1; transform: translate(-50%, -58%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -86%) scale(.95); }
+  }
+  @media (min-width: 760px) {
+    #gComboPill { top: calc(env(safe-area-inset-top, 0px) + 78px); }
+    .stage-banner { top: calc(env(safe-area-inset-top, 0px) + 118px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .badge::after, .crs-item:first-child .crs-go::after, .ring.max::before, .category.cat-enter, .category.cat-enter .check-grid > *,
+    .category.cat-enter .hcard, .category.cat-enter .chk, .category.cat-enter .chk-title,
+    body[data-view="home"] .wrap.view-enter > .hq .qc, body[data-view="home"] .wrap.view-enter > #radarCard,
+    body[data-view="home"] .wrap.view-enter > #courseCard, body[data-view="home"] .wrap.view-enter > #pledgeCard,
+    body[data-view="home"] .wrap.view-enter > #homeMore,
+    .sheet.open, .sheet.open .sheet-card, .sheet.closing, .sheet.closing .sheet-card,
+    .stage-banner, .float-chip, .float-chip.stage-chip { animation: none !important; }
+    .badge::after, .crs-item:first-child .crs-go::after { display: none; }
+    .ring-fg { transition: none; }
+  }
+
 </style>
 </head>
 <body>
@@ -4072,7 +4231,11 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     target: ['a-rose', '<circle cx="16" cy="16" r="9.6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="16" cy="16" r="5.6" fill="none" stroke="currentColor" stroke-width="2.2" opacity=".85"/><circle cx="16" cy="16" r="2.2" fill="currentColor"/>'],
     sparkle: ['a-honey', '<path fill="currentColor" d="M15.4 4.6l2.5 6.4 6.4 2.5-6.4 2.5-2.5 6.4-2.5-6.4-6.4-2.5 6.4-2.5z"/><path fill="currentColor" opacity=".85" d="M23.4 19.4l1.2 2.8 2.8 1.2-2.8 1.2-1.2 2.8-1.2-2.8-2.8-1.2 2.8-1.2z"/><circle cx="9.2" cy="22.4" r="1.5" fill="currentColor" opacity=".7"/>'],
     idea: ['a-lemon', '<path fill="currentColor" d="M16 5.4a7.4 7.4 0 0 0-4.4 13.4c.7.5 1.1 1.3 1.1 2.1h6.6c0-.8.4-1.6 1.1-2.1A7.4 7.4 0 0 0 16 5.4z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12.8 23.6h6.4M13.8 26.4h4.4"/>'],
-    copy: ['a-cobalt', '<rect x="8.2" y="10" width="14.6" height="16" rx="3.4" fill="currentColor" opacity=".88"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M11.8 8V7.4a2.4 2.4 0 0 1 2.4-2.4h8a2.4 2.4 0 0 1 2.4 2.4v11.4a2.4 2.4 0 0 1-2.4 2.4h-.8"/>']
+    copy: ['a-cobalt', '<rect x="8.2" y="10" width="14.6" height="16" rx="3.4" fill="currentColor" opacity=".88"/><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M11.8 8V7.4a2.4 2.4 0 0 1 2.4-2.4h8a2.4 2.4 0 0 1 2.4 2.4v11.4a2.4 2.4 0 0 1-2.4 2.4h-.8"/>'],
+    sun: ['a-amber', '<circle cx="16" cy="16" r="5.4" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M16 5.2v2.8M16 24v2.8M5.2 16H8M24 16h2.8M8.4 8.4l2 2M21.6 21.6l2 2M23.6 8.4l-2 2M10.4 21.6l-2 2"/></g>'],
+    calendar: ['a-coral', '<rect x="5.4" y="7.4" width="21.2" height="18.4" rx="4.2" fill="currentColor"/><rect x="5.4" y="7.4" width="21.2" height="5.6" rx="2.8" fill="#0B2B22" opacity=".26"/><path d="M10.8 4.8v4.6M21.2 4.8v4.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><g fill="#0B2B22" opacity=".38"><circle cx="11" cy="16.8" r="1.5"/><circle cx="16" cy="16.8" r="1.5"/><circle cx="21" cy="16.8" r="1.5"/><circle cx="11" cy="21.4" r="1.5"/><circle cx="16" cy="21.4" r="1.5"/></g>'],
+    crown: ['a-gold', '<path fill="currentColor" d="M6 10.4l4.9 4.1L16 7.2l5.1 7.3L26 10.4l-2.2 12.2H8.2z"/><rect x="8.8" y="24" width="14.4" height="2.8" rx="1.4" fill="currentColor"/>'],
+    gear: ['a-slate', '<path fill="currentColor" d="M14.4 4.8h3.2l.5 3.1c.6.2 1.2.5 1.7.9l2.8-1.4 1.6 2.8-2.3 2.1c.1.6.1 1.2 0 1.8l2.3 2.1-1.6 2.8-2.8-1.4c-.5.4-1.1.7-1.7.9l-.5 3.1h-3.2l-.5-3.1c-.6-.2-1.2-.5-1.7-.9l-2.8 1.4-1.6-2.8 2.3-2.1c-.1-.6-.1-1.2 0-1.8L6.2 10.2l1.6-2.8 2.8 1.4c.5-.4 1.1-.7 1.7-.9z"/><circle cx="16" cy="16" r="3.1" fill="#0B2B22" opacity=".42"/>'],
   };
   function ciIcon(name) {
     const d = CI_RAW[name];
@@ -4092,11 +4255,25 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   function icoEmoji(s) {
     return String(s == null ? '' : s)
       .replace(/🏆/g, ciIcon('trophy')).replace(/🏅/g, ciIcon('medal'))
-      .replace(/⚔️/g, ciIcon('challenge')).replace(/🎯/g, ciIcon('target'))
+      .replace(/⚔\uFE0F?/g, ciIcon('challenge')).replace(/🎯/g, ciIcon('target'))
       .replace(/🧠/g, ciIcon('brain')).replace(/🔥/g, ciIcon('fire'))
       .replace(/✨/g, ciIcon('sparkle')).replace(/💡/g, ciIcon('idea'))
-      .replace(/⏱/g, ciIcon('timer')).replace(/🔊/g, ciIcon('sound')).replace(/🔇/g, ciIcon('soundOff'))
-      .replace(/🎮/g, ciIcon('game')).replace(/📋/g, ciIcon('copy'));
+      .replace(/⏱\uFE0F?/g, ciIcon('timer')).replace(/🔊/g, ciIcon('sound')).replace(/🔇/g, ciIcon('soundOff'))
+      .replace(/🎮/g, ciIcon('game')).replace(/📋/g, ciIcon('copy'))
+      .replace(/🏃/g, ciIcon('exercise')).replace(/🥗/g, ciIcon('leaf'))
+      .replace(/👥/g, ciIcon('group')).replace(/🩺/g, ciIcon('health'))
+      .replace(/🌱/g, ciIcon('leaf')).replace(/🌅/g, ciIcon('sun'))
+      .replace(/☀\uFE0F?/g, ciIcon('sun')).replace(/🌙/g, ciIcon('moon')).replace(/🌓/g, ciIcon('moon'))
+      .replace(/😴/g, ciIcon('moon')).replace(/🧘/g, ciIcon('calm'))
+      .replace(/🧭/g, ciIcon('target')).replace(/📘/g, ciIcon('book'))
+      .replace(/🏛\uFE0F?/g, ciIcon('health')).replace(/📞/g, ciIcon('sound'))
+      .replace(/🔔/g, ciIcon('sound')).replace(/🔕/g, ciIcon('soundOff'))
+      .replace(/📲/g, ciIcon('copy')).replace(/♻\uFE0F?/g, ciIcon('repeat'))
+      .replace(/⚙\uFE0F?/g, ciIcon('gear')).replace(/👑/g, ciIcon('crown'))
+      .replace(/📅/g, ciIcon('calendar')).replace(/🙂/g, ciIcon('heart'))
+      .replace(/🌟/g, ciIcon('sparkle')).replace(/🧩/g, ciIcon('game'))
+      .replace(/🎉/g, ciIcon('sparkle')).replace(/📈/g, ciIcon('trend'))
+      .replace(/🏥/g, ciIcon('health'));
   }
   // v77 · 게임 피드백(성공 팝 · 실패 셰이크)
   function pulsePop(el) {
@@ -4343,9 +4520,9 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
 
     const streak = computeStreak();
     const streakEl = document.getElementById('streakText');
-    streakEl.innerHTML = streak > 0
+    streakEl.innerHTML = icoEmoji(streak > 0
       ? L('🔥 연속 <strong>' + streak + '일째</strong> 기록 중이에요', '🔥 <strong>' + streak + '-day</strong> streak going', '🔥 连续 <strong>' + streak + '天</strong> 记录中')
-      : L('기록을 시작하면 연속 기록이 쌓여요', 'Start logging and your streak builds up');
+      : L('기록을 시작하면 연속 기록이 쌓여요', 'Start logging and your streak builds up'));
 
     { const ex = document.getElementById('exerciseVal'); if (document.activeElement !== ex) ex.value = entry.exercise; }
     const weekDates = last7Dates();
@@ -4878,7 +5055,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     el.style.setProperty('--sb', 'var(--' + (meta ? meta.color : 'cognitive') + ')');
     el.innerHTML = '<span class="sb-ico" aria-hidden="true">' + ciIcon('sparkle') + '</span><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '');
     document.body.appendChild(el);
-    gLater(() => { const gb = document.querySelector('#gameScreen .game-box') || el; rippleRing(gb, '#2DD4BF'); rippleRing(el, '#F2C14E'); shockRing(gb, '#2DD4BF'); sparkBurst(gb, 14, ['#2DD4BF', '#F2C14E', '#5EEAD4', '#FFFFFF']); gLater(() => sparkBurst(el, 10, ['#F2C14E', '#FFE9A6', '#5EEAD4', '#FFFFFF']), 170); miniConfetti(el, 24); floatChip(gb, L('클리어!', 'CLEAR!', '通过！'), { variant: 'gold', big: true, dy: -6 }); }, 70);
+    gLater(() => { const gb = document.querySelector('#gameScreen .game-box') || el; rippleRing(gb, '#2DD4BF'); rippleRing(el, '#F2C14E'); shockRing(gb, '#2DD4BF'); sparkBurst(gb, 14, ['#2DD4BF', '#F2C14E', '#5EEAD4', '#FFFFFF']); gLater(() => sparkBurst(el, 10, ['#F2C14E', '#FFE9A6', '#5EEAD4', '#FFFFFF']), 170); miniConfetti(el, 24); floatChip(el, L('클리어!', 'CLEAR!', '通过！'), { variant: 'gold', big: true, anchorBottom: true, dy: -14, cls: 'stage-chip' }); }, 70);
     setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 340); }, 1100);
     if (navigator.vibrate) { try { navigator.vibrate(14); } catch (e) {} }
   }
@@ -6433,7 +6610,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     rx.insertAdjacentHTML('afterend',
       '<section class="rdr" id="radarCard" aria-labelledby="rdrTitle"><div id="radarBody"></div></section>' +
       '<section class="crs" id="courseCard" aria-labelledby="crsTitle"><div id="courseBody"></div></section>' +
-      '<section class="plg" id="pledgeCard" aria-labelledby="plgTitle"><div class="plg-head"><div class="plg-titles"><span class="plg-kicker">' + L('🌱 오늘 하루, 나와의 약속', '🌱 Today’s Promise to Myself', '🌱 今天，和自己的约定') + '</span><h2 id="plgTitle">' + L('작은 약속 하나면 충분해요', 'One small promise is enough', '一个小约定就够了') + '</h2><p class="plg-sub">' + L('오늘 지키고 싶은 약속 하나를 골라보세요', 'Pick one gentle promise to keep today', '选一个今天想守住的小约定吧') + '</p></div></div><div id="plgBody"></div><p class="plg-foot">' + L('약속은 이 기기에만 저장돼요.', 'Promises are saved only on this device.', '约定只保存在这台设备上。') + '</p></section>');
+      '<section class="plg" id="pledgeCard" aria-labelledby="plgTitle"><div class="plg-head"><div class="plg-titles"><span class="plg-kicker">' + icoEmoji(L('🌱 오늘 하루, 나와의 약속', '🌱 Today’s Promise to Myself', '🌱 今天，和自己的约定')) + '</span><h2 id="plgTitle">' + L('작은 약속 하나면 충분해요', 'One small promise is enough', '一个小约定就够了') + '</h2><p class="plg-sub">' + L('오늘 지키고 싶은 약속 하나를 골라보세요', 'Pick one gentle promise to keep today', '选一个今天想守住的小约定吧') + '</p></div></div><div id="plgBody"></div><p class="plg-foot">' + L('약속은 이 기기에만 저장돼요.', 'Promises are saved only on this device.', '约定只保存在这台设备上。') + '</p></section>');
     loadPledge();
     renderHomeFinger();
   }
@@ -6504,8 +6681,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       '<div class="g-hud">' +
         '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + schStage + '/' + TOUCH_STAGES.length + '</b></span>' +
         '<span class="g-chip">' + L('다음 숫자', 'Next') + ' <b id="touchNext">1</b></span>' +
-        '<span class="g-chip" id="touchComboChip" style="display:none">' + L('연속', 'Combo', '连击') + ' <b id="touchCombo">×2</b></span>' +
-        '<span class="g-chip">' + L('시간', 'Time') + ' <b id="schTime">0.0</b>' + L('초', 's') + '</span>' +
+        '<span class="g-chip" id="touchComboChip" style="display:none">' + ciIcon('fire') + ' ' + L('연속', 'Combo', '连击') + ' <b id="touchCombo">×2</b></span>' +
+        '<span class="g-chip">' + ciIcon('timer') + ' ' + L('시간', 'Time') + ' <b id="schTime">0.0</b>' + L('초', 's') + '</span>' +
         '<span class="g-chip">' + L('진행', 'Progress') + ' <b id="touchProg">0/' + st.total + '</b></span>' +
       '</div>' +
       '<div class="g-progress"><i id="touchBar"></i></div>' +
@@ -6672,7 +6849,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + Math.min(diffStage, DIFF_MAX) + '/' + DIFF_MAX + '</b></span>' +
       heartChipHtml(diffLives, 3) +
       '<span class="g-chip">' + L('실수', 'Mistakes') + ' <b>' + diffWrong + '</b></span>' +
-      '<span class="g-chip">' + L('시간', 'Time') + ' <b id="gTimer">0.0</b></span>' +
+      '<span class="g-chip">' + ciIcon('timer') + ' ' + L('시간', 'Time') + ' <b id="gTimer">0.0</b></span>' +
       '</div><div class="g-progress"><i style="width:' + Math.round(Math.min(diffStage - 1, DIFF_MAX) / DIFF_MAX * 100) + '%"></i></div>';
   }
   function startDiff() { diffStage = 1; diffLives = 3; diffWrong = 0; diffStart = Date.now(); diffLock = false; diffBestBefore = (getBestRec('diff') || {}).stage || 0; startGClock(); nextDiff(); }
@@ -7193,7 +7370,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       '<span class="g-chip">' + L('정답', 'Correct') + ' <b id="spCorrectEl">' + spCorrect + '</b></span>' +
       '<span class="g-chip">' + L('표시 시간', 'Flash', '显示时间') + ' <b>' + (fl / 1000).toFixed(2) + L('초', 's') + '</b></span>' +
       (dist ? '<span class="g-chip">' + L('방해 표시', 'Distractors', '干扰标记') + ' <b>' + dist + '</b></span>' : '') +
-      '<span class="g-chip">' + L('시간', 'Time') + ' <b id="gTimer">0.0</b></span>' +
+      '<span class="g-chip">' + ciIcon('timer') + ' ' + L('시간', 'Time') + ' <b id="gTimer">0.0</b></span>' +
       '</div><div class="g-progress"><i style="width:' + Math.round(Math.min(spStage - 1, SP_MAX) / SP_MAX * 100) + '%"></i></div>';
   }
   let spClockOn = false;
@@ -7335,7 +7512,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       '<span class="g-chip">' + L('다음', 'Next', '下一个') + ' <b id="trNext">' + nextLbl + '</b></span>' +
       '<span class="g-chip">' + L('진행', 'Progress') + ' <b id="trProg">' + trStep + '/' + total + '</b></span>' +
       '<span class="g-chip">' + L('실수', 'Mistakes') + ' <b id="trWrongEl">' + trWrong + '</b></span>' +
-      '<span class="g-chip">' + L('시간', 'Time') + ' <b id="gTimer">0.0</b></span>' +
+      '<span class="g-chip">' + ciIcon('timer') + ' ' + L('시간', 'Time') + ' <b id="gTimer">0.0</b></span>' +
       '</div><div class="g-progress"><i id="trBar" style="width:' + Math.round(trStep / total * 100) + '%"></i></div>';
   }
   function startTrail() { trStage = 1; trStep = 0; trWrong = 0; trTotalWrong = 0; trStart = Date.now(); trLocked = false; trBestBefore = (getBestRec('trail') || {}).stage || 0; startGClock(); buildTrailStage(); }
@@ -7580,7 +7757,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + Math.min(ptStage, PT_STAGES.length) + '/' + PT_STAGES.length + '</b></span>' +
       heartChipHtml(ptLives, 3) +
       '<span class="g-chip">' + ciIcon('grid') + '' + L('찾은 칸', 'Tiles', '已找到') + ' <b id="ptFoundN">' + ptFound.length + '/' + st.tiles + '</b></span>' +
-      '<span class="g-chip">' + L('시간', 'Time', '时间') + ' <b id="gTimer">0.0</b></span>' +
+      '<span class="g-chip">' + ciIcon('timer') + ' ' + L('시간', 'Time', '时间') + ' <b id="gTimer">0.0</b></span>' +
       '</div><div class="g-progress"><i style="width:' + Math.round(Math.min(ptStage - 1, PT_STAGES.length) / PT_STAGES.length * 100) + '%"></i></div>';
   }
   function startPattern() {
@@ -8101,7 +8278,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     }
     const sh = document.createElement('div');
     sh.id = 'brainSheet'; sh.className = 'sheet';
-    sh.innerHTML = '<div class="sheet-card"><h3>' + L('🧠 뇌 건강 점검', '🧠 Brain Health Check', '🧠 脑健康检查') + '</h3>' +
+    sh.innerHTML = '<div class="sheet-card"><h3>' + icoEmoji(L('🧠 뇌 건강 점검', '🧠 Brain Health Check', '🧠 脑健康检查')) + '</h3>' +
       '<p class="sheet-p">' + L('해당되는 것만 체크하세요. 최근 7일 기록과 함께 뇌 건강 점수와 오늘의 5분 처방을 만들어요. 진단이 아니에요.', "Check only what applies to you. Together with your last 7 days of records, we'll make your brain health score and today's 5-minute prescription. This is not a diagnosis.", '只勾选符合的项目。结合最近7天的记录，生成脑健康分数和今天的5分钟处方。这不是诊断。') + '</p>' +
       '<div class="bs-grid">' + BRISK.map(x => '<label class="bs-item" data-bs="' + x.id + '"><input type="checkbox" data-bid="' + x.id + '"><span class="bs-ico" aria-hidden="true">' + x.ico + '</span><span>' + x.q + '</span></label>').join('') + '</div>' +
       '<div class="bs-preview"><span class="bs-score" id="bsScore">--</span><div><span class="bs-grade" id="bsGrade"></span><p id="bsMsg"></p></div></div>' +
@@ -8123,7 +8300,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     previewBrainCheck();
     document.getElementById('brainSheet').classList.add('open');
   }
-  function closeBrainCheck() { document.getElementById('brainSheet').classList.remove('open'); }
+  function closeBrainCheck() { shutSheet(document.getElementById('brainSheet')); }
   function collectBrainCheck() {
     const a = {};
     document.querySelectorAll('#brainSheet input[data-bid]:checked').forEach(cb => { a[cb.dataset.bid] = 1; });
@@ -8189,6 +8366,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     lastRingPct = pct;
     paintRing(pct);
     countTo(pct);
+    { const rg = document.querySelector('.hero .ring'); if (rg) { rg.classList.toggle('hi', pct >= 70 && pct < 100); rg.classList.toggle('max', pct >= 100); } }
     const done = { exercise: e.exercise > 0, diet: e.diet.length > 0, social: !!e.social, cognitive: e.cognitive.length > 0, health: (e.health || []).length > 0 };
     Object.keys(done).forEach(k => { const t = document.querySelector('.tab[data-tab="' + k + '"]'); if (t) t.classList.toggle('done', done[k]); });
     const CC = { exercise: e.exercise + L('분', ' min'), diet: e.diet.length + '/' + DIET_TOTAL, social: e.social ? L('완료', 'Done') : '0/1', cognitive: e.cognitive.length + '/' + COGNITIVE_TOTAL, health: (e.health || []).length + '/' + HEALTH_TOTAL };
@@ -8203,16 +8381,16 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     last7Dates().forEach(d => { const x = store[dateKey(d)]; if (x) weekEx += x.exercise || 0; });
     Object.keys(store).forEach(k => { if (/^\d{4}-/.test(k) && hasActivity(store[k])) days++; });
     const streak = computeStreak();
-    const B = [['🔥', L('3일 연속', '3-day streak'), streak >= 3], ['🏅', L('7일 연속', '7-day streak'), streak >= 7], ['🏃', L('주 150분 운동', '150 min this week'), weekEx >= 150], ['🧩', L('오늘 게임 완료', 'Game done today'), e.cognitive.includes('puzzle')], ['🌟', L('누적 30일', '30 days total'), days >= 30]];
-    document.getElementById('badges').innerHTML = B.map(b => '<span class="badge' + (b[2] ? '' : ' off') + '">' + b[0] + ' ' + b[1] + '</span>').join('') + '<span class="badge lv">' + levelText() + '</span>';
+    const B = [[ciIcon('fire'), L('3일 연속', '3-day streak'), streak >= 3], [ciIcon('medal'), L('7일 연속', '7-day streak'), streak >= 7], [ciIcon('exercise'), L('주 150분 운동', '150 min this week'), weekEx >= 150], [ciIcon('game'), L('오늘 게임 완료', 'Game done today'), e.cognitive.includes('puzzle')], [ciIcon('calendar'), L('누적 30일', '30 days total'), days >= 30]];
+    document.getElementById('badges').innerHTML = B.map(b => '<span class="badge' + (b[2] ? '' : ' off') + '" title="' + b[1] + '">' + b[0] + '<span>' + b[1] + '</span></span>').join('') + '<span class="badge lv">' + levelText() + '</span>';
     const hr = new Date().getHours();
     const hi = hr < 6 ? L('늦은 밤이에요', 'Late night') : hr < 12 ? L('좋은 아침이에요', 'Good morning') : hr < 18 ? L('좋은 오후예요', 'Good afternoon') : L('오늘 하루 수고했어요', 'You did well today');
-    document.getElementById('heroMsg').textContent = pct >= 100 ? L('오늘 목표를 모두 채웠어요 🎉', "You've hit all of today's goals 🎉") : pct >= 60 ? L('거의 다 왔어요, 조금만 더!', 'Almost there — just a bit more!') : pct > 0 ? L('좋은 시작이에요. 이어서 해볼까요?', 'Good start. Want to keep going?') : hi + L(' — 오늘 첫 기록을 남겨볼까요?', ' — shall we log your first activity today?');
+    document.getElementById('heroMsg').innerHTML = icoEmoji(pct >= 100 ? L('오늘 목표를 모두 채웠어요 🎉', "You've hit all of today's goals 🎉") : pct >= 60 ? L('거의 다 왔어요, 조금만 더!', 'Almost there — just a bit more!') : pct > 0 ? L('좋은 시작이에요. 이어서 해볼까요?', 'Good start. Want to keep going?') : hi + L(' — 오늘 첫 기록을 남겨볼까요?', ' — shall we log your first activity today?'));
     const NAMES = [['exercise', L('🏃 운동', '🏃 Exercise')], ['diet', L('🥗 식단', '🥗 Diet')], ['social', L('👥 사회활동', '👥 Social')], ['cognitive', L('🧠 인지활동', '🧠 Cognitive')], ['health', L('🩺 건강', '🩺 Health')]];
     const next = NAMES.find(n => !done[n[0]]);
     if (pct < 100 && next) {
       const gb = document.createElement('button');
-      gb.type = 'button'; gb.className = 'hero-go'; gb.textContent = next[1] + ' ›';
+      gb.type = 'button'; gb.className = 'hero-go'; gb.innerHTML = icoEmoji(next[1]) + ' ›';
       gb.onclick = () => goCat(next[0]);
       document.getElementById('heroMsg').append(' ', gb);
     }
@@ -8299,7 +8477,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       : lang === 'hi'
       ? [['🏃', ex + ' मि.', 'व्यायाम'], ['🥗', dv + '/दिन', 'आहार औसत'], ['👥', soc + ' दिन', 'सामाजिक'], ['🧠', String(cog), 'संज्ञानात्मक'], ['📅', act + '/7', 'दिन दर्ज']]
       : [['🏃', ex + '분', '운동'], ['🥗', dv + '개', '일평균 식단'], ['👥', soc + '일', '사회활동'], ['🧠', cog + '회', '인지활동'], ['📅', act + '/7일', '기록한 날']];
-    document.getElementById('wstats').innerHTML = S.map(s => '<div class="ws"><span>' + s[0] + '</span><b>' + s[1] + '</b><small>' + s[2] + '</small></div>').join('');
+    document.getElementById('wstats').innerHTML = S.map(s => '<div class="ws"><span>' + icoEmoji(s[0]) + '</span><b>' + s[1] + '</b><small>' + s[2] + '</small></div>').join('');
   }
   function buildIntro() {
     try { if (localStorage.getItem('mindgarden_intro')) return; } catch (e) { return; }
@@ -8537,17 +8715,17 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const r = el.getBoundingClientRect();
     if (!r.width && !r.height) return;
     const c = document.createElement('span');
-    c.className = 'float-chip ' + (opts.variant || 'mint') + (opts.big ? ' big' : '');
+    c.className = 'float-chip ' + (opts.variant || 'mint') + (opts.big ? ' big' : '') + (opts.cls ? ' ' + opts.cls : '');
     if (opts.html) c.innerHTML = opts.html; else c.textContent = text;
     c.setAttribute('aria-hidden', 'true');
-    c.style.left = (r.left + r.width / 2).toFixed(1) + 'px';
-    c.style.top = (r.top + r.height / 2 + (opts.dy || 0)).toFixed(1) + 'px';
+    c.style.left = (r.left + r.width / 2 + (opts.dx || 0)).toFixed(1) + 'px';
+    c.style.top = ((opts.anchorBottom ? r.bottom : r.top + r.height / 2) + (opts.dy || 0)).toFixed(1) + 'px';
     if (opts.delay) c.style.animationDelay = opts.delay + 'ms';
     document.body.appendChild(c);
     setTimeout(() => c.remove(), 1250 + (opts.delay || 0));
   }
   function comboChipFloat(el) {
-    if (gCombo >= 2) floatChip(el, '', { html: ciIcon('fire') + ' ×' + gCombo, variant: 'hot', dy: -18, delay: 90 });
+    if (gCombo >= 2) floatChip(el, '', { html: ciIcon('fire') + ' ×' + gCombo, variant: 'hot', dy: -14, dx: 22, delay: 40, cls: 'combo' });
   }
   function shockRing(el, color) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -8646,7 +8824,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     } catch (e) {}
   }
   function buildSettings() {
-    document.querySelector('footer').insertAdjacentHTML('afterbegin', '<button type="button" onclick="openSettings()">' + L('⚙️ 설정·백업', '⚙️ Settings & Backup') + '</button> ');
+    document.querySelector('footer').insertAdjacentHTML('afterbegin', '<button type="button" onclick="openSettings()">' + icoEmoji(L('⚙️ 설정·백업', '⚙️ Settings & Backup')) + '</button> ');
     const ov = document.createElement('div');
     ov.id = 'settings'; ov.className = 'sheet';
     ov.innerHTML = '<div class="sheet-card"><h3>' + L('설정·백업', 'Settings & Backup') + '</h3>' +
@@ -8658,10 +8836,10 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       '<p class="sheet-p">' + L('언어', 'Language') + '</p>' +
       '<div class="tsel tsel-10">' + LANGS.map(l => '<button type="button" data-lang-btn="' + l + '" onclick="setLang(&quot;' + l + '&quot;)">' + NATIVE[l] + '</button>').join('') + '</div>' +
       '<button type="button" class="sheet-btn" id="sfxBtn" onclick="toggleSfx()"></button>' +
-      '<button type="button" class="sheet-btn" id="installBtn" style="display:none" onclick="installApp()">' + L('📲 홈 화면에 설치하기', '📲 Install to Home Screen') + '</button>' +
-      '<button type="button" class="sheet-btn" onclick="copyBackup()">' + L('📋 백업 복사하기', '📋 Copy backup') + '</button>' +
+      '<button type="button" class="sheet-btn" id="installBtn" style="display:none" onclick="installApp()">' + icoEmoji(L('📲 홈 화면에 설치하기', '📲 Install to Home Screen')) + '</button>' +
+      '<button type="button" class="sheet-btn" onclick="copyBackup()">' + icoEmoji(L('📋 백업 복사하기', '📋 Copy backup')) + '</button>' +
       '<textarea id="restoreTxt" placeholder="' + L('백업한 내용을 여기에 붙여넣고 복원하세요', 'Paste your backup here to restore') + '"></textarea>' +
-      '<button type="button" class="sheet-btn" onclick="restoreBackup()">' + L('♻️ 복원하기', '♻️ Restore') + '</button>' +
+      '<button type="button" class="sheet-btn" onclick="restoreBackup()">' + icoEmoji(L('♻️ 복원하기', '♻️ Restore')) + '</button>' +
       '<p class="sheet-p" id="sheetMsg"></p>' +
       '<a class="sheet-link" href="./privacy.html" target="_blank" rel="noopener">' + L('개인정보처리방침', 'Privacy Policy') + '</a>' +
       '<p class="sheet-p">' + L('클리어 v1.0', 'Clear v1.0') + '</p></div>';
@@ -8681,7 +8859,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     maybeShowChallengeBanner();
   }
   function openSettings() { document.getElementById('settings').classList.add('open'); applyLangButtons(); }
-  function closeSettings() { const s = document.getElementById('settings'); if (s) s.classList.remove('open'); }
+  function closeSettings() { const s = document.getElementById('settings'); if (s) shutSheet(s); }
   function copyBackup() {
     const txt = JSON.stringify(store), msg = document.getElementById('sheetMsg');
     const manual = () => { document.getElementById('restoreTxt').value = txt; msg.textContent = L('아래 칸의 내용을 직접 복사해 보관하세요.', 'Copy the text in the box below and keep it safe.'); };
@@ -8787,12 +8965,12 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   function buildMore() {
     const dn = document.querySelector('.daynav');
     if (dn) dn.insertAdjacentHTML('beforeend', '<span class="top-tools"><button type="button" id="themeBtn" class="tool-btn theme-toggle" onclick="toggleThemeQuick()"></button><button type="button" id="fsBtn" class="tool-btn" onclick="toggleFs()"></button></span>');
-    document.querySelector('#settings .sheet-p').insertAdjacentHTML('afterend', '<button type="button" class="sheet-btn" onclick="toggleHc()">' + L('🌓 고대비 보기 켜기/끄기', '🌓 Toggle high contrast', '🌓 高对比度显示 开/关') + '</button>');
+    document.querySelector('#settings .sheet-p').insertAdjacentHTML('afterend', '<button type="button" class="sheet-btn" onclick="toggleHc()">' + icoEmoji(L('🌓 고대비 보기 켜기/끄기', '🌓 Toggle high contrast', '🌓 高对比度显示 开/关')) + '</button>');
     document.getElementById('opt-health').insertAdjacentHTML('afterend',
-      '<div class="hcard" id="dementiaCard"><b>' + L('🏛️ 치매안심센터', '🏛️ Dementia Relief Center') + '</b><p>' + L('만 60세 이상이면 신분증만 가져가면 약 15분 문답식 선별검사를 무료로 받을 수 있어요. 걱정되는 증상이 있다면 미루지 마세요.', "Adults 60 and older can take a free 15-minute questionnaire screening at a Dementia Relief Center with just an ID. If a symptom worries you, don't put it off.") + '</p><a class="call-btn" href="tel:18999988" target="_top" rel="noopener">' + L('📞 치매상담콜센터 1899-9988', '📞 Dementia Helpline 1899-9988') + '</a><small>' + L('매일 오전 7시~오후 10시 운영 · 지원 대상은 가까운 치매안심센터에 확인하세요.', 'Open daily 7 AM–10 PM · Check with your local center for eligibility.') + '</small>' + (lang === 'ko' ? '' : '<small class="hcard-note">' + L('이 번호와 센터는 한국 기준이에요. 다른 나라에 있다면 거주 지역의 치매·알츠하이머 협회에 문의하세요.', 'This number and center are in Korea. Outside Korea, contact your local dementia or Alzheimer\'s association.', '该电话与中心仅限韩国。在其他国家请咨询当地的痴呆／阿尔茨海默协会。') + '</small>') + '</div>' +
-      '<div class="hcard" id="riskCard"><b>' + L('🧭 내 위험요인 점검', '🧭 My Risk Check') + '</b><p>' + L('해당되는 것만 체크하면 챙길 점을 알려드려요. 진단이 아니에요.', "Check only what applies to you and we'll show what to focus on. This is not a diagnosis.") + '</p><button type="button" class="sheet-btn" onclick="openRisk()">' + L('점검하기', 'Start check') + '</button></div>' +
-      '<div class="hcard" id="sleepCard"><b>' + L('😴 수면 일기', '😴 Sleep Diary') + '</b><p>' + L('어젯밤 잔 시간을 기록해요.', 'Log how long you slept last night.') + '</p><div class="stepper"><button type="button" onclick="sleepStep(-0.5)" aria-label="' + L('0.5시간 줄이기', 'Decrease by 0.5 hr') + '">−</button><div class="stepper-value"><input type="number" id="sleepVal" class="numin" inputmode="decimal" min="0" max="14" step="0.5" value="0" onfocus="this.select()" onchange="setSleep(this.value)" aria-label="' + L('수면 시간', 'Sleep hours') + '"><span>' + L('시간', 'hr') + '</span></div><button type="button" onclick="sleepStep(0.5)" aria-label="' + L('0.5시간 늘리기', 'Increase by 0.5 hr') + '">+</button></div><small id="sleepAvg"></small></div>' +
-      '<div class="hcard" id="breathCard"><b>' + L('🧘 1분 호흡', '🧘 1-Minute Breathing') + '</b><p>' + L('4초 들이쉬고 6초 내쉬기를 6번 반복해요. 마음을 가라앉히는 데 도움이 돼요.', 'Breathe in for 4 seconds and out for 6 seconds, 6 times. A simple way to calm your mind.') + '</p><button type="button" class="sheet-btn" onclick="openBreath()">' + L('시작하기', 'Start') + '</button><small id="breathState"></small></div>');
+      '<div class="hcard" id="dementiaCard"><b>' + icoEmoji(L('🏛️ 치매안심센터', '🏛️ Dementia Relief Center')) + '</b><p>' + L('만 60세 이상이면 신분증만 가져가면 약 15분 문답식 선별검사를 무료로 받을 수 있어요. 걱정되는 증상이 있다면 미루지 마세요.', "Adults 60 and older can take a free 15-minute questionnaire screening at a Dementia Relief Center with just an ID. If a symptom worries you, don't put it off.") + '</p><a class="call-btn" href="tel:18999988" target="_top" rel="noopener">' + icoEmoji(L('📞 치매상담콜센터 1899-9988', '📞 Dementia Helpline 1899-9988')) + '</a><small>' + L('매일 오전 7시~오후 10시 운영 · 지원 대상은 가까운 치매안심센터에 확인하세요.', 'Open daily 7 AM–10 PM · Check with your local center for eligibility.') + '</small>' + (lang === 'ko' ? '' : '<small class="hcard-note">' + L('이 번호와 센터는 한국 기준이에요. 다른 나라에 있다면 거주 지역의 치매·알츠하이머 협회에 문의하세요.', 'This number and center are in Korea. Outside Korea, contact your local dementia or Alzheimer\'s association.', '该电话与中心仅限韩国。在其他国家请咨询当地的痴呆／阿尔茨海默协会。') + '</small>') + '</div>' +
+      '<div class="hcard" id="riskCard"><b>' + icoEmoji(L('🧭 내 위험요인 점검', '🧭 My Risk Check')) + '</b><p>' + L('해당되는 것만 체크하면 챙길 점을 알려드려요. 진단이 아니에요.', "Check only what applies to you and we'll show what to focus on. This is not a diagnosis.") + '</p><button type="button" class="sheet-btn" onclick="openRisk()">' + L('점검하기', 'Start check') + '</button></div>' +
+      '<div class="hcard" id="sleepCard"><b>' + icoEmoji(L('😴 수면 일기', '😴 Sleep Diary')) + '</b><p>' + L('어젯밤 잔 시간을 기록해요.', 'Log how long you slept last night.') + '</p><div class="stepper"><button type="button" onclick="sleepStep(-0.5)" aria-label="' + L('0.5시간 줄이기', 'Decrease by 0.5 hr') + '">−</button><div class="stepper-value"><input type="number" id="sleepVal" class="numin" inputmode="decimal" min="0" max="14" step="0.5" value="0" onfocus="this.select()" onchange="setSleep(this.value)" aria-label="' + L('수면 시간', 'Sleep hours') + '"><span>' + L('시간', 'hr') + '</span></div><button type="button" onclick="sleepStep(0.5)" aria-label="' + L('0.5시간 늘리기', 'Increase by 0.5 hr') + '">+</button></div><small id="sleepAvg"></small></div>' +
+      '<div class="hcard" id="breathCard"><b>' + icoEmoji(L('🧘 1분 호흡', '🧘 1-Minute Breathing')) + '</b><p>' + L('4초 들이쉬고 6초 내쉬기를 6번 반복해요. 마음을 가라앉히는 데 도움이 돼요.', 'Breathe in for 4 seconds and out for 6 seconds, 6 times. A simple way to calm your mind.') + '</p><button type="button" class="sheet-btn" onclick="openBreath()">' + L('시작하기', 'Start') + '</button><small id="breathState"></small></div>');
     const risk = document.createElement('div');
     risk.id = 'riskSheet'; risk.className = 'sheet';
     const STAGES = [
@@ -8800,11 +8978,11 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       ['mid', L('중년기', 'Midlife') + L(' (약 45~65세)', ' (about 45–65)')],
       ['late', L('노년기', 'Later life') + L(' (65세 이후)', ' (65+)')]
     ];
-    risk.innerHTML = '<div class="sheet-card"><h3>' + L('🧭 내 위험요인 점검', '🧭 My Risk Check') + '</h3><p class="sheet-p">' + L('치매 위험요인 14가지(랜싯 위원회 2024) 중 해당하는 것만 체크하세요. 진단이 아니라, 생활 속에서 먼저 챙길 것을 찾는 점검이에요.', "Check only what applies to you from the 14 dementia risk factors (Lancet Commission 2024). This is not a diagnosis — it's a check to find what to look after first in daily life.") + '</p>' + STAGES.map(([key, label]) => '<div class="rk-h">' + label + '</div>' + RISKS.map((r, i) => r[2] === key ? '<label class="rk"><input type="checkbox" data-r="' + i + '"> <span><b>' + r[0] + ' ' + r[1] + '</b><br>' + r[4] + '</span></label>' : '').join('')).join('') + '<button type="button" class="sheet-btn" style="margin-top:14px" onclick="showRisk()">' + L('결과 보기', 'See results') + '</button><div id="riskOut"></div></div>';
+    risk.innerHTML = '<div class="sheet-card"><h3>' + icoEmoji(L('🧭 내 위험요인 점검', '🧭 My Risk Check')) + '</h3><p class="sheet-p">' + L('치매 위험요인 14가지(랜싯 위원회 2024) 중 해당하는 것만 체크하세요. 진단이 아니라, 생활 속에서 먼저 챙길 것을 찾는 점검이에요.', "Check only what applies to you from the 14 dementia risk factors (Lancet Commission 2024). This is not a diagnosis — it's a check to find what to look after first in daily life.") + '</p>' + STAGES.map(([key, label]) => '<div class="rk-h">' + label + '</div>' + RISKS.map((r, i) => r[2] === key ? '<label class="rk"><input type="checkbox" data-r="' + i + '"> <span><b>' + r[0] + ' ' + r[1] + '</b><br>' + r[4] + '</span></label>' : '').join('')).join('') + '<button type="button" class="sheet-btn" style="margin-top:14px" onclick="showRisk()">' + L('결과 보기', 'See results') + '</button><div id="riskOut"></div></div>';
     document.body.appendChild(risk);
     const br = document.createElement('div');
     br.id = 'breathSheet'; br.className = 'sheet';
-    br.innerHTML = '<div class="sheet-card breath-card"><h3>' + L('🧘 1분 호흡', '🧘 1-Minute Breathing') + '</h3><div class="breath"></div><div class="breath-t"></div></div>';
+    br.innerHTML = '<div class="sheet-card breath-card"><h3>' + icoEmoji(L('🧘 1분 호흡', '🧘 1-Minute Breathing')) + '</h3><div class="breath"></div><div class="breath-t"></div></div>';
     document.body.appendChild(br);
     applyPrefs();
   }
@@ -8826,7 +9004,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     saveStore(); render();
   }
   function openRisk() { document.getElementById('riskSheet').classList.add('open'); }
-  function closeRisk() { document.getElementById('riskSheet').classList.remove('open'); }
+  function closeRisk() { shutSheet(document.getElementById('riskSheet')); }
   function showRisk() {
     const picked = Array.from(document.querySelectorAll('#riskSheet input[data-r]:checked')).map(x => RISKS[Number(x.dataset.r)]).sort((a, b) => b[3] - a[3]);
     const out = document.getElementById('riskOut');
@@ -8852,7 +9030,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     t.textContent = L('편안하게 앉아 준비해요', 'Sit comfortably and get ready'); c.className = 'breath';
     breathTimer = setTimeout(() => run(0), 1200);
   }
-  function closeBreath() { clearTimeout(breathTimer); document.getElementById('breathSheet').classList.remove('open'); }
+  function closeBreath() { clearTimeout(breathTimer); shutSheet(document.getElementById('breathSheet')); }
 
   // ---- 월간 달력 · 기분/한 줄 일기 ----
   let monthOffset = 0;
@@ -8866,7 +9044,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     o.innerHTML = '<div class="sheet-card"><h3>' + L('월간 기록', 'Monthly Record') + '</h3><div id="monthBody"></div></div>';
     document.body.appendChild(o);
   }
-  function closeMonth() { document.getElementById('monthSheet').classList.remove('open'); }
+  function closeMonth() { shutSheet(document.getElementById('monthSheet')); }
   function openMonth() { monthOffset = 0; renderMonth(); document.getElementById('monthSheet').classList.add('open'); }
   function renderMonth() {
     const d0 = new Date(todayD.getFullYear(), todayD.getMonth() + monthOffset, 1);
@@ -8965,7 +9143,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   ];
   let routT = null;
   function buildChallenge() {
-    document.querySelector('.tip').insertAdjacentHTML('afterend', '<div class="chal" id="chalCard"><b>' + L('🏆 이번 주 챌린지', "🏆 This Week's Challenge") + '</b><span id="chalTxt"></span><div class="cbar"><i id="chalFill"></i></div><small id="chalNum"></small></div>');
+    document.querySelector('.tip').insertAdjacentHTML('afterend', '<div class="chal" id="chalCard"><b>' + icoEmoji(L('🏆 이번 주 챌린지', "🏆 This Week's Challenge")) + '</b><span id="chalTxt"></span><div class="cbar"><i id="chalFill"></i></div><small id="chalNum"></small></div>');
     document.querySelector('.quick').insertAdjacentHTML('afterend', '<button type="button" class="routine-btn" onclick="openRoutine()">' + L('▶ 5분 따라하기 (집에서 하는 운동)', '▶ 5-Minute Follow-Along (home workout)') + '</button>');
     document.getElementById('dtLogBox').insertAdjacentHTML('afterend', '<p class="dhint" id="dietHint"></p>');
     const o = document.createElement('div');
@@ -8979,9 +9157,9 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     let v = 0;
     last7Dates().forEach(d => { const x = store[dateKey(d)]; if (x) { const r = c[3](x); v += typeof r === 'number' ? r : (r ? 1 : 0); } });
     const pct = Math.min(v / c[2], 1) * 100;
-    document.getElementById('chalTxt').textContent = c[0] + ' ' + c[1];
+    document.getElementById('chalTxt').innerHTML = icoEmoji(c[0]) + ' ' + c[1];
     document.getElementById('chalFill').style.width = pct + '%';
-    document.getElementById('chalNum').textContent = pct >= 100 ? L('달성했어요! 🎉', 'Challenge complete! 🎉') : Math.min(v, c[2]) + ' / ' + c[2];
+    document.getElementById('chalNum').innerHTML = pct >= 100 ? icoEmoji(L('달성했어요! 🎉', 'Challenge complete! 🎉')) : Math.min(v, c[2]) + ' / ' + c[2];
   }
   function renderDietHint() {
     const el = document.getElementById('dietHint');
@@ -8989,14 +9167,14 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const e = getEntry(todayKeyStr), r = Math.floor(todayD.getTime() / 86400000);
     const left = Object.keys(MENU).filter(k => !(e.diet || []).includes(k));
     const pick = [0, 1].map(i => left[(r + i) % left.length]).filter((k, i, a) => a.indexOf(k) === i);
-    el.textContent = left.length ? L('💡 오늘은 ', '💡 How about ') + pick.map(k => MENU[k]).join(' · ') + L(' 어때요?', ' today?') : L('오늘 식단을 모두 챙겼어요. 아주 훌륭해요 👏', 'You covered every diet group today. Excellent! 👏');
+    el.innerHTML = icoEmoji(left.length ? L('💡 오늘은 ', '💡 How about ') + pick.map(k => MENU[k]).join(' · ') + L(' 어때요?', ' today?') : L('오늘 식단을 모두 챙겼어요. 아주 훌륭해요 👏', 'You covered every diet group today. Excellent! 👏'));
   }
   function openRoutine() {
     if (dayOffset !== 0) shiftDay(-dayOffset);
     document.getElementById('routSheet').classList.add('open');
     runRoutine();
   }
-  function closeRoutine() { clearInterval(routT); document.getElementById('routSheet').classList.remove('open'); }
+  function closeRoutine() { clearInterval(routT); shutSheet(document.getElementById('routSheet')); }
   function runRoutine() {
     clearInterval(routT);
     let i = 0, left = ROUTINE[0][1];
@@ -9098,7 +9276,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const b = document.getElementById('themeBtn');
     if (!b) return;
     const eff = effectiveTheme();
-    b.textContent = eff === 'dark' ? '☀️' : '🌙';
+    b.innerHTML = eff === 'dark' ? ciIcon('sun') : ciIcon('moon');
     b.setAttribute('aria-pressed', String(eff === 'dark'));
     const lbl = eff === 'dark' ? L('다크 모드 켜짐 (누르면 라이트)', 'Dark mode on (tap for Light)', '深色模式已开启（点击切换浅色）') : L('라이트 모드 켜짐 (누르면 다크)', 'Light mode on (tap for Dark)', '浅色模式已开启（点击切换深色）');
     b.setAttribute('aria-label', lbl); b.title = lbl;
@@ -9306,15 +9484,15 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     document.getElementById('homeQuick').insertAdjacentHTML('afterend', '<button type="button" class="bd-btn" id="bdBtn"></button>');
     const o = document.createElement('div');
     o.id = 'badgeSheet'; o.className = 'sheet';
-    o.innerHTML = '<div class="sheet-card"><h3>' + L('🏆 배지 도감', '🏆 Badge Collection') + '</h3><div id="bdList"></div></div>';
+    o.innerHTML = '<div class="sheet-card"><h3>' + icoEmoji(L('🏆 배지 도감', '🏆 Badge Collection')) + '</h3><div id="bdList"></div></div>';
     document.body.appendChild(o);
     document.getElementById('bdBtn').onclick = () => { renderBadges(); o.classList.add('open'); };
     renderBadges();
   }
   function renderBadges() {
     const A = achData(), n = A.filter(a => a[3]).length;
-    document.getElementById('bdBtn').textContent = L('🏆 배지 도감 ', '🏆 Badges ') + n + '/' + A.length;
-    document.getElementById('bdList').innerHTML = A.map(a => '<div class="bd' + (a[3] ? '' : ' off') + '"><i>' + a[0] + '</i><div><b>' + a[1] + '</b><small>' + a[2] + (a[3] ? L(' · 달성!', ' · Achieved!') : '') + '</small></div></div>').join('');
+    document.getElementById('bdBtn').innerHTML = icoEmoji(L('🏆 배지 도감 ', '🏆 Badges ')) + n + '/' + A.length;
+    document.getElementById('bdList').innerHTML = A.map(a => '<div class="bd' + (a[3] ? '' : ' off') + '"><i>' + icoEmoji(a[0]) + '</i><div><b>' + a[1] + '</b><small>' + a[2] + (a[3] ? L(' · 달성!', ' · Achieved!') : '') + '</small></div></div>').join('');
   }
   function buildVoice() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition, ni = document.getElementById('noteIn');
@@ -9369,7 +9547,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   }
   function renderMenu() {
     const n = MENUS.length, i = (((Math.floor(todayD.getTime() / 86400000) + menuShift) % n) + n) % n, m = MENUS[i];
-    document.getElementById('menuBox').innerHTML = '<b>' + L('🍽️ 오늘의 MIND 식단 예시', '🍽️ Today\'s MIND diet example') + '</b><p><span>' + L('🌅 아침', '🌅 Breakfast') + '</span>' + m[0] + '</p><p><span>' + L('☀️ 점심', '☀️ Lunch') + '</span>' + m[1] + '</p><p><span>' + L('🌙 저녁', '🌙 Dinner') + '</span>' + m[2] + '</p><button type="button" onclick="menuShift++;renderMenu()">' + L('다른 메뉴 보기 ›', 'See another menu ›') + '</button><small>' + L('참고용 예시예요. 질환·알레르기가 있다면 의사·영양사와 상의하세요.', 'For reference only. If you have a condition or allergy, ask your doctor or dietitian.') + '</small>';
+    document.getElementById('menuBox').innerHTML = '<b>' + icoEmoji(L('🍽️ 오늘의 MIND 식단 예시', '🍽️ Today\'s MIND diet example')) + '</b><p><span>' + icoEmoji(L('🌅 아침', '🌅 Breakfast')) + '</span>' + m[0] + '</p><p><span>' + icoEmoji(L('☀️ 점심', '☀️ Lunch')) + '</span>' + m[1] + '</p><p><span>' + icoEmoji(L('🌙 저녁', '🌙 Dinner')) + '</span>' + m[2] + '</p><button type="button" onclick="menuShift++;renderMenu()">' + L('다른 메뉴 보기 ›', 'See another menu ›') + '</button><small>' + L('참고용 예시예요. 질환·알레르기가 있다면 의사·영양사와 상의하세요.', 'For reference only. If you have a condition or allergy, ask your doctor or dietitian.') + '</small>';
   }
   let sfxOn = true;
   try { sfxOn = localStorage.getItem('mindgarden_sfx') !== '0'; } catch (e) {}
@@ -9390,7 +9568,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   function chime() { beep(660, .18, 0); beep(880, .22, .12); beep(1175, .3, .26); }
   function renderSfx() {
     const b = document.getElementById('sfxBtn');
-    if (b) b.textContent = sfxOn ? L('🔔 효과음 켜짐 (누르면 끄기)', '🔔 Sound on (tap to turn off)') : L('🔕 효과음 꺼짐 (누르면 켜기)', '🔕 Sound off (tap to turn on)');
+    if (b) b.innerHTML = icoEmoji(sfxOn ? L('🔔 효과음 켜짐 (누르면 끄기)', '🔔 Sound on (tap to turn off)') : L('🔕 효과음 꺼짐 (누르면 켜기)', '🔕 Sound off (tap to turn on)'));
     const g = document.getElementById('gsSfxBtn');
     if (g) {
       g.innerHTML = sfxOn ? ciIcon('sound') : ciIcon('soundOff');
@@ -9552,11 +9730,11 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       'https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=6758', 'kdca.go.kr ↗']
   ];
   function buildGuide() {
-    document.getElementById('tmBtn').insertAdjacentHTML('afterend', '<button type="button" class="tm gd" onclick="openGuide()">' + L('📘 운동 가이드 · 동작 따라하기', '📘 Exercise Guide · Follow the Moves', '📘 运动指南 · 跟着做') + '</button>');
+    document.getElementById('tmBtn').insertAdjacentHTML('afterend', '<button type="button" class="tm gd" onclick="openGuide()">' + icoEmoji(L('📘 운동 가이드 · 동작 따라하기', '📘 Exercise Guide · Follow the Moves', '📘 运动指南 · 跟着做')) + '</button>');
     const o = document.createElement('div');
     o.id = 'guideSheet'; o.className = 'sheet';
     const intRow = (b, s, on, badge) => '<div class="gd-introw' + (on ? ' on' : '') + '"><b>' + b + '</b><span>' + s + '</span>' + (badge ? '<em>' + badge + '</em>' : '') + '</div>';
-    o.innerHTML = '<div class="sheet-card"><h3>' + L('📘 운동 가이드', '📘 Exercise Guide', '📘 运动指南') + '</h3>' +
+    o.innerHTML = '<div class="sheet-card"><h3>' + icoEmoji(L('📘 운동 가이드', '📘 Exercise Guide', '📘 运动指南')) + '</h3>' +
       '<p class="sheet-p">' + L('WHO는 성인에게 주 150~300분 중강도 유산소와 주 2일 이상 근력운동을, 65세 이상에게는 주 3일 이상 균형·기능 운동을 함께 권해요. WHO 2019 치매 위험 감소 지침도 신체활동을 권장해요.', 'WHO recommends 150–300 minutes of moderate aerobic activity and muscle strengthening on 2+ days a week for adults, plus balance and functional training on 3+ days for adults 65+. The 2019 WHO guideline on reducing dementia risk also recommends physical activity.', 'WHO建议成人每周进行150~300分钟中等强度有氧运动并每周至少2天力量训练；65岁以上还应每周至少3天进行平衡和功能训练。WHO 2019痴呆风险降低指南也推荐身体活动。') + '</p>' +
       '<div class="rk-card"><h4><span>💬 ' + L('말하기 테스트 · 강도 기준', 'Talk Test · Intensity Guide', '说话测试 · 强度标准') + '</span></h4>' +
         intRow(L('가볍게', 'Light', '轻松'), L('노래를 부를 수 있을 정도', 'You can still sing', '还能唱歌'), false) +
@@ -9703,7 +9881,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     if (box) box.insertAdjacentHTML('afterend', '<button type="button" class="tm gd" id="soGuideBtn" onclick="openSocialGuide()">' + L('📘 사회활동 가이드 · 연결 아이디어', '📘 Social Guide · Connection Ideas', '📘 社交指南 · 联结点子') + '</button>');
     const o = document.createElement('div');
     o.id = 'soGuideSheet'; o.className = 'sheet';
-    o.innerHTML = '<div class="sheet-card"><h3>' + L('📘 사회활동 가이드', '📘 Social Activity Guide', '📘 社交活动指南') + '</h3>' +
+    o.innerHTML = '<div class="sheet-card"><h3>' + icoEmoji(L('📘 사회활동 가이드', '📘 Social Activity Guide', '📘 社交活动指南')) + '</h3>' +
       '<p class="sheet-p">' + L('사회적 고립은 2024년 Lancet Commission이 꼽은 14가지 조절 가능한 치매 위험요인 중 하나예요. 사회적 접촉이 드물면 치매 위험이 더 높았고(RR 1.57), 가족·친구와의 주간 교류, 모임 활동, 외롭지 않다는 느낌은 인지기능 저하를 늦추는 것과 연관됐어요.',
         'Social isolation is one of the 14 modifiable dementia risk factors identified by the 2024 Lancet Commission. Less frequent social contact was linked to higher dementia risk (RR 1.57), while weekly contact with family and friends, group activities, and not feeling lonely were linked to slower cognitive decline.',
         '社会孤立是2024年《柳叶刀》委员会列出的14种可调节痴呆风险因素之一。社交接触较少与更高的痴呆风险相关（RR 1.57），而每周与亲友交流、参加社团活动以及不感到孤独与认知衰退更慢相关。') + '</p>' +
@@ -9841,7 +10019,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     if (box) box.insertAdjacentHTML('afterend', '<button type="button" class="tm gd" id="cgGuideBtn" onclick="openCognitiveGuide()">' + L('📘 인지활동 가이드 · 두뇌 키우기', '📘 Cognitive Guide · Grow Your Brain', '📘 认知活动指南 · 养护大脑') + '</button>');
     const o = document.createElement('div');
     o.id = 'cgGuideSheet'; o.className = 'sheet';
-    o.innerHTML = '<div class="sheet-card"><h3>' + L('📘 인지활동 가이드', '📘 Cognitive Activity Guide', '📘 认知活动指南') + '</h3>' +
+    o.innerHTML = '<div class="sheet-card"><h3>' + icoEmoji(L('📘 인지활동 가이드', '📘 Cognitive Activity Guide', '📘 认知活动指南')) + '</h3>' +
       '<p class="sheet-p">' + L('인지 자극 활동은 새로운 연결을 만들고 인지 예비능을 키워요. 2024년 Lancet Commission은 중·노년기의 인지 자극 활동을 치매 위험을 낮추는 생활 습관으로 꼽았고, 27개 연구에서 평생에 걸친 인지 예비능은 초기(HR 0.82)·중년기(HR 0.91)·노년기(HR 0.81) 모두에서 보호와 연관됐어요.',
         'Cognitively stimulating activity builds new connections and cognitive reserve. The 2024 Lancet Commission included mid- and late-life cognitively stimulating activity among lifestyle habits linked to lower dementia risk, and across 27 studies life-course cognitive reserve was protective in early (HR 0.82), midlife (HR 0.91), and late life (HR 0.81).',
         '认知刺激活动能建立新的连接，增强认知储备。2024年《柳叶刀》委员会将中老年期的认知刺激活动列为降低痴呆风险的生活习惯；27项研究显示，贯穿一生的认知储备在早期（HR 0.82）、中年期（HR 0.91）和老年期（HR 0.81）均与保护相关。') + '</p>' +
@@ -9864,7 +10042,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
         '<p>' + L('주변 시야·처리속도(Speed Spot)·빠른 암산·색깔 맞추기처럼 처리속도를 쓰는 게임이 들어 있어요. 한 판을 끝내면 오늘의 ‘두뇌 게임 한 판’ 타일이 자동으로 체크돼요.',
           'Games that use processing speed, like Speed Spot, Quick Math, and Color Match, are included. Finishing one round ticks today’s ‘A brain game round’ tile automatically.',
           '里面有 Speed Spot、快速心算、颜色配对等锻炼处理速度的游戏。完成一局后，今天的‘玩一局脑力游戏’会自动勾选。') + '</p>' +
-        '<button type="button" class="cg-go" onclick="closeSheet(\'cgGuideSheet\');openGames()">' + L('🎮 두뇌 게임 12종 열기', '🎮 Open the 12 brain games', '🎮 打开12种脑力游戏') + '</button></div>' +
+        '<button type="button" class="cg-go" onclick="closeSheet(\'cgGuideSheet\');openGames()">' + icoEmoji(L('🎮 두뇌 게임 12종 열기', '🎮 Open the 12 brain games', '🎮 打开12种脑力游戏')) + '</button></div>' +
       '<div class="gpicks" id="cgGuideChips"></div><div id="cgGuideList"></div>' +
       '<div class="gd-sec">' + L('근거 · 출처', 'Evidence & Sources', '依据 · 来源') + '</div><ul class="gd-src" id="cgGuideSrc"></ul>' +
       '<p class="why-note">' + L('※ 인지 자극·예방 보조 정보예요. 의학적 진단·치료가 아니며, 기억·언어 문제나 걱정되는 증상이 있으면 의사·치매안심센터와 상의하세요.', '※ Supportive information on cognitive stimulation and prevention. This is not medical diagnosis or treatment; if you notice memory or language problems or other worrying symptoms, talk with a doctor or a dementia center.', '※ 这是认知刺激与预防的辅助信息，不是医学诊断或治疗；如出现记忆·语言问题或其他担心的症状，请咨询医生或痴呆安心中心。') + '</p></div>';
@@ -9999,7 +10177,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     if (anchor) anchor.insertAdjacentHTML('afterend', '<button type="button" class="tm gd" id="dtGuideBtn" onclick="openDietGuide()">' + L('📘 식단 가이드 · MIND 밥상', '📘 Diet Guide · MIND Plate', '📘 饮食指南 · MIND餐盘') + '</button>');
     const o = document.createElement('div');
     o.id = 'dtGuideSheet'; o.className = 'sheet';
-    o.innerHTML = '<div class="sheet-card"><h3>' + L('📘 식단 가이드', '📘 Diet Guide', '📘 饮食指南') + '</h3>' +
+    o.innerHTML = '<div class="sheet-card"><h3>' + icoEmoji(L('📘 식단 가이드', '📘 Diet Guide', '📘 饮食指南')) + '</h3>' +
       '<p class="sheet-p">' + L('MIND 식단은 지중해식·DASH 식단을 뇌 건강에 맞게 다듬은 패턴이에요. 채소·베리·통곡물·콩·견과·올리브유·등푸른 생선·닭고기를 챙기고, 초가공식품·당·튀김·가공육·버터를 줄이는 것이 핵심이에요. Clear의 4-필러는 와인 항목을 빼고 술을 권하지 않는 방식으로 정리했어요.',
         'The MIND diet is a brain-healthy blend of the Mediterranean and DASH patterns: eat greens, berries, whole grains, beans, nuts, olive oil, oily fish, and poultry, and limit ultra-processed food, sugar, fried food, processed meat, and butter. Clear’s 4 pillars leave out the wine item and do not recommend alcohol.',
         'MIND饮食是在地中海饮食和DASH饮食基础上为大脑健康调整的饮食模式：多吃蔬菜、浆果、全谷物、豆类、坚果、橄榄油、深海鱼和鸡肉，少吃超加工食品、糖、油炸食品、加工肉和黄油。Clear的四项支柱去掉了葡萄酒一项，不建议饮酒。') + '</p>' +
@@ -10130,7 +10308,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     if (anchor) anchor.insertAdjacentHTML('afterend', '<button type="button" class="tm gd" id="hlGuideBtn" onclick="openHealthGuide()">' + L('📘 건강 가이드 · 4-필러와 BMI 기준', '📘 Health Guide · 4 Pillars & BMI', '📘 健康指南 · 4项支柱与BMI') + '</button>');
     const o = document.createElement('div');
     o.id = 'hlGuideSheet'; o.className = 'sheet';
-    o.innerHTML = '<div class="sheet-card"><h3>' + L('📘 건강 가이드', '📘 Health Guide', '📘 健康指南') + '</h3>' +
+    o.innerHTML = '<div class="sheet-card"><h3>' + icoEmoji(L('📘 건강 가이드', '📘 Health Guide', '📘 健康指南')) + '</h3>' +
       '<p class="sheet-p">' + L('수면·혈압·청력·시력·마음·정기검진 — 조절할 수 있는 요인을 매일 조금씩 챙기는 4-필러예요. 연구마다 결과와 한계가 다르기 때문에 확인된 사실과 아직 확정되지 않은 점을 함께 정리했어요. 참고 정보이며 진단이 아니에요.', 'Sleep, blood pressure, hearing, vision, mood, and check-ups — four pillars for looking after modifiable factors a little each day. Because studies differ in findings and limits, we present what is established alongside what is not yet settled. This is general information, not a diagnosis.', '睡眠、血压、听力、视力、心情、定期体检——用4项支柱每天稍微照顾可干预因素。由于各研究结果和局限不同，我们把已确认的事实和尚未确定的部分一并整理。仅供参考，不是诊断。') + '</p>' +
       '<div class="rk-card hl-nuance"><h4><span>⚖️ ' + L('솔직한 균형: BMI·체중과 치매 위험', 'Honest Balance: BMI, Weight & Dementia Risk', '诚实的平衡：BMI·体重与痴呆风险') + '</span></h4>' +
         '<p>' + L('Lancet Commission 2024는 중년기의 비만(BMI 30 이상)을 조절 가능한 14가지 치매 위험요인 중 하나로 꼽았어요. 하지만 체중과 치매의 관계는 단순하지 않아요. 중년기의 비만은 위험과 연관되지만, 65세 이상에서는 마른 체형이나 체중 감소가 근감소증·영양 부족의 신호일 수 있어 무리한 체중 감량을 권하지 않아요.', 'The Lancet Commission 2024 lists midlife obesity (BMI 30 or higher) as one of 14 modifiable dementia risk factors. Yet the link between weight and dementia is not simple: midlife obesity is linked to risk, while at 65+ a lean build or weight loss can signal muscle loss or poor nutrition — so we do not encourage aggressive weight loss.', '《柳叶刀》委员会2024将中年期肥胖（BMI 30以上）列为14项可干预痴呆危险因素之一。但体重与痴呆的关系并不简单：中年期肥胖与风险相关，而65岁以上偏瘦或体重下降可能是肌少症·营养不足的信号，因此不建议过度减重。') + '</p>' +
@@ -10195,7 +10373,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       return '<section class="gd-group hlg" data-p="' + p.id + '"><div class="gd-ghead" data-p="' + p.id + '"><span class="exg-ico" aria-hidden="true">' + p.ic + '</span><b>' + hlPName(p) + '</b><span class="gd-gtar">' + hlTarget(p) + '</span></div><div class="gd-ev" data-p="' + p.id + '">' + ev + '</div>' + cards + '</section>';
     }).join('');
   }
-  function closeSheet(id) { const e = document.getElementById(id); if (e) e.classList.remove('open'); }
+  function closeSheet(id) { const e = document.getElementById(id); if (e) shutSheet(e); }
   function initDayWatch() {
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && dateKey(new Date()) !== dateKey(todayD)) location.reload();
@@ -10204,7 +10382,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   function closeSheetNode(sh) {
     if (!sh) return;
     const fb = { brainSheet: 'closeBrainCheck', settings: 'closeSettings', riskSheet: 'closeRisk', breathSheet: 'closeBreath', monthSheet: 'closeMonth', routSheet: 'closeRoutine' }[sh.id];
-    if (fb && typeof window[fb] === 'function') window[fb](); else sh.classList.remove('open');
+    if (fb && typeof window[fb] === 'function') window[fb](); else shutSheet(sh);
   }
   function addXButtons() {
     const mk = fn => { const x = document.createElement('button'); x.type = 'button'; x.className = 'x-close'; x.setAttribute('aria-label', L('닫기', 'Close')); x.textContent = '✕'; x.onclick = fn; return x; };
@@ -10474,6 +10652,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     });
     document.body.dataset.view = c;
     if (shown) { shown.classList.remove('cat-enter'); void shown.offsetWidth; shown.classList.add('cat-enter'); }
+    { const wr = document.querySelector('.wrap'); if (wr) { wr.classList.remove('view-enter'); void wr.offsetWidth; if (c === 'home') wr.classList.add('view-enter'); } }
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
     if (c === 'home') sweepRing();
@@ -11446,6 +11625,57 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     if (navEl) adRO.observe(navEl);
     if (slotEl) adRO.observe(slotEl);
   }
+
+
+  // =====================================================================
+  //  v78 · shutSheet(스프링 닫기) · 글래스 상단 바 스크롤 헤어라인 · 아코디언 펼침 모션
+  // =====================================================================
+  function shutSheet(el) {
+    if (!el || !el.classList || !el.classList.contains('open')) return;
+    if (el.classList.contains('closing')) return;
+    let reduce = false;
+    try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    const chrome = el.id === 'lbModal';
+    if (reduce || (chrome && !el.querySelector('.lb-card'))) { el.classList.remove('open', 'closing'); return; }
+    el.classList.remove('closing'); void el.offsetWidth; el.classList.add('closing');
+    setTimeout(() => { if (el.classList.contains('closing')) el.classList.remove('open', 'closing'); }, 210);
+  }
+  (function v78Init() {
+    // 1) 시트가 닫히는 도중 다시 열리면 closing 해제
+    try {
+      new MutationObserver(ms => ms.forEach(m => {
+        const t = m.target;
+        if (!t || !t.classList || !t.classList.contains('sheet')) return;
+        if (t.classList.contains('open') && t.classList.contains('closing')) t.classList.remove('closing');
+      })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    } catch (e) {}
+    // 2) 상단 글래스 바: 스크롤 시 헤어라인
+    const setNavScroll = () => {
+      const nav = document.querySelector('.wrap > .daynav');
+      if (!nav) return;
+      nav.classList.toggle('scrolled', (window.scrollY || document.documentElement.scrollTop || 0) > 6);
+    };
+    window.addEventListener('scroll', setNavScroll, { passive: true });
+    setNavScroll();
+    // 3) <details class="clean-acc"> 펼침: 부드러운 높이 애니메이션
+    document.addEventListener('toggle', e => {
+      const d = e.target;
+      if (!d || !d.classList || !d.classList.contains('clean-acc') || !d.open) return;
+      let reduce = false;
+      try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (er) {}
+      if (reduce) return;
+      const b = d.querySelector(':scope > .clean-body');
+      if (!b || !b.animate) return;
+      const h = b.scrollHeight;
+      if (!h) return;
+      try {
+        b.style.overflow = 'hidden';
+        const a = b.animate([{ height: '0px', opacity: 0, transform: 'translateY(-4px)' }, { height: h + 'px', opacity: 1, transform: 'none' }], { duration: 230, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        a.onfinish = () => { b.style.overflow = ''; b.style.height = ''; };
+        a.oncancel = () => { b.style.overflow = ''; b.style.height = ''; };
+      } catch (er2) { b.style.overflow = ''; }
+    }, true);
+  })();
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
