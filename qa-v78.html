@@ -743,11 +743,12 @@
     E(w, "showResult({title: L('모든 짝을 맞췄어요!','All pairs matched!'), stats: [[L('12수','12 moves'), L('이동','Moves')], [L('0:34','0:34'), L('시간','Time')], [L('12수 · 0:34','12 moves · 0:34'), L('최고 기록','Best')]], record: true, bench: 0.6, challenge: {s: 12, t: 34, d: 'normal'}});");
     await sleep(700);
     push(r, 'result card rendered with svg buttons', resultShown(d) && !!q(d, '#gameResult .res-share'), T(q(d, '#gameResult .res-title')));
-    let copied = '';
-    w.navigator.clipboard = { writeText: t => { copied = t; return Promise.resolve(); } };
+    E(w, "window.__copied=''; try{Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){window.__copied=t;return Promise.resolve();}},configurable:true});}catch(e){window.__copyErr=String(e)}");
     const copyBtn = q(d, '#gameResult .res-share');
-    if (copyBtn) copyBtn.click(); await sleep(250);
-    push(r, 'copy result puts text on clipboard', copied.length > 10 && /클리어|Clear|클리어|기록/.test(copied), copied.slice(0, 60).replace(/\n/g, ' / '));
+    if (copyBtn) copyBtn.click(); await sleep(260);
+    const copied = String(E(w, 'window.__copied') || '');
+    push(r, 'copy result puts text on clipboard', copied.length > 10 && /클리어|Clear/.test(copied), copied.slice(0, 60).replace(/\n/g, ' / '));
+    push(r, 'copy result toast + copied state', /복사했어요/.test(T(q(d, '.toast'))) && q(d, '#gameResult .res-share').classList.contains('copied'), T(q(d, '.toast')));
     push(r, 'result has share button + lb button', !!q(d, '#gameResult .res-ch-btn') && !!q(d, '#gameResult .res-lb'), '');
     // leaderboard modal
     push(r, 'supabase config present/valid', E(w, 'lbIsConfigured()') === true, E(w, 'JSON.stringify(CLEAR_LB_CONFIG).slice(0,80)'));
@@ -881,6 +882,70 @@
     return { mode: 'langs', out };
   }
 
+  // ============================== FX LANE (combo pill · stage banner · floating chips) ==============================
+  async function runFx() {
+    const r = { checks: [] };
+    const ok = await loadFrame('./index.html?qa=v78-fx-' + Date.now(), baseLS('ko', true));
+    if (!ok) { push(r, 'fx load', false, qerr.join('; ')); return summary(r); }
+    const w = f.contentWindow, d = w.document; await sleep(500);
+    w.openGames('calc'); await sleep(820);
+    let hitStage = false;
+    for (let k = 0; k < 40 && !hitStage; k++) {
+      const expr = T(q(d, '.calc-expr'));
+      const m = expr.match(/^(\d+)\s*([+−×÷])\s*(\d+)$/);
+      if (!m) { await sleep(70); continue; }
+      const a = +m[1], b = +m[3], op = m[2];
+      const ans = op === '+' ? a + b : op === '−' ? a - b : op === '×' ? a * b : a / b;
+      const btn = qa(d, '#gameAlt .calc-btn').find(x => Number(x.dataset.v) === ans);
+      if (btn) btn.click();
+      for (let t = 0; t < 26; t++) { await sleep(18); if (q(d, '.stage-banner')) { hitStage = true; break; } }
+    }
+    await sleep(150);
+    const R = s => { const e = q(d, s); if (!e) return null; const b = e.getBoundingClientRect(); return { l: Math.round(b.left), t: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom), w: Math.round(b.width), h: Math.round(b.height) }; };
+    const inter = (a, b) => !!(a && b && !(a.r <= b.l + 1 || b.r <= a.l + 1 || a.b <= b.t + 1 || b.b <= a.t + 1));
+    const pill = R('#gComboPill'), ban = R('.stage-banner'), hud = R('#gameAlt .g-hud'), card = R('#gameAlt .calc-card'), timer = R('#calcTimer'), gsbar = R('#gameScreen .gs-bar');
+    const chips = qa(d, '.float-chip').map(e => { const b = e.getBoundingClientRect(); return { cls: e.className, txt: T(e).slice(0, 10), l: Math.round(b.left), t: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom) }; });
+    const combo = q(d, '.float-chip.combo'), mint = qa(d, '.float-chip.mint').find(e => !e.classList.contains('stage-chip'));
+    const Rb = e => { if (!e) return null; const b = e.getBoundingClientRect(); return { l: Math.round(b.left), t: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom) }; };
+    push(r, 'FX: stage banner + combo pill + chips present', !!ban && !!pill && pill.classList.contains('on') && !!q(d, '.float-chip.stage-chip') && chips.length >= 3, JSON.stringify(chips.map(c => c.txt)));
+    push(r, 'FX: combo pill docked below header', !!pill && !!gsbar && pill.t >= gsbar.b - 3 && pill.b <= (ban ? ban.t : 999), 'pill=' + JSON.stringify(pill) + ' bar=' + JSON.stringify(gsbar) + ' ban=' + JSON.stringify(ban));
+    push(r, 'FX: combo pill & banner never overlap', !!pill && !!ban && pill.b <= ban.t + 1, 'pill.b=' + (pill && pill.b) + ' ban.t=' + (ban && ban.t));
+    push(r, 'FX: banner sits above HUD', !!ban && !!hud && ban.b <= hud.t + 1, 'ban.b=' + (ban && ban.b) + ' hud.t=' + (hud && hud.t));
+    push(r, 'FX: banner does not touch question card', !!ban && !!card && ban.b <= card.t, 'ban.b=' + (ban && ban.b) + ' card.t=' + (card && card.t));
+    push(r, 'FX: floating chips never cover question/timer', chips.every(c => !inter(c, card) && !inter(c, timer)), JSON.stringify(chips));
+    push(r, 'FX: floating chips never cover HUD', chips.every(c => !inter(c, hud)), JSON.stringify(hud));
+    push(r, 'FX: combo chip and +1 chip separated', !!combo && !!mint && !inter(Rb(combo), Rb(mint)), 'combo=' + JSON.stringify(Rb(combo)) + ' mint=' + JSON.stringify(Rb(mint)));
+    push(r, 'FX: completed music/no NaN', !/NaN|undefined/.test(T(q(d, '#gameAlt'))), '');
+    r.geom = { pill: pill, ban: ban, hud: hud, card: card, timer: timer, gsbar: gsbar, chips: chips };
+    w.closeGames();
+    return summary(r);
+  }
+
+  // ============================== COPY RESULT CHECK ==============================
+  async function runCopy() {
+    const r = { checks: [] };
+    const ok = await loadFrame('./index.html?qa=v78-copy-' + Date.now(), baseLS('ko', true));
+    if (!ok) { push(r, 'copy load', false, qerr.join('; ')); return summary(r); }
+    const w = f.contentWindow, d = w.document; await sleep(460);
+    w.openGames('memory'); await sleep(800);
+    E(w, "showResult({title:L('모든 짝을 맞췄어요!','All pairs matched!'), stats:[[L('12수','12 moves'),L('이동','Moves')]], record:false, bench:0.6, challenge:{s:12,d:'normal'}});"); await sleep(500);
+    E(w, "window.__copied=''; try{Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){window.__copied=t;return Promise.resolve();}},configurable:true}); window.__copyErr='ok';}catch(e){window.__copyErr=String(e)}");
+    const btn = q(d, '#gameResult .res-share');
+    if (btn) btn.click(); await sleep(300);
+    const copied = String(E(w, 'window.__copied') || '');
+    push(r, 'copy writes text to clipboard', copied.length > 10 && /클리어|Clear/.test(copied), copied.slice(0, 80));
+    push(r, 'copy shows toast + copied class', /복사했어요/.test(T(q(d, '.toast'))) && btn && btn.classList.contains('copied'), T(q(d, '.toast')));
+    push(r, 'copy btn has svg icon', !!q(d, '#gameResult .res-share svg.ci'), '');
+    // share challenge button exists and payload encodes
+    const chBtn = q(d, '#gameResult .res-ch-btn');
+    push(r, 'challenge button present', !!chBtn, '');
+    const enc = E(w, "encodeChallenge({g:'memory', s:12, d:'normal', t:34, n:\"Tester\", b:60})");
+    const dec = J(w, "JSON.stringify(decodeChallenge(encodeChallenge({g:'memory', s:12, d:'normal', t:34, n:\"Tester\", b:60})))");
+    push(r, 'challenge encode/decode roundtrip', typeof enc === 'string' && enc.length > 10 && dec && dec.g === 'memory' && dec.s === 12, String(enc).slice(0, 30) + ' ' + JSON.stringify(dec).slice(0, 80));
+    w.closeGames();
+    return summary(r);
+  }
+
   // ============================== DARK MODE SWEEP ==============================
   async function runDark() {
     const r = { checks: [] };
@@ -915,6 +980,8 @@
       else if (mode === 'sheets') r = await runSheets();
       else if (mode === 'games') r = await runGames();
       else if (mode === 'langs') r = await runLangs();
+      else if (mode === 'fx') r = await runFx();
+      else if (mode === 'copy') r = await runCopy();
       else if (mode === 'dark') r = await runDark();
       else r = { mode: mode, fatal: 'unknown mode' };
       window.QA.result = r; window.QA.ready = true; window.QA.done = true;
