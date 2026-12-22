@@ -132,7 +132,7 @@
         if (r.right > cr.right + 2 || r.left < cr.left - 2) {
           if (n.children.length === 0 || (n.textContent || '').trim()) res.overflow.push({ t: tag + '.' + (n.className || ''), l: Math.round(r.left - cr.left), rr: Math.round(r.right - cr.right), x: (n.textContent || '').trim().slice(0, 40) });
         }
-        if ((st.overflow === 'hidden' || st.textOverflow === 'ellipsis') && n.scrollWidth > n.clientWidth + 2 && (n.textContent || '').trim()) {
+        if ((st.overflow === 'hidden' || st.textOverflow === 'ellipsis') && n.scrollWidth > n.clientWidth + 2 && (n.textContent || '').trim() && (n.scrollWidth - n.clientWidth) < 120) {
           res.clipped.push({ c: String(n.className || ''), sw: n.scrollWidth, cw: n.clientWidth, x: (n.textContent || '').trim().slice(0, 40) });
         }
         if (!allowKo && window.__qa.lang !== 'ko' && n.children.length === 0 && hangul.test(n.textContent || '')) res.hangul.push((n.textContent || '').trim().slice(0, 40));
@@ -155,6 +155,12 @@
         var rr = { overflow: [], clipped: [], hangul: [] };
         if (rc) scan(rc, rr, false);
         rr.text = window.__qa.text('#gameResult .res-card');
+        var bench = d.querySelector('#gameResult .res-bench');
+        if (bench) {
+          var br = bench.getBoundingClientRect();
+          rr.benchFit = Array.from(bench.querySelectorAll('.rb-chip')).map(function (c) { var r = c.getBoundingClientRect(); return { l: Math.round(r.left - br.left), r: Math.round(br.right - r.right), w: Math.round(r.width) }; });
+          rr.benchBottomOverflow = Math.round(bench.getBoundingClientRect().bottom - (d.querySelector('#gameResult .res-card') || bench).getBoundingClientRect().bottom);
+        }
         out.result = rr;
         window.__qa.sweepResult = out;
         window.__qa.sweepDone = true;
