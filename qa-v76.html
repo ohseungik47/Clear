@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Clear v76 QA Harness (temporary)</title>
+<meta name="robots" content="noindex">
+<style>
+  html, body { margin: 0; padding: 0; background: #0b1114; }
+  iframe#f { display: block; border: 0; background: #fff; }
+  #status { padding: 10px 14px; font: 12px/1.5 monospace; color: #e6f7f2; white-space: pre-wrap; word-break: break-word; }
+  body.clean #status { display: none; }
+  body.clean { overflow: hidden; background: #fff; }
+</style></head>
+<body>
+<iframe id="f" title="Clear app QA frame"></iframe>
+<div id="status">loading…</div>
+<script>
+(function () {
+  const qs = new URLSearchParams(location.search);
+  const qerr = [];
+  let loadSeq = 0;
+  const f = document.getElementById('f');
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const setStatus = t => { document.getElementById('status').textContent = t; };
+  window.QA = { ready: false, result: null, errors: qerr };
+
+  function setLS(obj) {
+    try { localStorage.clear(); } catch (e) {}
+    Object.keys(obj || {}).forEach(k => { try { localStorage.setItem(k, obj[k]); } catch (e) {} });
+  }
+  function hookFrame(w) {
+    try {
+      if (w.__qaHook) return;
+      w.__qaHook = true;
+      w.addEventListener('error', ev => qerr.push('err:' + (ev.message || ev.type)));
+      w.addEventListener('unhandledrejection', ev => qerr.push('rej:' + ((ev.reason && ev.reason.message) || ev.reason)));
+      if (!w.__qaConsole) {
+        w.__qaConsole = true;
+        w.console.error = function () { qerr.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 240)); };
+      }
+    } catch (e) {}
+  }
+  function readyOk(w, d) {
+    if (!d || !d.getElementById('gameScreen')) return false;
+    const fns = ['openHealthGuide', 'renderHealthPillars', 'hlWeekStats', 'fingerWeekStats', 'renderHomeFinger', 'courseGo', 'togglePledgeDone', 'buildHealthV76', 'buildHomeV76', 'updateBmiSummary', 'updateBrainSummary'];
+    for (let i = 0; i < fns.length; i++) { if (typeof w[fns[i]] !== 'function') return false; }
+    return d.querySelectorAll('#opt-health .check-item').length === 16 &&
+      !!d.getElementById('radarCard') && !!d.querySelector('#radarBody .rdr-chart') &&
+      d.querySelectorAll('#courseBody .crs-item').length === 3 &&
+      !!d.getElementById('homeMore') && !!d.getElementById('brainSum') && !!d.getElementById('bmiSum');
+  }
+  function loadFrame(url, setupLS) {
+    return new Promise(resolve => {
+      if (setupLS !== undefined) setLS(setupLS);
+      qerr.length = 0;
+      const tag = 'qa_tag=r' + (++loadSeq) + '-' + Date.now();
+      const full = url + (url.indexOf('?') >= 0 ? '&' : '?') + tag;
+      let done = false, tries = 0;
+      const finish = ok => { if (done) return; done = true; clearInterval(timer); f.onload = null; resolve(ok); };
+      f.onload = () => { try { hookFrame(f.contentWindow); } catch (e) {} };
+      f.src = full;
+      const timer = setInterval(() => {
+        tries++;
+        let w, d;
+        try { w = f.contentWindow; d = w && w.document; } catch (e) { return; }
+        let hasTag = false;
+        try { hasTag = String(w.location.href).indexOf('qa_tag=r' + loadSeq + '-') >= 0; } catch (e) {}
+        if (hasTag) hookFrame(w);
+        if (hasTag && readyOk(w, d)) {
+          setTimeout(() => finish(true), 420);
+        } else if (tries > 300) finish(false);
+      }, 100);
+    });
+  }
+  function genStore() {
+    const pad = n => String(n).padStart(2, '0');
+    const keyFor = off => { const d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+    const st = {};
+    st[keyFor(0)] = { exercise: 20, exerciseTypes: ['walk', 'strength'], diet: ['leafy', 'berries', 'tea', 'grains', 'fish', 'lowfry'], social: false, socialTypes: [], cognitive: ['reading', 'puzzle', 'quickcalc'], health: ['sleep', 'sleepreg', 'bp', 'hearing', 'mood', 'breath'], sleepH: 7.5, mood: 4, note: '산책하기 좋은 날' };
+    st[keyFor(1)] = { exercise: 15, exerciseTypes: ['walk', 'bike'], diet: ['leafy', 'veg', 'grains', 'oil', 'fish', 'lowfry'], social: true, socialTypes: ['call'], cognitive: ['reading', 'crossword'], health: ['sleep', 'bp', 'nosmoke', 'hearing', 'vision'], sleepH: 7.2, mood: 4 };
+    st[keyFor(2)] = { exercise: 0, diet: ['leafy', 'tea', 'grains'], social: false, socialTypes: [], cognitive: ['puzzle'], health: ['sleepreg', 'bp', 'ldl', 'noise'], sleepH: 7.8, mood: 3 };
+    st[keyFor(3)] = { exercise: 25, exerciseTypes: ['strength', 'pushup'], diet: ['veg', 'berries', 'nuts', 'seafood'], social: true, socialTypes: ['msg', 'class'], cognitive: ['puzzle', 'calligraphy'], health: ['sleep', 'nosmoke', 'hearing', 'vision', 'mood', 'breath'], sleepH: 8, mood: 5 };
+    st[keyFor(4)] = { exercise: 10, exerciseTypes: ['walk'], diet: ['leafy', 'beans', 'poultry'], social: false, socialTypes: [], cognitive: ['reading', 'skill', 'music'], health: ['bp', 'vision', 'safe', 'mood'], sleepH: 7, mood: 3 };
+    st[keyFor(5)] = { exercise: 0, diet: ['grains', 'fish'], social: true, socialTypes: ['family', 'meal'], cognitive: ['spot'], health: ['sleep', 'bp', 'breath'], sleepH: 7.2, mood: 4 };
+    st[keyFor(6)] = { exercise: 0, diet: ['berries', 'nuts', 'egg'], social: false, socialTypes: [], cognitive: ['reading'], health: [], sleepH: 7.5, mood: 3 };
+    st[keyFor(7)] = { exercise: 15, exerciseTypes: ['walk'], diet: ['leafy', 'grains', 'fish'], social: true, socialTypes: ['call'], cognitive: ['puzzle', 'reading'], health: ['sleep', 'bp'], sleepH: 7.2 };
+    st[keyFor(8)] = { exercise: 0, diet: ['leafy', 'veg', 'nuts'], social: false, socialTypes: [], cognitive: ['reading', 'crossword'], health: ['bp', 'hearing'], sleepH: 7 };
+    st[keyFor(9)] = { exercise: 20, exerciseTypes: ['walk', 'balance'], diet: ['leafy', 'grains', 'beans', 'fish', 'lowfry'], social: true, socialTypes: ['club', 'talk'], cognitive: ['puzzle', 'lecture', 'music'], health: ['sleep', 'bp', 'vision'], sleepH: 7.5 };
+    st[keyFor(10)] = { exercise: 15, exerciseTypes: ['walk'], diet: ['veg', 'berries', 'egg'], social: false, socialTypes: [], cognitive: ['reading'], health: ['sleep'], sleepH: 7 };
+    st[keyFor(11)] = { exercise: 0, diet: ['grains', 'oil', 'poultry'], social: false, socialTypes: [], cognitive: ['puzzle', 'writing'], health: ['bp', 'hearing', 'mood', 'breath'], sleepH: 6.5 };
+    st[keyFor(12)] = { exercise: 10, exerciseTypes: ['walk'], diet: ['leafy', 'grains'], social: true, socialTypes: ['family'], cognitive: ['skill'], health: ['sleep', 'bp'], sleepH: 7.3 };
+    st[keyFor(13)] = { exercise: 0, diet: ['berries', 'nuts'], social: false, socialTypes: [], cognitive: ['music'], health: [], sleepH: 7 };
+    return JSON.stringify(st);
+  }
+  function baseLS(lang, seed) {
+    const o = { brainfit_lang: lang, ttoryeot_lang: lang, mindgarden_intro: '1' };
+    if (seed) o.mindgarden_v1 = genStore();
+    return o;
+  }
+
+  function clipScan(root, w, excludeSel) {
+    const bad = [];
+    root.querySelectorAll('*').forEach(el => {
+      if (el.closest('svg')) return;
+      if (excludeSel && el.closest(excludeSel)) return;
+      const cs = w.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || el.offsetParent === null) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return;
+      const ownText = Array.from(el.childNodes).some(n => n.nodeType === 3 && n.textContent.trim());
+      if (!ownText) return;
+      const clipX = el.scrollWidth > el.clientWidth + 1 && /hidden|clip|auto|scroll/.test(cs.overflowX);
+      const clipY = el.scrollHeight > el.clientHeight + 1 && /hidden|clip|auto|scroll/.test(cs.overflowY);
+      const ell = cs.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1;
+      const outVp = r.left < -1 || r.right > w.innerWidth + 1;
+      if (clipX || clipY || ell || outVp) bad.push((el.id ? '#' + el.id : (el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : el.tagName)) + ':' + (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 30) + (ell ? ' [ellipsis]' : '') + (clipX ? ' [clipX]' : '') + (clipY ? ' [clipY]' : '') + (outVp ? ' [outVp]' : ''));
+    });
+    return Array.from(new Set(bad)).slice(0, 14);
+  }
+
+  async function runMain() {
+    const LS = baseLS('ko', true);
+    const ok = await loadFrame('./index.html?qa=v76-main-' + Date.now(), LS);
+    if (!ok) return { mode: 'main', load: false, errors: qerr.slice() };
+    const w = f.contentWindow, d = w.document;
+    await sleep(300);
+    const res = { mode: 'main', load: true, errors: [] };
+    const E = fn => { try { return w.eval(fn); } catch (e) { return 'ERR:' + e; } };
+    const T = sel => { const e = d.querySelector(sel); return e ? String(e.textContent || '').replace(/\s+/g, ' ').trim() : ''; };
+    const norm = s => String(s || '').replace(/\s+/g, ' ').trim();
+    const hcat = d.querySelector('[data-cat="health"]');
+    const kids = root => Array.from(root.children).map(el => el.id || el.className.split(' ')[0]);
+
+    // ---- config ----
+    res.config = {
+      configured: E('lbIsConfigured()'), table: E('CLEAR_LB_CONFIG.table'),
+      keyPrefix: String(E('CLEAR_LB_CONFIG.supabaseAnonKey')).slice(0, 13),
+      swCache: ((await fetch('./sw.js?qa=' + Date.now()).then(r => r.text()).catch(() => '')).match(/CACHE_NAME\s*=\s*'([^']+)'/) || [])[1] || null
+    };
+
+    // ---- home baseline / structure ----
+    w.showCat('home'); await sleep(260);
+    res.home = {
+      docH: d.documentElement.scrollHeight, docW: d.documentElement.scrollWidth, innerW: w.innerWidth,
+      order: kids(d.querySelector('.wrap')),
+      moreClosed: d.getElementById('homeMore') ? !d.getElementById('homeMore').open : null,
+      moreIn: ['tipBox', 'chalCard', 'insight', 'bdBtn', 'weekCard'].map(id => { const el = d.getElementById(id); return el ? !!el.closest('#homeMore') : false; }),
+      summary: T('#homeMore summary'),
+      radarOk: d.querySelectorAll('#radarCard .rdr-dot').length === 5,
+      courseN: d.querySelectorAll('#courseBody .crs-item').length,
+      pledgeOk: !!(d.getElementById('plgBody'))
+    };
+    d.getElementById('homeMore').open = true; await sleep(180);
+    res.home.docHOpen = d.documentElement.scrollHeight;
+    res.home.moreClip = clipScan(d.getElementById('homeMore'), w, '.bottombar');
+    d.getElementById('homeMore').open = false;
+
+    // ---- health collapsed ----
+    w.showCat('health'); await sleep(300);
+    const det = id => d.getElementById(id);
+    res.health = {
+      docH: d.documentElement.scrollHeight, docW: d.documentElement.scrollWidth, innerW: w.innerWidth,
+      orderCollapsed: kids(hcat),
+      hToday: T('#hToday'), hPill: T('#hPill'), hMsg: T('#hMsg'),
+      noteGone: !hcat.querySelector(':scope > .note'),
+      bmiClosed: det('bmiCard') ? det('bmiCard').tagName === 'DETAILS' && !det('bmiCard').open : null,
+      brainClosed: det('brainCard') ? det('brainCard').tagName === 'DETAILS' && !det('brainCard').open : null,
+      acc: ['accHealthMind', 'accHealthCare', 'accHealthRisk'].map(id => { const e = det(id); return e ? (e.tagName === 'DETAILS' && !e.open) : null; }),
+      summaries: ['bmiCard', 'brainCard', 'accHealthMind', 'accHealthCare', 'accHealthRisk', 'homeMore'].map(id => ({ id: id, text: T('#' + id + ' > summary') })),
+      hiddenInMind: ['moodCard', 'habitCard', 'sleepCard', 'breathCard'].map(id => !!d.querySelector('#accHealthMind #' + id)),
+      hiddenInCare: ['checkupsTitle', 'checkups', 'dementiaCard', 'rpBtn'].map(id => !!d.querySelector('#accHealthCare #' + id)),
+      hiddenInRisk: ['lancetCard', 'riskCard'].map(id => !!d.querySelector('#accHealthRisk #' + id)),
+      pills: d.querySelectorAll('#hlPillars .exp-item').length,
+      filters: d.querySelectorAll('#hlFilters button').length,
+      tiles: d.querySelectorAll('#opt-health .check-item').length,
+      guideBtn: T('#hlGuideBtn'),
+      whyNotes: hcat.querySelectorAll(':scope > .why-note').length,
+      expNotes: hcat.querySelectorAll('.exp-note').length,
+      chkTitles: Array.from(hcat.querySelectorAll(':scope > .chk-title')).map(x => x.textContent)
+    };
+    res.health.overflow = w.getComputedStyle(hcat).overflowX;
+    // details open metrics
+    d.querySelectorAll('[data-cat="health"] details').forEach(x => { x.open = true; });
+    await sleep(260);
+    res.health.docHOpenAll = d.documentElement.scrollHeight;
+    res.health.clipOpenAll = clipScan(hcat, w, '.bottombar');
+    res.health.summaryBmi = T('#bmiCard > summary');
+    res.health.summaryBrain = T('#brainCard > summary');
+
+    // ---- BMI flow ----
+    const setVal = (id, v) => { const el = d.getElementById(id); el.value = v; el.dispatchEvent(new w.Event('input', { bubbles: true })); };
+    setVal('bmiH', 170); setVal('bmiW', 65); setVal('bmiA', 35); await sleep(120);
+    res.bmi = { sum1: T('#bmiSum'), result: T('#bmiResult .bmi-num'), cat: T('#bmiResult .bmi-cat') };
+    d.querySelector('#bmiCard .bmi-std button[data-std="who"]').click(); await sleep(80);
+    res.bmi.sum2 = T('#bmiSum');
+    d.querySelector('#bmiCard .bmi-std button[data-std="kr"]').click(); await sleep(80);
+    d.getElementById('bmiSave').click(); await sleep(160);
+    res.bmi.stored = JSON.parse(E('localStorage.getItem("mindgarden_v1")'))._body ? E('store._body.length') : 0;
+    res.bmi.histRows = d.querySelectorAll('#bmiHist li').length;
+
+    // ---- brain check flow ----
+    d.getElementById('bcRecheck').click(); await sleep(220);
+    res.brain = { sheetOpen: d.getElementById('brainSheet').classList.contains('open') };
+    d.getElementById('bsSave').click(); await sleep(240);
+    res.brain.score = T('#bcScore .rx-score-row');
+    res.brain.sum = T('#brainSum');
+    res.brain.lsBrain = E('localStorage.getItem("mindgarden_v1")').indexOf('"_brain"') > 0;
+
+    // ---- accordion toggle ----
+    const accM = d.getElementById('accHealthMind');
+    const sumM = accM.querySelector('summary');
+    sumM.click(); await sleep(140); res.toggle = { openAfterClick: accM.open };
+    sumM.click(); await sleep(140); res.toggle.openAfter2 = accM.open;
+
+    // ---- guide ----
+    w.openHealthGuide(); await sleep(360);
+    const hgs = d.getElementById('hlGuideSheet'), hcard = hgs.querySelector('.sheet-card');
+    res.guide = {
+      open: hgs.classList.contains('open'), groups: d.querySelectorAll('#hlGuideList .gd-group').length,
+      cards: d.querySelectorAll('#hlGuideList .rk-card').length, srcs: d.querySelectorAll('#hlGuideSrc li').length,
+      bmiRows: d.querySelectorAll('#hlGuideSheet .hl-bmi-tbl tr').length,
+      hasX: !!hcard.querySelector(':scope > .x-close'),
+      bottomClose: Array.from(hcard.querySelectorAll('button')).filter(b => /^(닫기|Close|关闭)$/.test((b.textContent || '').trim())).length
+    };
+    const hx = hcard.querySelector(':scope > .x-close'); const hxr0 = hx.getBoundingClientRect();
+    hcard.scrollTop = hcard.scrollHeight; await sleep(160);
+    res.guide.xPinned = Math.abs(hx.getBoundingClientRect().top - hxr0.top) <= 1;
+    d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(120);
+    res.guide.escClosed = !hgs.classList.contains('open');
+
+    // ---- preserved features ----
+    res.structure = {
+      optionGroups: ['exercise', 'social', 'cognitive', 'diet', 'health'].map(k => d.querySelectorAll('#opt-' + k + ' .exg').length),
+      optionTiles: ['exercise', 'social', 'cognitive', 'diet', 'health'].map(k => d.querySelectorAll('#opt-' + k + ' .check-item').length),
+      pillars: ['exPillars', 'soPillars', 'cgPillars', 'dtPillars', 'hlPillars'].map(id => d.querySelectorAll('#' + id + ' .exp-item').length),
+      guideBtns: ['openGuide()', 'openSocialGuide()', 'openCognitiveGuide()', 'openDietGuide()', 'openHealthGuide()'].map(fn => Array.from(d.querySelectorAll('button')).filter(b => (b.getAttribute('onclick') || '') === fn).length),
+      sheetCloseBtns: d.querySelectorAll('.sheet-close').length,
+      rxCard: !!d.getElementById('rxCard'), rxMissions: d.querySelectorAll('#rxList .rx-item').length,
+      homeQuick: d.querySelectorAll('#homeQuick .qc').length, weekGrid: d.querySelectorAll('#weekGrid .cell').length,
+      badges: d.querySelectorAll('#badges .badge').length
+    };
+    // exercise guide 16 webp
+    w.openGuide(); await sleep(220);
+    const exEls = Array.from(d.querySelectorAll('#guideList .gd-fig img'));
+    const exFetch = await Promise.all(Array.from(new Set(exEls.map(i => i.getAttribute('src')))).map(src => fetch(src).then(r => ({ ok: r.ok, type: r.headers.get('content-type') })).catch(e => ({ ok: false, err: String(e) }))));
+    res.exerciseImgs = { figs: exEls.length, ok: exFetch.filter(x => x.ok && /image\/webp/.test(x.type || '')).length };
+    w.closeSheetNode(d.getElementById('guideSheet')); await sleep(80);
+    // all other guides open
+    res.otherGuides = {};
+    for (const [fn, sid] of [['openSocialGuide', 'soGuideSheet'], ['openCognitiveGuide', 'cgGuideSheet'], ['openDietGuide', 'dtGuideSheet']]) {
+      w[fn](); await sleep(160);
+      res.otherGuides[sid] = { open: d.getElementById(sid).classList.contains('open'), cards: d.querySelectorAll('#' + sid + ' .rk-card').length };
+      w.closeSheetNode(d.getElementById(sid)); await sleep(60);
+    }
+    // calc stage timer no overlay
+    w.showCat('cognitive'); await sleep(100);
+    w.openGames('calc'); await sleep(280);
+    res.calc = { open: d.getElementById('gameScreen').classList.contains('open'), overlay: !!d.querySelector('.countdown, .ready-overlay, #cdOverlay'), label: T('#gameLabelText') };
+    w.closeGames(); await sleep(100);
+
+    // ---- other tabs concise intro notes ----
+    res.notes = {};
+    ['exercise', 'diet', 'social', 'cognitive'].forEach(cat => {
+      const n = d.querySelector('[data-cat="' + cat + '"] > .note');
+      res.notes[cat] = n ? { len: n.textContent.trim().length, hasEn: !!n.dataset.en, text: n.textContent.trim() } : null;
+      res.notes[cat].expNotes = d.querySelectorAll('[data-cat="' + cat + '"] .exp-note').length;
+    });
+
+    res.errors = qerr.slice();
+    return res;
+  }
+
+  async function runLangs() {
+    const langs = ['en', 'zh', 'hi', 'es', 'fr', 'pt', 'ru', 'de', 'ja', 'ko'];
+    const out = {};
+    const ENG_RE = /(Sleep Diary · 1-Min Breathing|Checkups · Dementia Relief Center|Lancet 14 Risk Factors|Today's Tip · This Week|Tips · Challenge · Weekly summary|Quick BMI check|Korea std|WHO std|Brain health score |Not checked yet · 1-min check|Checkup logs |Stored on this device only|Brain Health Report|Body & Metabolic Reference Check|Following a MIND or Mediterranean|Meeting family and friends|Cognitive activities like reading and puzzles lowered)/;
+    for (const l of langs) {
+      const ok = await loadFrame('./index.html?qa=v76-lang-' + l + '-' + Date.now(), baseLS(l, true));
+      if (!ok) { out[l] = { load: false, errors: qerr.slice() }; continue; }
+      const w = f.contentWindow, d = w.document;
+      await sleep(240);
+      const T = sel => { const e = d.querySelector(sel); return e ? String(e.textContent || '').replace(/\s+/g, ' ').trim() : ''; };
+      const hanRe = /[가-힣]+/g;
+      w.showCat('health'); await sleep(220);
+      const hcat = d.querySelector('[data-cat="health"]');
+      const sample = {
+        hToday: T('#hToday'), hPill: T('#hPill'), hMsg: T('#hMsg'),
+        sumBmi: T('#bmiCard > summary'), sumBrain: T('#brainCard > summary'),
+        sumA: T('#accHealthMind > summary'), sumB: T('#accHealthCare > summary'), sumC: T('#accHealthRisk > summary'),
+        hlpHead: T('#hlPillars .exp-head'), hlpItems: Array.from(d.querySelectorAll('#hlPillars .exp-item')).map(x => x.querySelector('.exp-name').textContent + '/' + x.querySelector('.exp-tar').textContent).join(' | '),
+        filters: Array.from(d.querySelectorAll('#hlFilters button')).map(x => x.textContent).join(' | '),
+        tiles: Array.from(d.querySelectorAll('#opt-health .check-item span:last-child')).map(x => x.textContent).slice(0, 4).join(' | '),
+        guideBtn: T('#hlGuideBtn')
+      };
+      // collapsed visible text + summaries
+      let colText = hcat.innerText || '';
+      const s1 = (function () {
+        const han = l === 'ko' ? [] : (colText.match(hanRe) || []);
+        const bad = clipScan(hcat, w, '.bottombar');
+        const broken = (colText.match(/\{n\}|undefined|NaN|\[object|%s/g) || []).length;
+        const leak = (l === 'en' || l === 'zh') ? [] : Array.from(new Set(Array.from(hcat.querySelectorAll('summary, .cs-txt, .ts-top, .exp-head, #hlFilters')).map(x => x.textContent).join(' ').match(ENG_RE) || []));
+        const pageOverflow = d.documentElement.scrollWidth > w.innerWidth + 1;
+        return { hanCount: han.length, han: Array.from(new Set(han)).slice(0, 8), bad, badCount: bad.length, broken, len: colText.length, leak, pageOverflow, docW: d.documentElement.scrollWidth, innerW: w.innerWidth, docH: d.documentElement.scrollHeight };
+      })();
+      // open all details in health
+      d.querySelectorAll('[data-cat="health"] details').forEach(x => { x.open = true; });
+      await sleep(220);
+      const openText = hcat.innerText || '';
+      const s2 = (function () {
+        const han = l === 'ko' ? [] : (openText.match(hanRe) || []);
+        const bad = clipScan(hcat, w, '.bottombar');
+        const broken = (openText.match(/\{n\}|undefined|NaN|\[object|%s/g) || []).length;
+        const leak = (l === 'en' || l === 'zh') ? [] : Array.from(new Set(openText.match(ENG_RE) || []));
+        const ph = Array.from(d.querySelectorAll('[data-cat="health"] input[placeholder], [data-cat="health"] input[type="text"]')).map(i => i.placeholder || '').join(' ');
+        const phHan = l === 'ko' ? [] : (ph.match(hanRe) || []);
+        // hidden elements textContent scan (covers collapsed inner text too)
+        const aria = Array.from(d.querySelectorAll('[data-cat="health"] [aria-label]')).map(x => x.getAttribute('aria-label')).join(' ');
+        const ariaHan = l === 'ko' ? [] : (aria.match(hanRe) || []);
+        return { hanCount: han.length, han: Array.from(new Set(han)).slice(0, 10), bad, badCount: bad.length, broken, len: openText.length, leak, phHan: Array.from(new Set(phHan)), ariaHan: Array.from(new Set(ariaHan)), docH: d.documentElement.scrollHeight };
+      })();
+      // home tab
+      w.showCat('home'); await sleep(200);
+      d.getElementById('homeMore').open = true; await sleep(200);
+      const wrap = d.querySelector('.wrap');
+      const homeText = wrap.innerText || '';
+      const s3 = (function () {
+        const han = l === 'ko' ? [] : (homeText.match(hanRe) || []);
+        const bad = clipScan(wrap, w, '.bottombar');
+        const broken = (homeText.match(/\{n\}|undefined|NaN|\[object|%s/g) || []).length;
+        const leak = (l === 'en' || l === 'zh') ? [] : Array.from(new Set(homeText.match(ENG_RE) || []));
+        const ph = Array.from(wrap.querySelectorAll('input[placeholder]')).map(i => i.placeholder || '').join(' ');
+        const phHan = l === 'ko' ? [] : (ph.match(hanRe) || []);
+        const pageOverflow = d.documentElement.scrollWidth > w.innerWidth + 1;
+        return { hanCount: han.length, han: Array.from(new Set(han)).slice(0, 10), bad, badCount: bad.length, broken, len: homeText.length, leak, phHan: Array.from(new Set(phHan)), pageOverflow, docW: d.documentElement.scrollWidth, docH: d.documentElement.scrollHeight };
+      })();
+      const homeSample = { moreSum: T('#homeMore > summary'), radarTitle: T('#radarCard h2'), courseTitle: T('#courseCard h2'), plgTitle: T('#pledgeCard h2'), hq: Array.from(d.querySelectorAll('#homeQuick .qc b')).map(x => x.textContent).join(' | ') };
+      const errs = qerr.slice(0, 6);
+      out[l] = { load: true, errs: qerr.length, errors: errs, s1, s2, s3, sample, homeSample };
+    }
+    return { mode: 'langs', out };
+  }
+
+  async function runView() {
+    const lang = qs.get('lang') || 'ko';
+    const theme = qs.get('theme') || '';
+    const view = qs.get('view') || 'health';
+    const openAll = qs.get('open') === '1';
+    const scroll = qs.get('scroll') || '';
+    const off = parseInt(qs.get('off') || '0', 10);
+    const seed = qs.get('seed') !== '0';
+    const LS = baseLS(lang, seed);
+    if (theme) LS.mindgarden_theme = theme;
+    const ok = await loadFrame('./index.html?qa=v76-view-' + Date.now(), LS);
+    if (!ok) { setStatus('load failed'); return; }
+    const w = f.contentWindow, d = w.document;
+    await sleep(420);
+    w.showCat(view);
+    await sleep(420);
+    if (openAll) {
+      d.querySelectorAll('details').forEach(x => { x.open = true; });
+      await sleep(300);
+      d.querySelectorAll('.toast').forEach(t => t.remove());
+    }
+    d.documentElement.style.scrollBehavior = 'auto';
+    if (scroll) {
+      const anchor = d.getElementById(scroll);
+      if (anchor) { const top = anchor.getBoundingClientRect().top + w.scrollY - off; w.scrollTo(0, Math.max(0, top)); }
+    } else w.scrollTo(0, 0);
+    await sleep(360);
+    setStatus('VIEW ' + lang + ' ' + view + ' theme=' + (theme || 'auto') + ' open=' + (openAll ? 1 : 0) + ' errors=' + qerr.length + ' docH=' + d.documentElement.scrollHeight);
+  }
+
+  window.addEventListener('load', async () => {
+    const mode = qs.get('mode') || 'main';
+    try {
+      if (mode === 'view') { await runView(); return; }
+      const r = mode === 'langs' ? await runLangs() : await runMain();
+      window.QA.result = r; window.QA.ready = true;
+      setStatus(JSON.stringify(r, null, 1));
+    } catch (e) {
+      window.QA.result = { fatal: String(e && e.stack || e) }; window.QA.ready = true;
+      setStatus('FATAL ' + (e && e.stack || e));
+    }
+  });
+
+  const wpx = parseInt(qs.get('w') || '0', 10);
+  const hpx = parseInt(qs.get('h') || '0', 10);
+  if (wpx) { f.style.width = wpx + 'px'; f.style.height = hpx + 'px'; }
+  if (qs.get('clean') === '1') document.body.classList.add('clean');
+})();
+</script>
+</body></html>
