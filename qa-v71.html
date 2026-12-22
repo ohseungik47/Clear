@@ -183,15 +183,17 @@
     res.guide.careEv = (d.querySelector('#soGuideList .gd-ev') || {}).textContent || '';
     res.guide.careTitle = (d.querySelector('#soGuideList .rk-card h4') || {}).textContent || '';
     d.querySelector('#soGuideChips .gpick[data-gc="all"]').click(); await sleep(80);
-    // X pinned after scroll
+    // X pinned after scroll (wait past the slide-up transition)
+    await sleep(500);
     const x = card.querySelector(':scope > .x-close');
     const xr0 = x.getBoundingClientRect();
-    card.scrollTop = card.scrollHeight; await sleep(160);
+    card.scrollTop = card.scrollHeight; await sleep(200);
     const xr1 = x.getBoundingClientRect();
     res.guide.xPinned = Math.abs(xr1.top - xr0.top) <= 1;
-    // Esc closes
-    w.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    await sleep(80);
+    res.guide.xPos = [Math.round(xr0.top), Math.round(xr1.top), Math.round(card.scrollTop)];
+    // Esc closes (listener is on the iframe document)
+    d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await sleep(100);
     res.guide.escClosed = !gs.classList.contains('open');
 
     // ---- exercise guide preserved ----
@@ -229,7 +231,7 @@
       const text = cat.innerText || '';
       const han = l === 'ko' ? [] : (text.match(/[가-힣]+/g) || []);
       const bad = [];
-      cat.querySelectorAll('.exp-name, .exp-tar, .exg-target, .exg-head b, .exg-hint, .exf button, .exg .check-item span, .ts-main, .ts-pill, .ts-msg, .idea-btn, .toggle-row span, #soGuideBtn, .exp-note, .exp-head b').forEach(el => {
+      cat.querySelectorAll('.exp-name, .exp-tar, .exg-target, .exg-head b, .exg-hint, .exf button, .exg .check-item span:not(.ico), .ts-main, .ts-pill, .ts-msg, .idea-btn, .toggle-row span, #soGuideBtn, .exp-note, .exp-head b').forEach(el => {
         const clipped = el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
         if (clipped) bad.push((el.className || el.tagName) + ':' + (el.textContent || '').trim().slice(0, 30));
       });
