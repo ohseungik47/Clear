@@ -230,6 +230,7 @@
     const view = qs.get('view') || 'home';
     const seed = qs.get('seed') !== '0';
     const LS = baseLS(lang, seed);
+    if (theme) LS.mindgarden_theme = theme;
     if (view === 'exercise') LS.mindgarden_tab = 'exercise';
     const ok = await loadFrame('./index.html?qa=v69-view-' + Date.now(), LS);
     if (!ok) { setStatus('load failed'); return; }
@@ -238,8 +239,7 @@
     await sleep(500);
     if (view === 'exercise') { w.showCat('exercise'); window.scrollTo(0, 0); await sleep(350); }
     else if (view === 'guide') { w.showCat('exercise'); await sleep(250); w.openGuide(); await sleep(350); }
-    else if (view === 'diet') { w.showCat('diet'); await sleep(250); }
-    else if (view === 'health') { w.showCat('health'); await sleep(250); }
+    else if (['diet', 'health', 'social', 'cognitive'].indexOf(view) >= 0) { w.showCat(view); await sleep(250); }
     setStatus('VIEW ' + view + ' lang=' + lang + ' errors=' + qerr.length + (qerr.length ? '\n' + qerr.join('\n') : ''));
   }
 
