@@ -84,6 +84,8 @@
       btns[idx].click();
       await S(360);
     }
+    try { win.clearGameTimers(); } catch (e) {}
+    await S(120);
     window.__qa.comboDone = true;
   };
 
