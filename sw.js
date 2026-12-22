@@ -1,4 +1,5 @@
 // v70: 운동 가이드 동작 일러스트(assets/exercise/*.webp)는 아래 fetch 핸들러의 런타임 캐시에 자동 저장됩니다.
+// v79: 빈 광고 자리(#ad-banner-slot) 기본 숨김(--ad-h: 0px) · 캘린더 알림(.ics) · 맞춤 목표 · about.html 캐시
 const CACHE_NAME = 'mindgarden-v79';
 const ASSETS = ['./', './index.html', './manifest.json', './privacy.html', './about.html', './icon-32.png', './icon-64.png', './icon-180.png', './icon-192.png', './icon-256.png', './icon-512.png'];
 

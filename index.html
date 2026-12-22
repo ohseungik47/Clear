@@ -729,7 +729,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
      안전영역(env(safe-area-inset-bottom)) 계산은 기존처럼 탭 바가 맡고,
      광고 자리는 탭 바 높이(--nav-h)·자기 높이(--ad-h)만큼만 위로 올라가요.
      광고를 잠시 끄려면 <aside id="ad-banner-slot" ...> 에 hidden 속성을 추가하세요. */
-  :root { --nav-h: 69px; --ad-h: 64px; --ad-gap: 8px; }
+  :root { --nav-h: 69px; --ad-h: 0px; --ad-gap: 0px; }
   .ad-slot {
     position: fixed;
     left: 50%;
@@ -747,6 +747,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     text-align: center;
   }
   .ad-slot[hidden] { display: none; }
+  /* v79: 빈 광고 자리(아직 게재되지 않은 상태)는 밖부 방문자에게 기본으로 보이지 않도록 숨긄 */
+  #ad-banner-slot { display: none !important; }
   .ad-slot-inner {
     display: flex;
     align-items: center;
@@ -2073,7 +2075,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   @media (min-width: 760px) { .tabstat { padding: 14px 16px 12px; border-radius: 18px; } .ts-main b { font-size: 20px; } }
 
   /* ===== v50: 광고 자리 슬림화 + 접기 ===== */
-  :root { --ad-h: 44px; }
+  :root { --ad-h: 0px; }
   .ad-slot { position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom, 0px) + var(--nav-h) + var(--ad-gap)); z-index: 39; width: min(calc(100% - 24px), 560px); transform: translateX(-50%); padding: 0 8px 0 12px; border: 1px dashed color-mix(in srgb, var(--line) 90%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--surface) 90%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 10px 24px -18px rgba(0,0,0,.3); }
   .ad-slot-inner { display: flex; align-items: center; justify-content: center; min-height: 34px; height: 34px; overflow: hidden; }
   .ad-placeholder { margin: 0; font-size: 11.5px; letter-spacing: .02em; color: var(--ink-muted); opacity: .66; }
@@ -4264,7 +4266,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
 
        ※ 광고를 붙인 뒤에는 privacy.html '외부 서비스' 항목에 광고 서비스와 쿠키 이용 안내를 추가하는 게 좋아요.
   ══════════════════════════════════════════════════════════════════════ -->
-  <aside id="ad-banner-slot" class="ad-slot" role="complementary" aria-label="광고" data-en-aria="Advertisement" data-zh-aria="广告">
+  <aside id="ad-banner-slot" class="ad-slot" hidden role="complementary" aria-label="광고" data-en-aria="Advertisement" data-zh-aria="广告">
     <div class="ad-slot-inner">
       <p class="ad-placeholder" data-en="Ad space" data-zh="广告位">광고 준비 중</p>
       <!-- ↑ 이 줄을 지우고, 위 안내의 AdSense 또는 AdFit 광고 코드를 여기에 붙여넣으세요 -->
