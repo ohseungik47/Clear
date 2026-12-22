@@ -263,10 +263,12 @@
   async function testDigits(w, d) {
     const r = {};
     const box = d.getElementById('gameAlt');
+    // capture the shown digits during the study phase
+    const seq = await waitFor(() => { const b = d.getElementById('digitsBig'); return b && b.textContent.length >= 3 ? b.textContent.trim() : null; }, 9000, 50);
+    if (!seq) return { __err: 'no study digits' };
     // wait for input phase
     const inp = await waitFor(() => d.getElementById('digitIn'), 12000, 80);
     if (!inp) return { __err: 'no digit input' };
-    const seq = T(d.querySelector('#digitsBig'));
     r.studySeq = seq;
     inp.value = seq; d.getElementById('digitOk').click(); await sleep(120);
     r.correct1 = J(w, "JSON.stringify({span: span, stage: document.querySelector('.g-chip.g-stage b') ? document.querySelector('.g-chip.g-stage b').textContent : ''})");
@@ -635,6 +637,46 @@
       out.extra.speed.errors = qerr.slice(e0);
       w.closeGames(); await sleep(140);
     }
+    {
+      // speed: clearing the final stage (25) must finish without replaying a 3-2-1 countdown
+      const e0 = qerr.length;
+      await openFresh(w, d, 'speed');
+      await waitFor(() => d.querySelectorAll('#spAnswer .sp-shape-btn').length === 3, 9000, 60);
+      E(w, 'spStage = 25;');
+      const st = J(w, 'JSON.stringify({target: spTarget, pos: spPos})');
+      d.querySelector('#spAnswer .sp-shape-btn[data-s="' + st.target + '"]').click();
+      await sleep(40);
+      d.querySelector('#spRing .sp-slot[data-p="' + st.pos + '"]').click();
+      let sawCountdown = false;
+      const t0 = Date.now();
+      while (Date.now() - t0 < 6000 && !resultShown(d)) { if (d.querySelector('.ready-count')) sawCountdown = true; await sleep(60); }
+      out.extra.speedFinal = { resultShown: resultShown(d), sawCountdown: sawCountdown, ms: Date.now() - t0, title: resultShown(d) ? T(d.querySelector('#gameResult .res-title')) : null, errors: qerr.slice(e0) };
+      w.closeGames(); await sleep(140);
+    }
+    {
+      // words: stage 5 full clear must end with the final result (no endless stage 6)
+      const e0 = qerr.length;
+      await openFresh(w, d, 'words'); await sleep(200);
+      E(w, 'wordsBestBefore = 4; wordsRound(5);');
+      const study = await waitFor(() => d.querySelectorAll('.word-show span').length >= 12, 3000, 50);
+      const seen5 = Array.from(d.querySelectorAll('.word-show span')).map(x => x.textContent);
+      const gridOk = await waitFor(() => d.getElementById('wGrid') && d.querySelectorAll('#wGrid .wcell').length >= 12, 18000, 80);
+      let wordsFinal = { study: !!study, grid: !!gridOk };
+      if (gridOk) {
+        Array.from(d.querySelectorAll('#wGrid .wcell')).forEach(c => { if (seen5.indexOf(c.textContent) >= 0) c.click(); });
+        await sleep(60);
+        d.getElementById('wOk').click();
+        await sleep(220);
+        wordsFinal.hasNext = !!d.getElementById('wNext');
+        const shown = await waitFor(() => resultShown(d), 4000, 60);
+        wordsFinal.resultShown = !!shown;
+        wordsFinal.title = shown ? T(d.querySelector('#gameResult .res-title')) : null;
+        wordsFinal.stage = E(w, 'wordsStage');
+      }
+      wordsFinal.errors = qerr.slice(e0);
+      out.extra.wordsFinal = wordsFinal;
+      w.closeGames(); await sleep(140);
+    }
 
     out.finalTimers = timers(w);
     out.errors = qerr.slice();
@@ -650,11 +692,12 @@
     await sleep(420);
     const out = { viewport: [w.innerWidth, w.innerHeight], views: {} };
     const views = ['home', 'exercise', 'diet', 'social', 'cognitive', 'health'];
+    E(w, "document.documentElement.style.setProperty('scroll-behavior','auto','important');");
     for (const v of views) {
-      E(w, "document.documentElement.style.scrollBehavior='auto'; showCat('" + v + "');");
+      E(w, "showCat('" + v + "');");
+      await sleep(420);
+      for (let k = 0; k < 4; k++) { E(w, 'window.scrollTo(0, 100000)'); await sleep(90); }
       await sleep(260);
-      E(w, 'window.scrollTo(0, document.documentElement.scrollHeight)');
-      await sleep(300);
       const info = J(w, `JSON.stringify((function(){
         var ad = document.getElementById('ad-banner-slot');
         var bar = document.querySelector('.tabs.bottombar');
@@ -665,12 +708,15 @@
         var scope = '${v}' === 'home' ? document.querySelector('.wrap') : cat;
         var cands = [];
         if (scope) scope.querySelectorAll('button, a, input, select, summary, label, .check-item, p, li, h2, h3, small, b').forEach(function(el){
-          if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') return;
+          if (el.closest('[hidden]')) return;
+          var dt = el.closest('details');
+          if (dt && !dt.open && !el.closest('summary')) return;
+          if (el.offsetParent === null && getComputedStyle(el).position !== 'fixed') return;
           var r = el.getBoundingClientRect();
           if (r.width < 2 || r.height < 2) return;
           var cs = getComputedStyle(el);
-          if (cs.visibility === 'hidden' || cs.display === 'none') return;
-          if (el.closest('[hidden]')) return;
+          if (cs.visibility === 'hidden' || cs.display === 'none' || cs.opacity === '0') return;
+          if (el.checkVisibility && !el.checkVisibility({ visibilityProperty: true, checkVisibilityCSS: true, contentVisibilityAuto: true })) return;
           cands.push({el: el, r: r});
         });
         var last = null, overlap = [];
@@ -699,10 +745,10 @@
       out.views[v] = info;
     }
     // scroll reset test: scroll down on exercise, switch to home via bottom tab click, measure scrollY after 900ms
-    E(w, "document.documentElement.style.scrollBehavior=''; showCat('exercise');");
-    await sleep(240);
+    E(w, "document.documentElement.style.removeProperty('scroll-behavior'); showCat('exercise');");
+    await sleep(700);
     E(w, 'window.scrollTo(0, 1400)');
-    await sleep(120);
+    await sleep(200);
     const yBefore = E(w, 'Math.round(window.scrollY)');
     const homeBtn = d.querySelector('.tabs.bottombar .tab[data-tab="home"]'); if (homeBtn) homeBtn.click();
     await sleep(1100);
