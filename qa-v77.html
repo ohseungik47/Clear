@@ -145,8 +145,10 @@
       w.openGames('memory'); await sleep(1100);
       clickEl(d.querySelector('#memoryGrid .mcard')); await sleep(120);
       clickEl(d.querySelector('#memoryGrid .mcard')); await sleep(120);
-      E(w, "curGame='memory'; showResult({title:L('모든 짝을 맞췄어요!','All pairs matched!'),stats:[[L('12수','12 moves'),L('이동','Moves')],[L('0:34','0:34'),L('시간','Time')],[L('12수 · 0:34','12 moves · 0:34'),L('최고 기록','Best')]],record:true,bench:0.6,challenge:{s:12,t:34,d:'normal'}});");
-      await sleep(900);
+      E(w, "curGame='memory'; showResult({title:L('모든 짝을 맞췄어요!','All pairs matched!'),stats:[[L('12수','12 moves'),L('이동','Moves')],[L('0:34','0:34'),L('시간','Time')],[L('12수 · 0:34','12 moves · 0:34'),L('최고 기록','Best')]],record:true,bench:1.7,challenge:{s:12,t:34,d:'normal'}});");
+      await sleep(520);
+      try { w.clearGameTimers(); } catch (e) {}
+      const fzr = d.createElement('style'); fzr.textContent = '*, *::before, *::after { animation-play-state: paused !important; }'; d.head.appendChild(fzr);
     }
     else if (go === 'combo' || go === 'combo5') {
       // open calc, answer correctly in a row and shoot during the upgraded combo FX
@@ -162,6 +164,10 @@
         if (btn) btn.click();
         await sleep(k === want - 1 ? 150 : 420);
       }
+      // freeze the exact FX moment so screenshots can be taken later
+      try { w.clearGameTimers(); } catch (e) {}
+      const fz = d.createElement('style'); fz.textContent = '*, *::before, *::after { animation-play-state: paused !important; }'; d.head.appendChild(fz);
+      d.querySelectorAll('.toast').forEach(t => t.remove());
     }
     d.documentElement.style.scrollBehavior = 'auto';
     if (scroll === 'bottom') w.scrollTo(0, d.documentElement.scrollHeight);
