@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<title>클리어 소개 — 근거 기반 뇌 건강 습관 가이드</title>
+<meta name="description" content="클리어는 운동·식단·사회활동·인지활동·건강 다섯 가지 뇌 건강 습관을 하루 5분으로 기록하는 무료 트래커예요. WHO 2020, FINGER, Lancet Commission 2024, MIND 식단, NIH ACTIVE 연구를 바탕으로 한 근거 안내와 이용 시 꼭 알아둘 점을 정리했어요.">
+<meta name="keywords" content="클리어, Clear, 뇌 건강, 치매 예방, 뇌 건강 습관, FINGER, Lancet Commission 2024, MIND 식단, WHO 2020, ACTIVE, 두뇌 게임, 습관 트래커">
+<link rel="canonical" href="https://ohseungik47.github.io/Clear/about.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Clear">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:url" content="https://ohseungik47.github.io/Clear/about.html">
+<meta property="og:title" content="클리어 소개 — 근거 기반 뇌 건강 습관 가이드">
+<meta property="og:description" content="운동·식단·사회활동·인지활동·건강, 하루 5분 뇌 건강 습관을 기록하는 무료 트래커. WHO 2020 · FINGER · Lancet 2024 · MIND · NIH ACTIVE 근거 안내.">
+<meta property="og:image" content="https://ohseungik47.github.io/Clear/assets/og-clear.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="클리어 소개 — 근거 기반 뇌 건강 습관 가이드">
+<meta name="twitter:description" content="WHO 2020 · FINGER · Lancet Commission 2024 · MIND · NIH ACTIVE — 클리어의 근거 안내와 꼭 알아둘 점.">
+<meta name="twitter:image" content="https://ohseungik47.github.io/Clear/assets/og-clear.png">
+<link rel="icon" type="image/png" sizes="32x32" href="./icon-32.png">
+<meta name="theme-color" content="#0F4C3A">
+<style>
+  :root {
+    --bg: #F4F7F6;
+    --surface: #FFFFFF;
+    --surface-2: #EEF4F2;
+    --ink: #14231F;
+    --muted: #4D625C;
+    --line: #DCE6E2;
+    --pine: #0F4C3A;
+    --pine-deep: #0A3529;
+    --mint: #14B8A6;
+    --mint-bright: #2DD4BF;
+    --mint-soft: #E4F7F3;
+    --gold: #B8860B;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0B1412;
+      --surface: #111D19;
+      --surface-2: #16251F;
+      --ink: #E7F1EE;
+      --muted: #9BB3AC;
+      --line: #223730;
+      --pine: #0F4C3A;
+      --pine-deep: #07211C;
+      --mint: #2DD4BF;
+      --mint-bright: #5EEAD4;
+      --mint-soft: #12332C;
+      --gold: #E7C468;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', sans-serif;
+    line-height: 1.75;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 28px 18px 56px; }
+
+  /* ── Hero ── */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 28px;
+    padding: 34px 28px 30px;
+    color: #F2FBF8;
+    background:
+      radial-gradient(120% 110% at 100% 0%, rgba(45, 212, 191, .30), transparent 56%),
+      linear-gradient(150deg, #165E48 0%, var(--pine) 42%, var(--pine-deep) 100%);
+    box-shadow: 0 22px 44px -26px rgba(7, 33, 28, .75), inset 0 1px 0 rgba(255, 255, 255, .12);
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-radial-gradient(circle at 94% 8%, rgba(255, 255, 255, .07) 0 2px, transparent 2px 26px);
+  }
+  .brand { display: inline-flex; align-items: center; gap: 10px; color: #F2FBF8; text-decoration: none; font-weight: 800; font-size: 19px; }
+  .brand img { width: 44px; height: 44px; border-radius: 13px; box-shadow: 0 8px 18px -8px rgba(0, 0, 0, .5); }
+  .kicker {
+    display: inline-block; margin: 20px 0 0; padding: 5px 13px; border-radius: 999px;
+    background: rgba(94, 234, 212, .16); border: 1px solid rgba(94, 234, 212, .42);
+    color: #A7F3E4; font-size: 13.5px; font-weight: 700; letter-spacing: .01em;
+  }
+  .hero h1 { position: relative; z-index: 1; margin: 12px 0 8px; font-size: clamp(28px, 5.2vw, 40px); line-height: 1.24; letter-spacing: -.03em; font-weight: 800; }
+  .hero p.lead { position: relative; z-index: 1; margin: 0; max-width: 62ch; color: #CDEDE4; font-size: 16.5px; line-height: 1.7; }
+  .cta { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 22px;
+    border-radius: 999px; text-decoration: none; font-weight: 700; font-size: 15.5px;
+    background: rgba(255, 255, 255, .10); color: #F2FBF8; border: 1.5px solid rgba(255, 255, 255, .34);
+  }
+  .btn.primary { background: linear-gradient(140deg, #2DD4BF, #14B8A6); border-color: transparent; color: #06251F; box-shadow: 0 12px 24px -12px rgba(45, 212, 191, .8); }
+  .btn:active { transform: scale(.98); }
+
+  /* ── Sections ── */
+  main { display: flex; flex-direction: column; gap: 22px; margin-top: 24px; }
+  section.card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 24px 22px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .03), 0 16px 34px -26px rgba(9, 46, 37, .35);
+  }
+  section.card h2 { margin: 0 0 10px; font-size: 22px; line-height: 1.35; letter-spacing: -.025em; font-weight: 800; color: var(--ink); }
+  section.card > p { margin: 0 0 12px; color: var(--muted); font-size: 16px; }
+  section.card > p:last-child { margin-bottom: 0; }
+  .pillars { list-style: none; margin: 14px 0 4px; padding: 0; display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (min-width: 640px) { .pillars { grid-template-columns: 1fr 1fr; } .pillars li:last-child { grid-column: 1 / -1; } }
+  .pillars li {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 14px 14px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line);
+  }
+  .pillars .ic { flex: none; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: color-mix(in srgb, var(--mint) 20%, var(--surface)); font-size: 21px; line-height: 1; }
+  .pillars b { display: block; font-size: 16px; margin-bottom: 2px; }
+  .pillars small { display: block; color: var(--muted); font-size: 14px; line-height: 1.55; }
+
+  .ev { padding: 16px 0 14px; border-top: 1px solid var(--line); }
+  .ev:first-of-type { border-top: 0; padding-top: 6px; }
+  .ev h3 { margin: 0 0 6px; font-size: 17.5px; line-height: 1.4; letter-spacing: -.02em; font-weight: 800; color: var(--pine); }
+  @media (prefers-color-scheme: dark) { .ev h3 { color: var(--mint-bright); } }
+  .ev p { margin: 0 0 8px; font-size: 15.8px; color: var(--ink); }
+  .ev .ref { font-size: 13.8px; color: var(--muted); line-height: 1.55; margin: 0; }
+  .ev .ref a { color: var(--pine); text-decoration-color: color-mix(in srgb, var(--mint) 65%, transparent); text-underline-offset: 3px; word-break: break-word; }
+  @media (prefers-color-scheme: dark) { .ev .ref a { color: var(--mint-bright); } }
+
+  .notice { background: color-mix(in srgb, var(--mint) 7%, var(--surface)); border-color: color-mix(in srgb, var(--mint) 32%, var(--line)); }
+  .notice h2 { color: var(--pine); }
+  @media (prefers-color-scheme: dark) { .notice h2 { color: var(--mint-bright); } }
+  .notice ul { margin: 8px 0 0; padding-left: 20px; color: var(--muted); font-size: 15.5px; }
+  .notice li { margin: 5px 0; }
+  .notice strong { color: var(--ink); }
+
+  .en { font-size: 15px; }
+  .en p { color: var(--muted); }
+  .en a, section.card p a { color: var(--pine); text-underline-offset: 3px; }
+  @media (prefers-color-scheme: dark) { .en a, section.card p a { color: var(--mint-bright); } }
+
+  footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: 14px; }
+  footer .links { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 10px; }
+  footer a {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 700; font-size: 14px;
+  }
+  footer a.primary { background: var(--pine); border-color: var(--pine); color: #F2FBF8; }
+  footer small { display: block; opacity: .85; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <a class="brand" href="./"><img src="./icon-64.png" alt="" width="44" height="44" decoding="async"><span>클리어 · Clear</span></a>
+    <p class="kicker">소개 · 근거 기반 뇌 건강 가이드</p>
+    <h1>하루 5분,<br>뇌 건강 습관</h1>
+    <p class="lead">클리어는 운동 · 식단 · 사회활동 · 인지활동 · 건강, 다섯 가지 뇌 건강 습관을 하루 5분이면 가볍게 기록할 수 있게 도와드려요. 40~60대 이상도 편하게 쓰실 수 있도록 글자와 버튼을 크고 또렷하게, 말은 쉽고 따뜻하게 다듬었어요.</p>
+    <div class="cta">
+      <a class="btn primary" href="./">클리어 시작하기</a>
+      <a class="btn" href="./privacy.html">개인정보처리방침</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="whatTitle">
+      <h2 id="whatTitle">클리어는 이렇게 도와드려요</h2>
+      <p>다섯 영역을 골고루 챙기도록, 각 영역을 4가지 작은 습관(필러)으로 나누어 보여드려요. 오늘 하나만 체크해도 이번 주의 균형이 조금씩 채워집니다.</p>
+      <ul class="pillars">
+        <li><span class="ic" aria-hidden="true">🏃</span><div><b>운동</b><small>유산소 · 근력 · 균형·유연성 · 이중과제. 걷기부터 의자 일어서기까지 집에서 할 수 있는 동작으로 구성했어요.</small></div></li>
+        <li><span class="ic" aria-hidden="true">🥗</span><div><b>식단</b><small>MIND 식단을 바탕으로 채소·베리·통곡·견과·생선·올리브오일을 챙기고, 튀김·단 음료·가공육을 줄이는 16가지 타일.</small></div></li>
+        <li><span class="ic" aria-hidden="true">👥</span><div><b>사회활동</b><small>가족·친구 연락, 모임·동호회, 함께 활동·나눔, 정서 연결까지 — 한 통의 안부 전화도 소중한 사회활동이에요.</small></div></li>
+        <li><span class="ic" aria-hidden="true">🧠</span><div><b>인지활동</b><small>독서·글쓰기·퍼즐, 새로운 배움과 언어, 음악·예술·손작업, 그리고 기억·집중·처리속도를 깨우는 두뇌 게임 12종.</small></div></li>
+        <li><span class="ic" aria-hidden="true">🩺</span><div><b>건강</b><small>수면·회복, 혈압·혈당·혈관, 감각·머리 보호, 마음·정기검진. 1분 호흡과 수면 일기, 검진 시기 알림도 함께 챙겨요.</small></div></li>
+      </ul>
+      <p style="margin-top:14px">이 밖에도 <strong>매일 캘린더 알림(.ics 파일)</strong>으로 정한 시간에 휴대폰 캘린더가 알려주게 할 수 있고, <strong>내 맞춤 목표</strong>(주간 운동 시간·사회활동 일수·하루 목표량)를 바꾸면 홈 달성도와 각 탭 진행률에 바로 반영돼요. 기록은 회원가입 없이 <strong>이 기기에만</strong> 저장됩니다.</p>
+    </section>
+
+    <section class="card" id="evidence" aria-labelledby="evTitle">
+      <h2 id="evTitle">왜 이 습관들일까요? — 근거 기반 뇌 건강 가이드</h2>
+      <p>클리어의 목표 수치와 안내 문구는 아래의 공신력 있는 지침과 연구를 참고했어요. 각 연구는 “이렇게 하면 누구나 반드시 예방된다”는 뜻이 아니라, 많은 사람을 관찰한 결과 <strong>이런 습관이 도움이 되는 쪽과 관련이 있었다</strong>는 정보예요. 개인의 건강 상태에 따라 필요한 내용은 달라질 수 있어요.</p>
+
+      <article class="ev">
+        <h3>1. 신체활동 — WHO 2020 지침</h3>
+        <p>세계보건기구(WHO)는 성인에게 <strong>주 150~300분의 중강도 유산소 운동</strong>(또는 75~150분의 고강도 운동)과 <strong>주 2일 이상의 근력 운동</strong>을 권고해요. 65세 이상 어르신께는 균형·유연성 운동을 <strong>주 3일 이상</strong> 더하도록 안내하고 있어요. 클리어의 기본 주간 운동 목표 150분도 이 지침에서 가져왔어요.</p>
+        <p class="ref">참고: <a href="https://www.who.int/publications/i/item/9789240015128" target="_blank" rel="noopener noreferrer">WHO Guidelines on physical activity and sedentary behaviour (2020) ↗</a></p>
+      </article>
+
+      <article class="ev">
+        <h3>2. 다중 영역 습관 — FINGER 연구</h3>
+        <p>핀란드에서 진행된 FINGER 연구(2015)는 식단·운동·인지훈련·사회활동·혈관 위험 관리를 <strong>함께</strong> 실천하는 ‘다중 영역’ 프로그램이 인지 기능 저하 위험을 줄이는 것과 관련이 있음을 보여줬어요. 클리어가 다섯 영역을 한 화면에서 골고루 챙기도록 만든 이유예요.</p>
+        <p class="ref">참고: Ngandu T, et al. A 2 year multidomain intervention of diet, exercise, cognitive training, and vascular risk monitoring versus control to prevent cognitive decline in at-risk elderly people (FINGER): a randomised controlled trial. <em>Lancet</em>. 2015;385(9984):2255–2263. <a href="https://pubmed.ncbi.nlm.nih.gov/25982160/" target="_blank" rel="noopener noreferrer">PubMed 25982160 ↗</a></p>
+      </article>
+
+      <article class="ev">
+        <h3>3. 예방 가능한 14가지 위험요인 — Lancet Commission 2024</h3>
+        <p>2024년 란셋 위원회 보고서는 평생에 걸쳐 바꿀 수 있는 치매 위험요인 14가지 — 교육, 청력 저하, 고혈압, 흡연, 비만, 우울, 신체활동 부족, 당뇨, 과음, 머리 부상, 대기오염, 사회적 고립, 시력 저하, 높은 LDL 콜레스테롤 — 을 정리했어요. 이 위험요인들은 이론적으로 전체 치매의 <strong>약 45%</strong>와 연관된 것으로 추정됩니다. “너무 이르거나 너무 늦은 때는 없다”는 것이 이 보고서의 핵심 메시지예요. 클리어의 ‘내 위험요인 점검’도 이 14가지를 바탕으로 했어요.</p>
+        <p class="ref">참고: Livingston G, et al. Dementia prevention, intervention, and care: 2024 report of the Lancet standing Commission. <em>Lancet</em>. 2024;404(10452):572–628. <a href="https://doi.org/10.1016/S0140-6736(24)01296-0" target="_blank" rel="noopener noreferrer">doi:10.1016/S0140-6736(24)01296-0 ↗</a></p>
+      </article>
+
+      <article class="ev">
+        <h3>4. 식단 — MIND 식단</h3>
+        <p>MIND 식단은 지중해식과 DASH 식단을 뇌 건강에 맞게 조합한 식사법이에요. 녹색 잎채소·베리류·견과류·통곡물·콩·생선·닭고기·올리브오일을 챙기고, 붉은 고기·버터·치즈·단 음식·튀김을 줄이는 것이 핵심이에요. 미국 러시대학 연구(Morris 등, 2015)에서 MIND 식단을 잘 지킨 사람들은 알츠하이머병 발생률이 더 낮은 것과 관련이 있었어요. 다만 관찰 연구이므로 인과관계가 확정된 것은 아니에요.</p>
+        <p class="ref">참고: Morris MC, et al. MIND diet associated with reduced incidence of Alzheimer's disease. <em>Alzheimers Dement</em>. 2015;11(9):1007–1015. <a href="https://pubmed.ncbi.nlm.nih.gov/25681666/" target="_blank" rel="noopener noreferrer">PubMed 25681666 ↗</a></p>
+      </article>
+
+      <article class="ev">
+        <h3>5. 인지훈련 — NIH ACTIVE 연구</h3>
+        <p>미국 국립보건원(NIH)이 지원한 ACTIVE 연구(Rebok 등, 2014)는 노인들이 처리속도·추리·기억 훈련을 받은 뒤 10년이 지나도 일상생활의 어려움이 덜 늘어난 것과 관련이 있음을 보고했어요. 특히 처리속도와 추리 훈련의 효과가 오래 유지됐어요. 클리어의 두뇌 게임 12종은 기억·집중·처리속도·유연한 사고를 가볍게 자극하도록 구성했어요.</p>
+        <p class="ref">참고: Rebok GW, et al. Ten-year effects of the Advanced Cognitive Training for Independent and Vital Elderly cognitive training trial on cognition and everyday functioning in older adults. <em>J Am Geriatr Soc</em>. 2014;62(1):16–24. <a href="https://pubmed.ncbi.nlm.nih.gov/24417410/" target="_blank" rel="noopener noreferrer">PubMed 24417410 ↗</a></p>
+      </article>
+
+      <article class="ev">
+        <h3>6. 수면과 사회활동</h3>
+        <p>너무 짧거나 너무 긴 수면, 그리고 사회적 고립은 인지 기능 저하·치매 위험과 연관되어 있어요. 2024년 란셋 위원회는 사회적 고립이 치매 사례의 약 5%와 관련된다고 추정했어요. 클리어는 7~8시간 수면과 꾸준한 사회 교류를 매주 챙길 수 있게 돕습니다.</p>
+        <p class="ref">참고: Lancet Commission 2024 (위 3번) · WHO 2019 위험요인 관리 지침</p>
+      </article>
+    </section>
+
+    <section class="card notice" aria-labelledby="noticeTitle">
+      <h2 id="noticeTitle">꼭 알아두세요 — 의학적 진단·치료가 아니에요</h2>
+      <ul>
+        <li><strong>클리어는 생활 습관 기록을 돕는 참고 도구예요.</strong> 의학적 진단·치료·처방을 제공하지 않으며, 어떤 질병의 예방이나 치료 효과를 보장하지 않아요.</li>
+        <li>앱에 표시되는 목표 수치, 뇌 건강 점수, 위험요인 안내는 일반적인 연구 기반 정보이고, 개인의 검사 결과나 질병 상태를 판단하는 자료가 아니에요. 복용 중인 약이나 식이 제한이 있다면 먼저 의사와 상의해 주세요.</li>
+        <li>운동하다 어지럽거나 가슴이 불편하면 바로 멈추고 쉬세요. 균형 동작은 벽이나 의자를 잡고 하세요.</li>
+        <li>갑자기 기억·언어 문제가 생기거나 익숙한 길에서 길을 잃거나 판단력이 눈에 띄게 달라졌다면, 지체하지 말고 의료기관(응급 시 119)에 상담하세요. 만 60세 이상이라면 치매안심센터·보건소에서 무료 선별검사를 받을 수 있어요(치매상담콜센터 1899-9988).</li>
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="privacyTitle">
+      <h2 id="privacyTitle">개인정보와 광고</h2>
+      <p>클리어는 회원가입이 없고, 이름·연락처·위치 같은 개인정보를 수집하지 않아요. 기록은 사용자의 기기(브라우저 또는 앱 저장공간)에만 저장되며, 개발자는 기록 내용을 볼 수 없어요. 캘린더 알림용 <code>.ics</code> 파일도 기기 안에서 바로 만들어져 사용자의 캘린더 앱에만 추가됩니다.</p>
+      <p>클리어는 무료로 운영되며, 화면 아래 광고 자리에 향후 광고가 표시될 수 있어요. 광고 표시 여부는 기록 내용과 무관하고, 광고 서비스 제공 과정에서 쿠키 등이 사용될 수 있어요. 화면 글꼴은 Google Fonts에서 불러와요. 자세한 내용은 <a href="./privacy.html">개인정보처리방침</a>에서 확인해 주세요.</p>
+    </section>
+
+    <section class="card en" lang="en" aria-labelledby="enTitle">
+      <h2 id="enTitle">About Clear — English summary</h2>
+      <p>Clear is a free brain-health habit tracker that helps you log five areas — exercise, MIND-style diet, social activity, cognitive activity, and health check-ups — in about five minutes a day. It also includes 12 short brain games, optional custom goals, and a daily calendar reminder (<code>.ics</code> file) that works with Google, Samsung and iPhone calendars without any server push.</p>
+      <p>Its targets and guidance draw on the WHO 2020 physical activity guidelines, the FINGER trial (Ngandu et al., Lancet 2015), the Lancet Commission 2024 report on 14 modifiable risk factors, the MIND diet study (Morris et al., 2015), and the NIH-supported ACTIVE trial (Rebok et al., 2014). These are general research-based habits, not a cure or a guarantee.</p>
+      <p><strong>Disclaimer:</strong> Clear is not a medical device and does not provide medical diagnosis, treatment, or advice. If you have health concerns, talk with a doctor. In an emergency, call your local emergency number (119 in Korea).</p>
+      <p>Clear requires no account, collects no personal information, and stores all records only on your device. The app is free to use and may show ads in the ad area at the bottom of the screen in the future; advertising is independent of your records, and cookies may be used by ad providers. See our <a href="./privacy.html">Privacy Policy</a> for details.</p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="links">
+      <a class="primary" href="./">← 클리어로 돌아가기</a>
+      <a href="./privacy.html">개인정보처리방침</a>
+    </div>
+    <small>클리어 · Clear — 하루 5분 뇌 건강 습관 · © 2026</small>
+  </footer>
+</div>
+</body>
+</html>

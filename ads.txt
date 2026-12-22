@@ -1,4 +1,4 @@
-# ads.txt — 브레인핏 (https://ohseungik47.github.io/Clear/)
+# ads.txt — 클리어 / Clear (https://ohseungik47.github.io/Clear/)
 #
 # Google AdSense 승인을 받으면 아래 주석(#)을 지우고,
 # pub-0000000000000000 을 본인의 게시자 ID로 바꾸세요.

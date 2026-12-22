@@ -17,6 +17,9 @@
   .lang-sw button { border: 1px solid #ccc; background: transparent; color: inherit; border-radius: 14px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lang-sw button[aria-pressed="true"] { background: #2B3821; color: #F6F0E0; border-color: #2B3821; font-weight: 700; }
   section[hidden] { display: none; }
+  .back-links { margin-top: 34px; padding-top: 16px; border-top: 1px solid #ddd; font-size: 14px; }
+  .back-links a { color: #0F4C3A; text-underline-offset: 3px; }
+  @media (prefers-color-scheme: dark) { .back-links { border-top-color: #33443d; } .back-links a { color: #5EEAD4; } }
   @media (min-width: 600px) { .lang-sw { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 640px; } }
 </style>
 </head>
@@ -239,6 +242,8 @@
 <h2>6. 문의</h2>
 <p>Google Play 스토어 앱 정보에 표시된 개발자 연락처로 문의해 주세요.</p>
 </section>
+
+<p class="back-links"><a href="./">← Clear App</a> · <a href="./about.html">About Clear · 클리어 소개 · 근거 기반 뇌 건강 가이드</a></p>
 
 <script>
   (function () {
