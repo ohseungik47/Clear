@@ -490,17 +490,10 @@
       }
       ck('easy mode: zero overflow across tabs, sheets & 12 games (390x844)', overBad.length === 0, overBad.slice(0, 8).join(' ; '));
 
-      // easy mode persists across reload
-      await loadFrame('./index.html?qa=v81-test-persist', Object.assign(baseLS('ko', true), { mindgarden_easy_mode: '1' }));
-      const w2 = f.contentWindow, d2 = w2.document;
-      ck('easy mode persists after reload', d2.documentElement.classList.contains('easy-mode') && parseFloat(d2.body.style.zoom) >= 1.05, d2.body.style.zoom);
-      w2.setEasyMode(false); await sleep(200);
-      ck('easy mode OFF removes class + stores 0', !d2.documentElement.classList.contains('easy-mode') && w2.localStorage.getItem('mindgarden_easy_mode') === '0' && parseFloat(d2.body.style.zoom) <= 1.01);
-
       // ---- 5) Challenge VS / banner SVG ----
-      const vsWin = w.challengeVsHtml({ g: 'memory', s: 20, d: 'normal', n: 'Alex' }, { g: 'memory', s: 14 });
-      const vsTie = w.challengeVsHtml({ g: 'memory', s: 14, d: 'normal', n: 'Alex' }, { g: 'memory', s: 14 });
-      const vsLoss = w.challengeVsHtml({ g: 'memory', s: 10, d: 'normal', n: 'Alex' }, { g: 'memory', s: 14 });
+      const vsWin = w.challengeVsHtml({ g: 'memory', s: 20, d: 'normal', dir: 'low', n: 'Alex' }, { g: 'memory', s: 14 });
+      const vsTie = w.challengeVsHtml({ g: 'memory', s: 14, d: 'normal', dir: 'low', n: 'Alex' }, { g: 'memory', s: 14 });
+      const vsLoss = w.challengeVsHtml({ g: 'memory', s: 12, d: 'normal', dir: 'low', n: 'Alex' }, { g: 'memory', s: 14 });
       const allVs = vsWin + vsTie + vsLoss;
       ck('VS card: bespoke SVG icons, no raw emoji', /<svg/.test(allVs) && allVs.indexOf('class="ci ') >= 0 && !/🏆|🤝|🔥|🔄|⚔/.test(allVs.replace(/<svg[\s\S]*?<\/svg>/g, '')), allVs.replace(/<svg[\s\S]*?<\/svg>/g, '[svg]').slice(0, 140));
       ck('VS card win/tie/loss heads all keep text', /승리/.test(vsWin.replace(/<[^>]+>/g, '')) && /무승부/.test(vsTie.replace(/<[^>]+>/g, '')) && /아쉽/.test(vsLoss.replace(/<[^>]+>/g, '')));
@@ -528,6 +521,13 @@
       ck('resetAll: confirm wipes date entries + _body + _brainHist', Object.keys(storeAfter).filter(k => /^\d{4}-/.test(k)).length === 0 && !storeAfter._body && !storeAfter._brainHist, JSON.stringify(Object.keys(storeAfter)).slice(0, 80));
       ck('resetAll: toast shown + trend card now empty state', /모두 지웠어요/.test((d.querySelector('.toast') || {}).textContent || '') && !!d.querySelector('#trendChart .tr-empty'), (d.querySelector('.toast') || {}).textContent);
       ck('resetAll: body history re-rendered empty', (d.getElementById('bmiHist') || {}).innerHTML === '', (d.getElementById('bmiHist') || {}).innerHTML);
+
+      // easy mode persists across reload
+      await loadFrame('./index.html?qa=v81-test-persist', Object.assign(baseLS('ko', true), { mindgarden_easy_mode: '1' }));
+      const w2p = f.contentWindow, d2p = w2p.document;
+      ck('easy mode persists after reload', d2p.documentElement.classList.contains('easy-mode') && parseFloat(d2p.body.style.zoom) >= 1.05, d2p.body.style.zoom);
+      w2p.setEasyMode(false); await sleep(200);
+      ck('easy mode OFF removes class + stores 0', !d2p.documentElement.classList.contains('easy-mode') && w2p.localStorage.getItem('mindgarden_easy_mode') === '0' && parseFloat(d2p.body.style.zoom) <= 1.01);
 
       // empty state on fresh store + 1 day (< 2) still empty
       await loadFrame('./index.html?qa=v81-test-empty', baseLS('ko', false));
