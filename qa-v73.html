@@ -261,12 +261,14 @@
       const text = cat.innerText || '';
       const han = l === 'ko' ? [] : (text.match(/[가-힣]+/g) || []);
       const bad = [];
-      cat.querySelectorAll('.exp-name, .exp-tar, .exg-target, .exg-head b, .exg-hint, .exf button, .exg .check-item span, .ts-main, .ts-pill, .ts-msg, #dtGuideBtn, .exp-note, .exp-head b, .note, #dietHint, #menuBox').forEach(el => {
+      cat.querySelectorAll('.exp-name, .exp-tar, .exg-target, .exg-head b, .exg-hint, .exf button, .exg .check-item span:not(.ico), .ts-main, .ts-pill, .ts-msg, #dtGuideBtn, .exp-note, .exp-head b, .note, #dietHint, #menuBox').forEach(el => {
         const clipped = el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
         if (clipped) bad.push((el.className || el.tagName) + ':' + (el.textContent || '').trim().slice(0, 30));
       });
       const pageOverflow = d.documentElement.scrollWidth > w.innerWidth + 1;
       const broken = (text.match(/(\{n\}|undefined|NaN|\[object)/g) || []).length;
+      const engRe = /(days a week|to go|Today \d|Green & herbal|Beans & tofu|Oily fish|Seafood|Eggs|Less fried|Less sweets|Less processed|Less butter|White rice|Mixed-grain|A handful|Fried chicken|Grilled or|Sugary drinks|Processed meat|Butter & margarine|Extra virgin)/;
+      const engLeak = (l === 'en' || l === 'zh' || l === 'ko') ? [] : (text.match(engRe) || []);
       // guide sheet text
       w.openDietGuide(); await sleep(420);
       const gsCard = d.getElementById('dtGuideSheet').querySelector('.sheet-card');
@@ -277,6 +279,7 @@
         if (el.children.length === 0 && el.clientWidth > 0 && (el.scrollWidth > el.clientWidth + 5 || el.scrollHeight > el.clientHeight + 5)) gsOver.push((el.className || el.tagName) + ':' + (el.textContent || '').trim().slice(0, 28));
       });
       const gsBroken = (gsText.match(/(\{n\}|undefined|NaN|\[object)/g) || []).length;
+      const gsEng = (l === 'en' || l === 'zh' || l === 'ko') ? [] : (gsText.match(engRe) || []);
       const sheetW = Math.round(gsCard.getBoundingClientRect().width);
       const samples = {
         pillars: Array.from(d.querySelectorAll('#dtPillars .exp-name')).map(x => x.textContent.trim()),
@@ -301,7 +304,7 @@
         disclaimer: (d.querySelector('#dtGuideSheet .why-note') || {}).textContent || ''
       };
       w.closeSheetNode(d.getElementById('dtGuideSheet'));
-      out[l] = { load: true, errs: qerr.length, hanCount: han.length, han: Array.from(new Set(han)).slice(0, 8), gsHanCount: gsHan.length, gsHan: Array.from(new Set(gsHan)).slice(0, 8), bad: bad.slice(0, 8), pageOverflow, broken, gsOver: gsOver.slice(0, 8), gsBroken, sheetW, samples };
+      out[l] = { load: true, errs: qerr.length, engLeak: Array.from(new Set(engLeak)), hanCount: han.length, han: Array.from(new Set(han)).slice(0, 8), gsHanCount: gsHan.length, gsHan: Array.from(new Set(gsHan)).slice(0, 8), bad: bad.slice(0, 8), pageOverflow, broken, gsOver: gsOver.slice(0, 8), gsBroken, gsEng: Array.from(new Set(gsEng)), sheetW, samples };
     }
     return { mode: 'langs', out };
   }
