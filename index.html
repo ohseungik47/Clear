@@ -3209,8 +3209,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       case 'memory': {
         const n = LEVELS[level]; const moves = Math.max(n, m.moves || n); const sec = Math.max(1, m.sec || 1);
         const eff = n / moves; const speed = Math.max(.45, Math.min(1.6, (n * 4.5) / sec));
-        const lv = { easy: -.55, normal: 0, hard: .55, master: 1.05 }[level] || 0;
-        return ((eff * speed) - .66) / .2 + lv;
+        const lv = { easy: -.45, normal: 0, hard: .55, master: 1.05 }[level] || 0;
+        return ((eff * speed) - .44) / .2 + lv;
       }
       case 'touch': return (72 - (m.sec || 72)) / 18;
       case 'digits': return ((m.span || 3) - 7) / 1.7;
