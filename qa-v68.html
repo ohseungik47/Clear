@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Clear v68 QA Harness (temporary)</title>
+<meta name="robots" content="noindex">
+<style>
+  html, body { margin: 0; padding: 0; background: #0b1114; }
+  iframe#f { display: block; position: absolute; left: 0; top: 0; width: 390px; height: 844px; border: 0; background: #fff; }
+  #status { position: fixed; left: 400px; top: 0; padding: 8px 12px; font: 12px/1.4 monospace; color: #e6f7f2; background: #123; white-space: pre-wrap; max-width: 60vw; }
+</style></head>
+<body>
+<iframe id="f" title="Clear app QA frame"></iframe>
+<div id="status">loading…</div>
+<script>
+(function () {
+  const qs = new URLSearchParams(location.search);
+  const mode = qs.get('mode') || 'main';
+  const wpx = parseInt(qs.get('w') || '390', 10);
+  const hpx = parseInt(qs.get('h') || '844', 10);
+  const f = document.getElementById('f');
+  f.style.width = wpx + 'px'; f.style.height = hpx + 'px';
+  const qerr = [];
+  let loadSeq = 0;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const setStatus = t => { document.getElementById('status').textContent = t; };
+  window.QA = { ready: false, result: null, errors: qerr };
+
+  function setLS(obj) {
+    try { localStorage.clear(); } catch (e) {}
+    Object.keys(obj).forEach(k => { try { localStorage.setItem(k, obj[k]); } catch (e) {} });
+  }
+  function hookFrame(w) {
+    try {
+      if (w.__qaHook) return;
+      w.__qaHook = true;
+      w.addEventListener('error', ev => qerr.push('err:' + (ev.message || ev.type)));
+      w.addEventListener('unhandledrejection', ev => qerr.push('rej:' + (ev.reason && ev.reason.message || ev.reason)));
+      if (!w.__qaConsole) {
+        w.__qaConsole = true;
+        w.console.error = function () { qerr.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 220)); };
+      }
+    } catch (e) {}
+  }
+  function loadFrame(url, setupLS) {
+    return new Promise(resolve => {
+      if (setupLS !== undefined) setLS(setupLS);
+      qerr.length = 0;
+      const tag = 'qa_tag=r' + (++loadSeq) + '-' + Date.now();
+      const full = url + (url.indexOf('?') >= 0 ? '&' : '?') + tag;
+      let done = false, tries = 0;
+      const finish = ok => { if (done) return; done = true; clearInterval(timer); f.onload = null; resolve(ok); };
+      f.onload = () => { try { hookFrame(f.contentWindow); } catch (e) {} };
+      f.src = full;
+      const timer = setInterval(() => {
+        tries++;
+        let w, d;
+        try { w = f.contentWindow; d = w && w.document; } catch (e) { return; }
+        let hasTag = false;
+        try { hasTag = String(w.location.href).indexOf('qa_tag=r' + loadSeq + '-') >= 0; } catch (e) { hasTag = false; }
+        if (hasTag) hookFrame(w);
+        if (hasTag && d && d.getElementById('gameScreen') && typeof w.openGames === 'function' && typeof w.closeSheetNode === 'function' && typeof w.openSettings === 'function') {
+          setTimeout(() => finish(true), 400);
+        } else if (tries > 300) finish(false);
+      }, 100);
+    });
+  }
+
+  async function runMain() {
+    const LS = { brainfit_lang: 'ko', ttoryeot_lang: 'ko', mindgarden_intro: '1' };
+    const ok = await loadFrame('./index.html?qa=v68-main-' + Date.now(), LS);
+    if (!ok) return { mode: 'main', load: false, errors: qerr.slice() };
+    const w = f.contentWindow, d = w.document;
+    await sleep(300);
+    const Q = sel => d.querySelector(sel);
+    const exactCloseBtnCount = root => Array.from(root.querySelectorAll('button')).filter(b => (b.textContent || '').trim() === '닫기' || b.classList.contains('sheet-close')).length;
+    const res = { mode: 'main', load: true, errors: [] };
+    try {
+      res.config = { configured: w.eval('lbIsConfigured()'), url: w.eval('CLEAR_LB_CONFIG.supabaseUrl'), table: w.eval('CLEAR_LB_CONFIG.table'), keyPrefix: String(w.eval('CLEAR_LB_CONFIG.supabaseAnonKey')).slice(0, 13) };
+    } catch (e) { res.configErr = String(e); }
+    res.globalSheetClose = w.document.querySelectorAll('.sheet-close').length;
+    res.sheetNodes = Array.from(d.querySelectorAll('.sheet')).map(s => s.id);
+
+    const defs = [
+      ['settings', () => w.openSettings()],
+      ['brainSheet', () => w.openBrainCheck()],
+      ['riskSheet', () => w.openRisk()],
+      ['breathSheet', () => w.openBreath()],
+      ['monthSheet', () => w.openMonth()],
+      ['routSheet', () => w.openRoutine()],
+      ['badgeSheet', () => { w.renderBadges(); d.getElementById('badgeSheet').classList.add('open'); }],
+      ['guideSheet', () => w.openGuide()]
+    ];
+    res.sheets = {};
+    for (const [id, opener] of defs) {
+      const sheet = d.getElementById(id);
+      const card = sheet.querySelector('.sheet-card');
+      const R = {};
+      try {
+        opener();
+        await sleep(140);
+        R.open = sheet.classList.contains('open');
+        const x = card.querySelector(':scope > .x-close');
+        R.hasTopRightX = !!x;
+        R.xAria = x ? x.getAttribute('aria-label') : null;
+        R.bottomCloseBtnCount = exactCloseBtnCount(card);
+        R.closeButtonsInside = Array.from(card.querySelectorAll('button')).filter(b => /닫기|Close|关闭/.test((b.textContent || '').trim())).map(b => (b.textContent || '').trim().slice(0, 12));
+        R.scrollable = card.scrollHeight > card.clientHeight + 1;
+        const xr0 = x ? x.getBoundingClientRect() : null;
+        const cr0 = card.getBoundingClientRect();
+        const beforeText = id === 'breathSheet' ? (card.querySelector('.breath-t') || {}).textContent : null;
+        const beforeRout = id === 'routSheet' ? (d.getElementById('routBody') || {}).innerHTML : null;
+        if (xr0) { R.xBefore = { top: Math.round(xr0.top), right: Math.round(xr0.right), w: Math.round(xr0.width), h: Math.round(xr0.height) }; }
+        R.cardBox = { top: Math.round(cr0.top), bottom: Math.round(cr0.bottom), h: Math.round(cr0.height), padBottom: getComputedStyle(card).paddingBottom };
+        // scroll the sheet-card to the very bottom and check the top-right ✕ stays pinned & clickable
+        card.scrollTop = card.scrollHeight;
+        await sleep(160);
+        const xr1 = x.getBoundingClientRect(), cr1 = card.getBoundingClientRect();
+        const hit = d.elementFromPoint(xr1.left + xr1.width / 2, xr1.top + xr1.height / 2);
+        R.xAfter = { top: Math.round(xr1.top), right: Math.round(xr1.right), pinned: Math.abs(xr1.top - xr0.top) <= 1, visible: xr1.width > 0 && xr1.height > 0 && xr1.top >= cr1.top - 1 && xr1.bottom <= cr1.bottom + 1 };
+        R.xHitAfterScroll = !!hit && (hit === x || x.contains(hit));
+        R.scrollTop = Math.round(card.scrollTop);
+        const last = card.lastElementChild;
+        const lr = last.getBoundingClientRect();
+        R.lastChildGap = Math.round(cr1.bottom - lr.bottom);
+        R.lastChild = last.id || last.className || last.tagName;
+        R.bottomText = (card.innerText || '').replace(/\s+/g, ' ').trim().slice(-70);
+        // click the top-right ✕ after scrolling down
+        x.click();
+        await sleep(160);
+        R.closedByX = !sheet.classList.contains('open');
+        if (id === 'breathSheet') {
+          await sleep(1500);
+          R.breathTimerCleared = (card.querySelector('.breath-t') || {}).textContent === beforeText;
+        }
+        if (id === 'routSheet') {
+          await sleep(1300);
+          R.routineTimerCleared = (d.getElementById('routBody') || {}).innerHTML === beforeRout;
+        }
+        R.openSheetsLeft = d.querySelectorAll('.sheet.open').length;
+      } catch (e) { R.fatal = String(e && e.stack || e); }
+      res.sheets[id] = R;
+    }
+
+    // Escape key closes an open sheet too (desktop fallback after removing bottom 닫기)
+    try {
+      w.openSettings(); await sleep(100);
+      d.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await sleep(100);
+      res.escClosesSettings = !d.getElementById('settings').classList.contains('open');
+      w.openRisk(); await sleep(100);
+      d.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await sleep(100);
+      res.escClosesRisk = !d.getElementById('riskSheet').classList.contains('open');
+    } catch (e) { res.escErr = String(e); }
+
+    // ---- game hub / game view / leaderboard ----
+    try {
+      w.openGames();
+      await sleep(160);
+      const gs = d.getElementById('gameScreen');
+      res.hub = { open: gs.classList.contains('open'), hubActive: d.getElementById('gamesHub').classList.contains('active') };
+      gs.scrollTop = gs.scrollHeight;
+      await sleep(140);
+      const bar = gs.querySelector('.gs-bar'), gx = bar.querySelector('.x-close');
+      const gbr = bar.getBoundingClientRect(), gxr = gx.getBoundingClientRect();
+      const ghit = d.elementFromPoint(gxr.left + gxr.width / 2, gxr.top + gxr.height / 2);
+      res.hub.scrolled = Math.round(gs.scrollTop);
+      res.hub.barTopAfterScroll = Math.round(gbr.top);
+      res.hub.barSticky = gbr.top <= 1;
+      res.hub.xVisibleAfterScroll = gxr.width > 0 && gxr.height > 0 && gxr.top >= 0 && gxr.bottom <= w.innerHeight;
+      res.hub.xHitAfterScroll = !!ghit && (ghit === gx || gx.contains(ghit));
+      res.hub.backText = gs.querySelector('.gs-back').textContent;
+      gx.click();
+      await sleep(140);
+      res.hub.closedByX = !gs.classList.contains('open');
+
+      w.openGames('calc');
+      await sleep(220);
+      gs.scrollTop = gs.scrollHeight;
+      await sleep(140);
+      const bar2 = gs.querySelector('.gs-bar'), gx2 = bar2.querySelector('.x-close');
+      const gxr2 = gx2.getBoundingClientRect();
+      const ghit2 = d.elementFromPoint(gxr2.left + gxr2.width / 2, gxr2.top + gxr2.height / 2);
+      res.gameView = { open: gs.classList.contains('open'), viewActive: d.getElementById('gameView').classList.contains('active'), backText: gs.querySelector('.gs-back').textContent, barTopAfterScroll: Math.round(bar2.getBoundingClientRect().top), xVisibleAfterScroll: gxr2.width > 0 && gxr2.top >= 0, xHitAfterScroll: !!ghit2 && (ghit2 === gx2 || gx2.contains(ghit2)), bottomCloseButtons: exactCloseBtnCount(gs) };
+      gs.querySelector('.gs-back').click();
+      await sleep(140);
+      res.gameView.backToHub = d.getElementById('gamesHub').classList.contains('active');
+      gs.querySelector('.gs-bar .x-close').click();
+      await sleep(140);
+      res.gameView.closedByX = !gs.classList.contains('open');
+
+      w.openLeaderboard('calc');
+      await sleep(320);
+      const lb = d.getElementById('lbModal');
+      res.leaderboard = { open: lb.classList.contains('open'), hasX: !!d.getElementById('lbClose'), bottomCloseButtons: exactCloseBtnCount(lb), xLabel: (d.getElementById('lbClose') || {}).getAttribute ? d.getElementById('lbClose').getAttribute('aria-label') : null };
+      d.getElementById('lbClose').click();
+      await sleep(140);
+      res.leaderboard.closedByX = !lb.classList.contains('open');
+      res.finalOpenOverlays = d.querySelectorAll('.gscreen.open, .sheet.open, .lb-modal.open').length;
+    } catch (e) { res.gameErr = String(e && e.stack || e); }
+    res.errors = qerr.slice();
+    return res;
+  }
+
+  async function runShot() {
+    const which = qs.get('sheet') || 'settings';
+    const ok = await loadFrame('./index.html?qa=v68-shot-' + Date.now(), { brainfit_lang: 'ko', ttoryeot_lang: 'ko', mindgarden_intro: '1' });
+    if (!ok) return { mode: 'shot', load: false, errors: qerr.slice() };
+    const w = f.contentWindow, d = w.document;
+    await sleep(260);
+    if (which === 'settings') w.openSettings();
+    else if (which === 'brain') w.openBrainCheck();
+    else if (which === 'guide') { w.openGuide(); }
+    else if (which === 'month') { w.openMonth(); }
+    else if (which === 'risk') { w.openRisk(); }
+    await sleep(360);
+    const card = d.querySelector('.sheet.open .sheet-card');
+    if (card) card.scrollTop = card.scrollHeight;
+    await sleep(420);
+    return { mode: 'shot', sheet: which, scrollTop: card ? Math.round(card.scrollTop) : null, bottomCloseButtons: card ? Array.from(card.querySelectorAll('button')).filter(b => (b.textContent || '').trim() === '닫기').length : null, hasX: !!(card && card.querySelector(':scope > .x-close')), errors: qerr.slice() };
+  }
+
+  window.addEventListener('load', async () => {
+    try {
+      const r = mode === 'shot' ? await runShot() : await runMain();
+      if (r) {
+        window.QA.result = r;
+        window.QA.ready = true;
+        document.title = 'QA ready v68 ' + mode;
+        setStatus('DONE v68 ' + mode + '\n' + JSON.stringify(r, null, 2));
+      }
+    } catch (e) {
+      setStatus('FATAL ' + String(e && e.stack || e));
+      document.title = 'QA FATAL';
+    }
+  });
+})();
+</script>
+</body></html>
