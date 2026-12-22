@@ -386,7 +386,7 @@
           .then(function(r2){ out.postThrottled = r2; })
           .then(function(){ return submitScore({ nickname: 'Seungik', game: 'digits', mode: 'default', score: 9999, dir: 'high', lang: 'ko' }); })
           .then(function(r3){ out.postBadScore = r3; })
-          .then(function(){ return submitScore({ nickname: 'x', game: 'digits', mode: 'default', score: 8, dir: 'high', lang: 'ko' }); })
+          .then(function(){ return submitScore({ nickname: '', game: 'digits', mode: 'default', score: 8, dir: 'high', lang: 'ko' }); })
           .then(function(r4){ out.postShortNick = r4; })
           .then(function(){ return fetchTop('memory', 'normal', 50); })
           .then(function(rows){ out.topMemory = rows; })
