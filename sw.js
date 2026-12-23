@@ -1,6 +1,6 @@
-// v97: PT(Claude 2차 교차검수) 잔여 오류 반영 — 포르투갈어 359개 항목 교정 (치명 오역 #10/#35/#75/#76/#108/#110/#166/#222·#961/971 자리표시자 순서 · #264 가→A · #368~#370/#871/#1331/#1332/#1673 고등어 cavalinha·꽁치 sanma · #1441/#926/#927/#1525/#702 자가점검 1인칭 통일 · #1557/#1559 카드 carta · #187 큰술 · Clear 유지 · Lancet Commission→Comissão Lancet 통일 · estágio→etapa · jogos mentais→jogos cerebrais · correspondência de cores→Jogo das cores · «»→“” · peixe gordo→peixes gordurosos · 배지 medalhas→selos · 단계→passos · toque/pressione 통일 · 119/109 (Coreia)·1899-9988 (Coreia) · 이모지 공백 #1728/#1775/#1784/#1726 · #727 유지 · 10개 언어 중 PT만), 이전: v96 HI
+// v98: DE(Claude 2차 교차검수) 결과 반영 — 독일어 290개 항목 교정 (치명 오역 #3/#34/#57/#61/#86/#87/#113/#117/#130/#132/#133/#149/#161/#166/#185/#190/#207 ko-KR→de-DE/#222·#961 자리표시자 순서 · #263 호흡 · #264 가→A · #275/#303/#340/#362/#387/#429/#437/#509/#582/#668/#692/#773/#783/#867/#990/#1022 유지 · #1067/#1163/#1171/#1290/#1425/#1498/#1512/#1783 · #185/#190 가라앉았다 오역 · #230 관사 성 · 두뇌 게임 Denkspiel 통일 · MIND-Diät→MIND-Ernährung · Lancet Commission · Min. · 95 %-KI · en dash · 이모지 공백 · 10개 언어 중 DE만), 이전: v97 PT
 //      페이지 이동은 네트워크 우선(오프라인이면 캐시), 정적 자산은 캐시 우선으로 비행기 모드에서도 동작
-const CACHE_NAME = 'mindgarden-v97';
+const CACHE_NAME = 'mindgarden-v98';
 const ASSETS = [
   './',
   './index.html',
