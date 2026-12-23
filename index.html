@@ -6812,13 +6812,13 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const dropKg = lastRec && isFinite(lastRec.w) ? Math.round((lastRec.w - v.w) * 10) / 10 : 0;
     if (isFinite(v.age) && v.age >= 65 && (bmi < 20 || dropKg >= 1.5)) {
       extra.push('<div class="bmi-note care"><b>' + L('65세 이상 체중 변화 주의', 'Age 65+ · weight-change caution', '65岁以上体重变化注意') + '</b>' +
-        (dropKg >= 1.5 ? L('최근 기록보다 체중이 ' + dropKg + 'kg 줄었어요. ', 'That is ' + dropKg + ' kg less than your last record. ', '比上次记录减少了 ' + dropKg + ' kg。') : '') +
+        (dropKg >= 1.5 ? L('최근 기록보다 체중이 ' + dropKg + 'kg 줄었어요. ', 'That is ' + dropKg + ' kg less than your last record. ', '体重比上次记录减少了' + dropKg + 'kg。') : '') +
         L('65세 이상에서는 마른 체형이나 체중 감소가 근감소증·영양 부족의 신호일 수 있어요. 무리하게 체중을 줄이기보다 단백질과 근력운동을 챙기고, 최근 체중이 줄었다면 의사와 상담해 보세요.', 'At 65+, a lean build or weight loss can be a sign of muscle loss or poor nutrition. Rather than trying to lose weight, focus on protein and strength exercise — and talk with a doctor if your weight has recently fallen.', '65岁以上时，偏瘦体型或体重下降可能是肌少症·营养不足的信号。比起勉强减重，更应关注蛋白质和力量训练；若近期体重下降，请咨询医生。') + '</div>');
     }
     if (isFinite(v.sbp) && v.sbp >= 70 && v.sbp <= 260) {
       const sbp = Math.round(v.sbp);
       if (sbp >= 140) {
-        extra.push('<div class="bmi-note warn"><b>' + L('수축기 혈압 ' + sbp + 'mmHg · 의사와 관리 상의 권장', 'Systolic BP ' + sbp + ' mmHg · worth discussing with a doctor', '收缩压 ' + sbp + ' mmHg · 建议与医生商讨管理') + '</b>' +
+        extra.push('<div class="bmi-note warn"><b>' + L('수축기 혈압 ' + sbp + 'mmHg · 의사와 관리 상의 권장', 'Systolic BP ' + sbp + ' mmHg · worth discussing with a doctor', '收缩压' + sbp + 'mmHg · 建议咨询医生，讨论后续管理方案') + '</b>' +
           L('SPRINT MIND 연구(2019, N=9,361)에서는 수축기 혈압을 120 미만으로 집중 관리한 군에서 경도인지장애 위험이 낮아졌어요(HR 0.81, 95% CI 0.69–0.95). 목표 혈압은 나이·질환에 따라 다르니 약을 임의로 바꾸지 말고 의사와 상의하세요.', 'In the SPRINT MIND trial (2019, N=9,361), intensive systolic BP control to under 120 lowered the risk of mild cognitive impairment (HR 0.81, 95% CI 0.69–0.95). Target blood pressure differs by age and condition — do not change medication on your own; talk with your doctor.', 'SPRINT MIND研究（2019，N=9,361）中，把收缩压集中控制在120以下的一组，轻度认知障碍风险更低（HR 0.81，95% CI 0.69–0.95）。目标血压因年龄和疾病而异，请勿自行调整药物，应与医生商讨。') + '</div>');
       } else if (sbp >= 120) {
         extra.push('<div class="bmi-note"><b>' + L('수축기 혈압 ' + sbp + 'mmHg · 꾸준히 기록해 보세요', 'Systolic BP ' + sbp + ' mmHg · keep logging it', '收缩压 ' + sbp + ' mmHg · 请坚持记录') + '</b>' +
@@ -6833,11 +6833,11 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       const half = Math.round(v.h / 2);
       const rTxt = ratio.toFixed(2);
       if (ratio >= 0.5) {
-        extra.push('<div class="bmi-note warn"><b>' + L('허리둘레가 키의 절반(' + half + 'cm) 이상이에요', 'Waist is at or above half your height (' + half + ' cm)', '腰围达到或超过身高的一半（' + half + ' cm）') + '</b>' +
-          L('허리-키 비 ' + rTxt + '. 복부지방이 늘었다는 참고 신호일 수 있어요. 기준은 성별·지침에 따라 달라요.', 'Waist-to-height ratio ' + rTxt + '. This can be a reference sign of more abdominal fat. Cut-offs differ by sex and guideline.', '腰高比 ' + rTxt + '。可能是腹部脂肪增加的参考信号。标准因性别和指南而异。') + '</div>');
+        extra.push('<div class="bmi-note warn"><b>' + L('허리둘레가 키의 절반(' + half + 'cm) 이상이에요', 'Waist is at or above half your height (' + half + ' cm)', '腰围达到或超过身高的一半（' + half + 'cm）') + '</b>' +
+          L('허리-키 비 ' + rTxt + '. 복부지방이 늘었다는 참고 신호일 수 있어요. 기준은 성별·지침에 따라 달라요.', 'Waist-to-height ratio ' + rTxt + '. This can be a reference sign of more abdominal fat. Cut-offs differ by sex and guideline.', '腰围身高比' + rTxt + '。这可能是腹部脂肪增加的参考指标，具体标准因性别及相关指南而异。') + '</div>');
       } else {
-        extra.push('<div class="bmi-note"><b>' + L('허리둘레가 키의 절반(' + half + 'cm) 미만이에요', 'Waist is below half your height (' + half + ' cm)', '腰围低于身高的一半（' + half + ' cm）') + '</b>' +
-          L('허리-키 비 ' + rTxt + '. 참고로 지금 습관을 잘 이어가세요. 기준은 성별·지침에 따라 달라요.', 'Waist-to-height ratio ' + rTxt + '. As a reference, keep up your current habits. Cut-offs differ by sex and guideline.', '腰高比 ' + rTxt + '。参考而言，请继续保持现在的习惯。标准因性别和指南而异。') + '</div>');
+        extra.push('<div class="bmi-note"><b>' + L('허리둘레가 키의 절반(' + half + 'cm) 미만이에요', 'Waist is below half your height (' + half + ' cm)', '腰围低于身高的一半（' + half + 'cm）') + '</b>' +
+          L('허리-키 비 ' + rTxt + '. 참고로 지금 습관을 잘 이어가세요. 기준은 성별·지침에 따라 달라요.', 'Waist-to-height ratio ' + rTxt + '. As a reference, keep up your current habits. Cut-offs differ by sex and guideline.', '腰围身高比' + rTxt + '。仅供参考：请继续保持现在的习惯。具体标准因性别及相关指南而异。') + '</div>');
       }
     }
     if (bmi >= 30 && isFinite(v.age) && v.age >= 45 && v.age < 65) {
@@ -7292,7 +7292,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
         '<span class="g-chip">' + L('진행', 'Progress') + ' <b id="touchProg">0/' + st.total + '</b></span>' +
       '</div>' +
       '<div class="g-progress"><i id="touchBar"></i></div>' +
-      '<p class="alt-hint">' + L('1부터 ' + st.total + '까지 빠르게 순서대로 누르세요', 'Tap 1 to ' + st.total + ' in order, as fast as you can', '从 1 到 ' + st.total + ' 快速按顺序点击') + ' · ' + st.label + '</p>' +
+      '<p class="alt-hint">' + L('1부터 ' + st.total + '까지 빠르게 순서대로 누르세요', 'Tap 1 to ' + st.total + ' in order, as fast as you can', '按1到' + st.total + '的顺序快速点击') + ' · ' + st.label + '</p>' +
       '<div class="num-grid" id="schGrid" style="grid-template-columns:repeat(' + st.cols + ',1fr)"></div>';
     const g = document.getElementById('schGrid');
     shuffle(Array.from({ length: st.total }, (_, i) => i + 1)).forEach(v => {
@@ -9889,7 +9889,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     if (!document.getElementById('chalTxt')) return;
     const c = CHALS[Math.floor(todayD.getTime() / 604800000) % CHALS.length];
     const cGoal = c[4] === 'aerobic' ? goals.aerobic : c[2];
-    const cName = c[4] === 'aerobic' ? L('운동 ' + goals.aerobic + '분 채우기', 'Exercise ' + goals.aerobic + ' minutes', '完成运动 ' + goals.aerobic + ' 分钟') : c[1];
+    const cName = c[4] === 'aerobic' ? L('운동 ' + goals.aerobic + '분 채우기', 'Exercise ' + goals.aerobic + ' minutes', '完成运动' + goals.aerobic + '分钟') : c[1];
     let v = 0;
     last7Dates().forEach(d => { const x = store[dateKey(d)]; if (x) { const r = c[3](x); v += typeof r === 'number' ? r : (r ? 1 : 0); } });
     const pct = Math.min(v / cGoal, 1) * 100;
@@ -11461,7 +11461,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       if (got >= total) {
         msg.textContent = L('오늘 16가지를 모두 챙겼어요. 아주 좋아요 👏', 'You covered all 16 diet items today. Excellent! 👏', '今天的16项饮食都做到了，非常棒 👏');
       } else if (!left) {
-        msg.textContent = L('오늘 목표 ' + dGoal + '가지를 채웠어요. 더 챙겨도 좋아요 👏', 'Daily goal of ' + dGoal + ' items complete. More is welcome too 👏', '今日目标 ' + dGoal + ' 项已完成，多选几项也很好 👏');
+        msg.textContent = L('오늘 목표 ' + dGoal + '가지를 채웠어요. 더 챙겨도 좋아요 👏', 'Daily goal of ' + dGoal + ' items complete. More is welcome too 👏', '今天已完成' + dGoal + '项目标，还可以继续完成更多项 👏');
       } else {
         const names = [];
         document.querySelectorAll('#opt-diet .check-item').forEach(l => {
