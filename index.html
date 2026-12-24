@@ -11263,6 +11263,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   function initModalA11y() {
     if (window.__modalA11yObs) return;
     const SEL = '.sheet, .gscreen, .lb-modal';
+    const SEL_OPEN = '.sheet.open, .gscreen.open, .lb-modal.open';
     const MODAL_TRIGGERS = new WeakMap();
     const decorate = el => {
       if (!el.hasAttribute('role')) el.setAttribute('role', 'dialog');
@@ -11288,7 +11289,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       if (!t || !t.isConnected || typeof t.focus !== 'function') return;
       const ae = document.activeElement;
       if (ae && ae !== document.body && ae !== el && !el.contains(ae)) return;
-      const others = document.querySelectorAll(SEL + '.open');
+      const others = document.querySelectorAll(SEL_OPEN);
       if (others.length) {
         // 다른 모달이 아직 열려 있으면 그 안에 있는 트리거로만 복귀해요
         for (let i = 0; i < others.length; i++) { if (others[i].contains(t)) { try { t.focus({ preventScroll: true }); } catch (e) {} return; } }

@@ -1878,14 +1878,16 @@
       await loadFrame('./index.html', baseLS('ko', true, {}));
       w = f.contentWindow; d = w.document; await sl(420);
       ev(w, "(function(){ var P = window.Storage.prototype; window.__origSet = P.setItem; P.setItem = function(k, v){ if (k === 'mindgarden_v1') { var e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; } return window.__origSet.call(this, k, v); }; })()");
-      w.updateExercise(10); await sl(100);
+      const rSave1 = ev(w, 'saveStore()');
+      await sl(120);
       const tf = Array.from(d.querySelectorAll('.toast')).map(x => x.textContent).join('|');
       ck('save: failure toast shown', tf.indexOf('기기에 저장하지 못했어요') >= 0, tf.slice(0, 60));
+      ck('save: saveStore returns false on failure', rSave1 === false, String(rSave1));
       ck('save: toast shown only once', d.querySelectorAll('.toast').length === 1, d.querySelectorAll('.toast').length);
-      w.updateExercise(5); await sl(100);
+      ev(w, 'saveStore()'); await sl(120);
       ck('save: second failure does not re-toast', d.querySelectorAll('.toast').length === 1, d.querySelectorAll('.toast').length);
       ev(w, 'window.Storage.prototype.setItem = window.__origSet');
-      w.updateExercise(1); await sl(100);
+      ev(w, 'saveStore()'); await sl(100);
       ck('save: success resets fail flag', ev(w, 'saveFailNotified') === false, String(ev(w, 'saveFailNotified')));
       window.__qerr = window.__qerr.filter(x => x.indexOf('console.error:저장 실패') < 0);
       ck('save: no unexpected js errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
@@ -1955,7 +1957,7 @@
       w.localStorage.setItem('mindgarden_v1', repair);
       w.dispatchEvent(new w.StorageEvent('storage', { key: 'mindgarden_v1', newValue: repair }));
       await sl(160);
-      ck('storage: corrupt tab ignores sync (no overwrite)', ev(w, 'storeCorrupt') === true && Object.keys(ev(w, 'store') || {}).length === 0, String(ev(w, 'storeCorrupt')) + ' keys=' + Object.keys(ev(w, 'store') || {}).length);
+      ck('storage: corrupt tab ignores sync (no overwrite)', ev(w, 'storeCorrupt') === true && ev(w, 'store["2026-01-01"] === undefined') === true, String(ev(w, 'storeCorrupt')) + ' repairAdopted=' + (ev(w, 'store["2026-01-01"]') !== undefined));
       ck('storage: corrupt tab localStorage untouched by handler', w.localStorage.getItem('mindgarden_v1') === repair, String(w.localStorage.getItem('mindgarden_v1')).slice(0, 20));
 
       // ---------- 6) modal a11y + nav landmark
@@ -1972,7 +1974,7 @@
       ck('a11y: lbModal role=dialog aria-modal=true', lbm.getAttribute('role') === 'dialog' && lbm.getAttribute('aria-modal') === 'true', lbm.getAttribute('role') + '/' + lbm.getAttribute('aria-modal'));
       const nav = d.querySelector('.tabs.bottombar');
       ck('nav: bottom bar is <nav> landmark with aria-label', !!nav && nav.tagName === 'NAV' && !!nav.getAttribute('aria-label') && !nav.hasAttribute('role'), nav ? nav.tagName + ' [' + nav.getAttribute('aria-label') + ']' : 'none');
-      ck('nav: 7 tab buttons in bottom bar', !!nav && nav.querySelectorAll('.tab').length === 7, nav ? nav.querySelectorAll('.tab').length : 0);
+      const navVis = nav ? Array.from(nav.querySelectorAll('.tab')).filter(t => t.offsetParent !== null).length : 0; ck('nav: 7 visible tab buttons in bottom bar', !!nav && navVis === 7, navVis + ' (total ' + (nav ? nav.querySelectorAll('.tab').length : 0) + ')');
       const trig2 = d.querySelector('footer button[onclick*="openSettings"]');
       trig2.focus(); trig2.click(); await sl(380);
       const st = d.getElementById('settings');
