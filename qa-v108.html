@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Clear v108 QA Harness (temporary)</title>
+<style>
+  html, body { margin: 0; padding: 0; }
+  #f { border: 0; display: block; width: 390px; height: 844px; background: #fff; }
+  #out { font: 12px/1.4 monospace; white-space: pre-wrap; padding: 8px; }
+  body.view #out { display: none; }
+</style>
+</head>
+<body>
+<iframe id="f" title="qa frame"></iframe>
+<pre id="out">running…</pre>
+<script>
+(function () {
+  var qs = new URLSearchParams(location.search);
+  var mode = qs.get('mode') || 'verify';
+  var f = document.getElementById('f');
+  var out = document.getElementById('out');
+  var lines = [], fails = 0, passes = 0;
+  function log(s) { lines.push(s); out.textContent = lines.join('\n'); }
+  function ck(name, cond, info) {
+    if (cond) { passes++; log('PASS ' + name + (info ? ' [' + info + ']' : '')); }
+    else { fails++; log('FAIL ' + name + (info ? ' [' + info + ']' : '')); }
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  window.__qerr = [];
+  function hook() {
+    try {
+      var w = f.contentWindow; if (!w || w.__h) return; w.__h = 1;
+      w.addEventListener('error', function (ev) { window.__qerr.push('err:' + (ev.message || ev.type)); });
+      w.addEventListener('unhandledrejection', function (ev) { window.__qerr.push('rej:' + ((ev.reason && ev.reason.message) || ev.reason)); });
+      var oe = w.console.error; w.console.error = function () { window.__qerr.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 200)); oe.apply(w.console, arguments); };
+    } catch (e) {}
+  }
+  function clearLS() { try { localStorage.clear(); } catch (e) {} }
+  function load(page, lang, extra) {
+    try { localStorage.setItem('brainfit_lang', lang); localStorage.setItem('ttoryeot_lang', lang); } catch (e) {}
+    if (extra) { try { Object.keys(extra).forEach(function (k) { localStorage.setItem(k, extra[k]); }); } catch (e) {} }
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error('load timeout ' + page)); }, 15000);
+      f.onload = function () { clearTimeout(t); setTimeout(function () { hook(); res(f.contentWindow); }, 350); };
+      f.src = './' + page + '?qa108=' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    });
+  }
+  var L10 = ['ko', 'en', 'zh', 'ja', 'ru', 'es', 'fr', 'de', 'pt', 'hi'];
+  var HL = { en: 'en', zh: 'zh-CN', hi: 'hi', es: 'es', fr: 'fr', pt: 'pt-BR', ru: 'ru', de: 'de', ja: 'ja', ko: 'ko' };
+  function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function seedWeek(days, fn) {
+    var st = {};
+    for (var k = 0; k < days; k++) { var d = new Date(); d.setDate(d.getDate() - k); st[ymd(d)] = fn(k); }
+    try { localStorage.setItem('mindgarden_v1', JSON.stringify(st)); } catch (e) {}
+    return st;
+  }
+
+  // ============================================================ verify (citations/about/privacy/10 languages)
+  var EX_NOTE_NEW = { ko: '35분 미만의 중강도 이상', en: 'less than 35 minutes of moderate-to-vigorous', zh: '不到35分钟的中高强度', ja: '35分未満の中強度以上', ru: 'менее 35 минут умеренной или интенсивной', es: 'menos de 35 minutos de ejercicio de intensidad moderada a vigorosa', fr: 'moins de 35 minutes d’activité physique d’intensité modérée à élevée', de: 'weniger als 35 Minuten mäßig bis intensive', pt: 'menos de 35 minutos de exercício de intensidade moderada a vigorosa', hi: '35 मिनट से कम मध्यम-से-तीव्र' };
+  var EX_NOTE_OLD = { ko: '가벼운 운동', en: 'light exercise', zh: '轻度运动', ja: '軽い運動', ru: 'лёгкой физической активности', es: 'ejercicio ligero', fr: 'activité physique légère', de: 'leichte Bewegung', pt: 'exercício leve', hi: 'हल्का व्यायाम' };
+  var DIET_NOTE_NEW = { ko: '지중해식·DASH 식단은 연구마다', en: 'Findings for the Mediterranean and DASH diets varied', zh: '地中海饮食和DASH饮食的结果因研究而异', ja: '地中海食・DASH食は研究によって', ru: 'средиземноморской диеты и DASH различались', es: 'dietas mediterránea y DASH variaron', fr: 'régimes méditerranéen et DASH variaient', de: 'mediterrane Ernährung und DASH fielen', pt: 'dietas mediterrânea e DASH variaram', hi: 'भूमध्यसागरीय और DASH आहार के परिणाम' };
+  var DIET_NOTE_OLD = { ko: 'MIND·지중해식', en: 'MIND or Mediterranean', zh: 'MIND或地中海', ja: 'MIND食・地中海食をよく守る', ru: 'MIND или средиземноморскую', es: 'MIND o mediterránea', fr: 'MIND ou méditerranéen', de: 'MIND- oder Mittelmeerernährung', pt: 'MIND ou mediterrânea', hi: 'MIND या भूमध्यसागरीय' };
+  var HEAR_NEW = { ko: '가장 큰 위험요인 중 하나(약 7%)', en: 'one of the largest modifiable dementia risk factors', zh: '最大的可干预危险因素之一', ja: '最大のリスク要因の一つ', ru: 'один из наиболее значимых факторов риска', es: 'uno de los mayores factores de riesgo', fr: 'l’un des principaux facteurs de risque modifiables', de: 'einer der größten Risikofaktoren', pt: 'um dos maiores fatores de risco', hi: 'सबसे बड़े जोखिम कारकों में से एक' };
+  var HEAR_OLD = { ko: '가장 큰 위험요인(약 7%)', en: 'largest single modifiable', zh: '最大的可干预危险因素（约7%）', ja: '最大のリスク要因（約7%）', es: 'el mayor factor de riesgo', fr: 'le principal facteur de risque modifiable', de: 'der größte Risikofaktor', pt: 'o maior fator de risco' };
+  var EXRISK_NEW = { ko: '35분 미만의 중강도 이상', en: 'less than 35 minutes of moderate-to-vigorous', zh: '不到35分钟的中高强度', ja: '35分未満の中強度以上', ru: 'менее 35 минут умеренной или интенсивной', es: 'menos de 35 minutos semanales de ejercicio de intensidad moderada a vigorosa', fr: 'moins de 35 minutes d’activité physique d’intensité modérée à élevée', de: 'weniger als 35 Minuten mäßig bis intensive', pt: 'menos de 35 minutos de exercícios de intensidade moderada a vigorosa', hi: '35 मिनट से कम मध्यम-से-तीव्र' };
+  var EXRISK_OLD = { ko: '35분 안팎', en: 'around 35 minutes of moderate', zh: '约35分钟的中等强度', ja: '週35分前後の中強度', ru: 'около 35 минут умеренной', es: 'unos 35 minutos semanales', fr: 'environ 35 minutes d’activité physique modérée', de: 'etwa 35 Minuten mäßig', pt: 'cerca de 35 minutos', hi: 'लगभग 35 मिनट के मध्यम-तीव्रता' };
+  var WANG_NEW = { ko: '신뢰구간이 1을 포함', en: 'confidence intervals included 1', zh: '置信区间包含1', ja: '信頼区間が1を含み', ru: 'доверительные интервалы включали 1', es: 'intervalos de confianza incluían el 1', fr: 'intervalles de confiance incluant 1', de: 'Konfidenzintervalle schlossen 1 ein', pt: 'intervalos de confiança incluindo 1', hi: 'विश्वास अंतराल में 1 शामिल' };
+  var BAL_NEW = { ko: '지중해식·DASH 식단은 연구에 따라', en: 'Findings for the Mediterranean and DASH diets varied', zh: '地中海饮食和DASH饮食的结果因研究而异', ja: '地中海食・DASH食は研究によって結果が分かれました', ru: 'Результаты для средиземноморской диеты и DASH различались', es: 'Los resultados de las dietas mediterránea y DASH variaron', fr: 'Les résultats des régimes méditerranéen et DASH variaient', de: 'Die Ergebnisse für mediterrane Ernährung und DASH fielen', pt: 'Os resultados das dietas mediterrânea e DASH variaram', hi: 'भूमध्यसागरीय और DASH आहार के परिणाम अध्ययनों के अनुसार भिन्न रहे' };
+  var WORK_NEW = { ko: '직장에서의 인지 자극이 높았던 사람은', en: 'high cognitive stimulation at work', zh: '工作中认知刺激较高的人', ja: '仕事での認知的刺激が高かった人', ru: 'когнитивной стимуляцией на работе', es: 'alta estimulación cognitiva en el trabajo', fr: 'forte stimulation cognitive au travail', de: 'kognitiver Stimulation bei der Arbeit', pt: 'alta estimulação cognitiva no trabalho', hi: 'कार्यस्थल पर उच्च संज्ञानात्मक उत्तेजना' };
+
+  async function verifyAbout() {
+    for (var i = 0; i < L10.length; i++) {
+      var l = L10[i]; clearLS(); window.__qerr.length = 0;
+      var W = await load('about.html', l); var D = W.document, tag = 'about/' + l;
+      ck(tag + '/lang', D.documentElement.lang === HL[l], D.documentElement.lang);
+      var vis = [].slice.call(D.querySelectorAll('.lang-block')).filter(function (b) { return !b.hidden; }).map(function (b) { return b.id; });
+      ck(tag + '/one block visible', vis.length === 1 && vis[0] === l, vis.join(','));
+      var blk = D.getElementById(l), html = blk ? blk.innerHTML : '';
+      ck(tag + '/Morris pages 1007–1014', html.indexOf('1007–1014') >= 0 && html.indexOf('1007–1015') < 0);
+      ck(tag + '/PMIDs + DOI + WHO links', html.indexOf('25771249') >= 0 && html.indexOf('25681666') >= 0 && html.indexOf('24417410') >= 0 && html.indexOf('S0140-6736(24)01296-0') >= 0 && html.indexOf('9789240015128') >= 0);
+      var ext = [].slice.call(D.querySelectorAll('a[target="_blank"]'));
+      ck(tag + '/50 links rel noopener', ext.length === 50 && ext.every(function (a) { return a.rel === 'noopener noreferrer'; }), String(ext.length));
+      var btns = [].slice.call(D.querySelectorAll('.lang-sw button'));
+      ck(tag + '/10 buttons 44px', btns.length === 10 && btns.every(function (b) { return b.getBoundingClientRect().height >= 43.5; }));
+      if (l !== 'ko') ck(tag + '/no hangul leak', !/[\uac00-\ud7a3]/.test(blk.innerText || blk.textContent || ''));
+      ck(tag + '/no overflow', D.documentElement.scrollWidth <= 391, D.documentElement.scrollWidth);
+      ck(tag + '/no js error', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    }
+  }
+  async function verifyPrivacy() {
+    for (var i = 0; i < L10.length; i++) {
+      var l = L10[i]; clearLS(); window.__qerr.length = 0;
+      var W = await load('privacy.html', l); var D = W.document, tag = 'privacy/' + l;
+      ck(tag + '/lang', D.documentElement.lang === HL[l], D.documentElement.lang);
+      var sec = D.getElementById(l), html = sec ? sec.innerHTML : '';
+      ck(tag + '/7 sections + AdSense', sec && sec.querySelectorAll('h2').length === 7 && html.indexOf('AdSense') >= 0);
+      ck(tag + '/no overflow', D.documentElement.scrollWidth <= 391, D.documentElement.scrollWidth);
+      var btns = [].slice.call(D.querySelectorAll('.lang-sw button'));
+      ck(tag + '/10 buttons 44px', btns.length === 10 && btns.every(function (b) { return b.getBoundingClientRect().height >= 43.5; }));
+      ck(tag + '/no js error', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    }
+  }
+  async function verifyContent() {
+    f.style.width = '390px'; f.style.height = '844px';
+    for (var i = 0; i < L10.length; i++) {
+      var l = L10[i]; clearLS();
+      var W = await load('index.html', l, { mindgarden_intro: '1', mindgarden_stats_optout: '1' });
+      await sleep(300);
+      var D = W.document, tag = 'content/' + l;
+      var exN = (D.querySelector('[data-cat="exercise"] .note') || {}).textContent || '';
+      var dtN = (D.querySelector('[data-cat="diet"] .note') || {}).textContent || '';
+      ck(tag + '/exercise note updated', exN.indexOf(EX_NOTE_NEW[l]) >= 0 && exN.indexOf(EX_NOTE_OLD[l]) < 0, exN.slice(0, 110));
+      ck(tag + '/diet note updated', dtN.indexOf(DIET_NOTE_NEW[l]) >= 0 && dtN.indexOf(DIET_NOTE_OLD[l]) < 0, dtN.slice(0, 110));
+      var riskTxt = ((D.getElementById('riskSheet') || {}).textContent) || '';
+      ck(tag + '/hearing claim updated', riskTxt.indexOf(HEAR_NEW[l]) >= 0 && (!HEAR_OLD[l] || riskTxt.indexOf(HEAR_OLD[l]) < 0));
+      ck(tag + '/inactivity claim updated', riskTxt.indexOf(EXRISK_NEW[l]) >= 0 && riskTxt.indexOf(EXRISK_OLD[l]) < 0);
+      var dtSrc = ((D.getElementById('dtGuideSrc') || {}).textContent) || '';
+      var dtList = ((D.getElementById('dtGuideList') || {}).textContent) || '';
+      ck(tag + '/diet src J Neurol not Eur J Nutr', dtSrc.indexOf('J Neurol') >= 0 && dtSrc.indexOf('Eur J Nutr') < 0);
+      ck(tag + '/diet Wang CI caveat', dtSrc.indexOf(WANG_NEW[l]) >= 0, dtSrc.slice(0, 80));
+      ck(tag + '/diet balance updated', dtList.indexOf(BAL_NEW[l]) >= 0);
+      var cgSrc = ((D.getElementById('cgGuideSrc') || {}).textContent) || '';
+      ck(tag + '/cog src Front Aging Neurosci not BMC Geriatrics', cgSrc.indexOf('Front Aging Neurosci') >= 0 && cgSrc.indexOf('BMC Geriatrics') < 0);
+      ck(tag + '/107,896 work stimulation', cgSrc.indexOf(WORK_NEW[l]) >= 0);
+      ck(tag + '/no js error', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    }
+  }
+  async function runVerify() {
+    try { await verifyAbout(); await verifyPrivacy(); await verifyContent(); }
+    catch (e) { fails++; log('FAIL exception ' + e.message); }
+    log('TOTAL pass=' + passes + ' fail=' + fails);
+    document.title = 'QA108 ' + passes + '/' + (passes + fails);
+    window.__done = true;
+  }
+
+  // ============================================================ plural (units / weekly stats / trend / pillars / settings / shareReport)
+  var WSTAT = {
+    en: ['70 min', '1/day', '7 days', '14 times', '7/7'], zh: ['70分钟', '1项', '7天', '14次', '7/7天'], hi: ['70 मिनट', '1/दिन', '7 दिन', '14 बार', '7/7'],
+    es: ['70 min', '1/día', '7 días', '14 veces', '7/7'], fr: ['70 min', '1/j', '7 j', '14 fois', '7/7'], de: ['70 Min', '1/Tag', '7 Tage', '14-mal', '7/7'],
+    pt: ['70 min', '1/d', '7 d', '14 vezes', '7/7'], ru: ['70 мин', '1/дн', '7 дн', '14 раз', '7/7'], ja: ['70分', '1/日', '7日', '14回', '7/7日'], ko: ['70분', '1개', '7일', '14회', '7/7일']
+  };
+  var COG1 = { en: '1 time', es: '1 vez', pt: '1 vez', ru: '1 раз', fr: '1 fois', de: '1-mal', hi: '1 बार', ja: '1回', zh: '1次', ko: '1회' };
+  var SOC1 = { en: '1 day', es: '1 día', pt: '1 d', ru: '1 дн', fr: '1 j', de: '1 Tag', hi: '1 दिन', ja: '1日', zh: '1天', ko: '1일' };
+  var TREND1 = { en: '1 day', es: '1 día', pt: '1 dia', ru: '1 дн.', fr: '1 j', de: '1 Tag', hi: '1 दिन', ja: '1日', zh: '1天', ko: '1일' };
+  var PIL_S1 = { en: '/1 session', es: '/1 vez', pt: '/1 vez', ru: '/1 раз', fr: '/1 fois', de: '/1 Mal', hi: '/1 बार', ja: '/1回', zh: '/1 次', ko: '/1회' };
+  var SO1 = { en: '1/1 day', es: '1/1 día', pt: '1/1 dia', ru: '1/1 дн.', fr: '1/1 j', de: '1/1 Tag', hi: '1/1 दिन', ja: '1/1日', zh: '1/1天', ko: '1/1일' };
+  var UNIT = {
+    en: { d1: 'day', d2: 'days', t1: 'time', t2: 'times', t5: 'times', s1: 'session', s2: 'sessions', i1: 'item', m1: 'min', j1: '1 day', j2: '2 days', g1: ' day', g2: ' days', f1: 'day', f2: 'days' },
+    ko: { d1: '일', d2: '일', t1: '회', t2: '회', t5: '회', s1: '회', s2: '회', i1: '개', m1: '분', j1: '1일', j2: '2일', g1: '일', g2: '일', f1: '일', f2: '일' },
+    zh: { d1: '天', d2: '天', t1: '次', t2: '次', t5: '次', s1: '次', s2: '次', i1: '项', m1: '分钟', j1: '1天', j2: '2天', g1: '天', g2: '天', f1: '天', f2: '天' },
+    ja: { d1: '日', d2: '日', t1: '回', t2: '回', t5: '回', s1: '回', s2: '回', i1: '種類', m1: '分', j1: '1日', j2: '2日', g1: '日', g2: '日', f1: '日', f2: '日' },
+    ru: { d1: 'дн.', d2: 'дн.', t1: 'раз', t2: 'раза', t5: 'раз', s1: 'раз', s2: 'раза', i1: 'шт.', m1: 'мин', j1: '1 дн.', j2: '2 дн.', g1: ' дн.', g2: ' дн.', f1: 'день', f2: 'дня' },
+    es: { d1: 'día', d2: 'días', t1: 'vez', t2: 'veces', t5: 'veces', s1: 'vez', s2: 'veces', i1: 'elemento', m1: 'min', j1: '1 día', j2: '2 días', g1: ' día', g2: ' días', f1: 'día', f2: 'días' },
+    fr: { d1: 'j', d2: 'j', t1: 'fois', t2: 'fois', t5: 'fois', s1: 'fois', s2: 'fois', i1: 'élément', m1: 'min', j1: '1 j', j2: '2 j', g1: ' j', g2: ' j', f1: 'jour', f2: 'jours' },
+    de: { d1: 'Tag', d2: 'Tage', t1: '-mal', t2: '-mal', t5: '-mal', s1: 'Mal', s2: 'Mal', i1: 'Eintrag', m1: 'Min.', j1: '1 Tag', j2: '2 Tage', g1: ' Tag', g2: ' Tage', f1: 'Tag', f2: 'Tage' },
+    pt: { d1: 'dia', d2: 'dias', t1: 'vez', t2: 'vezes', t5: 'vezes', s1: 'vez', s2: 'vezes', i1: 'item', m1: 'min', j1: '1 dia', j2: '2 dias', g1: ' dia', g2: ' dias', f1: 'dia', f2: 'dias' },
+    hi: { d1: 'दिन', d2: 'दिन', t1: 'बार', t2: 'बार', t5: 'बार', s1: 'बार', s2: 'बार', i1: 'चीज़', m1: 'मिनट', j1: '1 दिन', j2: '2 दिन', g1: ' दिन', g2: ' दिन', f1: 'दिन', f2: 'दिन' }
+  };
+  async function runPlural() {
+    f.style.width = '390px'; f.style.height = '844px';
+    try {
+      for (var i = 0; i < L10.length; i++) {
+        var l = L10[i];
+        // 1) unit helpers
+        clearLS();
+        var W = await load('index.html', l, { mindgarden_intro: '1', mindgarden_stats_optout: '1' });
+        await sleep(120);
+        var U = JSON.parse(W.eval("JSON.stringify({d1:unitWord(1,'day'),d2:unitWord(2,'day'),t1:unitWord(1,'time'),t2:unitWord(2,'time'),t5:unitWord(5,'time'),s1:unitWord(1,'session'),s2:unitWord(2,'session'),i1:unitWord(1,'item'),m1:unitWord(1,'min'),j1:unitJoin(1,'day'),j2:unitJoin(2,'day'),g1:goalUnit(1,'day'),g2:goalUnit(2,'day'),f1:unitWord(1,'dayFull'),f2:unitWord(2,'dayFull')})"));
+        var eu = UNIT[l], badU = [];
+        Object.keys(eu).forEach(function (k) { if (U[k] !== eu[k]) badU.push(k + '=' + JSON.stringify(U[k]) + ' want ' + JSON.stringify(eu[k])); });
+        ck('unit/' + l, badU.length === 0, badU.join('; '));
+
+        // 2) weekly stats 7-day aggregate
+        seedWeek(7, function () { return { exercise: 10, diet: ['a'], social: true, cognitive: ['a', 'b'] }; });
+        W = await load('index.html', l, { mindgarden_intro: '1', mindgarden_stats_optout: '1' });
+        await sleep(200);
+        var D = W.document;
+        var vals = [].slice.call(D.querySelectorAll('#wstats .ws b')).map(function (b) { return (b.textContent || '').trim(); });
+        var miss = (WSTAT[l] || []).filter(function (s) { return vals.indexOf(s) < 0; });
+        ck('wstats7/' + l, vals.length === 5 && miss.length === 0, miss.join('|') + ' all=' + vals.join(' | '));
+
+        // 3) weekly stats singular (1 cognitive, 1 social day)
+        seedWeek(7, function (idx) { return idx === 0 ? { exercise: 0, diet: [], social: true, cognitive: ['c0'] } : { exercise: 0, diet: [], social: false, cognitive: [] }; });
+        W = await load('index.html', l, { mindgarden_intro: '1', mindgarden_stats_optout: '1' });
+        await sleep(200);
+        D = W.document;
+        vals = [].slice.call(D.querySelectorAll('#wstats .ws b')).map(function (b) { return (b.textContent || '').trim(); });
+        ck('wstats1/' + l + '/cog', vals[3] === COG1[l], 'got ' + vals[3] + ' want ' + COG1[l]);
+        ck('wstats1/' + l + '/social', vals[2] === SOC1[l], 'got ' + vals[2] + ' want ' + SOC1[l]);
+
+        // 4) trend 1 day
+        var st = {}; st[ymd(new Date())] = { exercise: 0, diet: [], social: false, cognitive: [], health: ['sleep'], sleepH: 8 };
+        try { localStorage.setItem('mindgarden_v1', JSON.stringify(st)); } catch (e) {}
+        W = await load('index.html', l, { mindgarden_intro: '1', mindgarden_stats_optout: '1' });
+        await sleep(150);
+        D = W.document;
+        W.eval("try{ trendSetMetric('sleep'); trendSetRange(7); renderTrend(); }catch(e){}");
+        await sleep(40);
+        var tTxt = ((D.getElementById('trendStats') || {}).textContent) || '';
+        ck('trend1/' + l, tTxt.indexOf(TREND1[l]) >= 0, tTxt.replace(/\s+/g, ' ').slice(0, 100));
+        if (l === 'en') ck('trend1/en not "1 days"', tTxt.indexOf('1 days') < 0);
+        if (l === 'es') ck('trend1/es not "1 días"', tTxt.indexOf('1 días') < 0);
+        if (l === 'de') ck('trend1/de not "1 Tage"', tTxt.indexOf('1 Tage') < 0);
+        if (l === 'pt') ck('trend1/pt not "1 dias"', tTxt.indexOf('1 dias') < 0);
+
+        // 5) pillars goal=1 singular, soDays 1/1, settings stepper units
+        var st2 = {}; st2[ymd(new Date())] = { exercise: 10, diet: ['a'], social: true, cognitive: ['puzzle'], health: ['sleep'], custom: [] };
+        st2._goals = { aerobic: 150, socialDays: 1, diet: 5, cognitive: 1, health: 4 };
+        try { localStorage.setItem('mindgarden_v1', JSON.stringify(st2)); } catch (e) {}
+        W = await load('index.html', l, { mindgarden_intro: '1', mindgarden_stats_optout: '1' });
+        await sleep(200);
+        D = W.document;
+        var cgP = ((D.getElementById('cgPillars') || {}).textContent) || '';
+        var soP = ((D.getElementById('soPillars') || {}).textContent) || '';
+        ck('pillar/' + l + '/cg1', cgP.indexOf(PIL_S1[l]) >= 0 && cgP.indexOf('/1 sessions') < 0 && cgP.indexOf('/1 veces') < 0, cgP.replace(/\s+/g, ' ').slice(0, 120));
+        ck('pillar/' + l + '/so1', soP.indexOf(PIL_S1[l]) >= 0 && soP.indexOf('/1 sessions') < 0 && soP.indexOf('/1 veces') < 0);
+        var soD = ((D.getElementById('soDays') || {}).textContent) || '';
+        ck('soDays/' + l, soD.indexOf(SO1[l]) >= 0, soD);
+        W.eval("try{ openSettings(); }catch(e){}");
+        await sleep(30);
+        var uSoc = ((D.getElementById('goal_u_socialDays') || {}).textContent) || '';
+        var uCog = ((D.getElementById('goal_u_cognitive') || {}).textContent) || '';
+        var uAer = ((D.getElementById('goal_u_aerobic') || {}).textContent) || '';
+        ck('stepper/' + l + '/day', uSoc === UNIT[l].d1, 'got ' + JSON.stringify(uSoc) + ' want ' + JSON.stringify(UNIT[l].d1));
+        ck('stepper/' + l + '/item', uCog === UNIT[l].i1, 'got ' + JSON.stringify(uCog) + ' want ' + JSON.stringify(UNIT[l].i1));
+        ck('stepper/' + l + '/min', uAer === UNIT[l].m1, 'got ' + JSON.stringify(uAer) + ' want ' + JSON.stringify(UNIT[l].m1));
+        W.eval("try{ closeSettings(); }catch(e){}");
+        ck('no js error/' + l, window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+        window.__qerr.length = 0;
+      }
+      // 6) shareReport en/es/de plural capture via navigator.share stub
+      var langs = ['en', 'es', 'de', 'ru', 'fr', 'pt'];
+      var SHR = { en: ['1 day', '1 time'], es: ['1 día', '1 vez'], de: ['1 Tag', '1 Mal'], ru: ['1 дн.', '1 раз'], fr: ['1 jour', '1 fois'], pt: ['1 dia', '1 vez'] };
+      for (var j = 0; j < langs.length; j++) {
+        var lg = langs[j]; clearLS();
+        var st3 = {}; st3[ymd(new Date())] = { exercise: 0, diet: [], social: true, cognitive: ['a'], health: [] };
+        try { localStorage.setItem('mindgarden_v1', JSON.stringify(st3)); } catch (e) {}
+        var W2 = await load('index.html', lg, { mindgarden_intro: '1', mindgarden_stats_optout: '1' });
+        await sleep(150);
+        var gotText = W2.eval("(function(){ try { window.__shareTxt = ''; Object.defineProperty(navigator, 'share', { configurable: true, value: function(o){ window.__shareTxt = o.text; return Promise.resolve(); } }); shareReport(); return window.__shareTxt || ''; } catch(e){ return 'ERR:' + e.message; } })()");
+        ck('shareReport/' + lg, gotText.indexOf(SHR[lg][0]) >= 0 && gotText.indexOf(SHR[lg][1]) >= 0, gotText.replace(/\n/g, ' | ').slice(0, 160));
+      }
+    } catch (e) { fails++; log('FAIL exception ' + e.message + '\n' + (e.stack || '')); }
+    log('TOTAL pass=' + passes + ' fail=' + fails);
+    document.title = 'QA108 ' + passes + '/' + (passes + fails);
+    window.__done = true;
+  }
+
+  // ============================================================ rollover (year-end / leap / dayOffset)
+  function installFakeDate(W) {
+    W.eval(`(function(){
+      if (window.__RealDate) return;
+      const R = Date;
+      let now = R.now();
+      class FDate extends R {
+        constructor(...a){ if (a.length === 0) super(now); else super(...a); }
+        static now(){ return now; }
+      }
+      window.Date = FDate;
+      window.__RealDate = R;
+      window.__setFake = function(y, m, d, hh, mm, ss){ now = new R(y, m, d, hh || 0, mm || 0, ss || 0).getTime(); return now; };
+      window.__advance = function(ms){ now += ms; return now; };
+      window.__getFake = function(){ return now; };
+    })()`);
+  }
+  async function runRollover() {
+    f.style.width = '390px'; f.style.height = '844px';
+    try {
+      clearLS();
+      var W = await load('index.html', 'ko', { mindgarden_intro: '1', mindgarden_stats_optout: '1' });
+      installFakeDate(W);
+      var D = W.document;
+      // 1) 2026-12-31 23:59:50
+      W.__setFake(2026, 11, 31, 23, 59, 50);
+      var r1 = W.eval("refreshDayRollover()");
+      ck('roll/pre', r1 === true && W.eval("todayKey()") === '2026-12-31', W.eval("todayKey()"));
+      ck('roll/pre dayOffset0', W.eval("dayOffset") === 0);
+      W.eval("updateExercise(10)");
+      ck('roll/pre record', JSON.parse(W.eval("JSON.stringify(getEntry('2026-12-31'))")).exercise === 10);
+      // 2) 2027-01-01 00:00:10
+      W.__setFake(2027, 0, 1, 0, 0, 10);
+      var r2 = W.eval("refreshDayRollover()");
+      ck('roll/year refresh true', r2 === true);
+      ck('roll/year todayKey', W.eval("todayKey()") === '2027-01-01', W.eval("todayKey()"));
+      ck('roll/year dayOffset reset', W.eval("dayOffset") === 0);
+      var dateTxt = (D.getElementById('todayDate') || {}).textContent || '';
+      ck('roll/year date label', dateTxt.indexOf('2027') >= 0 && dateTxt.indexOf('1') >= 0, dateTxt);
+      var toastEl = D.querySelector('.toast');
+      ck('roll/year toast', toastEl && (toastEl.textContent || '').indexOf('날짜가 바뀌었어요') >= 0, toastEl ? toastEl.textContent.slice(0, 40) : 'no toast');
+      W.eval("updateExercise(5)");
+      var st = JSON.parse(W.eval("JSON.stringify({old: store['2026-12-31'], cur: store['2027-01-01']})"));
+      ck('roll/year new record on 2027-01-01', st.cur && st.cur.exercise === 5, JSON.stringify(st.cur));
+      ck('roll/year old record preserved', st.old && st.old.exercise === 10, JSON.stringify(st.old));
+      ck('roll/year streak across year', W.eval("computeStreak()") === 2, String(W.eval("computeStreak()")));
+
+      // 3) pledge: set on 12-31, rollover clears it, new pledge saves on 1/1
+      W.__setFake(2026, 11, 31, 23, 59, 50); W.eval("refreshDayRollover()");
+      W.eval("setPledge('walk')");
+      ck('pledge/pre d', JSON.parse(W.eval("localStorage.getItem('mindgarden_pledge') || 'null'")).d === '2026-12-31');
+      W.__setFake(2027, 0, 1, 0, 0, 10); W.eval("refreshDayRollover()");
+      ck('pledge/rollover cleared', W.eval("pledgeState") === null, JSON.stringify(W.eval("pledgeState")));
+      ck('pledge/picker shown', D.querySelectorAll('#plgBody .plg-pick').length >= 5);
+      W.eval("setPledge('nuts')");
+      ck('pledge/new day saved', JSON.parse(W.eval("localStorage.getItem('mindgarden_pledge')")).d === '2027-01-01');
+
+      // 4) dayOffset tests at 2026-12-31 23:59:50
+      W.__setFake(2026, 11, 31, 23, 59, 50); W.eval("refreshDayRollover()");
+      W.eval("shiftDay(-1)");
+      ck('offset/-1 key', W.eval("todayKey()") === '2026-12-30' && W.eval("dayOffset") === -1);
+      W.eval("shiftDay(-1)"); // -2
+      W.eval("shiftDay(-1)"); // -3
+      W.eval("openGames('memory')");
+      ck('offset/openGames resets to today', W.eval("dayOffset") === 0 && W.eval("todayKey()") === '2026-12-31');
+      W.eval("closeGames()");
+      // pledge on past view saves to real today
+      W.eval("shiftDay(-1)");
+      W.eval("setPledge('game')");
+      ck('offset/pledge saved to real today', JSON.parse(W.eval("localStorage.getItem('mindgarden_pledge')")).d === '2026-12-31');
+      W.eval("shiftDay(1)"); W.eval("renderPledge()");
+      ck('offset/pledge visible after returning today', W.eval("pledgeState && pledgeState.k") === 'game');
+      // stale pledge from yesterday is ignored
+      W.eval("localStorage.setItem('mindgarden_pledge', JSON.stringify({d:'2026-12-30',k:'walk',t:'',done:0})); loadPledge(); renderPledge();");
+      ck('offset/stale pledge ignored', W.eval("pledgeState") === null && D.querySelectorAll('#plgBody .plg-pick').length >= 5);
+      // brain check on past view resets to today
+      W.eval("shiftDay(-1); openBrainCheck();");
+      ck('offset/openBrainCheck resets', W.eval("dayOffset") === 0 && W.eval("todayKey()") === '2026-12-31');
+      W.eval("saveBrainCheck()");
+      var br = JSON.parse(W.eval("JSON.stringify({b: store._brain, h: (store._brainHist||[]).map(function(x){return x.d;})})"));
+      ck('offset/brain saved today', br.b && br.b.date === '2026-12-31' && br.h.indexOf('2026-12-31') >= 0 && br.h.indexOf('2026-12-30') < 0, JSON.stringify(br.h));
+      // breath on past view resets to today
+      W.eval("shiftDay(-1); openBreath();");
+      ck('offset/openBreath resets', W.eval("dayOffset") === 0 && W.eval("todayKey()") === '2026-12-31');
+      W.eval("closeBreath()");
+
+      // 5) rollover while viewing past day
+      W.eval("shiftDay(-1)");
+      W.__setFake(2027, 0, 1, 0, 0, 10); W.eval("refreshDayRollover()");
+      ck('roll/offset reset to 0', W.eval("dayOffset") === 0 && W.eval("todayKey()") === '2027-01-01');
+
+      // 6) timer started before midnight, stopped after midnight → credited to new today (2027-01-01)
+      W.__setFake(2026, 11, 31, 23, 59, 50); W.eval("refreshDayRollover()");
+      W.eval("shiftDay(-1); toggleTimer();");
+      W.__setFake(2027, 0, 1, 0, 2, 10); // 140s later
+      var beforeEx = JSON.parse(W.eval("JSON.stringify({a:(store['2027-01-01']||{}).exercise||0, b:(store['2026-12-31']||{}).exercise||0})"));
+      W.eval("toggleTimer()");
+      var afterEx = JSON.parse(W.eval("JSON.stringify({a:(store['2027-01-01']||{}).exercise||0, b:(store['2026-12-31']||{}).exercise||0})"));
+      ck('timer/cross-midnight credited today+2', afterEx.a === beforeEx.a + 2 && afterEx.b === beforeEx.b, JSON.stringify({beforeEx: beforeEx, afterEx: afterEx}));
+      ck('timer/cross-midnight dayOffset0', W.eval("dayOffset") === 0 && W.eval("todayKey()") === '2027-01-01');
+
+      // 7) leap year 2028
+      W.__setFake(2028, 1, 28, 23, 59, 50); W.eval("refreshDayRollover()");
+      ck('leap/2028-02-28', W.eval("todayKey()") === '2028-02-28');
+      W.__setFake(2028, 1, 29, 0, 0, 10); var lr1 = W.eval("refreshDayRollover()");
+      ck('leap/2028-02-29', lr1 === true && W.eval("todayKey()") === '2028-02-29', W.eval("todayKey()"));
+      W.__setFake(2028, 2, 1, 0, 0, 10); var lr2 = W.eval("refreshDayRollover()");
+      ck('leap/2028-03-01', lr2 === true && W.eval("todayKey()") === '2028-03-01', W.eval("todayKey()"));
+      ck('leap/non-leap normalization', W.eval("dateKey(new Date(2027,1,29))") === '2027-03-01' && W.eval("dateKey(new Date(2028,1,29))") === '2028-02-29');
+      ck('no js error', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
+    } catch (e) { fails++; log('FAIL exception ' + e.message + '\n' + (e.stack || '')); }
+    log('TOTAL pass=' + passes + ' fail=' + fails);
+    document.title = 'QA108 ' + passes + '/' + (passes + fails);
+    window.__done = true;
+  }
+
+  // ============================================================ security (nickname/leaderboard/challenge/backup)
+  async function runSecurity() {
+    f.style.width = '390px'; f.style.height = '844px';
+    try {
+      clearLS();
+      var W = await load('index.html', 'en', { mindgarden_intro: '1', mindgarden_stats_optout: '1' });
+      installFakeDate(W);
+      W.__setFake(2026, 11, 25, 12, 0, 0);
+      var D = W.document;
+      // ---- sanitizeNick
+      var SN = JSON.parse(W.eval("JSON.stringify([sanitizeNick('  ab\\u0000c\\n  de  '), sanitizeNick('<img src=x onerror=window.__xss=1>'), sanitizeNick('AB\\u200BC\\u202ED\\uFEFF'), sanitizeNick(Array(101).join('x')), sanitizeNick(Array(21).join('😀')), sanitizeNick('   ')])"));
+      ck('nick/control+space', SN[0] === 'abc de', JSON.stringify(SN[0]));
+      ck('nick/html stripped', SN[1].indexOf('<') < 0 && SN[1].indexOf('>') < 0 && SN[1].indexOf('onerror') >= 0, SN[1]);
+      ck('nick/zero-width+bidi stripped', SN[2] === 'ABCD', SN[2]);
+      ck('nick/100 chars -> 16', SN[3].length === 16, String(SN[3].length));
+      ck('nick/emoji -> 16 codepoints', Array.from(SN[4]).length === 16, String(Array.from(SN[4]).length));
+      ck('nick/blank -> empty', SN[5] === '');
+      // ---- nickname UI
+      W.eval("openLeaderboard(); openNickEdit();");
+      D.getElementById('lbNickInput').value = '<img src=x onerror=window.__xss=1>  abc  ';
+      W.eval("saveNickEdit()");
+      var storedNick = JSON.parse(W.eval("localStorage.getItem('clear_nickname') || 'null'"));
+      ck('nickUI/sanitized stored <=16', typeof storedNick === 'string' && storedNick.length >= 2 && storedNick.length <= 16 && storedNick.indexOf('<') < 0 && storedNick.indexOf('>') < 0, String(storedNick));
+      ck('nickUI/rendered as text', (D.getElementById('lbNickVal').textContent || '') === storedNick && !D.querySelector('#lbNickVal img') && !W.__xss);
+      D.getElementById('lbNickInput').value = '<b>x</b>';
+      // html stripped leaves 'bx/b' (4 chars) valid; test 1-char rejection separately
+      W.eval("openNickEdit()"); D.getElementById('lbNickInput').value = 'ab';
+      W.eval("saveNickEdit()");
+      ck('nickUI/2 chars saved', W.eval("localStorage.getItem('clear_nickname')") === 'ab');
+      W.eval("openNickEdit()"); D.getElementById('lbNickInput').value = 'a';
+      var beforeNick = W.eval("localStorage.getItem('clear_nickname')");
+      W.eval("saveNickEdit()");
+      ck('nickUI/1 char rejected', W.eval("localStorage.getItem('clear_nickname')") === beforeNick);
+      W.eval("closeNickEdit(); closeLeaderboard();");
+
+      // ---- submitScore validation & cooldown
+      W.eval(`(function(){ window.__fetches=[]; window.fetch=function(url, opts){ window.__fetches.push({url:String(url), method:opts&&opts.method, body: opts&&opts.body?JSON.parse(opts.body):null}); return Promise.resolve({ok:true,status:201,headers:{get:function(){return '';}},json:function(){return Promise.resolve([]);}}); }; })()`);
+      var resBadGame = await W.eval("submitScore({game:'hack',mode:'normal',score:10,nickname:'tester',lang:'en',clientId:'cTESTCLIENT123'})");
+      ck('lb/bad game', resBadGame && resBadGame.error === 'bad_game' && W.eval("__fetches.length") === 0, JSON.stringify(resBadGame));
+      var badScores = JSON.parse(W.eval("JSON.stringify([5,501,0,101,6,'abc',null,-1])"));
+      for (var bi = 0; bi < badScores.length; bi++) {
+        var bs = badScores[bi];
+        var rs = await W.eval("submitScore({game:'memory',mode:'normal',score:" + JSON.stringify(bs) + ",nickname:'tester',lang:'en',clientId:'cTESTCLIENT123'})");
+        ck('lb/bad score ' + JSON.stringify(bs), rs && rs.error === 'bad_score' && W.eval("__fetches.length") === 0, JSON.stringify(rs));
+      }
+      var rsN = await W.eval("submitScore({game:'memory',mode:'normal',score:NaN,nickname:'tester',lang:'en'})");
+      ck('lb/NaN score', rsN && rsN.error === 'bad_score');
+      var rsN2 = await W.eval("submitScore({game:'digits',mode:'default',score:Infinity,nickname:'tester',lang:'en'})");
+      ck('lb/Infinity score', rsN2 && rsN2.error === 'bad_score');
+      var rsNi = await W.eval("submitScore({game:'memory',mode:'normal',score:20,nickname:'\\u0000\\u0001',lang:'en'})");
+      ck('lb/blank->bad nickname', rsNi && rsNi.error === 'bad_nickname', JSON.stringify(rsNi));
+      // valid
+      W.eval("['clear_lb_last_memory','clear_lb_last_digits','clear_lb_last_seq','clear_lb_last_any','clear_lb_hist'].forEach(function(k){localStorage.removeItem(k);});");
+      var rOk = await W.eval("submitScore({game:'memory',mode:'normal',score:20,nickname:'  a\\u0000b  ',lang:'en',clientId:'cTESTCLIENT123'})");
+      var fb = JSON.parse(W.eval("JSON.stringify(__fetches[__fetches.length-1])"));
+      ck('lb/valid submit ok', rOk && rOk.ok === true, JSON.stringify(rOk));
+      ck('lb/body sanitized', fb.body.nickname === 'ab' && fb.body.score === 20 && fb.body.mode === 'normal' && fb.body.direction === 'low' && fb.body.lang === 'en' && fb.body.game === 'memory' && fb.body.client_id === 'cTESTCLIENT123', JSON.stringify(fb.body));
+      ck('lb/body no control chars', !/[\u0000-\u001F\u007F-\u009F]/.test(fb.body.nickname));
+      // cooldown
+      var rSame = await W.eval("submitScore({game:'memory',mode:'normal',score:20,nickname:'ab',lang:'en',clientId:'cTESTCLIENT123'})");
+      ck('lb/same game throttled', rSame && rSame.skipped && rSame.reason === 'throttled', JSON.stringify(rSame));
+      var rAny = await W.eval("submitScore({game:'digits',mode:'default',score:10,nickname:'ab',lang:'en',clientId:'cTESTCLIENT123'})");
+      ck('lb/global 5s cooldown throttled', rAny && rAny.skipped && rAny.reason === 'throttled', JSON.stringify(rAny));
+      W.__advance(5100);
+      var rDigits = await W.eval("submitScore({game:'digits',mode:'default',score:10,nickname:'ab',lang:'en',clientId:'cTESTCLIENT123'})");
+      ck('lb/digits after 5.1s ok', rDigits && rDigits.ok === true, JSON.stringify(rDigits));
+      var rMemStill = await W.eval("submitScore({game:'memory',mode:'normal',score:20,nickname:'ab',lang:'en',clientId:'cTESTCLIENT123'})");
+      ck('lb/memory still throttled <15s', rMemStill && rMemStill.skipped && rMemStill.reason === 'throttled');
+      W.__advance(10100); // total 15.2s since memory
+      var rMem2 = await W.eval("submitScore({game:'memory',mode:'normal',score:20,nickname:'ab',lang:'en',clientId:'cTESTCLIENT123'})");
+      ck('lb/memory after 15.2s ok', rMem2 && rMem2.ok === true, JSON.stringify(rMem2));
+      // burst: already 3 successes; add 5 more alternating with 16s gaps => 8 in 10 min
+      var games = ['seq', 'stroop', 'diff', 'calc', 'speed'];
+      for (var gi = 0; gi < games.length; gi++) {
+        W.__advance(16000);
+        var rb = await W.eval("submitScore({game:'" + games[gi] + "',mode:'default',score:5,nickname:'ab',lang:'en',clientId:'cTESTCLIENT123'})");
+        ck('lb/burst success ' + (gi + 4), rb && rb.ok === true, JSON.stringify(rb));
+      }
+      W.__advance(16000);
+      var rBurst = await W.eval("submitScore({game:'trail',mode:'default',score:90,nickname:'ab',lang:'en',clientId:'cTESTCLIENT123'})");
+      ck('lb/burst 9th throttled', rBurst && rBurst.skipped && rBurst.reason === 'throttled', JSON.stringify(rBurst));
+      ck('lb/hist length 8', JSON.parse(W.eval("localStorage.getItem('clear_lb_hist')")).length === 8);
+      // after 10min burst window clears (daily 8 <30) => allowed
+      W.__advance(11 * 60000);
+      var rAfterBurst = await W.eval("submitScore({game:'trail',mode:'default',score:90,nickname:'ab',lang:'en',clientId:'cTESTCLIENT123'})");
+      ck('lb/after burst window ok', rAfterBurst && rAfterBurst.ok === true, JSON.stringify(rAfterBurst));
+      // daily max 30
+      W.eval("(function(){ var now=Date.now(); var h=[]; for(var i=1;i<=30;i++) h.push(now - i*20*60000); localStorage.setItem('clear_lb_hist', JSON.stringify(h)); localStorage.setItem('clear_lb_last_any', String(now-600000)); localStorage.setItem('clear_lb_last_seq', String(now-600000)); })()");
+      var rDaily = await W.eval("submitScore({game:'seq',mode:'default',score:5,nickname:'ab',lang:'en',clientId:'cTESTCLIENT123'})");
+      ck('lb/daily 30 throttled', rDaily && rDaily.skipped && rDaily.reason === 'throttled' && JSON.parse(W.eval("localStorage.getItem('clear_lb_hist')")).length === 30, JSON.stringify(rDaily));
+      W.eval("(function(){ var now=Date.now(); var h=[]; for(var i=1;i<=29;i++) h.push(now - i*20*60000); localStorage.setItem('clear_lb_hist', JSON.stringify(h)); localStorage.setItem('clear_lb_last_any', String(now-600000)); localStorage.setItem('clear_lb_last_seq', String(now-600000)); })()");
+      var r29 = await W.eval("submitScore({game:'seq',mode:'default',score:5,nickname:'ab',lang:'en',clientId:'cTESTCLIENT123'})");
+      ck('lb/29 allowed -> 30', r29 && r29.ok === true && JSON.parse(W.eval("localStorage.getItem('clear_lb_hist')")).length === 30, JSON.stringify(r29));
+      W.__advance(16000);
+      var r30 = await W.eval("submitScore({game:'calc',mode:'default',score:5,nickname:'ab',lang:'en',clientId:'cTESTCLIENT123'})");
+      ck('lb/30 then throttled', r30 && r30.skipped && r30.reason === 'throttled');
+
+      // ---- challenge payload / decode
+      var cp1 = await W.eval("buildChallengePayload('memory', {s:9999, d:'normal'})");
+      var cp2 = await W.eval("buildChallengePayload('memory', {s:5})");
+      var cp3 = await W.eval("buildChallengePayload('touch', {s:0})");
+      var cp4 = await W.eval("buildChallengePayload('digits', {s:12.6, t:999999})");
+      ck('ch/build invalid null', cp1 === null && cp2 === null && cp3 === null);
+      ck('ch/build valid clamped', cp4 && cp4.s === 13 && cp4.dir === 'high' && cp4.t === 86399.9, JSON.stringify(cp4));
+      var encBad = W.eval("encodeChallenge({v:1,g:'digits',s:101,dir:'high'})");
+      var decBad = await W.eval("decodeChallenge(" + JSON.stringify(encBad) + ")");
+      ck('ch/decode out-of-range null', decBad === null);
+      var encBad2 = W.eval("encodeChallenge({v:1,g:'hack',s:10})");
+      ck('ch/decode bad game null', (await W.eval("decodeChallenge(" + JSON.stringify(encBad2) + ")")) === null);
+      ck('ch/decode oversized null', (await W.eval("decodeChallenge('" + 'A'.repeat(1100) + "')")) === null);
+      ck('ch/decode bad chars null', (await W.eval("decodeChallenge('abc$$$')")) === null);
+      var encXss = W.eval("encodeChallenge({v:1,g:'digits',s:12,dir:'high',n:'<b>x</b>\\u0000y\\u200Bz',t:999999,b:500,d:'evil'})");
+      var decXss = await W.eval("decodeChallenge(" + JSON.stringify(encXss) + ")");
+      ck('ch/decode xss nick sanitized', decXss && decXss.g === 'digits' && decXss.s === 12 && decXss.t === undefined && decXss.b === undefined && decXss.n.indexOf('<') < 0 && decXss.n.indexOf('>') < 0 && !/[\u0000-\u001F\u200B]/.test(decXss.n), JSON.stringify(decXss));
+      var encT = W.eval("encodeChallenge({v:1,g:'memory',s:20,dir:'low',d:'evil',t:12.3,b:55})");
+      var decT = await W.eval("decodeChallenge(" + JSON.stringify(encT) + ")");
+      ck('ch/decode defaults+clamps', decT && decT.d === 'normal' && decT.t === 12.3 && decT.b === 55, JSON.stringify(decT));
+      var badShare = W.eval("challengeShareText({g:'digits',s:9999})");
+      ck('ch/shareText invalid null', badShare === null);
+      // banner XSS render
+      W.eval("showChallengeBanner({g:'memory',s:20,dir:'low',d:'normal',n:sanitizeNick('<img src=x onerror=window.__xss2=1>')})");
+      await sleep(30);
+      var chTitle = ((D.querySelector('#challengeBanner .ch-title') || {}).textContent) || '';
+      ck('ch/banner text only', chTitle.length > 0 && !D.querySelector('#challengeBanner img') && !W.__xss2, chTitle.slice(0, 60));
+      W.eval("try{ document.getElementById('chSkip').click(); }catch(e){}");
+
+      // ---- backup / restore boundary tests
+      W.eval("window.confirm = function(){ return true; };");
+      // establish a valid current record
+      W.eval("localStorage.setItem('mindgarden_v1', JSON.stringify({'2026-12-25':{exercise:30,diet:['a'],social:true,cognitive:['puzzle'],health:['sleep'],custom:[]}})); store = sanitizeStore(JSON.parse(localStorage.getItem('mindgarden_v1'))); saveStore();");
+      W.eval("var rt = document.getElementById('restoreTxt');");
+      function setRestore(v) { D.getElementById('restoreTxt').value = v; W.eval("restoreBackup()"); }
+      // invalid JSON
+      setRestore('{bad');
+      ck('backup/corrupt JSON rejected', (D.getElementById('sheetMsg').textContent || '').indexOf('not valid') >= 0 && W.eval("store['2026-12-25'].exercise") === 30, D.getElementById('sheetMsg').textContent);
+      // valid JSON but unknown shape
+      setRestore('{"foo":"bar"}');
+      ck('backup/unknown JSON rejected', (D.getElementById('sheetMsg').textContent || '').indexOf('not valid') >= 0 && W.eval("store['2026-12-25'].exercise") === 30);
+      // huge text
+      setRestore(Array(1500002).join('x'));
+      ck('backup/huge text rejected', (D.getElementById('sheetMsg').textContent || '').indexOf('not valid') >= 0 && W.eval("store['2026-12-25'].exercise") === 30);
+      // malicious + corrupt fields restore
+      var mal = {
+        '2026-12-24': {
+          exercise: 999999999, diet: ['<img src=x onerror=window.__xss3=1>', 123, null].concat(Array(40).fill('d')).slice(0, 45),
+          social: true, cognitive: ['a', 'b', 5], health: ['sleep'], custom: ['h1'], games: ['memory', 'bad', 1],
+          breath: true, sleepH: 999, mood: 9, note: '<img src=y onerror=window.__xss4=1>', extra: 'junk'
+        },
+        '2026-13-99': { exercise: 10 },
+        '2026-02-30': { exercise: 10 },
+        _habits: [{ id: 'h1', t: '<img src=z onerror=window.__xss5=1>' }, { id: 2, t: 'bad' }],
+        _checkups: { checkup: 'not-a-date', hearing: '2026-02-30', eye: '2025-05-05', zoster: '<script>' },
+        _brain: { date: '2026-12-24', a: { bp: 1, 'bad key': 1 } },
+        _brainHist: [{ d: '2026-12-24', s: 150 }, { d: 'bad', s: 50 }],
+        _body: [{ d: '2026-12-24', h: 'bad', w: 70 }, { d: '2026-12-23', h: 170, w: 70, bmi: 'x', std: 'evil', age: 60, waist: 85, sbp: 130 }],
+        _goals: { aerobic: 9999, socialDays: 1, diet: 3, cognitive: 1, health: 4 },
+        unknown_key: 'junk'
+      };
+      W.eval("shiftDay(-1)"); // ensure restore resets dayOffset
+      setRestore(JSON.stringify(mal));
+      await sleep(80);
+      var ms = D.getElementById('sheetMsg').textContent || '';
+      ck('backup/malicious restore ok', ms.indexOf('Restored') >= 0, ms);
+      var stR = JSON.parse(W.eval("JSON.stringify({s:store, dow:dayOffset, habits:document.getElementById('habitList').textContent, chk:(document.getElementById('chks-eye')||{}).textContent, bdy:document.getElementById('bmiHist').textContent, plg:!!document.getElementById('plgBody')})"));
+      ck('backup/dayOffset reset', stR.dow === 0);
+      ck('backup/unknown keys dropped', !stR.s.unknown_key && !stR.s['2026-13-99'] && !stR.s['2026-02-30'] && !stR.s['2026-12-24'].extra);
+      var d24 = stR.s['2026-12-24'];
+      ck('backup/exercise clamped', d24.exercise === 1440, String(d24.exercise));
+      ck('backup/diet capped & strings', d24.diet.length <= 32 && d24.diet.every(function (x) { return typeof x === 'string'; }), 'len=' + d24.diet.length);
+      ck('backup/sleepH+mood invalid dropped', d24.sleepH === undefined && d24.mood === undefined);
+      ck('backup/note string kept', typeof d24.note === 'string' && !W.__xss4);
+      ck('backup/habits sanitized', stR.s._habits.length === 1 && stR.s._habits[0].id === 'h1' && stR.habits.indexOf('<img') >= 0 && !D.querySelector('#habitList img') && !W.__xss5);
+      ck('backup/checkups invalid dropped', JSON.stringify(stR.s._checkups) === JSON.stringify({ eye: '2025-05-05' }) && (stR.chk || '').indexOf('NaN') < 0 && !W.__xss);
+      ck('backup/brain sanitized', stR.s._brain && stR.s._brain.date === '2026-12-24' && Object.keys(stR.s._brain.a).length === 1 && stR.s._brain.a.bp === 1);
+      ck('backup/brainHist clamped', stR.s._brainHist.length === 1 && stR.s._brainHist[0].s === 100);
+      ck('backup/body sanitized', stR.s._body.length === 1 && stR.s._body[0].std === 'kr' && stR.s._body[0].bmi === 24.2 && stR.bdy.indexOf('NaN') < 0 && !W.__xss3, JSON.stringify(stR.s._body));
+      ck('backup/goals clamped', stR.s._goals.aerobic === 300 && stR.s._goals.socialDays === 1);
+      ck('backup/no xss executed', !W.__xss && !W.__xss2 && !W.__xss3 && !W.__xss4 && !W.__xss5 && !D.querySelector('img[src="x"],img[src="y"],img[src="z"]'));
+      // duplicate keys JSON (last wins)
+      setRestore('{"2026-12-22":{"exercise":5,"diet":[],"social":false,"cognitive":[],"health":[],"custom":[]},"2026-12-22":{"exercise":7,"diet":[],"social":false,"cognitive":[],"health":[],"custom":[]}}');
+      ck('backup/duplicate keys last wins', W.eval("store['2026-12-22'] && store['2026-12-22'].exercise") === 7);
+      // valid backup roundtrip with _backup extras
+      W.eval("localStorage.setItem('mindgarden_best_normal', JSON.stringify({moves:12,sec:34})); localStorage.setItem('mindgarden_plays', JSON.stringify({memory:3})); localStorage.setItem('mindgarden_bench', JSON.stringify({memory:55}));");
+      var todayK = W.eval("realTodayKey()");
+      var validBk = { '2026-12-26': { exercise: 45, diet: ['a', 'b'], social: true, cognitive: ['puzzle'], health: ['sleep'], custom: [] },
+        _backup: { pledge: { d: todayK, k: 'walk', t: '', done: 1 }, best: { normal: { moves: 12, sec: 34 } }, gb: { memory: { moves: 14, sec: 40 } }, plays: { memory: 4 }, bench: { memory: 60 } } };
+      setRestore(JSON.stringify(validBk));
+      await sleep(60);
+      var vr = JSON.parse(W.eval("JSON.stringify({ex:store['2026-12-26']&&store['2026-12-26'].exercise, plg:JSON.parse(localStorage.getItem('mindgarden_pledge')||'null'), best:JSON.parse(localStorage.getItem('mindgarden_best_normal')||'null'), plays:JSON.parse(localStorage.getItem('mindgarden_plays')||'null'), bench:JSON.parse(localStorage.getItem('mindgarden_bench')||'null')})"));
+      ck('backup/roundtrip store', vr.ex === 45);
+      ck('backup/roundtrip extras', vr.plg && vr.plg.k === 'walk' && vr.plg.d === todayK && vr.best && vr.best.moves === 12 && vr.gbk === undefined && vr.plays && vr.plays.memory === 4 && vr.bench && vr.bench.memory === 60, JSON.stringify(vr).slice(0, 200));
+      ck('no js error', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
+    } catch (e) { fails++; log('FAIL exception ' + e.message + '\n' + (e.stack || '')); }
+    log('TOTAL pass=' + passes + ' fail=' + fails);
+    document.title = 'QA108 ' + passes + '/' + (passes + fails);
+    window.__done = true;
+  }
+
+  // ============================================================ games (12 games rapid clicks / close-before-finish / restart timer leaks)
+  function gstate(W) {
+    return JSON.parse(W.eval("JSON.stringify({timers: gameTimers.length, intervals: gameIntervals.length, sch: schTimer !== null, clock: gTimerId !== null, cur: curGame})"));
+  }
+  async function runGames() {
+    f.style.width = '390px'; f.style.height = '844px';
+    try {
+      clearLS();
+      var W = await load('index.html', 'ko', { mindgarden_intro: '1', mindgarden_stats_optout: '1' });
+      await sleep(200);
+      var D = W.document;
+      // wrap showResult counter and shorten gLater (keep original for one real-timing test)
+      W.eval("window.__origGLater = gLater; window.__origShowResult = showResult; window.__srCount = 0; showResult = function(o){ window.__srCount++; return __origShowResult.apply(this, arguments); }; gLater = function(fn, ms){ return __origGLater(fn, Math.min(ms || 0, 15)); };");
+      function srReset() { W.eval("__srCount = 0;"); }
+
+      // 1) memory: rapid same-card double click, locked double click, close
+      W.eval("openGames('memory')"); await sleep(60);
+      var mc = D.querySelectorAll('#memoryGrid .mcard');
+      mc[0].click(); mc[0].click();
+      ck('game/memory same-card doubleclick', W.eval("moveCount") === 0 && W.eval("firstIdx") === 0, 'moves=' + W.eval("moveCount"));
+      // find a card different from first (may or may not match); click one
+      var second = null; for (var k = 1; k < mc.length; k++) { if (W.eval("gameCards[0].id !== gameCards[" + k + "].id")) { second = mc[k]; break; } }
+      if (second) { second.click(); ck('game/memory lock starts', W.eval("locked") === true); var mv1 = W.eval("moveCount"); mc[mc.length - 1].click(); ck('game/memory locked click ignored', W.eval("moveCount") === mv1); await sleep(60); ck('game/memory unlock after delay', W.eval("locked") === false); }
+      W.eval("closeGames()"); await sleep(30);
+      var gs = gstate(W); ck('game/memory close timers clean', gs.timers === 0 && gs.intervals === 0 && !gs.clock && !gs.sch, JSON.stringify(gs));
+
+      // 2) touch: wrong + double click correct + close
+      W.eval("openGames('touch')"); await sleep(60);
+      var cells = D.querySelectorAll('#schGrid .numcell');
+      // find wrong cell (not 1) vs correct (text '1')
+      var cell1 = null, cellOther = null;
+      cells.forEach(function (c) { if (c.textContent === '1') cell1 = c; else if (!cellOther) cellOther = c; });
+      cellOther.click(); ck('game/touch wrong ignored', W.eval("schNext") === 1);
+      cell1.click(); cell1.click(); ck('game/touch doubleclick counts once', W.eval("schNext") === 2, 'next=' + W.eval("schNext"));
+      gs = gstate(W); ck('game/touch schTimer active', gs.sch === true);
+      W.eval("closeGames()"); await sleep(30);
+      gs = gstate(W); ck('game/touch close clears interval', !gs.sch && gs.timers === 0 && gs.intervals === 0, JSON.stringify(gs));
+
+      // 3) digits: double click OK
+      srReset(); W.eval("openGames('digits')"); await sleep(180);
+      var okBtn = D.getElementById('digitOk');
+      ck('game/digits input shown', !!okBtn && !!D.getElementById('digitIn'));
+      if (okBtn) { okBtn.click(); okBtn.click(); }
+      await sleep(40);
+      ck('game/digits double OK -> one result', W.eval("__srCount") === 1, 'sr=' + W.eval("__srCount"));
+      W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/digits close clean', gs.timers === 0 && gs.intervals === 0 && !gs.clock && !gs.sch);
+
+      // 4) diff: double wrong, lethal wrong then close before result
+      srReset(); W.eval("openGames('diff')"); await sleep(80);
+      var dcs = [].slice.call(D.querySelectorAll('#diffGrid .diffcell'));
+      var cnt = {}; dcs.forEach(function (c) { var h = c.innerHTML; cnt[h] = (cnt[h] || 0) + 1; });
+      var baseHtml = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })[0];
+      var base = dcs.filter(function (c) { return c.innerHTML === baseHtml; })[0];
+      base.click(); base.click();
+      ck('game/diff double wrong counts each (lives 1)', W.eval("diffLives") === 1 && W.eval("diffWrong") === 2, 'lives=' + W.eval("diffLives") + ' wrong=' + W.eval("diffWrong"));
+      base.click(); // lives 0, finish scheduled via gLater(15ms)
+      base.click(); // ignored by diffLock
+      ck('game/diff lethal lock', W.eval("diffLock") === true);
+      W.eval("closeGames()"); // close before gLater fires
+      await sleep(60);
+      ck('game/diff close-before-result no result', W.eval("__srCount") === 0, 'sr=' + W.eval("__srCount"));
+      gs = gstate(W); ck('game/diff close clean', gs.timers === 0 && gs.intervals === 0 && !gs.clock);
+
+      // 5) stroop: double click same answer
+      srReset(); W.eval("openGames('stroop')"); await sleep(200);
+      var sbtns = D.querySelectorAll('#gameAlt .stbtns .swbtn');
+      if (sbtns.length) { sbtns[0].click(); sbtns[0].click(); }
+      var stDelta = W.eval("stScore + (3 - stLives)");
+      ck('game/stroop double click counts once', stDelta === 1, 'delta=' + stDelta);
+      W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/stroop close clean', gs.timers === 0 && gs.intervals === 0 && !gs.clock);
+
+      // 6) seq: wrong pad double click
+      srReset(); W.eval("openGames('seq')"); await sleep(350);
+      ck('game/seq playable', W.eval("seqLock") === false);
+      // pick wrong pad
+      var wrongPad = W.eval("(seqArr[seqPos] + 1) % 4");
+      var pads = D.querySelectorAll('#seqPads .pad');
+      if (pads[wrongPad]) { pads[wrongPad].click(); pads[wrongPad].click(); }
+      ck('game/seq double wrong tap -> one result', W.eval("__srCount") === 1, 'sr=' + W.eval("__srCount"));
+      W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/seq close clean', gs.timers === 0 && gs.intervals === 0);
+
+      // 7) words: double click Check
+      srReset(); W.eval("openGames('words')"); await sleep(220);
+      var wOk = D.getElementById('wOk');
+      ck('game/words pick grid shown', !!wOk);
+      if (wOk) { wOk.click(); wOk.click(); }
+      await sleep(40);
+      ck('game/words double Check -> one result', W.eval("__srCount") === 1, 'sr=' + W.eval("__srCount"));
+      W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/words close clean', gs.timers === 0 && gs.intervals === 0);
+
+      // 8) calc: double click option
+      srReset(); W.eval("openGames('calc')"); await sleep(200);
+      var cbtns = D.querySelectorAll('#gameAlt .calc-btn');
+      if (cbtns.length) { cbtns[0].click(); cbtns[0].click(); }
+      var calcDelta = W.eval("calcOk + (3 - calcLives)");
+      ck('game/calc double click counts once', calcDelta === 1, 'delta=' + calcDelta);
+      W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/calc close clean', gs.timers === 0 && gs.intervals === 0 && !gs.clock);
+
+      // 9) speed: double click shape then double click slot
+      srReset(); W.eval("openGames('speed')"); await sleep(220);
+      var shBtns = D.querySelectorAll('#spAnswer .sp-shape-btn');
+      if (shBtns.length) { shBtns[0].click(); shBtns[0].click(); }
+      var slots = D.querySelectorAll('#spRing .sp-slot');
+      if (slots.length) { slots[0].disabled = false; slots[0].click(); slots[0].click(); }
+      var spDelta = W.eval("spCorrect + (3 - spLives)");
+      ck('game/speed double click counts once', spDelta === 1, 'delta=' + spDelta);
+      W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/speed close clean', gs.timers === 0 && gs.intervals === 0 && !gs.clock);
+
+      // 10) trail: double click first '1' tile
+      srReset(); W.eval("openGames('trail')"); await sleep(100);
+      var tcell = [].slice.call(D.querySelectorAll('#trailGrid .trcell')).filter(function (c) { return c.textContent === '1'; })[0];
+      if (tcell) { tcell.click(); tcell.click(); }
+      ck('game/trail double click first tile once', W.eval("trStep") === 1, 'step=' + W.eval("trStep"));
+      W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/trail close clean', gs.timers === 0 && gs.intervals === 0 && !gs.clock);
+
+      // 11) nback: double click Yes
+      srReset(); W.eval("openGames('nback')"); await sleep(250);
+      var nbYes = D.getElementById('nbYes');
+      if (nbYes) { nbYes.click(); nbYes.click(); }
+      ck('game/nback double click counts once', W.eval("nbTotal") === 1, 'total=' + W.eval("nbTotal"));
+      W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/nback close clean', gs.timers === 0 && gs.intervals === 0);
+
+      // 12) pattern: double click a target tile
+      srReset(); W.eval("openGames('pattern')"); await sleep(250);
+      var tidx = W.eval("ptTarget[0]");
+      var ptile = D.querySelector('#ptGrid .pt-tile[data-i="' + tidx + '"]');
+      if (ptile) { ptile.click(); ptile.click(); }
+      ck('game/pattern double click target once', W.eval("ptHits") === 1, 'hits=' + W.eval("ptHits"));
+      W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/pattern close clean', gs.timers === 0 && gs.intervals === 0 && !gs.clock);
+
+      // switch-game cleanup: touch active interval -> openGame('memory')
+      W.eval("openGames('touch')"); await sleep(60);
+      gs = gstate(W); ck('switch/touch active', gs.sch === true);
+      W.eval("openGame('memory')"); await sleep(40);
+      gs = gstate(W); ck('switch/touch->memory clears schTimer', gs.sch === false && gs.cur === 'memory' && gs.intervals === 0, JSON.stringify(gs));
+      // start stroop ready countdown (pending gLater) and immediately switch to memory
+      W.eval("openGame('stroop')"); W.eval("openGame('memory')"); await sleep(40);
+      gs = gstate(W); ck('switch/stroop->memory clears pending countdown', gs.cur === 'memory' && gs.timers === 0 && gs.intervals === 0, JSON.stringify(gs));
+      W.eval("closeGames()");
+
+      // words real-timing close during study interval (wTick leak check): restore original gLater
+      W.eval("gLater = window.__origGLater;");
+      W.eval("openGames('words')");
+      await sleep(3800); // 3.4s ready countdown + study round
+      gs = gstate(W); ck('leak/words study has wTick interval', gs.intervals >= 1, JSON.stringify(gs));
+      // switch to memory without waiting study end
+      W.eval("openGame('memory')"); await sleep(40);
+      gs = gstate(W); ck('leak/words->memory clears wTick', gs.intervals === 0 && gs.cur === 'memory', JSON.stringify(gs));
+      W.eval("closeGames()");
+      ck('no js error', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
+    } catch (e) { fails++; log('FAIL exception ' + e.message + '\n' + (e.stack || '')); }
+    log('TOTAL pass=' + passes + ' fail=' + fails);
+    document.title = 'QA108 ' + passes + '/' + (passes + fails);
+    window.__done = true;
+  }
+
+  // ============================================================ view (screenshots)
+  async function runView() {
+    document.body.classList.add('view');
+    var page = qs.get('page') || 'index.html', lang = qs.get('lang') || 'ko';
+    var w = parseInt(qs.get('w') || '390', 10), h = parseInt(qs.get('h') || '844', 10), y = parseInt(qs.get('y') || '0', 10);
+    f.style.width = w + 'px'; f.style.height = h + 'px';
+    clearLS();
+    var W = await load(page, lang, { mindgarden_intro: '1', mindgarden_stats_optout: '1' });
+    await sleep(400);
+    if (qs.get('open')) { try { W.eval(qs.get('open')); } catch (e) {} await sleep(300); }
+    if (y) { try { W.scrollTo(0, y); } catch (e) {} }
+    window.__done = true;
+  }
+
+  (mode === 'view' ? runView() : mode === 'plural' ? runPlural() : mode === 'rollover' ? runRollover() : mode === 'security' ? runSecurity() : mode === 'games' ? runGames() : runVerify()).catch(function (e) { fails++; log('FAIL boot ' + e.message); window.__done = true; });
+})();
+</script>
+</body>
+</html>
