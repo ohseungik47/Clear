@@ -1601,7 +1601,7 @@
         await loadFrame('./index.html', baseLS(L, true, comboOpts(cb)));
         const w = f.contentWindow, d = w.document;
         await sleep(340);
-        const tabs = Array.from(d.querySelectorAll('.bottombar .tab'));
+        const tabs = Array.from(d.querySelectorAll('.bottombar .tab')).filter(t => t.getBoundingClientRect().width > 0);
         const info = [];
         const bad = [];
         const vw = w.innerWidth;
@@ -1626,8 +1626,8 @@
             }
           }
           lines.sort((a, b) => a.top - b.top);
-          const ell = span.scrollWidth > span.clientWidth + 1;
-          const orphan = lines.length > 1 && lines.some(l => l.chars.trim().length === 1);
+          const ell = span.scrollWidth > span.clientWidth;
+          const orphan = lines.length > 1 && lines.some(l => l.chars.trim().length <= 1);
           const overR = sr.right > tr.right + 1.5 || sr.right > vw + 1;
           const overB = sr.bottom > tr.bottom + 1.5;
           info.push({ tab: tab.dataset.tab, txt: txt, fs: cs.fontSize, sw: span.scrollWidth, cw: span.clientWidth,
@@ -1651,6 +1651,144 @@
       finish({ runs: runs, fail: failed },
         'TABS runs=' + runs.length + ' pass=' + (runs.length - failed.length) + '\n' +
         failed.map(x => 'FAIL ' + x.lang + '@' + x.w + 'x' + x.h + ' ' + x.combo + ' :: ' + x.bad.join(' ; ')).join('\n'));
+      return;
+    }
+
+    // ================================================================== V104 (toggles, timers, rapid tap, date flow, sync)
+    if (mode === 'v104') {
+      const out = []; const ck = (n, ok, info) => out.push({ n: n, ok: !!ok, info: info === undefined ? '' : String(info) });
+      const sl = ms => new Promise(r => setTimeout(r, ms));
+      const ev = (w, expr) => { try { return w.eval(expr); } catch (e) { return 'ERR:' + e.message; } };
+      const GL = (qs.get('langs') || 'ko').split(',');
+      for (const L of GL) {
+        window.__qerr.length = 0;
+        setSize(390, 844);
+        await loadFrame('./index.html', baseLS(L, 'full', {}));
+        const w = f.contentWindow, d = w.document; await sleep(460);
+        // --- A. toggles: fs / theme / easy ---
+        w.openSettings(); await sl(380);
+        const fsBtn = d.querySelector('[data-fs-btn="large"]');
+        ck(L + ':fs-btn', !!fsBtn, '');
+        if (fsBtn) { fsBtn.click(); await sl(280); }
+        ck(L + ':fs-large-on', d.documentElement.classList.contains('fs-large'), d.documentElement.className.slice(0, 90));
+        const fsOver = overflowIssues(w, d, 'fs');
+        ck(L + ':fs-large-no-overflow', fsOver.length === 0, fsOver.slice(0, 3).join(' ; '));
+        const fsN = d.querySelector('[data-fs-btn="normal"]'); if (fsN) fsN.click(); await sl(240);
+        ck(L + ':fs-normal-off', !d.documentElement.classList.contains('fs-large'), d.documentElement.className.slice(0, 90));
+        const thD = d.querySelector('[data-theme-btn="dark"]'); if (thD) thD.click(); await sl(180);
+        ck(L + ':theme-dark', d.documentElement.getAttribute('data-theme') === 'dark', String(d.documentElement.getAttribute('data-theme')));
+        const bgD = w.getComputedStyle(d.documentElement).getPropertyValue('--bg').trim();
+        const thL = d.querySelector('[data-theme-btn="light"]'); if (thL) thL.click(); await sl(180);
+        ck(L + ':theme-light', d.documentElement.getAttribute('data-theme') === 'light', String(d.documentElement.getAttribute('data-theme')));
+        const bgL = w.getComputedStyle(d.documentElement).getPropertyValue('--bg').trim();
+        ck(L + ':theme-bg-diff', bgD !== bgL, bgD + ' vs ' + bgL);
+        const thA = d.querySelector('[data-theme-btn="auto"]'); if (thA) thA.click(); await sl(140);
+        ck(L + ':theme-auto', !d.documentElement.hasAttribute('data-theme'), String(d.documentElement.getAttribute('data-theme')));
+        const ezOn = d.querySelector('[data-easy-btn="on"]'); if (ezOn) ezOn.click(); await sl(260);
+        ck(L + ':easy-on', d.documentElement.classList.contains('easy-mode'), d.documentElement.className.slice(0, 90));
+        const ezOver = overflowIssues(w, d, 'easy');
+        ck(L + ':easy-no-overflow', ezOver.length === 0, ezOver.slice(0, 3).join(' ; '));
+        const ezOff = d.querySelector('[data-easy-btn="off"]'); if (ezOff) ezOff.click(); await sl(220);
+        ck(L + ':easy-off', !d.documentElement.classList.contains('easy-mode'), d.documentElement.className.slice(0, 90));
+        ck(L + ':settings-open', d.getElementById('settings').classList.contains('open'), '');
+        w.closeSettings(); await sl(200);
+        ck(L + ':settings-closed', !d.getElementById('settings').classList.contains('open'), '');
+        ck(L + ':body-overflow-after-settings', (d.body.style.overflow || '') === '', JSON.stringify(d.body.style.overflow));
+        // --- B. games: scroll lock, timer cleanup, gsBack, rapid tap ---
+        w.openGames('calc'); await sl(360);
+        ck(L + ':games-open', d.getElementById('gameScreen').classList.contains('open'), '');
+        ck(L + ':games-lock', d.body.style.overflow === 'hidden', JSON.stringify(d.body.style.overflow));
+        const gInt = ev(w, 'gameIntervals.length'), gTimer = ev(w, 'gTimerId');
+        ck(L + ':calc-timers-running', Number(gInt) > 0, 'intervals=' + gInt + ' gTimer=' + gTimer);
+        const btns = Array.from(d.querySelectorAll('#gameAlt .calc-btn'));
+        ck(L + ':calc-buttons', btns.length >= 2, btns.length);
+        if (btns.length) {
+          const ok0 = Number(ev(w, 'calcOk')), lives0 = Number(ev(w, 'calcLives'));
+          for (let i = 0; i < 6; i++) btns[i % btns.length].click();
+          await sl(80);
+          const ok1 = Number(ev(w, 'calcOk')), lives1 = Number(ev(w, 'calcLives'));
+          ck(L + ':calc-rapid-tap-once', Math.abs(ok1 - ok0) <= 1 && Math.abs(lives1 - lives0) <= 1 && (ok1 - ok0) + (lives0 - lives1) === 1,
+            ok0 + '->' + ok1 + ' lives ' + lives0 + '->' + lives1);
+        }
+        w.gsBack(); await sl(340);
+        ck(L + ':gsBack-shows-hub', d.getElementById('gamesHub').classList.contains('active'), '');
+        ck(L + ':gsBack-clears-timers', Number(ev(w, 'gameIntervals.length')) === 0 && !ev(w, 'gTimerId'), ev(w, 'gameIntervals.length') + '/' + ev(w, 'gTimerId'));
+        ck(L + ':gsBack-keeps-screen', d.getElementById('gameScreen').classList.contains('open'), '');
+        w.closeGames(); await sl(240);
+        ck(L + ':close-games-timers-cleared', Number(ev(w, 'gameIntervals.length')) === 0 && !ev(w, 'gTimerId'), ev(w, 'gameIntervals.length') + '/' + ev(w, 'gTimerId'));
+        ck(L + ':close-games-unlock', (d.body.style.overflow || '') === '', JSON.stringify(d.body.style.overflow));
+        // memory rapid tap
+        w.openGames('memory'); await sl(300);
+        const cards = Array.from(d.querySelectorAll('#memoryGrid .mcard'));
+        ck(L + ':memory-cards', cards.length >= 8, cards.length);
+        if (cards.length >= 4) {
+          cards[0].click(); cards[0].click(); cards[1].click(); cards[1].click(); cards[2].click(); cards[2].click();
+          await sl(80);
+          ck(L + ':memory-rapid-no-err', window.__qerr.length === 0, window.__qerr.slice(0, 2).join('|'));
+        }
+        w.closeGames(); await sl(220);
+        // breath timer
+        w.showCat('health'); await sl(220);
+        w.openBreath(); await sl(160);
+        ck(L + ':breath-timer-set', !!ev(w, 'breathTimer'), String(ev(w, 'breathTimer')));
+        w.closeBreath(); await sl(140);
+        ck(L + ':breath-timer-null', !ev(w, 'breathTimer'), String(ev(w, 'breathTimer')));
+        // routine timer
+        w.showCat('exercise'); await sl(220);
+        w.openRoutine(); await sl(160);
+        ck(L + ':routine-timer-set', !!ev(w, 'routT'), String(ev(w, 'routT')));
+        w.closeRoutine(); await sl(140);
+        ck(L + ':routine-timer-null', !ev(w, 'routT'), String(ev(w, 'routT')));
+        // other sheets cycle
+        for (const [fn, close, id] of [['openBrainCheck', 'closeBrainCheck', 'brainSheet'], ['openRisk', 'closeRisk', 'riskSheet'], ['openMonth', 'closeMonth', 'monthSheet'], ['openGuide', 'closeSheet', 'guideSheet']]) {
+          try {
+            if (fn === 'openGuide') w.showCat('exercise'); await sl(120);
+            w[fn](); await sl(220);
+            const op = d.getElementById(id).classList.contains('open');
+            if (close === 'closeSheet') w.closeSheet(id); else w[close]();
+            await sl(140);
+            ck(L + ':' + id + '-cycle', op && !d.getElementById(id).classList.contains('open'), 'open=' + op);
+          } catch (e) { ck(L + ':' + id + '-cycle', false, e.message); }
+        }
+        // sfx toggle persists
+        w.openSettings(); await sl(240);
+        const sfxBefore = ev(w, 'sfxOn');
+        w.toggleSfx(); await sl(120);
+        ck(L + ':sfx-toggle-off', ev(w, 'sfxOn') === !sfxBefore && localStorage.getItem('mindgarden_sfx') === (sfxBefore ? '0' : '1'), String(sfxBefore) + '->' + ev(w, 'sfxOn'));
+        w.toggleSfx(); await sl(100);
+        ck(L + ':sfx-toggle-back', ev(w, 'sfxOn') === sfxBefore && localStorage.getItem('mindgarden_sfx') === (sfxBefore ? '1' : '0'), String(ev(w, 'sfxOn')));
+        w.closeSettings(); await sl(160);
+        // --- C. date nav & stats sync ---
+        w.showCat('home'); await sl(200);
+        const expRing = ev(w, "(function(){var e=getEntry(todayKeyStr);var exDay=Math.max(10,Math.round(goals.aerobic/5));var p=[Math.min(e.exercise/exDay,1),Math.min(e.diet.length/goals.diet,1),e.social?1:0,Math.min(e.cognitive.length/goals.cognitive,1),Math.min((e.health||[]).length/goals.health,1)];return Math.round(p.reduce(function(a,b){return a+b;},0)/p.length*100);})()");
+        const ringShown = String((d.querySelector('.ring-txt b') || {}).textContent || '').trim();
+        ck(L + ':ring-pct-matches', String(expRing) === ringShown, expRing + ' vs ' + ringShown);
+        const streakExp = Number(ev(w, 'computeStreak()'));
+        const streakTxt = (d.getElementById('streakText') || {}).textContent || '';
+        ck(L + ':streak-matches', streakTxt.indexOf(String(streakExp)) >= 0, streakExp + ' in ' + streakTxt.slice(0, 40));
+        const todayLabel0 = d.getElementById('todayDate').textContent;
+        w.shiftDay(-1); await sl(240);
+        const yLabel = d.getElementById('todayDate').textContent;
+        ck(L + ':shift-yesterday-label', yLabel !== todayLabel0, todayLabel0.slice(0, 16) + ' -> ' + yLabel.slice(0, 16));
+        const yKey = String(ev(w, 'todayKeyStr'));
+        const exBefore = Number(ev(w, 'getEntry(todayKeyStr).exercise'));
+        w.updateExercise(25); await sl(200);
+        ck(L + ':yesterday-edit-saved', Number(ev(w, 'getEntry(todayKeyStr).exercise')) === exBefore + 25, exBefore + '->' + ev(w, 'getEntry(todayKeyStr).exercise'));
+        ck(L + ':yesterday-store-key', yKey !== String(ev(w, 'dateKey(todayD)')) && yKey.length === 10, yKey);
+        w.shiftDay(1); await sl(240);
+        ck(L + ':back-to-today', String(ev(w, 'todayKeyStr')) === String(ev(w, 'dateKey(todayD)')), String(ev(w, 'todayKeyStr')));
+        ck(L + ':today-data-intact', Number(ev(w, 'getEntry(dateKey(todayD)).exercise')) === 20, String(ev(w, 'getEntry(dateKey(todayD)).exercise')));
+        ck(L + ':today-label-restored', d.getElementById('todayDate').textContent === todayLabel0, d.getElementById('todayDate').textContent.slice(0, 20));
+        w.shiftDay(-30); await sl(160); ck(L + ':clamp-past', Number(ev(w, 'dayOffset')) === -6, String(ev(w, 'dayOffset')));
+        w.shiftDay(30); await sl(160); ck(L + ':clamp-today', Number(ev(w, 'dayOffset')) === 0, String(ev(w, 'dayOffset')));
+        const wsTxt = (d.getElementById('wstats') || {}).innerText || '';
+        ck(L + ':wstats-no-placeholder', !/\{n\}|undefined|\bNaN\b|\[object/.test(wsTxt), wsTxt.replace(/\s+/g, ' ').slice(0, 80));
+        if (L !== 'ko') ck(L + ':wstats-no-korean', !/[\uAC00-\uD7A3]/.test(wsTxt), (wsTxt.match(/[\uAC00-\uD7A3]+/g) || []).slice(0, 4).join(','));
+        ck(L + ':no-js-err', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
+        await sl(100);
+      }
+      const failed = out.filter(x => !x.ok);
+      finish({ checks: out, fail: failed }, 'V104 pass=' + (out.length - failed.length) + '/' + out.length + '\n' + failed.map(x => 'FAIL ' + x.n + ' :: ' + x.info).join('\n'));
       return;
     }
 
