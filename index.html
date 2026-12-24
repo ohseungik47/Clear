@@ -10216,7 +10216,9 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       const mins = Math.round((Date.now() - s) / 60000);
       try { localStorage.removeItem('mindgarden_timer'); } catch (e) {}
       if (mins >= 1) {
-        const e = getEntry(todayKey());
+        // v106: 보기 중인 날짜(dayOffset)와 관계없이 실제로 운동한 '오늘' 기록에 더해요 (토스트 문구와 일치)
+        todayKey();
+        const e = getEntry(dateKey(todayD));
         e.exercise = Math.min(999, (e.exercise || 0) + mins);
         saveStore(); render(); toast(L('운동 ' + mins + '분을 오늘 기록에 더했어요 💪', 'Added ' + mins + ' min of exercise to today 💪', '已把 ' + mins + ' 分钟运动加到今天的记录 💪'));
       } else toast(L('1분 미만이라 기록하지 않았어요', 'Under 1 minute — not logged'));
@@ -10462,7 +10464,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   function makeCard() {
     const c = document.createElement('canvas');
     c.width = 1080; c.height = 1350;
-    const _tk = todayKey(); const g = c.getContext('2d'), e = getEntry(_tk);
+    todayKey(); const _tk = dateKey(todayD); // v106: 카드의 오늘 날짜 라벨(todayD)과 같은 '오늘' 기록을 사용해요
+    const g = c.getContext('2d'), e = getEntry(_tk);
     const pct = Math.round(dayScore(e) * 100), streak = computeStreak();
     const bg = g.createLinearGradient(0, 0, 1080, 1350);
     bg.addColorStop(0, '#46603A'); bg.addColorStop(1, '#1B2616');
