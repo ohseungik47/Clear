@@ -4238,7 +4238,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   /* v103: 320px 좁은 화면에서 하단 탭 라벨 말줄임(Exer… 등)·게임 상단 바 가로 넘침 완화 */
   @media (max-width: 380px) {
     /* 하단 탭: 좌우 여백을 줄여 칸을 넓히고, 긴 라벨은 말줄임 대신 두 줄로 줄바꿈해 전체 표시 */
-    .tabs.bottombar, html.fs-large .bottombar { width: 100%; max-width: 560px; padding-left: 4px; padding-right: 4px; }
+    .tabs.bottombar, html.fs-large .bottombar { left: 0; right: 0; width: auto; max-width: none; transform: none; padding-left: 4px; padding-right: 4px; }
     .bottombar .tab span:last-child,
     html.easy-mode .bottombar .tab span:last-child,
     html.fs-large .bottombar .tab span:last-child { font-size: 8.5px; letter-spacing: -.045em; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.06; overflow-wrap: anywhere; text-align: center; }
