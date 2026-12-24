@@ -4322,6 +4322,25 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   .sw-reload:active { transform: scale(.96); }
   .sw-x { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: #E6F7F2; font: inherit; font-size: 15px; line-height: 1; cursor: pointer; }
   @media (prefers-reduced-motion: reduce) { .sw-update { transition: none; } }
+  /* =====================================================================
+     v110 · 삼중 모드(쉬움+큰 글자+다크) · 펼친 접기 내용 · 의사요소(::before/::after)
+     까지 명도 대비(AA) 전수 보정 — 남은 미달 0건.
+     ===================================================================== */
+  .tab.done::after { color: color-mix(in srgb, var(--accent, var(--pine)) 64%, var(--ink)); }
+  .bmi-std button[aria-pressed="true"] { color: color-mix(in srgb, var(--health) 64%, var(--ink)); }
+  .bmi-badge { color: color-mix(in srgb, var(--health) 64%, var(--ink)); }
+  .bc-g.imp > b { color: color-mix(in srgb, var(--health) 64%, var(--ink)) !important; }
+  .bc-g.chk > b { color: color-mix(in srgb, #B45309 68%, var(--ink)) !important; }
+  .bc-g.keep > b { color: color-mix(in srgb, var(--exercise) 64%, var(--ink)); }
+  :root[data-theme="dark"] .bc-g.imp > b { color: var(--health) !important; }
+  :root[data-theme="dark"] .bc-g.chk > b { color: #FBBF24 !important; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bc-g.imp > b { color: var(--health) !important; } :root:not([data-theme="light"]) .bc-g.chk > b { color: #FBBF24 !important; } }
+  .lc-new span { color: color-mix(in srgb, var(--mint-text) 64%, var(--ink)); }
+  .bmi-f i { opacity: 1; }
+  /* 기분 5단계 버튼: 삼중 모드(줌 1.16)·좁은 화면에서도 44px 유지, 부족하면 다음 줄로 */
+  .moods { flex-wrap: wrap; }
+  .moods button { flex: 1 1 0; min-width: 44px; }
+  @media (max-width: 430px) { .moods { gap: 4px; } }
 </style>
 <script>
   /* v87: 언어 미선택(1단계)이거나 앱 소개 미완료(2단계)일 때 홈 화면이 잠깐 비치지 않도록 시작 화면만 먼저 보여줌 */
@@ -5598,7 +5617,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   const MEDAL_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="45.6" rx="13" ry="1.9" fill="url(#a-shadow)" opacity=".6"/><ellipse cx="24" cy="45.8" rx="16" ry="2.6" fill="url(#a-shGold)"/><path d="M12.4 3.4l7.8 12.8 3.8 3.8 3.8-3.8 7.8-12.8-6.4-1.2-5.2 3.2-5.2-3.2z" fill="url(#a-ribbonPine)"/><path d="M24 19.8l-3.8-4 3.8 1 3.8-1z" fill="url(#a-ribbonMint)"/><path d="M15.4 4.6l5.6 9.4-3.4 1.4-5.4-9.4z" fill="#FFFFFF" opacity=".22"/><path d="M31.8 5.2l-4.8 8.6 1.6 1.4 5.4-9.2z" fill="#000000" opacity=".16"/><circle cx="24" cy="29.4" r="16.8" fill="url(#a-goldSoft)" opacity=".32"/><circle cx="24" cy="29.4" r="15" fill="url(#a-gold)"/><circle cx="24" cy="29.4" r="15" fill="none" stroke="url(#a-rim)" stroke-width="1.1" opacity=".8"/><circle cx="24" cy="29.4" r="15" fill="none" stroke="#9A6514" stroke-width=".8" opacity=".6"/><circle cx="24" cy="29.4" r="12.2" fill="url(#a-pine)"/><ellipse cx="22.6" cy="32" rx="9.4" ry="8.2" fill="url(#a-bounceLeaf)" opacity=".45"/><circle cx="24" cy="29.4" r="12.2" fill="none" stroke="#FFF6D8" stroke-width="1.2" opacity=".8"/><circle cx="24" cy="29.4" r="10" fill="none" stroke="#8DF2DC" stroke-width=".7" opacity=".38"/><path d="M24 20.6l2.1 5.1 5.5.6-4.1 3.7 1.1 5.4-4.6-2.8-4.6 2.8 1.1-5.4-4.1-3.7 5.5-.6z" fill="#FFF6D8" opacity=".96"/><path d="M24 24.2l1.2 2.9 3.1.3-2.3 2.1.6 3.1-2.6-1.6-2.6 1.6.6-3.1-2.3-2.1 3.1-.3z" fill="url(#a-goldSoft)"/><circle cx="23" cy="23" r="1.3" fill="#FFFFFF" opacity=".55"/><path d="M10.4 24.2c2.6-6.8 8.8-11.2 16.4-11.8" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" opacity=".78"/><path d="M37.4 21.6c1.4 2.6 2 5.2 1.8 8.2" fill="none" stroke="url(#a-rim)" stroke-width="1.3" stroke-linecap="round" opacity=".65"/><path d="M37.8 36.8c-2.8 4.2-7.4 6.8-12.6 7 5.8.4 11.4-2.4 13.6-7.4z" fill="#6E4A10" opacity=".2"/><path d="M40.6 6.4l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z" fill="#F2C14E"/><circle cx="6.8" cy="11.4" r="1.2" fill="#F2C14E"/><circle cx="42.8" cy="41.8" r="1" fill="#FFF3C4"/><circle cx="5.6" cy="39.6" r="1" fill="#F2C14E"/><circle cx="35.4" cy="8.8" r=".9" fill="#FFF3C4" opacity=".9"/><circle cx="9.4" cy="44.2" r=".8" fill="#FFF3C4" opacity=".8"/></svg>';
 
   // 카드 뒷면 — 다크 포레스트 · 민트 리본 공식 로고 (icon-256.png)
-  const CARD_BACK_ART = '<span class="cb-logo" aria-hidden="true"><img src="./icon-256.png" alt="" draggable="false" decoding="async"></span>';
+  const CARD_BACK_ART = '<span class="cb-logo" aria-hidden="true"><img src="./icon-256.png" alt="" draggable="false" decoding="async" loading="lazy"></span>';
 
   // 고해상도 일러스트 팔레트 (메모리 카드 14종 · 다른 하나 찾기 8쌍)
   const ART_SVG = {
@@ -9436,7 +9455,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       '<div class="lg-bg" aria-hidden="true"><i class="lg-orb o1"></i><i class="lg-orb o2"></i><i class="lg-orb o3"></i><i class="lg-orb o4"></i><i class="lg-noise"></i></div>' +
       '<div class="lg-only">' +
         '<section class="ob-card">' +
-          '<div class="lg-emblem ob-emblem"><img src="./icon-256.png" alt=""></div>' +
+          '<div class="lg-emblem ob-emblem"><img src="./icon-256.png" alt="" decoding="async" loading="lazy"></div>' +
           '<p class="ob-brand"></p>' +
           '<p class="ob-kicker"></p>' +
           '<h2 class="ob-title" id="obWelcome"></h2>' +
@@ -9486,7 +9505,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     ov.innerHTML =
       '<div class="lg-bg" aria-hidden="true"><i class="lg-orb o1"></i><i class="lg-orb o2"></i><i class="lg-orb o3"></i><i class="lg-orb o4"></i><i class="lg-noise"></i></div>' +
       '<div class="lg-only">' +
-        '<div class="lg-emblem"><img src="./icon-256.png" alt=""></div>' +
+        '<div class="lg-emblem"><img src="./icon-256.png" alt="" decoding="async" loading="lazy"></div>' +
         '<h1 class="lg-title"><span class="lg-wordmark"></span></h1>' +
         '<h2 id="lgChoose" class="lg-sr"></h2>' +
         '<div class="lang-opts lg-grid" role="group">' +
