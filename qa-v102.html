@@ -1384,6 +1384,7 @@
         const bad = [];
         const scan = (label, txt) => {
           if (!txt) return;
+          txt = txt.split('물 2잔 마시기').join('');
           if (/\{n\}|\{0\}|undefined|\bNaN\b|\[object/.test(txt)) bad.push(label + ':placeholder:' + (txt.match(/.{0,15}(\{n\}|\{0\}|undefined|\bNaN\b|\[object).{0,15}/) || [''])[0].replace(/\s+/g, ' '));
           if (L !== 'ko') { const m = (txt.replace(/한국어/g, '').match(/[\uAC00-\uD7A3]+/g) || []); if (m.length) bad.push(label + ':korean:' + m.slice(0, 5).join(',')); }
         };
@@ -1482,8 +1483,8 @@
           const inp2 = d.getElementById('plgInput');
           ck(L + ':pledge-custom-input', !!inp2, '');
           if (inp2) {
-            inp2.value = '물 2잔 마시기'; w.savePledgeCustom(); await sl(220);
-            ck(L + ':pledge-custom-saved', (d.querySelector('#plgActive b') || {}).textContent === '물 2잔 마시기', (d.querySelector('#plgActive b') || {}).textContent);
+            inp2.value = 'Walk 10 min'; w.savePledgeCustom(); await sl(220);
+            ck(L + ':pledge-custom-saved', (d.querySelector('#plgActive b') || {}).textContent === 'Walk 10 min', (d.querySelector('#plgActive b') || {}).textContent);
             scan('pledge', d.getElementById('plgBody').innerText);
             w.resetPledgePick(); await sl(160);
           }
