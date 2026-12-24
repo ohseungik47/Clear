@@ -309,6 +309,7 @@
   }
 
   function simulateDarkDocs(D) {
+    try { D.documentElement.style.colorScheme = 'dark'; } catch (e) {}
     try {
       var sheets = D.styleSheets;
       for (var i = 0; i < sheets.length; i++) {
@@ -442,11 +443,13 @@
     var extra = { mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: 'light', mindgarden_easy_mode: '0' };
     var W = await load('index.html', 'ko', extra); await sleep(600);
     var D = W.document;
-    var samples = ['.daynav .dn', '.daynav .tool-btn', '.bottombar .tab', '.qc', '.check-item input', '#exFilters button', '.stepper button', '#cgCta'];
-    W.showCat('exercise'); await sleep(150);
+    var samples = [['exercise', '.daynav .dn'], ['exercise', '.daynav .tool-btn'], ['exercise', '.bottombar .tab'], ['home', '.qc'], ['exercise', '.check-item input'], ['exercise', '#exFilters button'], ['exercise', '.stepper button'], ['cognitive', '#cgCta']];
     for (var i = 0; i < samples.length; i++) {
+      var sc0 = samples[i][0]; if (D.body.dataset.view !== sc0) { W.showCat(sc0); await sleep(120); }
+      samples[i] = samples[i][1];
       var el = D.querySelector(samples[i]);
       if (!el) { ck('focus ring ' + samples[i], false, 'missing'); continue; }
+      var rr0 = el.getBoundingClientRect(); if (rr0.width < 2 || rr0.height < 2) { ck('focus ring ' + samples[i], false, 'hidden'); continue; }
       try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
       await sleep(25);
       var cs = W.getComputedStyle(el);
@@ -815,7 +818,7 @@
       var name = list[i]; window.__done = false; window.__report = null; lines = []; out.textContent = 'running ' + name;
       var p0 = passes, f0 = fails; window.__batchCurrent = name;
       try { await runNamed(name); } catch (e) { fails++; log('BATCH EXCEPTION ' + name + ' ' + (e && e.stack || e)); }
-      window.__multi[name] = { pass: passes - p0, fail: fails - f0, report: window.__report, title: document.title };
+      window.__multi[name] = { pass: passes - p0, fail: fails - f0, report: window.__report, title: document.title, log: lines.join('\n') };
     }
     window.__batchDone = true; document.title = 'BATCH DONE fail=' + fails;
   }

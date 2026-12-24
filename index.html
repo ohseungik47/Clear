@@ -4273,7 +4273,9 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   :root[data-theme="dark"] { --on-accent: #061410; --mint-text: var(--mint-bright); }
   input::placeholder, textarea::placeholder { color: var(--ink-muted); opacity: 1; }
 
-  .ts-pill, .cat-count, .ts-cta, .hub-tag, .hub-kicker, .hs-kicker, .game-complete, .res-enc { color: color-mix(in srgb, var(--accent, var(--cognitive)) 64%, var(--ink)); }
+  .ts-pill, .cat-count, .ts-cta, .hub-tag, .hub-kicker, .hs-kicker, .hub-spot .hs-kicker, .game-complete, .res-enc { color: color-mix(in srgb, var(--accent, var(--cognitive)) 64%, var(--ink)); }
+  .ext-pill.on b { color: color-mix(in srgb, var(--exercise) 64%, var(--ink)); }
+  .ext-pill.on::after { color: var(--on-accent); }
   .exg-target, .exp-item.done .exp-tar, .crs-tag, .crs-tag em, .rdr-leg b { color: color-mix(in srgb, var(--pc, var(--accent)) 64%, var(--ink)); }
   .rx-min, .rx-kicker { color: color-mix(in srgb, var(--health) 64%, var(--ink)); }
   .rx-grade, .rx-grade.g-great, .rx-grade.g-good { color: color-mix(in srgb, var(--exercise) 64%, var(--ink)); }
@@ -4286,8 +4288,11 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   .crs-kicker { color: color-mix(in srgb, var(--social) 64%, var(--ink)); }
   .hub-prog.all { color: color-mix(in srgb, var(--accent, var(--cognitive)) 64%, var(--ink)); }
   .exf button[aria-pressed="true"] { color: var(--on-accent); }
-  .gscreen .gpick[aria-pressed="true"], .gscreen .level[aria-pressed="true"] { color: var(--on-accent); }
-  .hub-spot .hs-go { color: var(--on-accent); }
+  /* 다크 모드의 밝은 강조색은 그라디언트 칩을 어둡게 눌러 흰 글자를 유지해요 */
+  :root[data-theme="dark"] .gscreen .gpick[aria-pressed="true"], :root[data-theme="dark"] .gscreen .level[aria-pressed="true"] { background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 55%, #000), color-mix(in srgb, var(--accent) 45%, #000)); color: #FFFFFF; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .gscreen .gpick[aria-pressed="true"], :root:not([data-theme="light"]) .gscreen .level[aria-pressed="true"] { background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 55%, #000), color-mix(in srgb, var(--accent) 45%, #000)); color: #FFFFFF; } }
+  :root[data-theme="dark"] .hub-spot .hs-go, :root[data-theme="dark"] .hub-spot .hs-ico { background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 55%, #000), color-mix(in srgb, var(--accent) 42%, #000)); color: #FFFFFF; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .hub-spot .hs-go, :root:not([data-theme="light"]) .hub-spot .hs-ico { background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 55%, #000), color-mix(in srgb, var(--accent) 42%, #000)); color: #FFFFFF; } }
   .hub-lb-btn { background: linear-gradient(150deg, var(--pine) 0%, var(--pine) 55%, #0F7A6A 100%); }
   .res-bench { background: linear-gradient(135deg, var(--pine-deep) 0%, var(--pine) 46%, #0E7C6C 100%); }
   .rb-chip.rb-pct { background: rgba(0, 0, 0, .18); border-color: rgba(255, 255, 255, .28); }
