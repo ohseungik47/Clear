@@ -287,7 +287,7 @@
       ck('roll/year todayKey', W.eval("todayKey()") === '2027-01-01', W.eval("todayKey()"));
       ck('roll/year dayOffset reset', W.eval("dayOffset") === 0);
       var dateTxt = (D.getElementById('todayDate') || {}).textContent || '';
-      ck('roll/year date label', dateTxt.indexOf('2027') >= 0 && dateTxt.indexOf('1') >= 0, dateTxt);
+      ck('roll/year date label', dateTxt.indexOf('1월 1일') >= 0 && dateTxt.indexOf('금') >= 0, dateTxt);
       var toastEl = D.querySelector('.toast');
       ck('roll/year toast', toastEl && (toastEl.textContent || '').indexOf('날짜가 바뀌었어요') >= 0, toastEl ? toastEl.textContent.slice(0, 40) : 'no toast');
       W.eval("updateExercise(5)");
@@ -377,7 +377,7 @@
       // ---- sanitizeNick
       var SN = JSON.parse(W.eval("JSON.stringify([sanitizeNick('  ab\\u0000c\\n  de  '), sanitizeNick('<img src=x onerror=window.__xss=1>'), sanitizeNick('AB\\u200BC\\u202ED\\uFEFF'), sanitizeNick(Array(101).join('x')), sanitizeNick(Array(21).join('😀')), sanitizeNick('   ')])"));
       ck('nick/control+space', SN[0] === 'abc de', JSON.stringify(SN[0]));
-      ck('nick/html stripped', SN[1].indexOf('<') < 0 && SN[1].indexOf('>') < 0 && SN[1].indexOf('onerror') >= 0, SN[1]);
+      ck('nick/html stripped', SN[1].length === 16 && SN[1].indexOf('<') < 0 && SN[1].indexOf('>') < 0 && SN[1].indexOf('img src') === 0, SN[1]);
       ck('nick/zero-width+bidi stripped', SN[2] === 'ABCD', SN[2]);
       ck('nick/100 chars -> 16', SN[3].length === 16, String(SN[3].length));
       ck('nick/emoji -> 16 codepoints', Array.from(SN[4]).length === 16, String(Array.from(SN[4]).length));
@@ -386,7 +386,7 @@
       W.eval("openLeaderboard(); openNickEdit();");
       D.getElementById('lbNickInput').value = '<img src=x onerror=window.__xss=1>  abc  ';
       W.eval("saveNickEdit()");
-      var storedNick = JSON.parse(W.eval("localStorage.getItem('clear_nickname') || 'null'"));
+      var storedNick = W.eval("localStorage.getItem('clear_nickname') || ''");
       ck('nickUI/sanitized stored <=16', typeof storedNick === 'string' && storedNick.length >= 2 && storedNick.length <= 16 && storedNick.indexOf('<') < 0 && storedNick.indexOf('>') < 0, String(storedNick));
       ck('nickUI/rendered as text', (D.getElementById('lbNickVal').textContent || '') === storedNick && !D.querySelector('#lbNickVal img') && !W.__xss);
       D.getElementById('lbNickInput').value = '<b>x</b>';
@@ -575,8 +575,10 @@
       await sleep(200);
       var D = W.document;
       // wrap showResult counter and shorten gLater (keep original for one real-timing test)
-      W.eval("window.__origGLater = gLater; window.__origShowResult = showResult; window.__srCount = 0; showResult = function(o){ window.__srCount++; return __origShowResult.apply(this, arguments); }; gLater = function(fn, ms){ return __origGLater(fn, Math.min(ms || 0, 15)); };");
+      W.eval("window.__origGLater = gLater; window.__origReady = readyCountdown; window.__origShowResult = showResult; window.__srCount = 0; showResult = function(o){ window.__srCount++; return __origShowResult.apply(this, arguments); }; gLater = function(fn, ms){ return __origGLater(fn, Math.min(ms || 0, 15)); };");
       function srReset() { W.eval("__srCount = 0;"); }
+      function realReady() { W.eval("gLater = window.__origGLater; readyCountdown = function(box, hint, done){ done(); };"); }
+      function shortReady() { W.eval("gLater = function(fn, ms){ return __origGLater(fn, Math.min(ms || 0, 15)); }; readyCountdown = window.__origReady;"); }
 
       // 1) memory: rapid same-card double click, locked double click, close
       W.eval("openGames('memory')"); await sleep(60);
@@ -626,13 +628,14 @@
       ck('game/diff close-before-result no result', W.eval("__srCount") === 0, 'sr=' + W.eval("__srCount"));
       gs = gstate(W); ck('game/diff close clean', gs.timers === 0 && gs.intervals === 0 && !gs.clock);
 
-      // 5) stroop: double click same answer
-      srReset(); W.eval("openGames('stroop')"); await sleep(200);
+      // 5) stroop: double click same answer (real question timing; readyCountdown stubbed)
+      srReset(); realReady(); W.eval("openGames('stroop')"); await sleep(20);
       var sbtns = D.querySelectorAll('#gameAlt .stbtns .swbtn');
+      ck('game/stroop question shown', sbtns.length === 4);
       if (sbtns.length) { sbtns[0].click(); sbtns[0].click(); }
       var stDelta = W.eval("stScore + (3 - stLives)");
       ck('game/stroop double click counts once', stDelta === 1, 'delta=' + stDelta);
-      W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/stroop close clean', gs.timers === 0 && gs.intervals === 0 && !gs.clock);
+      W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/stroop close clean', gs.timers === 0 && gs.intervals === 0 && !gs.clock); shortReady();
 
       // 6) seq: wrong pad double click
       srReset(); W.eval("openGames('seq')"); await sleep(350);
@@ -661,15 +664,16 @@
       ck('game/calc double click counts once', calcDelta === 1, 'delta=' + calcDelta);
       W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/calc close clean', gs.timers === 0 && gs.intervals === 0 && !gs.clock);
 
-      // 9) speed: double click shape then double click slot
-      srReset(); W.eval("openGames('speed')"); await sleep(220);
+      // 9) speed: double click shape then double click slot (real flash timing 1.1s)
+      srReset(); realReady(); W.eval("openGames('speed')"); await sleep(1260);
       var shBtns = D.querySelectorAll('#spAnswer .sp-shape-btn');
+      ck('game/speed answer shown', shBtns.length === 3);
       if (shBtns.length) { shBtns[0].click(); shBtns[0].click(); }
       var slots = D.querySelectorAll('#spRing .sp-slot');
       if (slots.length) { slots[0].disabled = false; slots[0].click(); slots[0].click(); }
       var spDelta = W.eval("spCorrect + (3 - spLives)");
       ck('game/speed double click counts once', spDelta === 1, 'delta=' + spDelta);
-      W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/speed close clean', gs.timers === 0 && gs.intervals === 0 && !gs.clock);
+      W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/speed close clean', gs.timers === 0 && gs.intervals === 0 && !gs.clock); shortReady();
 
       // 10) trail: double click first '1' tile
       srReset(); W.eval("openGames('trail')"); await sleep(100);
@@ -678,12 +682,13 @@
       ck('game/trail double click first tile once', W.eval("trStep") === 1, 'step=' + W.eval("trStep"));
       W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/trail close clean', gs.timers === 0 && gs.intervals === 0 && !gs.clock);
 
-      // 11) nback: double click Yes
-      srReset(); W.eval("openGames('nback')"); await sleep(250);
+      // 11) nback: double click Yes (real trial timing; readyCountdown stubbed)
+      srReset(); realReady(); W.eval("openGames('nback')"); await sleep(30);
       var nbYes = D.getElementById('nbYes');
+      ck('game/nback trial shown', !!nbYes);
       if (nbYes) { nbYes.click(); nbYes.click(); }
       ck('game/nback double click counts once', W.eval("nbTotal") === 1, 'total=' + W.eval("nbTotal"));
-      W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/nback close clean', gs.timers === 0 && gs.intervals === 0);
+      W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/nback close clean', gs.timers === 0 && gs.intervals === 0); shortReady();
 
       // 12) pattern: double click a target tile
       srReset(); W.eval("openGames('pattern')"); await sleep(250);
