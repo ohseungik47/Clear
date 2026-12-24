@@ -64,7 +64,15 @@
     if (!str) return null;
     str = String(str).trim();
     if (!str || str === 'transparent' || str === 'none' || str === 'currentcolor') return null;
-    var m = str.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s\/]+([\d.]+%?))?\s*\)$/i);
+    var m = str.match(/^rgba?\(([^)]*)\)$/i);
+    if (m) {
+      var body = m[1].trim(), alpha = 1, sl = body.split('/');
+      if (sl.length === 2) { var av = sl[1].trim(); alpha = av.indexOf('%') >= 0 ? parseFloat(av) / 100 : parseFloat(av); body = sl[0].trim(); }
+      var parts = body.split(/[,\s]+/).filter(function (x) { return x.length; });
+      if (parts.length >= 4) { var a4 = parts[3]; alpha = a4.indexOf('%') >= 0 ? parseFloat(a4) / 100 : parseFloat(a4); }
+      if (parts.length >= 3) return { r: +parts[0], g: +parts[1], b: +parts[2], a: alpha };
+    }
+    m = str.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s\/]+([\d.]+%?))?\s*\)$/i);
     if (m) { var a = 1; if (m[4] !== undefined) a = m[4].indexOf('%') >= 0 ? parseFloat(m[4]) / 100 : parseFloat(m[4]); return { r: +m[1], g: +m[2], b: +m[3], a: a }; }
     m = str.match(/^color\(\s*srgb\s+([\d.eE+-]+)\s+([\d.eE+-]+)\s+([\d.eE+-]+)(?:\s*\/\s*([\d.]+%?))?\s*\)$/i);
     if (m) { var a2 = 1; if (m[4] !== undefined) a2 = m[4].indexOf('%') >= 0 ? parseFloat(m[4]) / 100 : parseFloat(m[4]); return { r: Math.max(0, Math.min(255, +m[1] * 255)), g: Math.max(0, Math.min(255, +m[2] * 255)), b: Math.max(0, Math.min(255, +m[3] * 255)), a: a2 }; }
@@ -105,6 +113,16 @@
     while ((m = rx.exec(str))) { var c = parseCssColor(m[0]); if (c && c.a > 0) out.push(c); }
     return out;
   }
+  function splitTop(s) {
+    var out = [], depth = 0, cur = '';
+    for (var i = 0; i < s.length; i++) {
+      var ch = s[i];
+      if (ch === '(') depth++; else if (ch === ')') depth--;
+      if (ch === ',' && depth === 0) { out.push(cur.trim()); cur = ''; } else cur += ch;
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+  }
   function capCands(list, max) {
     var seen = {}, uniq = [];
     list.forEach(function (c) { var k = hex(c); if (!seen[k]) { seen[k] = 1; uniq.push(c); } });
@@ -138,8 +156,13 @@
       if (bc && bc.a > 0) cands = cands.map(function (c) { return blend({ r: bc.r, g: bc.g, b: bc.b, a: bc.a * op }, c); });
       var bi = cs.backgroundImage;
       if (bi && bi !== 'none' && /gradient\(/i.test(bi)) {
-        var cols = extractColors(bi);
-        if (cols.length) {
+        // background-image layers: first is on top, last is at the bottom → composite bottom-up
+        var layers = splitTop(bi);
+        for (var li = layers.length - 1; li >= 0; li--) {
+          var lay = layers[li];
+          if (!/gradient\(/i.test(lay)) continue;
+          var cols = extractColors(lay);
+          if (!cols.length) continue;
           var next = [];
           cols.slice(0, 6).forEach(function (sc) {
             cands.forEach(function (c) { next.push(blend({ r: sc.r, g: sc.g, b: sc.b, a: sc.a * op }, c)); });
@@ -157,10 +180,13 @@
       if (cl.length) s += '.' + cl.join('.');
       return s;
     }
+    var openModals = [].slice.call(D.querySelectorAll('.sheet.open, .gscreen.open, .lb-modal.open')).filter(function (e) { return !e.classList.contains('closing'); });
+    var scopeRoot = openModals.length ? openModals[openModals.length - 1] : null;
     var all = D.querySelectorAll('*');
     for (var i = 0; i < all.length; i++) {
       var el = all[i], tag = el.tagName;
       if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|HEAD|META|LINK|TITLE|OPTION|DATALIST|BR|HR|SOURCE|TRACK)$/.test(tag)) continue;
+      if (scopeRoot && !scopeRoot.contains(el)) continue;
       var hasText = false;
       for (var c = el.firstChild; c; c = c.nextSibling) { if (c.nodeType === 3 && c.nodeValue.trim().length > 0) { hasText = true; break; } }
       if (!hasText) continue;
@@ -196,6 +222,7 @@
     var ins = D.querySelectorAll('input[placeholder], textarea[placeholder]');
     for (var j = 0; j < ins.length; j++) {
       var inp = ins[j];
+      if (scopeRoot && !scopeRoot.contains(inp)) continue;
       var ics = CS(inp);
       if (ics.display === 'none' || ics.visibility === 'hidden') continue;
       var ir = inp.getBoundingClientRect(); if (ir.width < 2 || ir.height < 2) continue;
@@ -210,6 +237,7 @@
     // control icons (svg shapes inside interactive controls) — non-text 3:1
     var ctrls = D.querySelectorAll('button, a, summary, [role="button"], label, .tab');
     ctrls.forEach(function (ctrl) {
+      if (scopeRoot && !scopeRoot.contains(ctrl)) return;
       if (ctrl.closest('[hidden]')) return;
       var cr = ctrl.getBoundingClientRect(); if (cr.width < 2 || cr.height < 2) return;
       var svgs = ctrl.querySelectorAll('svg');
