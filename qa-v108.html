@@ -48,7 +48,7 @@
     });
   }
   var L10 = ['ko', 'en', 'zh', 'ja', 'ru', 'es', 'fr', 'de', 'pt', 'hi'];
-  var HL = { en: 'en', zh: 'zh-CN', hi: 'hi', es: 'es', fr: 'fr', pt: 'pt-BR', ru: 'ru', de: 'de', ja: 'ja', ko: 'ko' };
+  var HL = { en: 'en', zh: 'zh-CN', hi: 'hi', es: 'es', fr: 'fr', pt: 'pt', ru: 'ru', de: 'de', ja: 'ja', ko: 'ko' };
   function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function seedWeek(days, fn) {
     var st = {};
@@ -113,11 +113,12 @@
       var dtN = (D.querySelector('[data-cat="diet"] .note') || {}).textContent || '';
       ck(tag + '/exercise note updated', exN.indexOf(EX_NOTE_NEW[l]) >= 0 && exN.indexOf(EX_NOTE_OLD[l]) < 0, exN.slice(0, 110));
       ck(tag + '/diet note updated', dtN.indexOf(DIET_NOTE_NEW[l]) >= 0 && dtN.indexOf(DIET_NOTE_OLD[l]) < 0, dtN.slice(0, 110));
-      var riskTxt = ((D.getElementById('riskSheet') || {}).textContent) || '';
-      ck(tag + '/hearing claim updated', riskTxt.indexOf(HEAR_NEW[l]) >= 0 && (!HEAR_OLD[l] || riskTxt.indexOf(HEAR_OLD[l]) < 0));
+      W.eval("document.querySelectorAll('#riskSheet input[data-r]').forEach(function(x){x.checked=true;}); showRisk();");
+      var riskTxt = ((D.getElementById('riskOut') || {}).textContent) || '';
+      ck(tag + '/hearing claim updated', riskTxt.indexOf(HEAR_NEW[l]) >= 0 && (!HEAR_OLD[l] || riskTxt.indexOf(HEAR_OLD[l]) < 0), riskTxt.slice(0, 60));
       ck(tag + '/inactivity claim updated', riskTxt.indexOf(EXRISK_NEW[l]) >= 0 && riskTxt.indexOf(EXRISK_OLD[l]) < 0);
       var dtSrc = ((D.getElementById('dtGuideSrc') || {}).textContent) || '';
-      var dtList = ((D.getElementById('dtGuideList') || {}).textContent) || '';
+      var dtList = ((D.getElementById('dtGuideSheet') || {}).textContent) || '';
       ck(tag + '/diet src J Neurol not Eur J Nutr', dtSrc.indexOf('J Neurol') >= 0 && dtSrc.indexOf('Eur J Nutr') < 0);
       ck(tag + '/diet Wang CI caveat', dtSrc.indexOf(WANG_NEW[l]) >= 0, dtSrc.slice(0, 80));
       ck(tag + '/diet balance updated', dtList.indexOf(BAL_NEW[l]) >= 0);
