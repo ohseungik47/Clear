@@ -2298,7 +2298,7 @@
       ck('timer: viewing yesterday shows today-save hint', Number(ev(tw, 'dayOffset')) === -1 && tmBtn.textContent.indexOf('오늘 기록에 저장') >= 0, tmBtn.textContent);
       const keyToday = String(ev(tw, 'dateKey(todayD)'));
       const keyYest = String(ev(tw, 'dateKey(viewDate())'));
-      const exToday0 = Number(ev(tw, 'getEntry(todayKey()).exercise || 0'));
+      const exToday0 = Number(ev(tw, 'getEntry(dateKey(todayD)).exercise || 0'));
       const exYest0 = Number(ev(tw, 'getEntry(dateKey(viewDate())).exercise || 0'));
       tw.localStorage.setItem('mindgarden_timer', String(Date.now() - 5 * 60000 - 3000));
       tw.renderTimer(); await sl(60);
@@ -2307,7 +2307,7 @@
       tw.toggleTimer(); await sl(120);
       const toastTxt = ((td.querySelector('.toast') || {}).textContent || '');
       ck('timer: stop toast says today record', toastTxt.indexOf('오늘 기록에') >= 0, toastTxt.slice(0, 60));
-      ck('timer: 5 min added to TODAY entry (not viewed yesterday)', Number(ev(tw, 'getEntry(todayKey()).exercise')) === exToday0 + 5, ev(tw, 'getEntry(todayKey()).exercise') + ' vs ' + exToday0);
+      ck('timer: 5 min added to TODAY entry (not viewed yesterday)', Number(ev(tw, 'getEntry(dateKey(todayD)).exercise')) === exToday0 + 5, ev(tw, 'getEntry(dateKey(todayD)).exercise') + ' vs ' + exToday0 + ' (viewed ' + ev(tw, 'getEntry(dateKey(viewDate())).exercise') + ')');
       ck('timer: viewed yesterday entry unchanged', Number(ev(tw, 'getEntry(dateKey(viewDate())).exercise')) === exYest0, ev(tw, 'getEntry(dateKey(viewDate())).exercise') + ' vs ' + exYest0);
       ck('timer: saved today key is really today, not viewed yesterday', Number(ev(tw, 'store["' + keyYest + '"].exercise')) === exYest0 && keyYest !== keyToday, keyToday + ' / ' + keyYest);
       tw.shiftDay(1); await sl(120);
