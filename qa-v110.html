@@ -552,11 +552,20 @@
       return s;
     }
     function txt(el) { return (el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || '').replace(/\s+/g, ' ').trim().slice(0, 36); }
+    function scrollAnc(el) {
+      var p = el.parentElement;
+      while (p && p !== D.body && p !== de) {
+        var c = CS(p);
+        if (/auto|scroll/.test(c.overflowX + ' ' + c.overflowY)) return p;
+        p = p.parentElement;
+      }
+      return null;
+    }
     function clipAnc(el) {
       var p = el.parentElement;
       while (p && p !== D.body && p !== de) {
         var c = CS(p);
-        if (/hidden|clip|auto|scroll/.test(c.overflowX + ' ' + c.overflowY)) return p;
+        if (/hidden|clip/.test(c.overflowX + ' ' + c.overflowY)) return p;
         p = p.parentElement;
       }
       return null;
@@ -581,7 +590,7 @@
       var hasTxt = false; for (var c = el.firstChild; c; c = c.nextSibling) { if (c.nodeType === 3 && c.nodeValue.trim()) { hasTxt = true; break; } }
       var isCtrl = /^(BUTTON|A|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(tag) || el.getAttribute('role') === 'button' || el.classList.contains('check-item');
       var pe = cs.pointerEvents;
-      if ((hasTxt || isCtrl) && pe !== 'none') {
+      if ((hasTxt || isCtrl) && pe !== 'none' && !scrollAnc(el)) {
         if (r.right > winW + 1 || r.left < -1) {
           var anc = clipAnc(el);
           if (!anc) res.issues.push({ screen: screen, type: 'overflow', sig: sig(el), text: txt(el), detail: 'l=' + Math.round(r.left) + ' r=' + Math.round(r.right) + ' winW=' + winW });
@@ -606,7 +615,7 @@
         if (tag === 'INPUT' && (el.type === 'checkbox' || el.type === 'radio')) continue;
         if (r.width < 2 || r.height < 2) continue;
         if (el.closest('.sw-update') || el.closest('.toast')) continue;
-        ctrls.push({ el: el, r: r, sig: sig(el), txt: txt(el), bar: !!el.closest('.bottombar') });
+        ctrls.push({ el: el, r: r, sig: sig(el), txt: txt(el), bar: !!el.closest('.bottombar'), stick: /^(sticky|fixed)$/.test(cs.position) });
       }
     }
     for (var a = 0; a < ctrls.length; a++) {
@@ -614,6 +623,7 @@
         var A = ctrls[a], B = ctrls[b];
         if (A.el.contains(B.el) || B.el.contains(A.el)) continue;
         if (A.bar !== B.bar) continue; // fixed bottom navigation sits over scrolling content by design
+        if (A.stick || B.stick) continue; // sticky/fixed bars overlay scrolling content by design
         var ix = Math.min(A.r.right, B.r.right) - Math.max(A.r.left, B.r.left);
         var iy = Math.min(A.r.bottom, B.r.bottom) - Math.max(A.r.top, B.r.top);
         if (ix > 2 && iy > 2 && ix * iy > 12) res.issues.push({ screen: screen, type: 'overlap', sig: A.sig + ' <> ' + B.sig, text: (A.txt + ' | ' + B.txt).slice(0, 48), detail: 'ix=' + Math.round(ix) + ' iy=' + Math.round(iy) });

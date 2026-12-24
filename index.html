@@ -4349,6 +4349,11 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   .mcard.matched .mcard-front::before { color: var(--on-accent); }
   .wcell.sel::after { color: var(--on-accent); }
   .trcell.done::after, .trcell.tr-l.done::after { color: var(--on-accent); }
+  /* 320px 삼중 모드: 설정 표시 모드 선택·식단 기록 헤더 줄바꿈, 새 버전 안내 바 폭(줌 보정) */
+  .tsel { flex-wrap: wrap; }
+  .exp-head { flex-wrap: wrap; }
+  .sw-update { left: 8px; right: 8px; width: auto; max-width: 430px; margin: 0 auto; transform: translateY(14px); }
+  .sw-update.show { transform: none; }
   /* 좁은 화면(320px, 스크롤바 폭 포함)에서도 하단 7개 탭 44px */
   @media (max-width: 340px) {
     .tabs.bottombar, html.fs-large .bottombar, html.easy-mode .bottombar { padding-left: 0; padding-right: 0; }
