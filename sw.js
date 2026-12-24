@@ -1,6 +1,6 @@
-// v106: about.html 10개 언어·하단 탭 하이브리드 라벨·주간 통계 사전화 + v105 설치 원자성 유지 · activate에서 필수 자산 누락까지 실제 확인
+// v107: about·privacy 10개 언어 정밀 검수(근거 링크 FINGER PMID 교정·문장/격식/국가 맥락) + 주간 통계 횟수 단수·복수 + v106 설치 원자성 유지
 //      페이지 이동은 네트워크 우선(오프라인이면 캐시), 정적 자산은 캐시 우선으로 비행기 모드에서도 동작
-const CACHE_NAME = 'mindgarden-v106';
+const CACHE_NAME = 'mindgarden-v107';
 // 필수 앱 셸: 하나라도 캐시에 들어오지 못하면 설치를 실패시켜 기존 정상 캐시와 구 워커를 그대로 둬요.
 const REQUIRED_ASSETS = [
   './',
