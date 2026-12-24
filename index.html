@@ -9182,13 +9182,18 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
         if (lang === 'es') out = out.replace('veces', cn === 1 ? 'vez' : 'veces');
         else if (lang === 'pt') out = out.replace('vezes', cn === 1 ? 'vez' : 'vezes');
         else if (lang === 'ru') out = out.replace(/раз$/, ruPlural(cn, 'раз', 'раза', 'раз'));
+      } else if (key === '주간 통계 값 · 사회') {
+        // v107: '사회활동 일수' 단위도 1일 때 단수형으로 (es: día, de: Tag)
+        const sn = Number(num);
+        if (lang === 'es') out = out.replace('días', sn === 1 ? 'día' : 'días');
+        else if (lang === 'de') out = out.replace('Tage', sn === 1 ? 'Tag' : 'Tage');
       }
       return out;
     };
     const S = [
       ['🏃', wv('주간 통계 값 · 운동', ex, ex + '분', ex + ' min', ex + '分钟'), wt('주간 통계 · 운동', '운동', 'Exercise', '运动')],
       ['🥗', wv('주간 통계 값 · 식단', dv, dv + '개', dv + '/day', dv + '项'), wt('주간 통계 · 식단 평균', '일평균 식단', 'Diet avg', '日均饮食')],
-      ['👥', wv('주간 통계 값 · 사회', soc, soc + '일', soc + ' days', soc + '天'), wt('주간 통계 · 사회활동', '사회활동', 'Social', '社交活动')],
+      ['👥', wv('주간 통계 값 · 사회', soc, soc + '일', soc + (soc === 1 ? ' day' : ' days'), soc + '天'), wt('주간 통계 · 사회활동', '사회활동', 'Social', '社交活动')],
       ['🧠', wv('주간 통계 값 · 인지', String(cog), cog + '회', cog + (cog === 1 ? ' time' : ' times'), cog + '次'), wt('주간 통계 · 인지활동', '인지활동', 'Cognitive', '认知活动')],
       ['📅', wv('주간 통계 값 · 기록일', act, act + '/7일', act + '/7', act + '/7天'), wt('주간 통계 · 기록한 날', '기록한 날', 'Days logged', '记录天数')]
     ];
