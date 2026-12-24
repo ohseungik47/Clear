@@ -1,6 +1,6 @@
-// v102: v101 실사용 종합 점검 — RU 운동 가이드 '안전 수칙' 소문자 헤딩 수정(Советы по безопасности) · 외부 링크 rel noopener noreferrer 8곳 · 320px 삼중 스트레스(쉬운 화면+큰 글자+다크) 가로 넘침 수정(주간 격자·rx 점수 카드·기둥 헤딩·Lancet 칩·기분 버튼·준비 칩, DE/RU 긴 단어 줄바꿈)
+// v103: 9개 언어 288건 3차 정독 감사 반영(딕셔너리·문자열 전수 교정, 공통 폴백/치환자/단위 공백/식단 힌트/로케일 수정) · v102 마감(숨은 광고 슬롯 CSS·HTML·JS 및 ads.txt 정리, privacy.html OG/메타 보강, 320px 쉬운 화면 하단 탭 말줄임 완화)
 //      페이지 이동은 네트워크 우선(오프라인이면 캐시), 정적 자산은 캐시 우선으로 비행기 모드에서도 동작
-const CACHE_NAME = 'mindgarden-v102';
+const CACHE_NAME = 'mindgarden-v103';
 const ASSETS = [
   './',
   './index.html',
