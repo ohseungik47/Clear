@@ -552,6 +552,15 @@
       return s;
     }
     function txt(el) { return (el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || '').replace(/\s+/g, ' ').trim().slice(0, 36); }
+    function stuckAnc(el) {
+      var p = el;
+      while (p && p !== D.body) {
+        var c = CS(p);
+        if (/^(sticky|fixed)$/.test(c.position)) return true;
+        p = p.parentElement;
+      }
+      return false;
+    }
     function scrollAnc(el) {
       var p = el.parentElement;
       while (p && p !== D.body && p !== de) {
@@ -615,7 +624,7 @@
         if (tag === 'INPUT' && (el.type === 'checkbox' || el.type === 'radio')) continue;
         if (r.width < 2 || r.height < 2) continue;
         if (el.closest('.sw-update') || el.closest('.toast')) continue;
-        ctrls.push({ el: el, r: r, sig: sig(el), txt: txt(el), bar: !!el.closest('.bottombar'), stick: /^(sticky|fixed)$/.test(cs.position) });
+        ctrls.push({ el: el, r: r, sig: sig(el), txt: txt(el), bar: !!el.closest('.bottombar'), stick: stuckAnc(el) });
       }
     }
     for (var a = 0; a < ctrls.length; a++) {
