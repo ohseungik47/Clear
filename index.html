@@ -4282,7 +4282,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     html.fs-large .week-grid { grid-template-columns: 40px repeat(7, minmax(0, 1fr)); gap: 3px; }
     html.fs-large .week-grid .day-label { font-size: 9.5px; }
     html.fs-large .moods button { font-size: 23px; }
-    html.easy-mode .wstats, html.fs-large .wstats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    html.easy-mode .wstats, html.fs-large .wstats { grid-template-columns: repeat(auto-fit, minmax(82px, 1fr)); }
   }
   @media (max-width: 360px) {
     html.easy-mode .daynav, html.fs-large .daynav { flex-wrap: wrap; row-gap: 6px; }
