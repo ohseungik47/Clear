@@ -206,7 +206,7 @@
       if (el.closest('.sr-only,.lg-sr,.visually-hidden,[hidden],.kb-hint')) continue;
       var det0 = el.closest('details');
       if (det0 && !det0.open && !el.closest('summary')) continue;
-      if (/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+$/u.test(txt0.trim())) continue;
+      if (/^[^\w\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u0900-\u097F\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F\u3040-\u30FF\u4E00-\u9FFF\s]+$/.test(txt0.trim())) continue;
       var cs = CS(el);
       if (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse') continue;
       var r = el.getBoundingClientRect();
@@ -747,11 +747,12 @@
       ck('reload happened (fresh document)', D2.documentElement.getAttribute('data-v109-mark') === null && !D2.getElementById('swUpdate'));
       ck('no notice after reload', !(D2.getElementById('swUpdate') || D2.querySelector('.sw-update')));
       log('after reload title=' + D2.title);
-    }
-    // dismiss path: fire again then click close
-    if (notice()) {
-      var x = notice().querySelector('.sw-x');
-      if (x) { x.click(); await sleep(150); ck('notice close button dismisses', !notice()); } else ck('notice has close button', false);
+      // dismiss path: a later controllerchange shows the bar again; the close button hides it
+      try { W2.navigator.serviceWorker.dispatchEvent(new W2.Event('controllerchange')); } catch (e4) {}
+      await sleep(500);
+      var nb2 = D2.getElementById('swUpdate') || D2.querySelector('.sw-update');
+      ck('notice reappears on next controllerchange', !!nb2);
+      if (nb2) { var x = nb2.querySelector('.sw-x'); if (x) { x.click(); await sleep(200); ck('notice close button dismisses', !(D2.getElementById('swUpdate') || D2.querySelector('.sw-update'))); } else ck('notice has close button', false); }
     }
     ck('no js error', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
     finish('sw');
