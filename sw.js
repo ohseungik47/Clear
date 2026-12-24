@@ -1,21 +1,25 @@
-// v104: 하단 탭 약칭(es/pt/fr/de/ru)·좁은 화면 하단 탭 바 보정 · 9개 언어 288건 3차 정독 감사 반영(딕셔너리·문자열 전수 교정, 공통 폴백/치환자/단위 공백/식단 힌트/로케일 수정) · v102 마감(숨은 광고 슬롯 CSS·HTML·JS 및 ads.txt 정리, privacy.html OG/메타 보강, 320px 쉬운 화면 하단 탭 말줄임 완화)
+// v105: ChatGPT 감사 반영 — 설치 원자성(필수 앱 셸 전부 성공해야 새 버전 활성화·구 캐시 삭제), 선택 자산만 실패 허용 · 자정 롤오버·손상 저장소 백업·모달 접근성·뒤로가기 정리
 //      페이지 이동은 네트워크 우선(오프라인이면 캐시), 정적 자산은 캐시 우선으로 비행기 모드에서도 동작
-const CACHE_NAME = 'mindgarden-v104';
-const ASSETS = [
+const CACHE_NAME = 'mindgarden-v105';
+// 필수 앱 셸: 하나라도 캐시에 들어오지 못하면 설치를 실패시켜 기존 정상 캐시와 구 워커를 그대로 둬요.
+const REQUIRED_ASSETS = [
   './',
   './index.html',
   './about.html',
   './privacy.html',
   './manifest.json',
-  './robots.txt',
-  './sitemap.xml',
   './icon-32.png',
   './icon-64.png',
   './icon-180.png',
   './icon-192.png',
   './icon-256.png',
   './icon-512.png',
-  './assets/og-clear.png',
+  './assets/og-clear.png'
+];
+// 선택 자산(운동 일러스트 등): 실패해도 설치는 계속하되, 가능한 것은 모두 캐시해요.
+const OPTIONAL_ASSETS = [
+  './robots.txt',
+  './sitemap.xml',
   './assets/exercise/bottle-lift.webp',
   './assets/exercise/brisk-walk.webp',
   './assets/exercise/clap-rhythm.webp',
@@ -33,22 +37,40 @@ const ASSETS = [
   './assets/exercise/walking-countdown.webp',
   './assets/exercise/wall-pushup.webp'
 ];
+const ASSETS = REQUIRED_ASSETS.concat(OPTIONAL_ASSETS);
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => Promise.all(ASSETS.map((url) => cache.add(url).catch(() => {}))))
-      .then(() => self.skipWaiting())
-      .catch(() => {})
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    try {
+      // 핵심 앱 셸은 원자적으로: 하나라도 실패하면 reject → 설치 실패 → 구 캐시 유지
+      await cache.addAll(REQUIRED_ASSETS);
+    } catch (e) {
+      // 반쪽 캐시를 남기지 않아요
+      try { await caches.delete(CACHE_NAME); } catch (e2) {}
+      throw e;
+    }
+    // 선택 자산은 개별 실패를 허용
+    await Promise.all(OPTIONAL_ASSETS.map((url) => cache.add(url).catch(() => {})));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    let full = false;
+    try {
+      const cache = await caches.open(CACHE_NAME);
+      const keys = await cache.keys();
+      full = keys.length >= REQUIRED_ASSETS.length;
+    } catch (e) { full = false; }
+    // 새 캐시가 필수 자산을 모두 갖췄을 때만 구 캐시를 정리해요
+    if (full) {
+      const names = await caches.keys();
+      await Promise.all(names.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)));
+    }
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', (event) => {

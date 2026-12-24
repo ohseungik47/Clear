@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ko">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="light dark">
-<title>Clear Privacy Policy</title>
+<title>클리어 개인정보처리방침</title>
 <meta name="description" content="클리어(Clear) 개인정보처리방침 — 기기에만 저장되는 기록, 익명 사용 통계, 외부 서비스 이용 안내.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://ohseungik47.github.io/Clear/privacy.html">
@@ -34,7 +34,7 @@
   p, li { margin: 6px 0; }
   .date { color: #777; font-size: 14px; }
   .lang-sw { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 18px; max-width: 460px; }
-  .lang-sw button { min-height: 40px; }
+  .lang-sw button { min-height: 44px; }
   .lang-sw button { border: 1px solid #ccc; background: transparent; color: inherit; border-radius: 14px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lang-sw button[aria-pressed="true"] { background: #2B3821; color: #F6F0E0; border-color: #2B3821; font-weight: 700; }
   section[hidden] { display: none; }
@@ -58,7 +58,7 @@
   <button type="button" data-l="ko">한국어</button>
 </div>
 
-<section id="en" lang="en">
+<section id="en" lang="en" hidden>
 <h1>Clear Privacy Policy</h1>
 <p class="date">Effective: December 22, 2026</p>
 
@@ -268,7 +268,7 @@
 <p>Google Play ストアのアプリ情報に表示されている開発者連絡先までお問い合わせください。</p>
 </section>
 
-<section id="ko" lang="ko" hidden>
+<section id="ko" lang="ko">
 <h1>클리어 개인정보처리방침</h1>
 <p class="date">시행일: 2026년 12월 22일</p>
 
@@ -303,7 +303,7 @@
     var LANGS = ['en', 'zh', 'hi', 'es', 'fr', 'pt', 'ru', 'de', 'ja', 'ko'];
     var TITLES = {"en": "Clear Privacy Policy", "zh": "清朗隐私政策", "hi": "Clear गोपनीयता नीति", "es": "Política de privacidad de Clear", "fr": "Politique de confidentialité de Clear", "pt": "Política de privacidade do Clear", "ru": "Политика конфиденциальности Clear", "de": "Datenschutzerklärung von Clear", "ja": "Clear プライバシーポリシー", "ko": "클리어 개인정보처리방침"};
     var HTML_LANG = {"en": "en", "zh": "zh-CN", "hi": "hi", "es": "es", "fr": "fr", "pt": "pt", "ru": "ru", "de": "de", "ja": "ja", "ko": "ko"};
-    var lang = 'en';
+    var lang = 'ko';
     try { var v = localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY); if (LANGS.indexOf(v) >= 0) lang = v; } catch (e) {}
     function apply(l) {
       document.documentElement.lang = HTML_LANG[l] || l;
