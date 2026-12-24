@@ -2056,6 +2056,20 @@
       return;
     }
 
+    // ================================================================== ABOUTVIEW (screenshot helper)
+    if (mode === 'aboutview') {
+      const w0 = parseInt(qs.get('w') || '390', 10), h0 = parseInt(qs.get('h') || '844', 10);
+      setSize(w0, h0);
+      const AL = qs.get('lang') || 'ko';
+      try { localStorage.setItem('brainfit_lang', AL); localStorage.setItem('ttoryeot_lang', AL); } catch (e) {}
+      await new Promise(res => { let done = false; f.onload = () => { if (done) return; done = true; setTimeout(res, 520); }; f.src = './about.html?qa_tag_fixed=' + (window.__QAFIX || 'f1'); });
+      const ay = parseInt(qs.get('y') || '0', 10);
+      try { f.contentWindow.scrollTo(0, ay); } catch (e) {}
+      await sleep(220);
+      finish({ lang: AL, w: w0, h: h0 }, 'ABOUTVIEW ' + AL + ' ' + w0 + 'x' + h0);
+      return;
+    }
+
     // ================================================================== V106 (about 10 langs · hybrid tabs · wstats dict · timer copy)
     if (mode === 'v106') {
       const out = []; const ck = (n, ok, info) => out.push({ n: n, ok: !!ok, info: info === undefined ? '' : String(info) });
