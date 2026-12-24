@@ -576,10 +576,10 @@
       await sleep(200);
       var D = W.document;
       // wrap showResult counter and shorten gLater (keep original for one real-timing test)
-      W.eval("window.__origGLater = gLater; window.__origReady = readyCountdown; window.__origShowResult = showResult; window.__srCount = 0; showResult = function(o){ window.__srCount++; return __origShowResult.apply(this, arguments); }; gLater = function(fn, ms){ return __origGLater(fn, Math.min(ms || 0, 15)); };");
+      W.eval("(function(){ window.__origGLater = gLater; window.__fastReady = false; window.__realTiming = false; var __origReady = readyCountdown; window.__origReady = __origReady; window.__origShowResult = showResult; window.__srCount = 0; showResult = function(o){ window.__srCount++; return __origShowResult.apply(this, arguments); }; readyCountdown = function(box, hint, done){ if (window.__fastReady) { done(); return; } return __origReady.apply(this, arguments); }; gLater = function(fn, ms){ return __origGLater(fn, window.__realTiming ? (ms || 0) : Math.min(ms || 0, 15)); }; })()");
       function srReset() { W.eval("__srCount = 0;"); }
-      function realReady() { W.eval("gLater = window.__origGLater; readyCountdown = function(box, hint, done){ done(); };"); }
-      function shortReady() { W.eval("gLater = function(fn, ms){ return __origGLater(fn, Math.min(ms || 0, 15)); }; readyCountdown = window.__origReady;"); }
+      function realReady() { W.eval("__fastReady = true; __realTiming = true;"); }
+      function shortReady() { W.eval("__fastReady = false; __realTiming = false;"); }
 
       // 1) memory: rapid same-card double click, locked double click, close
       W.eval("openGames('memory')"); await sleep(60);
@@ -657,13 +657,14 @@
       ck('game/words double Check -> one result', W.eval("__srCount") === 1, 'sr=' + W.eval("__srCount"));
       W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/words close clean', gs.timers === 0 && gs.intervals === 0);
 
-      // 8) calc: double click option
-      srReset(); W.eval("openGames('calc')"); await sleep(200);
+      // 8) calc: double click option (real timeout timing so the question stays up)
+      srReset(); realReady(); W.eval("openGames('calc')"); await sleep(30);
       var cbtns = D.querySelectorAll('#gameAlt .calc-btn');
+      ck('game/calc options shown', cbtns.length === 3);
       if (cbtns.length) { cbtns[0].click(); cbtns[0].click(); }
       var calcDelta = W.eval("calcOk + (3 - calcLives)");
       ck('game/calc double click counts once', calcDelta === 1, 'delta=' + calcDelta);
-      W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/calc close clean', gs.timers === 0 && gs.intervals === 0 && !gs.clock);
+      W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/calc close clean', gs.timers === 0 && gs.intervals === 0 && !gs.clock); shortReady();
 
       // 9) speed: double click shape then double click slot (real flash timing 1.1s)
       srReset(); realReady(); W.eval("openGames('speed')"); await sleep(1260);
@@ -709,8 +710,8 @@
       gs = gstate(W); ck('switch/stroop->memory clears pending countdown', gs.cur === 'memory' && gs.timers === 0 && gs.intervals === 0, JSON.stringify(gs));
       W.eval("closeGames()");
 
-      // words real-timing close during study interval (wTick leak check): restore original gLater
-      W.eval("gLater = window.__origGLater;");
+      // words real-timing close during study interval (wTick leak check): real timers, no fast ready
+      W.eval("__realTiming = true; __fastReady = false;");
       W.eval("openGames('words')");
       await sleep(3800); // 3.4s ready countdown + study round
       gs = gstate(W); ck('leak/words study has wTick interval', gs.intervals >= 1, JSON.stringify(gs));
