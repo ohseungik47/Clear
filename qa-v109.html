@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Clear v109 QA Harness (temporary)</title>
+<style>
+  html, body { margin: 0; padding: 0; }
+  #f { border: 0; display: block; width: 390px; height: 844px; background: #fff; }
+  #out { font: 12px/1.4 monospace; white-space: pre-wrap; padding: 8px; }
+  body.view #out { display: none; }
+</style>
+</head>
+<body>
+<iframe id="f" title="qa frame"></iframe>
+<pre id="out">running…</pre>
+<script>
+(function () {
+  var qs = new URLSearchParams(location.search);
+  var mode = qs.get('mode') || 'contrast';
+  var f = document.getElementById('f');
+  var out = document.getElementById('out');
+  var lines = [], fails = 0, passes = 0;
+  function log(s) { lines.push(s); out.textContent = lines.join('\n'); }
+  function ck(name, cond, info) {
+    if (cond) { passes++; log('PASS ' + name + (info ? ' [' + info + ']' : '')); }
+    else { fails++; log('FAIL ' + name + (info ? ' [' + info + ']' : '')); }
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  window.__qerr = [];
+  function hook() {
+    try {
+      var w = f.contentWindow; if (!w || w.__h) return; w.__h = 1;
+      w.addEventListener('error', function (ev) { window.__qerr.push('err:' + (ev.message || ev.type)); });
+      w.addEventListener('unhandledrejection', function (ev) { window.__qerr.push('rej:' + ((ev.reason && ev.reason.message) || ev.reason)); });
+      var oe = w.console.error; w.console.error = function () { window.__qerr.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 200)); oe.apply(w.console, arguments); };
+      var ow = w.console.warn; w.__warns = w.__warns || []; w.console.warn = function () { w.__warns.push(Array.prototype.map.call(arguments, String).join(' ').slice(0, 200)); ow.apply(w.console, arguments); };
+    } catch (e) {}
+  }
+  function clearLS() { try { localStorage.clear(); } catch (e) {} }
+  function load(page, lang, extra) {
+    try { localStorage.setItem('brainfit_lang', lang); localStorage.setItem('ttoryeot_lang', lang); } catch (e) {}
+    if (extra) { try { Object.keys(extra).forEach(function (k) { if (extra[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, extra[k]); }); } catch (e) {} }
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error('load timeout ' + page)); }, 20000);
+      f.onload = function () { clearTimeout(t); setTimeout(function () { hook(); res(f.contentWindow); }, 350); };
+      f.src = './' + page + '?qa109=' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    });
+  }
+  function finish(tag) {
+    try { document.title = 'DONE ' + tag + ' pass=' + passes + ' fail=' + fails; } catch (e) {}
+    log('DONE ' + tag + ' pass=' + passes + ' fail=' + fails + ' qerr=' + window.__qerr.length + (window.__qerr.length ? ' :: ' + window.__qerr.slice(0, 3).join(' | ') : ''));
+    log('TOTAL pass=' + passes + ' fail=' + fails);
+    window.__done = true;
+  }
+
+  // =====================================================================
+  //  color utilities
+  // =====================================================================
+  var cv = document.createElement('canvas'); cv.width = cv.height = 1;
+  var cx = cv.getContext('2d', { willReadFrequently: true });
+  function parseCssColor(str) {
+    if (!str) return null;
+    str = String(str).trim();
+    if (!str || str === 'transparent' || str === 'none' || str === 'currentcolor') return null;
+    var m = str.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s\/]+([\d.]+%?))?\s*\)$/i);
+    if (m) { var a = 1; if (m[4] !== undefined) a = m[4].indexOf('%') >= 0 ? parseFloat(m[4]) / 100 : parseFloat(m[4]); return { r: +m[1], g: +m[2], b: +m[3], a: a }; }
+    m = str.match(/^color\(\s*srgb\s+([\d.eE+-]+)\s+([\d.eE+-]+)\s+([\d.eE+-]+)(?:\s*\/\s*([\d.]+%?))?\s*\)$/i);
+    if (m) { var a2 = 1; if (m[4] !== undefined) a2 = m[4].indexOf('%') >= 0 ? parseFloat(m[4]) / 100 : parseFloat(m[4]); return { r: Math.max(0, Math.min(255, +m[1] * 255)), g: Math.max(0, Math.min(255, +m[2] * 255)), b: Math.max(0, Math.min(255, +m[3] * 255)), a: a2 }; }
+    m = str.match(/^#([0-9a-f]{3,8})$/i);
+    if (m) {
+      var h = m[1];
+      if (h.length === 3 || h.length === 4) h = h.split('').map(function (c) { return c + c; }).join('');
+      return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16), a: h.length >= 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1 };
+    }
+    try {
+      cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#010203'; cx.fillStyle = str;
+      var got = cx.fillStyle;
+      if ((got === '#010203' || got === 'rgb(1, 2, 3)') && !/010203/i.test(str)) return null;
+      cx.fillRect(0, 0, 1, 1); var d = cx.getImageData(0, 0, 1, 1).data;
+      return { r: d[0], g: d[1], b: d[2], a: d[3] / 255 };
+    } catch (e) { return null; }
+  }
+  function blend(src, dst) {
+    var sa = src.a, da = dst.a;
+    var oa = sa + da * (1 - sa);
+    if (oa <= 0) return { r: 0, g: 0, b: 0, a: 0 };
+    return {
+      r: (src.r * sa + dst.r * da * (1 - sa)) / oa,
+      g: (src.g * sa + dst.g * da * (1 - sa)) / oa,
+      b: (src.b * sa + dst.b * da * (1 - sa)) / oa,
+      a: oa
+    };
+  }
+  function lum(c) {
+    function f1(v) { v = v / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+    return 0.2126 * f1(c.r) + 0.7152 * f1(c.g) + 0.0722 * f1(c.b);
+  }
+  function contrast(a, b) { var la = lum(a), lb = lum(b); var hi = Math.max(la, lb), lo = Math.min(la, lb); return (hi + 0.05) / (lo + 0.05); }
+  function hex(c) { function h(v) { v = Math.max(0, Math.min(255, Math.round(v))); return ('0' + v.toString(16)).slice(-2); } return '#' + h(c.r) + h(c.g) + h(c.b); }
+  function extractColors(str) {
+    var rx = /#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|color\([^)]*\)|hsla?\([^)]*\)|oklch\([^)]*\)|oklab\([^)]*\)|\b(?:white|black)\b/g;
+    var out = [], m;
+    while ((m = rx.exec(str))) { var c = parseCssColor(m[0]); if (c && c.a > 0) out.push(c); }
+    return out;
+  }
+  function capCands(list, max) {
+    var seen = {}, uniq = [];
+    list.forEach(function (c) { var k = hex(c); if (!seen[k]) { seen[k] = 1; uniq.push(c); } });
+    if (uniq.length <= max) return uniq;
+    uniq.sort(function (a, b) { return lum(a) - lum(b); });
+    var res = [uniq[0], uniq[uniq.length - 1]];
+    var step = (uniq.length - 1) / (max - 1);
+    for (var i = 1; i < max - 1; i++) res.push(uniq[Math.round(i * step)]);
+    return capCands(res, max);
+  }
+
+  // =====================================================================
+  //  DOM contrast audit
+  // =====================================================================
+  function auditDom(W, D, screen, opt) {
+    opt = opt || {};
+    var res = { screen: screen, checked: 0, fails: [], icons: 0, iconFails: [], gradText: 0, placeholders: 0 };
+    var csCache = new Map(), bgCache = new Map();
+    function CS(n) { var v = csCache.get(n); if (!v) { v = W.getComputedStyle(n); csCache.set(n, v); } return v; }
+    var zoom = 1; try { zoom = parseFloat(W.getComputedStyle(D.body).zoom) || 1; } catch (e) {}
+    var WHITE = { r: 255, g: 255, b: 255, a: 1 };
+    function getBg(el) {
+      if (bgCache.has(el)) return bgCache.get(el);
+      var p = el.parentElement;
+      var base = p ? getBg(p) : { cands: [WHITE], op: 1 };
+      var cs = CS(el);
+      var o = parseFloat(cs.opacity); if (!isFinite(o)) o = 1;
+      var op = base.op * o;
+      var cands = base.cands;
+      var bc = parseCssColor(cs.backgroundColor);
+      if (bc && bc.a > 0) cands = cands.map(function (c) { return blend({ r: bc.r, g: bc.g, b: bc.b, a: bc.a * op }, c); });
+      var bi = cs.backgroundImage;
+      if (bi && bi !== 'none' && /gradient\(/i.test(bi)) {
+        var cols = extractColors(bi);
+        if (cols.length) {
+          var next = [];
+          cols.slice(0, 6).forEach(function (sc) {
+            cands.forEach(function (c) { next.push(blend({ r: sc.r, g: sc.g, b: sc.b, a: sc.a * op }, c)); });
+          });
+          if (next.length) cands = capCands(next, 8);
+        }
+      }
+      var out = { cands: cands, op: op };
+      bgCache.set(el, out); return out;
+    }
+    function sigOf(el) {
+      var s = el.tagName.toLowerCase();
+      if (el.id) s += '#' + el.id;
+      var cl = (typeof el.className === 'string' ? el.className : (el.className && el.className.baseVal) || '').trim().split(/\s+/).filter(Boolean).slice(0, 2);
+      if (cl.length) s += '.' + cl.join('.');
+      return s;
+    }
+    var all = D.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i], tag = el.tagName;
+      if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|HEAD|META|LINK|TITLE|OPTION|DATALIST|BR|HR|SOURCE|TRACK)$/.test(tag)) continue;
+      var hasText = false;
+      for (var c = el.firstChild; c; c = c.nextSibling) { if (c.nodeType === 3 && c.nodeValue.trim().length > 0) { hasText = true; break; } }
+      if (!hasText) continue;
+      if (el.closest('.sr-only,.lg-sr,.visually-hidden,[hidden],.kb-hint')) continue;
+      var cs = CS(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse') continue;
+      var r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      var bgi = getBg(el);
+      if (bgi.op < 0.05) continue;
+      // gradient-clipped text (decorative wordmarks) — count & skip
+      if (cs.webkitBackgroundClip === 'text' || cs.backgroundClip === 'text') { res.gradText++; continue; }
+      var fg = parseCssColor(cs.webkitTextFillColor || cs.color) || parseCssColor(cs.color);
+      if (!fg || fg.a <= 0) continue;
+      var fs = parseFloat(cs.fontSize) || 14; var fsUsed = fs * zoom;
+      var fw = parseInt(cs.fontWeight, 10) || (cs.fontWeight === 'bold' ? 700 : 400);
+      var need = (fsUsed >= 24 || (fsUsed >= 18.66 && fw >= 700)) ? 3.0 : 4.5;
+      res.checked++;
+      var worst = Infinity, worstBg = null;
+      bgi.cands.forEach(function (bgc) {
+        var fgc = blend({ r: fg.r, g: fg.g, b: fg.b, a: fg.a * bgi.op }, bgc);
+        var cr = contrast(fgc, bgc);
+        if (cr < worst) { worst = cr; worstBg = bgc; }
+      });
+      if (worst + 0.005 < need) {
+        var txt = '';
+        for (var c2 = el.firstChild; c2 && txt.length < 40; c2 = c2.nextSibling) { if (c2.nodeType === 3) txt += c2.nodeValue; }
+        txt = txt.replace(/\s+/g, ' ').trim().slice(0, 32);
+        res.fails.push({ sig: sigOf(el), text: txt, ratio: Math.round(worst * 100) / 100, need: need, fg: hex(blend({ r: fg.r, g: fg.g, b: fg.b, a: fg.a * bgi.op }, worstBg)), bg: hex(worstBg), fs: Math.round(fsUsed * 10) / 10, fw: fw, dis: !!(el.disabled || el.closest('fieldset[disabled]')) });
+      }
+    }
+    // placeholders
+    var ins = D.querySelectorAll('input[placeholder], textarea[placeholder]');
+    for (var j = 0; j < ins.length; j++) {
+      var inp = ins[j];
+      var ics = CS(inp);
+      if (ics.display === 'none' || ics.visibility === 'hidden') continue;
+      var ir = inp.getBoundingClientRect(); if (ir.width < 2 || ir.height < 2) continue;
+      if (inp.closest('[hidden]')) continue;
+      var pcs = W.getComputedStyle(inp, '::placeholder');
+      var pfg = parseCssColor(pcs.color); if (!pfg || pfg.a <= 0) continue;
+      var pbgi = getBg(inp); res.placeholders++;
+      var pworst = Infinity, pbg = null;
+      pbgi.cands.forEach(function (bgc) { var cr = contrast(blend({ r: pfg.r, g: pfg.g, b: pfg.b, a: pfg.a * pbgi.op }, bgc), bgc); if (cr < pworst) { pworst = cr; pbg = bgc; } });
+      if (pworst + 0.005 < 4.5) res.fails.push({ sig: sigOf(inp) + '::placeholder', text: (inp.getAttribute('placeholder') || '').slice(0, 24), ratio: Math.round(pworst * 100) / 100, need: 4.5, fg: hex(blend({ r: pfg.r, g: pfg.g, b: pfg.b, a: pfg.a * pbgi.op }, pbg)), bg: hex(pbg), fs: Math.round((parseFloat(ics.fontSize) || 14) * zoom), fw: 400, dis: false });
+    }
+    // control icons (svg shapes inside interactive controls) — non-text 3:1
+    var ctrls = D.querySelectorAll('button, a, summary, [role="button"], label, .tab');
+    ctrls.forEach(function (ctrl) {
+      if (ctrl.closest('[hidden]')) return;
+      var cr = ctrl.getBoundingClientRect(); if (cr.width < 2 || cr.height < 2) return;
+      var svgs = ctrl.querySelectorAll('svg');
+      if (!svgs.length) return;
+      var cbgi = getBg(ctrl);
+      if (cbgi.op < 0.05) return;
+      var checked = 0;
+      svgs.forEach(function (svg) {
+        if (checked > 24) return;
+        var shapes = [svg].concat([].slice.call(svg.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse')));
+        shapes.forEach(function (sh) {
+          if (checked > 24) return;
+          var sr = sh.getBoundingClientRect(); if (sr.width < 3 || sr.height < 3) return;
+          var scs = CS(sh);
+          ['fill', 'stroke'].forEach(function (prop) {
+            var val = scs[prop]; if (!val || val === 'none' || val === 'transparent' || /url\(/i.test(val)) return;
+            var col = parseCssColor(val); if (!col || col.a <= 0) return;
+            checked++; res.icons++;
+            var wcr = Infinity, wbg = null;
+            cbgi.cands.forEach(function (bgc) { var cc = contrast(blend({ r: col.r, g: col.g, b: col.b, a: col.a * cbgi.op }, bgc), bgc); if (cc < wcr) { wcr = cc; wbg = bgc; } });
+            if (wcr + 0.005 < 3.0) res.iconFails.push({ sig: sigOf(ctrl) + '>' + sh.tagName.toLowerCase(), prop: prop, ratio: Math.round(wcr * 100) / 100, fg: hex(blend({ r: col.r, g: col.g, b: col.b, a: col.a * cbgi.op }, wbg)), bg: hex(wbg), label: (ctrl.getAttribute('aria-label') || ctrl.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 24) });
+          });
+        });
+      });
+    });
+    return res;
+  }
+
+  // aggregate per-screen fails into compact groups
+  function compact(screens) {
+    var groups = {}, totalChecked = 0, totalFails = 0, totalIcons = 0, totalIconFails = 0, gradText = 0, ph = 0;
+    screens.forEach(function (s) {
+      totalChecked += s.checked; totalFails += s.fails.length; totalIcons += s.icons; totalIconFails += s.iconFails.length; gradText += s.gradText; ph += s.placeholders;
+      s.fails.forEach(function (x) {
+        var k = s.screen + '|' + x.sig + '|' + x.fg + '|' + x.bg + '|' + x.need;
+        if (!groups[k]) groups[k] = { screen: s.screen, sig: x.sig, fg: x.fg, bg: x.bg, need: x.need, ratio: x.ratio, fs: x.fs, fw: x.fw, dis: x.dis, n: 0, text: x.text };
+        else { groups[k].n++; if (x.ratio < groups[k].ratio) groups[k].ratio = x.ratio; }
+      });
+      s.iconFails.forEach(function (x) {
+        var k = s.screen + '|' + x.sig + '|' + x.fg + '|' + x.bg + '|icon';
+        if (!groups[k]) groups[k] = { screen: s.screen, sig: x.sig, fg: x.fg, bg: x.bg, need: 3.0, ratio: x.ratio, fs: 0, fw: 0, dis: false, n: 0, text: x.label, icon: true };
+        else { groups[k].n++; if (x.ratio < groups[k].ratio) groups[k].ratio = x.ratio; }
+      });
+    });
+    var g = Object.keys(groups).map(function (k) { return groups[k]; });
+    g.sort(function (a, b) { return (a.ratio / a.need) - (b.ratio / b.need); });
+    return { totalChecked: totalChecked, totalFails: totalFails, totalIcons: totalIcons, totalIconFails: totalIconFails, gradText: gradText, placeholders: ph, groups: g, screens: screens.map(function (s) { return { screen: s.screen, checked: s.checked, fails: s.fails.length, icons: s.icons, iconFails: s.iconFails.length }; }) };
+  }
+
+  // =====================================================================
+  //  walk all app screens & audit
+  // =====================================================================
+  function simulateDarkDocs(D) {
+    // about/privacy use prefers-color-scheme; hoist dark media rules to simulate dark rendering
+    try {
+      var sheets = D.styleSheets;
+      for (var i = 0; i < sheets.length; i++) {
+        var rs = sheets[i].cssRules;
+        for (var j = 0; j < rs.length; j++) {
+          var r = rs[j];
+          if (r.type === 4 && /prefers-color-scheme\s*:\s*dark/i.test(r.conditionText || r.media.mediaText || '')) {
+            var txt = '';
+            for (var k = 0; k < r.cssRules.length; k++) txt += r.cssRules[k].cssText + '\n';
+            var st = D.createElement('style'); st.setAttribute('data-qa-dark', '1'); st.textContent = txt; D.head.appendChild(st);
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  async function runContrast() {
+    var theme = qs.get('theme') || 'light'; var easy = qs.get('easy') === '1'; var big = qs.get('big') === '1';
+    var scope = qs.get('scope') || 'app';
+    var extra = { mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: theme, mindgarden_easy_mode: easy ? '1' : '0', mindgarden_prefs: JSON.stringify({ fs: big ? 1 : 0, hc: false }), mindgarden_lang: null };
+    clearLS(); window.__qerr.length = 0;
+    var screens = [];
+    if (scope !== 'docs') {
+      var W = await load('index.html', 'ko', extra); await sleep(350);
+      var D = W.document;
+      screens.push(auditDom(W, D, 'home'));
+      var tabs = ['exercise', 'diet', 'social', 'cognitive', 'health'];
+      for (var i = 0; i < tabs.length; i++) { W.showCat(tabs[i]); await sleep(80); screens.push(auditDom(W, D, 'tab-' + tabs[i])); }
+      W.showCat('home'); await sleep(60);
+      try { W.openGames(); await sleep(350); screens.push(auditDom(W, D, 'games-hub')); } catch (e) { log('openGames err ' + e.message); }
+      try { W.openGame('memory'); await sleep(350); screens.push(auditDom(W, D, 'game-memory')); } catch (e) { log('openGame err ' + e.message); }
+      try { W.eval("showResult({title:'Result', stats:[['20','Moves'],['0:12','Time'],['20 · 0:12','Best']], bench:1.1, challenge:null})"); await sleep(500); screens.push(auditDom(W, D, 'game-result')); } catch (e) { log('showResult err ' + e.message); }
+      try { W.closeGames(); await sleep(250); } catch (e) {}
+      try { W.openBrainCheck(); await sleep(300); screens.push(auditDom(W, D, 'brain-check')); W.closeBrainCheck(); await sleep(250); } catch (e) { log('brain err ' + e.message); }
+      try { W.openSettings(); await sleep(300); screens.push(auditDom(W, D, 'settings')); W.closeSettings(); await sleep(250); } catch (e) { log('settings err ' + e.message); }
+      try { W.openLeaderboard(); await sleep(700); screens.push(auditDom(W, D, 'leaderboard')); W.closeLeaderboard(); await sleep(200); } catch (e) { log('lb err ' + e.message); }
+      try { W.openRisk(); await sleep(250); screens.push(auditDom(W, D, 'risk-sheet')); } catch (e) {}
+    }
+    if (scope !== 'app') {
+      var W2 = await load('about.html', 'ko', extra); await sleep(250);
+      if (theme === 'dark') simulateDarkDocs(W2.document);
+      await sleep(150);
+      screens.push(auditDom(W2, W2.document, 'about'));
+      var W3 = await load('privacy.html', 'ko', extra); await sleep(250);
+      if (theme === 'dark') simulateDarkDocs(W3.document);
+      await sleep(150);
+      screens.push(auditDom(W3, W3.document, 'privacy'));
+    }
+    var comp = compact(screens);
+    comp.combo = (theme || 'light') + (easy ? '+easy' : '') + (big ? '+big' : '');
+    window.__report = comp;
+    log('checked=' + comp.totalChecked + ' fails=' + comp.totalFails + ' icons=' + comp.totalIcons + ' iconFails=' + comp.totalIconFails + ' gradText=' + comp.gradText + ' placeholders=' + comp.placeholders);
+    comp.groups.slice(0, 60).forEach(function (g) { log((g.icon ? 'ICON ' : '') + g.screen + ' ' + g.sig + ' ' + g.ratio + '/' + g.need + ' fg=' + g.fg + ' bg=' + g.bg + ' fs=' + g.fs + (g.dis ? ' [disabled]' : '') + ' n=' + g.n + ' "' + g.text + '"'); });
+    ck('no js error', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
+    finish('contrast-' + comp.combo);
+  }
+
+  // =====================================================================
+  //  touch targets
+  // =====================================================================
+  function auditTargets(W, D, screen) {
+    var out = [];
+    var sel = 'button, a[href], summary, input:not([type=hidden]), select, textarea, [role="button"], label.check-item, label.toggle-row, label.rk, label.hb, label.bs-item';
+    var els = D.querySelectorAll(sel);
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.closest('[hidden]')) continue;
+      if (el.closest('.sr-only,.lg-sr,.visually-hidden')) continue;
+      var cs = W.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      if (el.getAttribute('aria-hidden') === 'true' && el.tabIndex < 0) continue;
+      var r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) continue;
+      var isInp = el.tagName === 'INPUT';
+      // checkbox/radio: use label box
+      if (isInp && (el.type === 'checkbox' || el.type === 'radio')) {
+        var lb = el.closest('label'); if (lb) { var lr = lb.getBoundingClientRect(); if (lr.width >= 44 && lr.height >= 44) continue; el = lb; r = lr; }
+      }
+      var inlineLink = el.tagName === 'A' && cs.display === 'inline' && el.closest('p,li,small,span');
+      if (r.width >= 44 - 0.5 && r.height >= 44 - 0.5) continue;
+      var sig = el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
+      out.push({ sig: sig, w: Math.round(r.width), h: Math.round(r.height), text: (el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || '').replace(/\s+/g, ' ').trim().slice(0, 26), inline: !!inlineLink });
+    }
+    return { screen: screen, list: out };
+  }
+
+  async function runTargets() {
+    var theme = qs.get('theme') || 'light'; var easy = qs.get('easy') === '1'; var big = qs.get('big') === '1';
+    var extra = { mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: theme, mindgarden_easy_mode: easy ? '1' : '0', mindgarden_prefs: JSON.stringify({ fs: big ? 1 : 0, hc: false }) };
+    clearLS(); window.__qerr.length = 0;
+    var W = await load('index.html', 'ko', extra); await sleep(300);
+    var D = W.document; var screens = [];
+    function add(name) { screens.push(auditTargets(W, D, name)); }
+    add('home');
+    var tabs = ['exercise', 'diet', 'social', 'cognitive', 'health'];
+    for (var i = 0; i < tabs.length; i++) { W.showCat(tabs[i]); await sleep(60); add('tab-' + tabs[i]); }
+    W.showCat('home'); W.openGames(); await sleep(300); add('games-hub');
+    W.openGame('memory'); await sleep(300); add('game-memory');
+    W.closeGames(); await sleep(200); W.openSettings(); await sleep(250); add('settings'); W.closeSettings(); await sleep(200);
+    W.openLeaderboard(); await sleep(500); add('leaderboard'); W.closeLeaderboard(); await sleep(200);
+    W.openBrainCheck(); await sleep(250); add('brain-check'); W.closeBrainCheck(); await sleep(200);
+    // aggregate groups
+    var groups = {}, total = 0, inlineCount = 0;
+    screens.forEach(function (s) { s.list.forEach(function (x) { total++; if (x.inline) { inlineCount++; return; } var k = x.sig + '|' + x.w + 'x' + x.h; if (!groups[k]) groups[k] = { screen: s.screen, sig: x.sig, w: x.w, h: x.h, n: 0, text: x.text }; groups[k].n++; }); });
+    var g = Object.keys(groups).map(function (k) { return groups[k]; });
+    g.sort(function (a, b) { return Math.min(a.w, a.h) - Math.min(b.w, b.h); });
+    window.__report = { combo: theme + (easy ? '+easy' : '') + (big ? '+big' : ''), total: total, inline: inlineCount, groups: g };
+    log('targets<44 total=' + total + ' inlineLinks=' + inlineCount + ' groups=' + g.length);
+    g.slice(0, 70).forEach(function (x) { log(x.screen + ' ' + x.sig + ' ' + x.w + 'x' + x.h + ' n=' + x.n + ' "' + x.text + '"'); });
+    ck('no js error', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
+    finish('targets-' + window.__report.combo);
+  }
+
+  // =====================================================================
+  //  keyboard & focus trap
+  // =====================================================================
+  function focusables(W, root) {
+    var sel = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+    return [].slice.call(root.querySelectorAll(sel)).filter(function (el) {
+      if (el.closest('[hidden]')) return false;
+      var r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false;
+      var cs = W.getComputedStyle(el); return cs.visibility !== 'hidden' && cs.display !== 'none';
+    });
+  }
+  function key(W, target, k, shift) {
+    var ev = new W.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, shiftKey: !!shift });
+    target.dispatchEvent(ev);
+    return ev.defaultPrevented;
+  }
+  function topModal(W, D) {
+    var m = [].slice.call(D.querySelectorAll('.sheet.open, .gscreen.open, .lb-modal.open')).filter(function (el) { return !el.classList.contains('closing'); });
+    return m.length ? m[m.length - 1] : null;
+  }
+  async function runKbd() {
+    clearLS(); window.__qerr.length = 0;
+    var extra = { mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: 'light', mindgarden_easy_mode: '0' };
+    var W = await load('index.html', 'ko', extra); await sleep(350);
+    var D = W.document;
+    // 1. focus ring visibility on representative controls
+    var samples = ['.daynav .dn', '.daynav .tool-btn', '.bottombar .tab', '.qc', '.check-item input', '#exFilters button', '.stepper button', '#cgCta'];
+    // ensure a tab with content visible
+    W.showCat('exercise'); await sleep(80);
+    for (var i = 0; i < samples.length; i++) {
+      var el = D.querySelector(samples[i]);
+      if (!el) { ck('focus ring ' + samples[i], false, 'missing'); continue; }
+      try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+      await sleep(20);
+      var cs = W.getComputedStyle(el);
+      var visible = el.matches(':focus-visible');
+      var ow = parseFloat(cs.outlineWidth) || 0, os = cs.outlineStyle, oc = cs.outlineColor;
+      var shadow = cs.boxShadow && cs.boxShadow !== 'none';
+      ck('focus ring ' + samples[i], visible && ((os !== 'none' && ow >= 2) || shadow), 'fv=' + visible + ' outline=' + os + ' ' + ow + 'px ' + oc + ' shadow=' + (shadow ? 'y' : 'n'));
+    }
+    W.showCat('home'); await sleep(60);
+    // 2. sheet focus management
+    var trig = D.querySelector('#cgCta') || D.querySelector('.qc');
+    try { trig.focus(); } catch (e) {}
+    W.openSettings(); await sleep(320);
+    var sheet = D.getElementById('settings');
+    ck('settings dialog role+modal', sheet.getAttribute('role') === 'dialog' && sheet.getAttribute('aria-modal') === 'true', sheet.getAttribute('role') + '/' + sheet.getAttribute('aria-modal'));
+    ck('settings focus enters dialog', sheet.contains(D.activeElement), (D.activeElement && (D.activeElement.id || D.activeElement.tagName)) || 'null');
+    var fa = focusables(W, sheet);
+    ck('settings focusables > 3', fa.length > 3, String(fa.length));
+    // Tab from last wraps to first
+    try { fa[fa.length - 1].focus(); } catch (e) {}
+    var prevented = key(W, D.activeElement, 'Tab', false);
+    await sleep(20);
+    ck('settings Tab wrap last->first', prevented && D.activeElement === fa[0], 'prevented=' + prevented + ' active=' + (D.activeElement && (D.activeElement.id || D.activeElement.className || D.activeElement.tagName)));
+    // Shift+Tab from first wraps to last
+    try { fa[0].focus(); } catch (e) {}
+    var prevented2 = key(W, D.activeElement, 'Tab', true);
+    await sleep(20);
+    ck('settings Shift+Tab wrap first->last', prevented2 && D.activeElement === fa[fa.length - 1], 'prevented=' + prevented2 + ' active=' + (D.activeElement && (D.activeElement.id || D.activeElement.className || D.activeElement.tagName)));
+    // background focus must be pulled back into dialog
+    var bg = D.querySelector('.bottombar .tab');
+    try { bg.focus(); } catch (e) {}
+    await sleep(40);
+    ck('settings background focus trapped', sheet.contains(D.activeElement), 'active=' + (D.activeElement && (D.activeElement.id || D.activeElement.className || D.activeElement.tagName)));
+    // nested dialog: risk sheet on top of settings
+    try { W.openRisk(); } catch (e) {}
+    await sleep(260);
+    var risk = D.getElementById('riskSheet');
+    var top = topModal(W, D);
+    ck('topmost modal is riskSheet', top === risk, top && top.id);
+    var rfa = focusables(W, risk);
+    try { rfa[rfa.length - 1].focus(); } catch (e) {}
+    var pr3 = key(W, D.activeElement, 'Tab', false); await sleep(20);
+    ck('risk Tab wrap stays in risk', (pr3 && rfa.indexOf(D.activeElement) >= 0) || risk.contains(D.activeElement), 'prevented=' + pr3 + ' inRisk=' + risk.contains(D.activeElement));
+    try { D.querySelector('.bottombar .tab').focus(); } catch (e) {}
+    await sleep(40);
+    ck('nested: background focus pulled into risk', risk.contains(D.activeElement), 'active=' + (D.activeElement && (D.activeElement.id || D.activeElement.className || D.activeElement.tagName)));
+    // Escape closes topmost (risk) and keeps settings
+    try { key(W, D.activeElement, 'Escape', false); } catch (e) {}
+    await sleep(320);
+    ck('Escape closes risk only', !risk.classList.contains('open') && sheet.classList.contains('open'), 'riskOpen=' + risk.classList.contains('open') + ' settingsOpen=' + sheet.classList.contains('open'));
+    ck('focus stays in settings after nested close', sheet.contains(D.activeElement), 'active=' + (D.activeElement && (D.activeElement.id || D.activeElement.className || D.activeElement.tagName)));
+    W.closeSettings(); await sleep(350);
+    // 3. game screen trap
+    W.openGames(); await sleep(350);
+    var gs = D.getElementById('gameScreen');
+    ck('gameScreen focus enters', gs.contains(D.activeElement), 'active=' + (D.activeElement && (D.activeElement.id || D.activeElement.className || D.activeElement.tagName)));
+    var gfa = focusables(W, gs);
+    try { gfa[gfa.length - 1].focus(); } catch (e) {}
+    var gp = key(W, D.activeElement, 'Tab', false); await sleep(20);
+    ck('game Tab wrap last->first', gp && D.activeElement === gfa[0], 'prevented=' + gp + ' active=' + (D.activeElement && (D.activeElement.id || D.activeElement.className || D.activeElement.tagName)));
+    try { D.querySelector('.bottombar .tab').focus(); } catch (e) {}
+    await sleep(40);
+    ck('game background focus trapped', gs.contains(D.activeElement), 'active=' + (D.activeElement && (D.activeElement.id || D.activeElement.className || D.activeElement.tagName)));
+    try { key(W, D.activeElement, 'Escape', false); } catch (e) {}
+    await sleep(300);
+    ck('Escape closes game hub', !gs.classList.contains('open'));
+    ck('no js error', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
+    window.__report = { pass: passes, fail: fails };
+    finish('kbd');
+  }
+
+  // =====================================================================
+  //  perf & resources
+  // =====================================================================
+  async function runPerf() {
+    clearLS(); window.__qerr.length = 0;
+    var extra = { mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: 'light', mindgarden_easy_mode: '0' };
+    var W = await load('index.html', 'ko', extra); await sleep(400);
+    var D = W.document;
+    var rep = {};
+    rep.domNodes = D.querySelectorAll('*').length;
+    rep.htmlBytes = D.documentElement.outerHTML.length;
+    rep.textNodes = (function () { var n = 0, w = D.createTreeWalker(D.body, 4); while (w.nextNode()) n++; return n; })();
+    var imgs = [].slice.call(D.images);
+    rep.images = imgs.length;
+    rep.imgNoDecoding = imgs.filter(function (im) { return im.getAttribute('decoding') !== 'async'; }).map(function (im) { return im.getAttribute('src'); });
+    rep.imgNoLazy = imgs.filter(function (im) { return im.getAttribute('loading') !== 'lazy' && !im.closest('header,.brand-lockup'); }).map(function (im) { return im.getAttribute('src'); });
+    rep.imgLazy = imgs.filter(function (im) { return im.getAttribute('loading') === 'lazy'; }).length;
+    // reduced motion CSS rules
+    var rmRules = 0, totalRules = 0;
+    try { [].forEach.call(D.styleSheets, function (sh) { try { [].forEach.call(sh.cssRules, function (r) { totalRules++; if (r.type === 4 && /prefers-reduced-motion/.test(r.conditionText || '')) rmRules++; }); } catch (e) {} }); } catch (e) {}
+    rep.rmRules = rmRules; rep.totalCssRules = totalRules;
+    // easy mode => reduceMotion true, confetti creates nothing
+    var c0 = D.querySelectorAll('.cf').length;
+    W.confetti(true); await sleep(80);
+    rep.cfNormal = D.querySelectorAll('.cf').length - c0;
+    W.setEasyMode(true); await sleep(200); D = W.document;
+    rep.reduceEasy = W.eval('reduceMotion()');
+    var c1 = D.querySelectorAll('.cf').length;
+    W.confetti(true); await sleep(80);
+    rep.cfEasy = D.querySelectorAll('.cf').length - c1;
+    // audio beep in easy? (reduceMotion doesn't control audio) skip
+    // timings
+    try { var pt = W.performance.timing; rep.domContentLoaded = pt.domContentLoadedEventEnd - pt.navigationStart; rep.loadEvent = pt.loadEventEnd - pt.navigationStart; rep.loadType = W.performance.getEntriesByType('navigation')[0] && W.performance.getEntriesByType('navigation')[0].type; } catch (e) {}
+    W.setEasyMode(false); await sleep(100);
+    // long tasks / resource count
+    try { rep.resources = W.performance.getEntriesByType('resource').length; } catch (e) {}
+    // CSS background lazy images? count <img loading=lazy in dynamic sheets
+    rep.qerr = window.__qerr.slice(0, 5);
+    rep.warns = (W.__warns || []).slice(0, 5);
+    window.__report = rep;
+    Object.keys(rep).forEach(function (k) { log(k + '=' + JSON.stringify(rep[k]).slice(0, 400)); });
+    ck('no js error', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
+    ck('confetti suppressed in easy/reduced motion', rep.cfEasy === 0, 'cfNormal=' + rep.cfNormal + ' cfEasy=' + rep.cfEasy);
+    finish('perf');
+  }
+
+  // =====================================================================
+  //  router
+  // =====================================================================
+  (async function main() {
+    try {
+      if (mode === 'contrast') await runContrast();
+      else if (mode === 'targets') await runTargets();
+      else if (mode === 'kbd') await runKbd();
+      else if (mode === 'perf') await runPerf();
+      else if (mode === 'games') await runGames();
+      else if (mode === 'sw') await runSw();
+      else if (mode === 'verify') await runVerify();
+      else { log('unknown mode ' + mode); finish('unknown'); }
+    } catch (e) {
+      log('EXCEPTION ' + (e && e.stack || e));
+      fails++; finish(mode + '-exception');
+    }
+  })();
+
+  async function runGames() { log('games mode not built yet'); finish('games-stub'); }
+  async function runSw() { log('sw mode not built yet'); finish('sw-stub'); }
+  async function runVerify() { log('verify mode not built yet'); finish('verify-stub'); }
+})();
+</script>
+</body>
+</html>
