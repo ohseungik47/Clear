@@ -308,7 +308,7 @@
     return { totalChecked: totalChecked, totalFails: totalFails, totalIcons: totalIcons, totalIconFails: totalIconFails, gradText: gradText, placeholders: ph, groups: g, screens: screens.map(function (s) { return { screen: s.screen, checked: s.checked, fails: s.fails.length, icons: s.icons, iconFails: s.iconFails.length }; }) };
   }
 
-  function simulateDarkDocs(D) {
+  function simulateDarkDocs(D, W) {
     try { D.documentElement.style.colorScheme = 'dark'; } catch (e) {}
     try {
       var sheets = D.styleSheets;
@@ -323,6 +323,13 @@
           }
         }
       }
+    } catch (e) {}
+    // pages that rely on the UA dark canvas (meta color-scheme light dark, no explicit bg) get Chrome's dark canvas colour
+    try {
+      var hb = W.getComputedStyle(D.documentElement).backgroundColor;
+      if (!hb || hb === 'rgba(0, 0, 0, 0)' || hb === 'transparent') D.documentElement.style.backgroundColor = '#121212';
+      var bb = W.getComputedStyle(D.body).backgroundColor;
+      if (bb && bb !== 'rgba(0, 0, 0, 0)' && bb !== 'transparent' && bb === 'rgb(255, 255, 255)') D.body.style.backgroundColor = '#121212';
     } catch (e) {}
   }
 
@@ -350,11 +357,11 @@
     }
     if (scope !== 'app') {
       var W2 = await load('about.html', 'ko', extra); await sleep(400);
-      if (theme === 'dark') simulateDarkDocs(W2.document);
+      if (theme === 'dark') simulateDarkDocs(W2.document, W2);
       await sleep(200);
       screens.push(auditDom(W2, W2.document, 'about'));
       var W3 = await load('privacy.html', 'ko', extra); await sleep(400);
-      if (theme === 'dark') simulateDarkDocs(W3.document);
+      if (theme === 'dark') simulateDarkDocs(W3.document, W3);
       await sleep(200);
       screens.push(auditDom(W3, W3.document, 'privacy'));
     }
@@ -798,6 +805,28 @@
     finish('verify');
   }
 
+  // ===================================================================== view mode (screenshots)
+  async function runView() {
+    window.__scene = async function (theme2, screen2, easy2, big2) {
+      var extra2 = { mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: theme2 || 'light', mindgarden_easy_mode: easy2 ? '1' : '0', mindgarden_prefs: JSON.stringify({ fs: big2 ? 1 : 0, hc: false }) };
+      clearLS();
+      var W = await load('index.html', 'ko', extra2); await sleep(650);
+      var D = W.document;
+      if (screen2 === 'settings') { W.openSettings(); await sleep(550); }
+      else if (screen2 === 'settings-goals') { W.openSettings('goals'); await sleep(550); }
+      else if (screen2 === 'games') { W.openGames(); await sleep(650); }
+      else if (screen2 === 'result') { W.openGames(); await sleep(500); W.openGame('stroop'); await sleep(250); W.eval("showResult({title:'모든 문제를 풀었어요!', stats:[['8','스테이지'],['12','정답'],['0:31','시간']], bench:1.3, challenge:null})"); await sleep(750); }
+      else if (screen2 === 'update') { W.showSwUpdate(); await sleep(400); }
+      else if (screen2 === 'board') { W.openGames(); await sleep(500); W.openLeaderboard(); await sleep(900); }
+      else { W.showCat(screen2 || 'home'); await sleep(300); }
+      document.body.classList.add('view');
+      document.title = 'VIEW ' + screen2 + ' ' + theme2;
+      return 'ok ' + screen2 + ' ' + theme2;
+    };
+    await window.__scene(QV('theme') || 'light', QV('screen') || 'home', QV('easy') === '1', QV('big') === '1');
+    finish('view');
+  }
+
   // ===================================================================== batch driver + router
   async function runNamed(name) {
     window.__qv = null;
@@ -825,6 +854,7 @@
   (async function main() {
     try {
       if (mode === 'batch') { await runBatch(); return; }
+      if (mode === 'view') { await runView(); return; }
       if (mode === 'contrast') await runContrast();
       else if (mode === 'targets') await runTargets();
       else if (mode === 'kbd') await runKbd();
