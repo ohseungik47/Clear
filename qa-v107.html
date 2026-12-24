@@ -177,7 +177,7 @@
       for (var c = 0; c < COUNTS.length; c++) {
         var l = L10[i], n = COUNTS[c];
         var items = []; for (var k = 0; k < n; k++) items.push('c' + k);
-        seedWeek(7, function (idx) { return idx === 0 ? { exercise: 0, diet: [], social: true, cognitive: items } : { exercise: 0, diet: [], social: idx === 1, cognitive: [] }; });
+        var socDays = c + 1; seedWeek(7, function (idx) { return idx === 0 ? { exercise: 0, diet: [], social: true, cognitive: items } : { exercise: 0, diet: [], social: idx < socDays, cognitive: [] }; });
         var W = await load('index.html', l, { mindgarden_intro: '1', mindgarden_stats_optout: '1' });
         await sleep(520);
         var D = W.document;
@@ -210,7 +210,8 @@
     await sleep(250);
     window.__done = true;
   }
-  (mode === 'view' ? runView() : runVerify()).catch(function (e) { fails++; log('FAIL boot ' + e.message); window.__done = true; });
+  var runPluralOnly = async function () { try { await verifyPlural(); } catch (e) { fails++; log('FAIL exception ' + e.message); } log('TOTAL pass=' + passes + ' fail=' + fails); document.title = 'QA107 ' + passes + '/' + (passes + fails); window.__done = true; };
+  (mode === 'view' ? runView() : mode === 'plural' ? runPluralOnly() : runVerify()).catch(function (e) { fails++; log('FAIL boot ' + e.message); window.__done = true; });
 })();
 </script>
 </body>
