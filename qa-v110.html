@@ -490,6 +490,8 @@
     var detailsFlag = QV('details') === '1';
     var tvw = +QV('w') || 390, tvh = +QV('h') || 844;
     f.style.width = tvw + 'px'; f.style.height = tvh + 'px';
+    // T<w>x<h> runs model a phone: overlay scrollbar (no classic scrollbar stealing layout width)
+    try { if (QV('nobar') === '1') f.setAttribute('scrolling', 'no'); else f.removeAttribute('scrolling'); } catch (e) {}
     var extra = { mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: theme, mindgarden_easy_mode: easy ? '1' : '0', mindgarden_prefs: JSON.stringify({ fs: big ? 1 : 0, hc: false }) };
     clearLS(); window.__qerr.length = 0;
     var W = await load('index.html', 'ko', extra); await sleep(600);
@@ -1096,7 +1098,7 @@
     window.__qv = null;
     if (name.indexOf('docs-') === 0) { window.__qv = { theme: name.slice(5), easy: '0', big: '0', scope: 'docs' }; await runContrast(); return; }
     if (name.indexOf('contrast-') === 0) { var t = name.slice(9).split('+'); window.__qv = { theme: t[0], easy: t.indexOf('easy') >= 0 ? '1' : '0', big: t.indexOf('big') >= 0 ? '1' : '0', details: t.indexOf('d') >= 0 ? '1' : '0', state: t.indexOf('s') >= 0 ? '1' : '0', scope: qs.get('scope') || 'app' }; await runContrast(); return; }
-    if (name.indexOf('targets') === 0 || /^T\d+x\d+-targets/.test(name)) { var m0 = name.match(/^T(\d+)x(\d+)-(.*)$/); var tn = m0 ? m0[3] : name; var t2 = tn.split('+'); window.__qv = { theme: t2[0] === 'targets' ? 'light' : t2[0], easy: t2.indexOf('easy') >= 0 ? '1' : '0', big: t2.indexOf('big') >= 0 ? '1' : '0', details: t2.indexOf('d') >= 0 ? '1' : '0', w: m0 ? m0[1] : '390', h: m0 ? m0[2] : '844' }; await runTargets(); return; }
+    if (name.indexOf('targets') === 0 || /^T\d+x\d+-targets/.test(name)) { var m0 = name.match(/^T(\d+)x(\d+)-(.*)$/); var tn = m0 ? m0[3] : name; var t2 = tn.split('+'); window.__qv = { theme: t2[0] === 'targets' ? 'light' : t2[0], easy: t2.indexOf('easy') >= 0 ? '1' : '0', big: t2.indexOf('big') >= 0 ? '1' : '0', details: t2.indexOf('d') >= 0 ? '1' : '0', w: m0 ? m0[1] : '390', h: m0 ? m0[2] : '844', nobar: m0 ? '1' : '0' }; await runTargets(); return; }
     if (name.indexOf('L-') === 0) { var p = name.split('-'); var wh = (p[1] || '390x844').split('x'); var fl = p[4] || ''; window.__qv = { w: wh[0], h: wh[1], lang: p[2] || 'ko', theme: p[3] || 'light', easy: fl.indexOf('e') >= 0 ? '1' : '0', big: fl.indexOf('b') >= 0 ? '1' : '0' }; await runLayout(); return; }
     if (name === 'kbd') { await runKbd(); return; }
     if (name === 'perf') { await runPerf(); return; }
