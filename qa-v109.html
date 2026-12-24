@@ -19,6 +19,7 @@
 (function () {
   var qs = new URLSearchParams(location.search);
   var mode = qs.get('mode') || 'contrast';
+  function QV(k) { return (window.__qv && window.__qv[k] !== undefined) ? String(window.__qv[k]) : (qs.get(k) || ''); }
   var f = document.getElementById('f');
   var out = document.getElementById('out');
   var lines = [], fails = 0, passes = 0;
@@ -320,8 +321,8 @@
   }
 
   async function runContrast() {
-    var theme = qs.get('theme') || 'light'; var easy = qs.get('easy') === '1'; var big = qs.get('big') === '1';
-    var scope = qs.get('scope') || 'app';
+    var theme = QV('theme') || 'light'; var easy = QV('easy') === '1'; var big = QV('big') === '1';
+    var scope = QV('scope') || 'app';
     var extra = { mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: theme, mindgarden_easy_mode: easy ? '1' : '0', mindgarden_prefs: JSON.stringify({ fs: big ? 1 : 0, hc: false }) };
     clearLS(); window.__qerr.length = 0;
     var screens = [];
@@ -385,7 +386,7 @@
     return { screen: screen, list: out };
   }
   async function runTargets() {
-    var theme = qs.get('theme') || 'light'; var easy = qs.get('easy') === '1'; var big = qs.get('big') === '1';
+    var theme = QV('theme') || 'light'; var easy = QV('easy') === '1'; var big = QV('big') === '1';
     var extra = { mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: theme, mindgarden_easy_mode: easy ? '1' : '0', mindgarden_prefs: JSON.stringify({ fs: big ? 1 : 0, hc: false }) };
     clearLS(); window.__qerr.length = 0;
     var W = await load('index.html', 'ko', extra); await sleep(600);
@@ -787,9 +788,33 @@
     finish('verify');
   }
 
-  // ===================================================================== router
+  // ===================================================================== batch driver + router
+  async function runNamed(name) {
+    window.__qv = null;
+    if (name.indexOf('docs-') === 0) { window.__qv = { theme: name.slice(5), easy: '0', big: '0', scope: 'docs' }; await runContrast(); return; }
+    if (name.indexOf('contrast-') === 0) { var t = name.slice(9).split('+'); window.__qv = { theme: t[0], easy: t.indexOf('easy') >= 0 ? '1' : '0', big: t.indexOf('big') >= 0 ? '1' : '0', scope: qs.get('scope') || 'app' }; await runContrast(); return; }
+    if (name.indexOf('targets') === 0) { var t2 = name.split('+'); window.__qv = { theme: t2[0] === 'targets' ? 'light' : t2[0], easy: t2.indexOf('easy') >= 0 ? '1' : '0', big: t2.indexOf('big') >= 0 ? '1' : '0' }; await runTargets(); return; }
+    if (name === 'kbd') { await runKbd(); return; }
+    if (name === 'perf') { await runPerf(); return; }
+    if (name === 'games') { await runGames(); return; }
+    if (name === 'sw') { await runSw(); return; }
+    if (name === 'verify') { await runVerify(); return; }
+    throw new Error('unknown ' + name);
+  }
+  async function runBatch() {
+    var list = (qs.get('list') || 'contrast-light').split(',');
+    window.__multi = {}; window.__batchDone = false; window.__batchList = list;
+    for (var i = 0; i < list.length; i++) {
+      var name = list[i]; window.__done = false; window.__report = null; lines = []; out.textContent = 'running ' + name;
+      var p0 = passes, f0 = fails; window.__batchCurrent = name;
+      try { await runNamed(name); } catch (e) { fails++; log('BATCH EXCEPTION ' + name + ' ' + (e && e.stack || e)); }
+      window.__multi[name] = { pass: passes - p0, fail: fails - f0, report: window.__report, title: document.title };
+    }
+    window.__batchDone = true; document.title = 'BATCH DONE fail=' + fails;
+  }
   (async function main() {
     try {
+      if (mode === 'batch') { await runBatch(); return; }
       if (mode === 'contrast') await runContrast();
       else if (mode === 'targets') await runTargets();
       else if (mode === 'kbd') await runKbd();
