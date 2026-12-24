@@ -396,8 +396,10 @@
   async function runContrast() {
     var theme = QV('theme') || 'light'; var easy = QV('easy') === '1'; var big = QV('big') === '1';
     var detailsFlag = QV('details') === '1';
+    var stateFlag = QV('state') === '1';
     var scope = QV('scope') || 'app';
     var extra = { mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: theme, mindgarden_easy_mode: easy ? '1' : '0', mindgarden_prefs: JSON.stringify({ fs: big ? 1 : 0, hc: false }) };
+    if (stateFlag) extra.mindgarden_bench = JSON.stringify({ memory: 20, touch: 40, stroop: 55, calc: 30, seq: 60, words: 45 });
     clearLS(); window.__qerr.length = 0;
     var screens = [];
     function openAll(D) { var saved = []; var ds = D.querySelectorAll('details'); for (var i = 0; i < ds.length; i++) { var d = ds[i]; saved.push([d, d.open]); if (!d.open) { d.open = true; try { d.dispatchEvent(new Event('toggle')); } catch (e) {} } } return saved; }
@@ -414,7 +416,7 @@
       var D = W.document;
       await A(W, D, 'home');
       var tabs = ['exercise', 'diet', 'social', 'cognitive', 'health'];
-      for (var i = 0; i < tabs.length; i++) { W.showCat(tabs[i]); await sleep(250); await A(W, D, 'tab-' + tabs[i]); }
+      for (var i = 0; i < tabs.length; i++) { W.showCat(tabs[i]); await sleep(250); await A(W, D, 'tab-' + tabs[i]); if (stateFlag) { try { var insq = D.querySelectorAll('[data-cat="' + tabs[i] + '"] .check-item input'); for (var q = 0; q < Math.min(2, insq.length); q++) { if (!insq[q].checked) insq[q].click(); } var mbq = D.querySelector('[data-cat="' + tabs[i] + '"] .moods button'); if (mbq) mbq.click(); } catch (e) { log('state err ' + e.message); } await sleep(220); await A(W, D, 'tab-' + tabs[i] + '-sel'); } }
       W.showCat('home'); await sleep(250);
       try { W.openGames(); await sleep(600); await A(W, D, 'games-hub'); } catch (e) { log('openGames err ' + e.message); }
       try { W.openGame('memory'); await sleep(500); await A(W, D, 'game-memory'); } catch (e) { log('openGame err ' + e.message); }
@@ -439,7 +441,7 @@
       screens.push(auditDom(W3, W3.document, 'privacy'));
     }
     var comp = compact(screens);
-    comp.combo = (theme || 'light') + (easy ? '+easy' : '') + (big ? '+big' : '') + (detailsFlag ? '+d' : '');
+    comp.combo = (theme || 'light') + (easy ? '+easy' : '') + (big ? '+big' : '') + (detailsFlag ? '+d' : '') + (stateFlag ? '+s' : '');
     window.__report = comp;
     window.__phLog = (window.__phDbg || []).slice(-30);
     log('checked=' + comp.totalChecked + ' fails=' + comp.totalFails + ' icons=' + comp.totalIcons + ' iconFails=' + comp.totalIconFails + ' pseudo=' + comp.totalPseudo + ' pseudoFails=' + comp.totalPseudoFails + ' gradText=' + comp.gradText + ' placeholders=' + comp.placeholders);
@@ -1072,7 +1074,7 @@
   async function runNamed(name) {
     window.__qv = null;
     if (name.indexOf('docs-') === 0) { window.__qv = { theme: name.slice(5), easy: '0', big: '0', scope: 'docs' }; await runContrast(); return; }
-    if (name.indexOf('contrast-') === 0) { var t = name.slice(9).split('+'); window.__qv = { theme: t[0], easy: t.indexOf('easy') >= 0 ? '1' : '0', big: t.indexOf('big') >= 0 ? '1' : '0', details: t.indexOf('d') >= 0 ? '1' : '0', scope: qs.get('scope') || 'app' }; await runContrast(); return; }
+    if (name.indexOf('contrast-') === 0) { var t = name.slice(9).split('+'); window.__qv = { theme: t[0], easy: t.indexOf('easy') >= 0 ? '1' : '0', big: t.indexOf('big') >= 0 ? '1' : '0', details: t.indexOf('d') >= 0 ? '1' : '0', state: t.indexOf('s') >= 0 ? '1' : '0', scope: qs.get('scope') || 'app' }; await runContrast(); return; }
     if (name.indexOf('targets') === 0 || /^T\d+x\d+-targets/.test(name)) { var m0 = name.match(/^T(\d+)x(\d+)-(.*)$/); var tn = m0 ? m0[3] : name; var t2 = tn.split('+'); window.__qv = { theme: t2[0] === 'targets' ? 'light' : t2[0], easy: t2.indexOf('easy') >= 0 ? '1' : '0', big: t2.indexOf('big') >= 0 ? '1' : '0', details: t2.indexOf('d') >= 0 ? '1' : '0', w: m0 ? m0[1] : '390', h: m0 ? m0[2] : '844' }; await runTargets(); return; }
     if (name.indexOf('L-') === 0) { var p = name.split('-'); var wh = (p[1] || '390x844').split('x'); var fl = p[4] || ''; window.__qv = { w: wh[0], h: wh[1], lang: p[2] || 'ko', theme: p[3] || 'light', easy: fl.indexOf('e') >= 0 ? '1' : '0', big: fl.indexOf('b') >= 0 ? '1' : '0' }; await runLayout(); return; }
     if (name === 'kbd') { await runKbd(); return; }

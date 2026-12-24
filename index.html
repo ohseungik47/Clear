@@ -4341,6 +4341,18 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   .moods { flex-wrap: wrap; }
   .moods button { flex: 1 1 0; min-width: 44px; }
   @media (max-width: 430px) { .moods { gap: 4px; } }
+  /* 게임 허브 기준 칩(기록이 있을 때) · 체크된 항목 ✓ · 게임 상태 ✓ 의사요소 대비 */
+  .hub-bench { background: linear-gradient(135deg, var(--pine-deep) 0%, var(--pine) 46%, #0E7C6C 100%); }
+  .hub-bench .hb-pct { background: rgba(0, 0, 0, .18); border-color: rgba(255, 255, 255, .28); }
+  .check-item:has(input:checked)::after { color: color-mix(in srgb, var(--accent) 64%, var(--ink)); }
+  .exg .check-item:has(input:checked)::after { color: color-mix(in srgb, var(--pc, var(--accent)) 64%, var(--ink)); }
+  .mcard.matched .mcard-front::before { color: var(--on-accent); }
+  .wcell.sel::after { color: var(--on-accent); }
+  .trcell.done::after, .trcell.tr-l.done::after { color: var(--on-accent); }
+  /* 좁은 화면(320px, 스크롤바 폭 포함)에서도 하단 7개 탭 44px */
+  @media (max-width: 340px) {
+    .tabs.bottombar, html.fs-large .bottombar, html.easy-mode .bottombar { padding-left: 0; padding-right: 0; }
+  }
 </style>
 <script>
   /* v87: 언어 미선택(1단계)이거나 앱 소개 미완료(2단계)일 때 홈 화면이 잠깐 비치지 않도록 시작 화면만 먼저 보여줌 */
