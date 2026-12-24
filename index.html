@@ -4237,17 +4237,18 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
 
   /* v103: 320px 좁은 화면에서 하단 탭 라벨 말줄임(Exer… 등)·게임 상단 바 가로 넘침 완화 */
   @media (max-width: 380px) {
-    /* 하단 탭: 긴 라벨은 말줄임 대신 두 줄로 줄바꿈해 전체 표시 */
+    /* 하단 탭: 좌우 여백을 줄여 칸을 넓히고, 긴 라벨은 말줄임 대신 두 줄로 줄바꿈해 전체 표시 */
+    .tabs.bottombar, html.fs-large .bottombar { width: 100%; max-width: 560px; padding-left: 4px; padding-right: 4px; }
     .bottombar .tab span:last-child,
     html.easy-mode .bottombar .tab span:last-child,
-    html.fs-large .bottombar .tab span:last-child { font-size: 9px; letter-spacing: -.04em; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.08; overflow-wrap: anywhere; }
+    html.fs-large .bottombar .tab span:last-child { font-size: 8.5px; letter-spacing: -.045em; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.06; overflow-wrap: anywhere; text-align: center; }
     html[lang="en"] .bottombar .tab span:last-child,
     html[lang="ru"] .bottombar .tab span:last-child,
     html[lang="es"] .bottombar .tab span:last-child,
     html[lang="fr"] .bottombar .tab span:last-child,
     html[lang="de"] .bottombar .tab span:last-child,
     html[lang="pt"] .bottombar .tab span:last-child,
-    html[lang="hi"] .bottombar .tab span:last-child { font-size: 8.5px; letter-spacing: -.045em; }
+    html[lang="hi"] .bottombar .tab span:last-child { font-size: 8px; letter-spacing: -.05em; }
     html.easy-mode .bottombar .tab, html.fs-large .bottombar .tab { height: auto; }
     /* 게임 화면 상단 바: 뒤로가기 라벨이 길어도 닫기 버튼이 화면 밖으로 밀리지 않게 */
     .gs-bar { gap: 5px; padding-left: 8px; padding-right: 8px; }
