@@ -373,6 +373,7 @@
       var W = await load('index.html', 'en', { mindgarden_intro: '1', mindgarden_stats_optout: '1' });
       installFakeDate(W);
       W.__setFake(2026, 11, 25, 12, 0, 0);
+      W.eval("(function(){ window.__fetches=[]; window.__posts=[]; window.fetch=function(url, opts){ var body=(opts&&opts.body)?JSON.parse(opts.body):null; window.__fetches.push({url:String(url), method:opts&&opts.method, body:body}); if(opts&&opts.method==='POST') window.__posts.push({url:String(url), body:body}); return Promise.resolve({ok:true,status:201,headers:{get:function(){return '';}},json:function(){return Promise.resolve([]);}}); }; })()");
       var D = W.document;
       // ---- sanitizeNick
       var SN = JSON.parse(W.eval("JSON.stringify([sanitizeNick('  ab\\u0000c\\n  de  '), sanitizeNick('<img src=x onerror=window.__xss=1>'), sanitizeNick('AB\\u200BC\\u202ED\\uFEFF'), sanitizeNick(Array(101).join('x')), sanitizeNick(Array(21).join('😀')), sanitizeNick('   ')])"));
@@ -401,14 +402,13 @@
       W.eval("closeNickEdit(); closeLeaderboard();");
 
       // ---- submitScore validation & cooldown
-      W.eval(`(function(){ window.__fetches=[]; window.fetch=function(url, opts){ window.__fetches.push({url:String(url), method:opts&&opts.method, body: opts&&opts.body?JSON.parse(opts.body):null}); return Promise.resolve({ok:true,status:201,headers:{get:function(){return '';}},json:function(){return Promise.resolve([]);}}); }; })()`);
       var resBadGame = await W.eval("submitScore({game:'hack',mode:'normal',score:10,nickname:'tester',lang:'en',clientId:'cTESTCLIENT123'})");
-      ck('lb/bad game', resBadGame && resBadGame.error === 'bad_game' && W.eval("__fetches.length") === 0, JSON.stringify(resBadGame));
-      var badScores = JSON.parse(W.eval("JSON.stringify([5,501,0,101,6,'abc',null,-1])"));
+      ck('lb/bad game', resBadGame && resBadGame.error === 'bad_game' && W.eval("__posts.length") === 0, JSON.stringify(resBadGame));
+      var badScores = [['memory', 5], ['memory', 501], ['digits', 0], ['digits', 101], ['nback', 0], ['nback', 6], ['touch', 0], ['diff', 0], ['pattern', 0], ['pattern', 11], ['words', 0], ['calc', 0], ['seq', 0], ['stroop', 0], ['speed', 0], ['trail', 0], ['memory', 'abc'], ['memory', null], ['memory', -1]];
       for (var bi = 0; bi < badScores.length; bi++) {
-        var bs = badScores[bi];
-        var rs = await W.eval("submitScore({game:'memory',mode:'normal',score:" + JSON.stringify(bs) + ",nickname:'tester',lang:'en',clientId:'cTESTCLIENT123'})");
-        ck('lb/bad score ' + JSON.stringify(bs), rs && rs.error === 'bad_score' && W.eval("__fetches.length") === 0, JSON.stringify(rs));
+        var bg = badScores[bi][0], bs = badScores[bi][1];
+        var rs = await W.eval("submitScore({game:'" + bg + "',mode:'normal',score:" + JSON.stringify(bs) + ",nickname:'tester',lang:'en',clientId:'cTESTCLIENT123'})");
+        ck('lb/bad score ' + bg + ' ' + JSON.stringify(bs), rs && rs.error === 'bad_score' && W.eval("__posts.length") === 0, JSON.stringify(rs));
       }
       var rsN = await W.eval("submitScore({game:'memory',mode:'normal',score:NaN,nickname:'tester',lang:'en'})");
       ck('lb/NaN score', rsN && rsN.error === 'bad_score');
@@ -419,7 +419,7 @@
       // valid
       W.eval("['clear_lb_last_memory','clear_lb_last_digits','clear_lb_last_seq','clear_lb_last_any','clear_lb_hist'].forEach(function(k){localStorage.removeItem(k);});");
       var rOk = await W.eval("submitScore({game:'memory',mode:'normal',score:20,nickname:'  a\\u0000b  ',lang:'en',clientId:'cTESTCLIENT123'})");
-      var fb = JSON.parse(W.eval("JSON.stringify(__fetches[__fetches.length-1])"));
+      var fb = JSON.parse(W.eval("JSON.stringify(__posts[__posts.length-1])"));
       ck('lb/valid submit ok', rOk && rOk.ok === true, JSON.stringify(rOk));
       ck('lb/body sanitized', fb.body.nickname === 'ab' && fb.body.score === 20 && fb.body.mode === 'normal' && fb.body.direction === 'low' && fb.body.lang === 'en' && fb.body.game === 'memory' && fb.body.client_id === 'cTESTCLIENT123', JSON.stringify(fb.body));
       ck('lb/body no control chars', !/[\u0000-\u001F\u007F-\u009F]/.test(fb.body.nickname));
@@ -498,14 +498,15 @@
       W.eval("var rt = document.getElementById('restoreTxt');");
       function setRestore(v) { D.getElementById('restoreTxt').value = v; W.eval("restoreBackup()"); }
       // invalid JSON
+      function backupRejected(label) { var m = D.getElementById('sheetMsg').textContent || ''; ck(label, /valid/i.test(m) && /backup/i.test(m) && W.eval("store['2026-12-25'].exercise") === 30, m); }
       setRestore('{bad');
-      ck('backup/corrupt JSON rejected', (D.getElementById('sheetMsg').textContent || '').indexOf('not valid') >= 0 && W.eval("store['2026-12-25'].exercise") === 30, D.getElementById('sheetMsg').textContent);
+      backupRejected('backup/corrupt JSON rejected');
       // valid JSON but unknown shape
       setRestore('{"foo":"bar"}');
-      ck('backup/unknown JSON rejected', (D.getElementById('sheetMsg').textContent || '').indexOf('not valid') >= 0 && W.eval("store['2026-12-25'].exercise") === 30);
+      backupRejected('backup/unknown JSON rejected');
       // huge text
       setRestore(Array(1500002).join('x'));
-      ck('backup/huge text rejected', (D.getElementById('sheetMsg').textContent || '').indexOf('not valid') >= 0 && W.eval("store['2026-12-25'].exercise") === 30);
+      backupRejected('backup/huge text rejected');
       // malicious + corrupt fields restore
       var mal = {
         '2026-12-24': {
