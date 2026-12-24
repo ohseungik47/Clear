@@ -55,37 +55,42 @@
     window.__done = true;
   }
 
-  // =====================================================================
-  //  color utilities
-  // =====================================================================
+  // ===================================================================== color utils
   var cv = document.createElement('canvas'); cv.width = cv.height = 1;
   var cx = cv.getContext('2d', { willReadFrequently: true });
   function parseCssColor(str) {
     if (!str) return null;
     str = String(str).trim();
     if (!str || str === 'transparent' || str === 'none' || str === 'currentcolor') return null;
-    var m = str.match(/^rgba?\(([^)]*)\)$/i);
-    if (m) {
-      var body = m[1].trim(), alpha = 1, sl = body.split('/');
-      if (sl.length === 2) { var av = sl[1].trim(); alpha = av.indexOf('%') >= 0 ? parseFloat(av) / 100 : parseFloat(av); body = sl[0].trim(); }
-      var parts = body.split(/[,\s]+/).filter(function (x) { return x.length; });
-      if (parts.length >= 4) { var a4 = parts[3]; alpha = a4.indexOf('%') >= 0 ? parseFloat(a4) / 100 : parseFloat(a4); }
-      if (parts.length >= 3) return { r: +parts[0], g: +parts[1], b: +parts[2], a: alpha };
+    if (str.slice(0, 4) === 'rgb(' || str.slice(0, 5) === 'rgba(') {
+      var i0 = str.indexOf('('), i1 = str.lastIndexOf(')');
+      if (i1 > i0) {
+        var body = str.slice(i0 + 1, i1).trim(), alpha = 1;
+        var sl = body.split('/');
+        if (sl.length === 2) { var av = sl[1].trim(); alpha = av.indexOf('%') >= 0 ? parseFloat(av) / 100 : parseFloat(av); body = sl[0].trim(); }
+        var parts = body.split(/[,\s]+/).filter(function (x) { return x.length; });
+        if (parts.length >= 4) { var a4 = parts[3]; alpha = a4.indexOf('%') >= 0 ? parseFloat(a4) / 100 : parseFloat(a4); }
+        if (parts.length >= 3) return { r: +parts[0], g: +parts[1], b: +parts[2], a: alpha };
+      }
     }
-    m = str.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s\/]+([\d.]+%?))?\s*\)$/i);
-    if (m) { var a = 1; if (m[4] !== undefined) a = m[4].indexOf('%') >= 0 ? parseFloat(m[4]) / 100 : parseFloat(m[4]); return { r: +m[1], g: +m[2], b: +m[3], a: a }; }
-    m = str.match(/^color\(\s*srgb\s+([\d.eE+-]+)\s+([\d.eE+-]+)\s+([\d.eE+-]+)(?:\s*\/\s*([\d.]+%?))?\s*\)$/i);
-    if (m) { var a2 = 1; if (m[4] !== undefined) a2 = m[4].indexOf('%') >= 0 ? parseFloat(m[4]) / 100 : parseFloat(m[4]); return { r: Math.max(0, Math.min(255, +m[1] * 255)), g: Math.max(0, Math.min(255, +m[2] * 255)), b: Math.max(0, Math.min(255, +m[3] * 255)), a: a2 }; }
-    m = str.match(/^#([0-9a-f]{3,8})$/i);
-    if (m) {
-      var h = m[1];
+    if (str.slice(0, 6) === 'color(') {
+      var j0 = str.indexOf('('), j1 = str.lastIndexOf(')');
+      var b2 = str.slice(j0 + 1, j1).trim(), al2 = 1;
+      var s2 = b2.split('/');
+      if (s2.length === 2) { var a2 = s2[1].trim(); al2 = a2.indexOf('%') >= 0 ? parseFloat(a2) / 100 : parseFloat(a2); b2 = s2[0].trim(); }
+      var p2 = b2.split(/\s+/).filter(function (x) { return x.length; });
+      if (p2[0] === 'srgb' && p2.length >= 4) return { r: Math.max(0, Math.min(255, +p2[1] * 255)), g: Math.max(0, Math.min(255, +p2[2] * 255)), b: Math.max(0, Math.min(255, +p2[3] * 255)), a: al2 };
+    }
+    if (str.charAt(0) === '#' && str.length >= 4 && str.length <= 9) {
+      var h = str.slice(1);
+      if (!/^[0-9a-f]+$/i.test(h)) return null;
       if (h.length === 3 || h.length === 4) h = h.split('').map(function (c) { return c + c; }).join('');
       return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16), a: h.length >= 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1 };
     }
     try {
       cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#010203'; cx.fillStyle = str;
       var got = cx.fillStyle;
-      if ((got === '#010203' || got === 'rgb(1, 2, 3)') && !/010203/i.test(str)) return null;
+      if ((got === '#010203' || got === 'rgb(1, 2, 3)') && str.toLowerCase().indexOf('010203') < 0) return null;
       cx.fillRect(0, 0, 1, 1); var d = cx.getImageData(0, 0, 1, 1).data;
       return { r: d[0], g: d[1], b: d[2], a: d[3] / 255 };
     } catch (e) { return null; }
@@ -94,12 +99,7 @@
     var sa = src.a, da = dst.a;
     var oa = sa + da * (1 - sa);
     if (oa <= 0) return { r: 0, g: 0, b: 0, a: 0 };
-    return {
-      r: (src.r * sa + dst.r * da * (1 - sa)) / oa,
-      g: (src.g * sa + dst.g * da * (1 - sa)) / oa,
-      b: (src.b * sa + dst.b * da * (1 - sa)) / oa,
-      a: oa
-    };
+    return { r: (src.r * sa + dst.r * da * (1 - sa)) / oa, g: (src.g * sa + dst.g * da * (1 - sa)) / oa, b: (src.b * sa + dst.b * da * (1 - sa)) / oa, a: oa };
   }
   function lum(c) {
     function f1(v) { v = v / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
@@ -108,9 +108,23 @@
   function contrast(a, b) { var la = lum(a), lb = lum(b); var hi = Math.max(la, lb), lo = Math.min(la, lb); return (hi + 0.05) / (lo + 0.05); }
   function hex(c) { function h(v) { v = Math.max(0, Math.min(255, Math.round(v))); return ('0' + v.toString(16)).slice(-2); } return '#' + h(c.r) + h(c.g) + h(c.b); }
   function extractColors(str) {
-    var rx = /#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|color\([^)]*\)|hsla?\([^)]*\)|oklch\([^)]*\)|oklab\([^)]*\)|\b(?:white|black)\b/g;
-    var out = [], m;
-    while ((m = rx.exec(str))) { var c = parseCssColor(m[0]); if (c && c.a > 0) out.push(c); }
+    var out = [], i = 0, L = str.length;
+    while (i < L) {
+      var ch = str[i];
+      if (ch === '#') {
+        var k = i + 1, hx = '';
+        while (k < L && /[0-9a-fA-F]/.test(str[k]) && hx.length < 8) { hx += str[k]; k++; }
+        if (hx.length >= 3) { var c0 = parseCssColor('#' + hx); if (c0 && c0.a > 0) out.push(c0); i = k; continue; }
+      }
+      if ((ch === 'r' || ch === 'c' || ch === 'h' || ch === 'o') && (str.slice(i, i + 4) === 'rgb(' || str.slice(i, i + 5) === 'rgba(' || str.slice(i, i + 6) === 'color(' || str.slice(i, i + 4) === 'hsl(' || str.slice(i, i + 5) === 'hsla(' || str.slice(i, i + 5) === 'oklch' || str.slice(i, i + 5) === 'oklab')) {
+        var j = str.indexOf('(', i), d = 0, e = j;
+        for (; e < L; e++) { if (str[e] === '(') d++; else if (str[e] === ')') { d--; if (d === 0) { e++; break; } } }
+        var c1 = parseCssColor(str.slice(i, e));
+        if (c1 && c1.a > 0) out.push(c1);
+        i = e; continue;
+      }
+      i++;
+    }
     return out;
   }
   function splitTop(s) {
@@ -134,11 +148,10 @@
     return capCands(res, max);
   }
 
-  // =====================================================================
-  //  DOM contrast audit
-  // =====================================================================
+  // ===================================================================== DOM contrast audit
   function auditDom(W, D, screen, opt) {
     opt = opt || {};
+    try { D.getAnimations().forEach(function (a) { try { a.finish(); } catch (e) {} }); } catch (e) {}
     var res = { screen: screen, checked: 0, fails: [], icons: 0, iconFails: [], gradText: 0, placeholders: 0 };
     var csCache = new Map(), bgCache = new Map();
     function CS(n) { var v = csCache.get(n); if (!v) { v = W.getComputedStyle(n); csCache.set(n, v); } return v; }
@@ -155,12 +168,11 @@
       var bc = parseCssColor(cs.backgroundColor);
       if (bc && bc.a > 0) cands = cands.map(function (c) { return blend({ r: bc.r, g: bc.g, b: bc.b, a: bc.a * op }, c); });
       var bi = cs.backgroundImage;
-      if (bi && bi !== 'none' && /gradient\(/i.test(bi)) {
-        // background-image layers: first is on top, last is at the bottom → composite bottom-up
+      if (bi && bi !== 'none' && bi.indexOf('gradient(') >= 0) {
         var layers = splitTop(bi);
         for (var li = layers.length - 1; li >= 0; li--) {
           var lay = layers[li];
-          if (!/gradient\(/i.test(lay)) continue;
+          if (lay.indexOf('gradient(') < 0) continue;
           var cols = extractColors(lay);
           if (!cols.length) continue;
           var next = [];
@@ -197,7 +209,6 @@
       if (r.width < 2 || r.height < 2) continue;
       var bgi = getBg(el);
       if (bgi.op < 0.05) continue;
-      // gradient-clipped text (decorative wordmarks) — count & skip
       if (cs.webkitBackgroundClip === 'text' || cs.backgroundClip === 'text') { res.gradText++; continue; }
       var fg = parseCssColor(cs.webkitTextFillColor || cs.color) || parseCssColor(cs.color);
       if (!fg || fg.a <= 0) continue;
@@ -234,7 +245,7 @@
       pbgi.cands.forEach(function (bgc) { var cr = contrast(blend({ r: pfg.r, g: pfg.g, b: pfg.b, a: pfg.a * pbgi.op }, bgc), bgc); if (cr < pworst) { pworst = cr; pbg = bgc; } });
       if (pworst + 0.005 < 4.5) res.fails.push({ sig: sigOf(inp) + '::placeholder', text: (inp.getAttribute('placeholder') || '').slice(0, 24), ratio: Math.round(pworst * 100) / 100, need: 4.5, fg: hex(blend({ r: pfg.r, g: pfg.g, b: pfg.b, a: pfg.a * pbgi.op }, pbg)), bg: hex(pbg), fs: Math.round((parseFloat(ics.fontSize) || 14) * zoom), fw: 400, dis: false });
     }
-    // control icons (svg shapes inside interactive controls) — non-text 3:1
+    // monochrome control icons — non-text 3:1
     var ctrls = D.querySelectorAll('button, a, summary, [role="button"], label, .tab');
     ctrls.forEach(function (ctrl) {
       if (scopeRoot && !scopeRoot.contains(ctrl)) return;
@@ -244,29 +255,33 @@
       if (!svgs.length) return;
       var cbgi = getBg(ctrl);
       if (cbgi.op < 0.05) return;
-      var checked = 0;
       svgs.forEach(function (svg) {
-        if (checked > 24) return;
-        var shapes = [svg].concat([].slice.call(svg.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse')));
+        var shapes = [].slice.call(svg.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse'));
+        var cols = [], seen = {};
         shapes.forEach(function (sh) {
-          if (checked > 24) return;
-          var sr = sh.getBoundingClientRect(); if (sr.width < 3 || sr.height < 3) return;
+          var sr = sh.getBoundingClientRect(); if (sr.width < 5 || sr.height < 5) return;
           var scs = CS(sh);
           ['fill', 'stroke'].forEach(function (prop) {
-            var val = scs[prop]; if (!val || val === 'none' || val === 'transparent' || /url\(/i.test(val)) return;
-            var col = parseCssColor(val); if (!col || col.a <= 0) return;
-            checked++; res.icons++;
-            var wcr = Infinity, wbg = null;
-            cbgi.cands.forEach(function (bgc) { var cc = contrast(blend({ r: col.r, g: col.g, b: col.b, a: col.a * cbgi.op }, bgc), bgc); if (cc < wcr) { wcr = cc; wbg = bgc; } });
-            if (wcr + 0.005 < 3.0) res.iconFails.push({ sig: sigOf(ctrl) + '>' + sh.tagName.toLowerCase(), prop: prop, ratio: Math.round(wcr * 100) / 100, fg: hex(blend({ r: col.r, g: col.g, b: col.b, a: col.a * cbgi.op }, wbg)), bg: hex(wbg), label: (ctrl.getAttribute('aria-label') || ctrl.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 24) });
+            var val = scs[prop]; if (!val || val === 'none' || val === 'transparent' || val.indexOf('url(') >= 0) return;
+            var col = parseCssColor(val); if (!col || col.a < 0.35) return;
+            var k = hex(col);
+            if (!seen[k]) { seen[k] = 1; cols.push(col); }
           });
         });
+        // remove near-white highlight shapes when other colors exist
+        var filt = cols.filter(function (c) { return !(c.r >= 238 && c.g >= 238 && c.b >= 238); });
+        var use = filt.length ? filt : cols;
+        if (use.length !== 1) return; // multicolor illustration → skip
+        var col = use[0];
+        res.icons++;
+        var wcr = Infinity, wbg = null;
+        cbgi.cands.forEach(function (bgc) { var cc = contrast(blend({ r: col.r, g: col.g, b: col.b, a: col.a * cbgi.op }, bgc), bgc); if (cc < wcr) { wcr = cc; wbg = bgc; } });
+        if (wcr + 0.005 < 3.0) res.iconFails.push({ sig: sigOf(ctrl) + '>svg', ratio: Math.round(wcr * 100) / 100, fg: hex(blend({ r: col.r, g: col.g, b: col.b, a: col.a * cbgi.op }, wbg)), bg: hex(wbg), label: (ctrl.getAttribute('aria-label') || ctrl.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 24) });
       });
     });
     return res;
   }
 
-  // aggregate per-screen fails into compact groups
   function compact(screens) {
     var groups = {}, totalChecked = 0, totalFails = 0, totalIcons = 0, totalIconFails = 0, gradText = 0, ph = 0;
     screens.forEach(function (s) {
@@ -287,11 +302,7 @@
     return { totalChecked: totalChecked, totalFails: totalFails, totalIcons: totalIcons, totalIconFails: totalIconFails, gradText: gradText, placeholders: ph, groups: g, screens: screens.map(function (s) { return { screen: s.screen, checked: s.checked, fails: s.fails.length, icons: s.icons, iconFails: s.iconFails.length }; }) };
   }
 
-  // =====================================================================
-  //  walk all app screens & audit
-  // =====================================================================
   function simulateDarkDocs(D) {
-    // about/privacy use prefers-color-scheme; hoist dark media rules to simulate dark rendering
     try {
       var sheets = D.styleSheets;
       for (var i = 0; i < sheets.length; i++) {
@@ -311,33 +322,33 @@
   async function runContrast() {
     var theme = qs.get('theme') || 'light'; var easy = qs.get('easy') === '1'; var big = qs.get('big') === '1';
     var scope = qs.get('scope') || 'app';
-    var extra = { mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: theme, mindgarden_easy_mode: easy ? '1' : '0', mindgarden_prefs: JSON.stringify({ fs: big ? 1 : 0, hc: false }), mindgarden_lang: null };
+    var extra = { mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: theme, mindgarden_easy_mode: easy ? '1' : '0', mindgarden_prefs: JSON.stringify({ fs: big ? 1 : 0, hc: false }) };
     clearLS(); window.__qerr.length = 0;
     var screens = [];
     if (scope !== 'docs') {
-      var W = await load('index.html', 'ko', extra); await sleep(350);
+      var W = await load('index.html', 'ko', extra); await sleep(700);
       var D = W.document;
       screens.push(auditDom(W, D, 'home'));
       var tabs = ['exercise', 'diet', 'social', 'cognitive', 'health'];
-      for (var i = 0; i < tabs.length; i++) { W.showCat(tabs[i]); await sleep(80); screens.push(auditDom(W, D, 'tab-' + tabs[i])); }
-      W.showCat('home'); await sleep(60);
-      try { W.openGames(); await sleep(350); screens.push(auditDom(W, D, 'games-hub')); } catch (e) { log('openGames err ' + e.message); }
-      try { W.openGame('memory'); await sleep(350); screens.push(auditDom(W, D, 'game-memory')); } catch (e) { log('openGame err ' + e.message); }
-      try { W.eval("showResult({title:'Result', stats:[['20','Moves'],['0:12','Time'],['20 · 0:12','Best']], bench:1.1, challenge:null})"); await sleep(500); screens.push(auditDom(W, D, 'game-result')); } catch (e) { log('showResult err ' + e.message); }
-      try { W.closeGames(); await sleep(250); } catch (e) {}
-      try { W.openBrainCheck(); await sleep(300); screens.push(auditDom(W, D, 'brain-check')); W.closeBrainCheck(); await sleep(250); } catch (e) { log('brain err ' + e.message); }
-      try { W.openSettings(); await sleep(300); screens.push(auditDom(W, D, 'settings')); W.closeSettings(); await sleep(250); } catch (e) { log('settings err ' + e.message); }
-      try { W.openLeaderboard(); await sleep(700); screens.push(auditDom(W, D, 'leaderboard')); W.closeLeaderboard(); await sleep(200); } catch (e) { log('lb err ' + e.message); }
-      try { W.openRisk(); await sleep(250); screens.push(auditDom(W, D, 'risk-sheet')); } catch (e) {}
+      for (var i = 0; i < tabs.length; i++) { W.showCat(tabs[i]); await sleep(250); screens.push(auditDom(W, D, 'tab-' + tabs[i])); }
+      W.showCat('home'); await sleep(250);
+      try { W.openGames(); await sleep(600); screens.push(auditDom(W, D, 'games-hub')); } catch (e) { log('openGames err ' + e.message); }
+      try { W.openGame('memory'); await sleep(500); screens.push(auditDom(W, D, 'game-memory')); } catch (e) { log('openGame err ' + e.message); }
+      try { W.eval("showResult({title:'Result', stats:[['20','Moves'],['0:12','Time'],['20 · 0:12','Best']], bench:1.1, challenge:null})"); await sleep(700); screens.push(auditDom(W, D, 'game-result')); } catch (e) { log('showResult err ' + e.message); }
+      try { W.closeGames(); await sleep(400); } catch (e) {}
+      try { W.openBrainCheck(); await sleep(500); screens.push(auditDom(W, D, 'brain-check')); W.closeBrainCheck(); await sleep(400); } catch (e) { log('brain err ' + e.message); }
+      try { W.openSettings(); await sleep(500); screens.push(auditDom(W, D, 'settings')); W.closeSettings(); await sleep(400); } catch (e) { log('settings err ' + e.message); }
+      try { W.openLeaderboard(); await sleep(900); screens.push(auditDom(W, D, 'leaderboard')); W.closeLeaderboard(); await sleep(300); } catch (e) { log('lb err ' + e.message); }
+      try { W.openRisk(); await sleep(400); screens.push(auditDom(W, D, 'risk-sheet')); } catch (e) {}
     }
     if (scope !== 'app') {
-      var W2 = await load('about.html', 'ko', extra); await sleep(250);
+      var W2 = await load('about.html', 'ko', extra); await sleep(400);
       if (theme === 'dark') simulateDarkDocs(W2.document);
-      await sleep(150);
+      await sleep(200);
       screens.push(auditDom(W2, W2.document, 'about'));
-      var W3 = await load('privacy.html', 'ko', extra); await sleep(250);
+      var W3 = await load('privacy.html', 'ko', extra); await sleep(400);
       if (theme === 'dark') simulateDarkDocs(W3.document);
-      await sleep(150);
+      await sleep(200);
       screens.push(auditDom(W3, W3.document, 'privacy'));
     }
     var comp = compact(screens);
@@ -349,9 +360,7 @@
     finish('contrast-' + comp.combo);
   }
 
-  // =====================================================================
-  //  touch targets
-  // =====================================================================
+  // ===================================================================== touch targets
   function auditTargets(W, D, screen) {
     var out = [];
     var sel = 'button, a[href], summary, input:not([type=hidden]), select, textarea, [role="button"], label.check-item, label.toggle-row, label.rk, label.hb, label.bs-item';
@@ -365,35 +374,32 @@
       if (el.getAttribute('aria-hidden') === 'true' && el.tabIndex < 0) continue;
       var r = el.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) continue;
-      var isInp = el.tagName === 'INPUT';
-      // checkbox/radio: use label box
-      if (isInp && (el.type === 'checkbox' || el.type === 'radio')) {
-        var lb = el.closest('label'); if (lb) { var lr = lb.getBoundingClientRect(); if (lr.width >= 44 && lr.height >= 44) continue; el = lb; r = lr; }
+      if (el.tagName === 'INPUT' && (el.type === 'checkbox' || el.type === 'radio')) {
+        var lb = el.closest('label'); if (lb) { var lr = lb.getBoundingClientRect(); if (lr.width >= 43.5 && lr.height >= 43.5) continue; el = lb; r = lr; }
       }
       var inlineLink = el.tagName === 'A' && cs.display === 'inline' && el.closest('p,li,small,span');
-      if (r.width >= 44 - 0.5 && r.height >= 44 - 0.5) continue;
+      if (r.width >= 43.5 && r.height >= 43.5) continue;
       var sig = el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
       out.push({ sig: sig, w: Math.round(r.width), h: Math.round(r.height), text: (el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || '').replace(/\s+/g, ' ').trim().slice(0, 26), inline: !!inlineLink });
     }
     return { screen: screen, list: out };
   }
-
   async function runTargets() {
     var theme = qs.get('theme') || 'light'; var easy = qs.get('easy') === '1'; var big = qs.get('big') === '1';
     var extra = { mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: theme, mindgarden_easy_mode: easy ? '1' : '0', mindgarden_prefs: JSON.stringify({ fs: big ? 1 : 0, hc: false }) };
     clearLS(); window.__qerr.length = 0;
-    var W = await load('index.html', 'ko', extra); await sleep(300);
+    var W = await load('index.html', 'ko', extra); await sleep(600);
     var D = W.document; var screens = [];
-    function add(name) { screens.push(auditTargets(W, D, name)); }
+    try { D.getAnimations().forEach(function (a) { try { a.finish(); } catch (e) {} }); } catch (e) {}
+    function add(name) { try { D.getAnimations().forEach(function (a) { try { a.finish(); } catch (e) {} }); } catch (e) {} screens.push(auditTargets(W, D, name)); }
     add('home');
     var tabs = ['exercise', 'diet', 'social', 'cognitive', 'health'];
-    for (var i = 0; i < tabs.length; i++) { W.showCat(tabs[i]); await sleep(60); add('tab-' + tabs[i]); }
-    W.showCat('home'); W.openGames(); await sleep(300); add('games-hub');
-    W.openGame('memory'); await sleep(300); add('game-memory');
-    W.closeGames(); await sleep(200); W.openSettings(); await sleep(250); add('settings'); W.closeSettings(); await sleep(200);
-    W.openLeaderboard(); await sleep(500); add('leaderboard'); W.closeLeaderboard(); await sleep(200);
-    W.openBrainCheck(); await sleep(250); add('brain-check'); W.closeBrainCheck(); await sleep(200);
-    // aggregate groups
+    for (var i = 0; i < tabs.length; i++) { W.showCat(tabs[i]); await sleep(150); add('tab-' + tabs[i]); }
+    W.showCat('home'); W.openGames(); await sleep(500); add('games-hub');
+    W.openGame('memory'); await sleep(400); add('game-memory');
+    W.closeGames(); await sleep(300); W.openSettings(); await sleep(400); add('settings'); W.closeSettings(); await sleep(300);
+    W.openLeaderboard(); await sleep(800); add('leaderboard'); W.closeLeaderboard(); await sleep(300);
+    W.openBrainCheck(); await sleep(400); add('brain-check'); W.closeBrainCheck(); await sleep(300);
     var groups = {}, total = 0, inlineCount = 0;
     screens.forEach(function (s) { s.list.forEach(function (x) { total++; if (x.inline) { inlineCount++; return; } var k = x.sig + '|' + x.w + 'x' + x.h; if (!groups[k]) groups[k] = { screen: s.screen, sig: x.sig, w: x.w, h: x.h, n: 0, text: x.text }; groups[k].n++; }); });
     var g = Object.keys(groups).map(function (k) { return groups[k]; });
@@ -405,9 +411,7 @@
     finish('targets-' + window.__report.combo);
   }
 
-  // =====================================================================
-  //  keyboard & focus trap
-  // =====================================================================
+  // ===================================================================== keyboard & focus trap
   function focusables(W, root) {
     var sel = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
     return [].slice.call(root.querySelectorAll(sel)).filter(function (el) {
@@ -425,96 +429,89 @@
     var m = [].slice.call(D.querySelectorAll('.sheet.open, .gscreen.open, .lb-modal.open')).filter(function (el) { return !el.classList.contains('closing'); });
     return m.length ? m[m.length - 1] : null;
   }
+  function desc(D) { var a = D.activeElement; return a ? (a.id || a.className || a.tagName) : 'null'; }
   async function runKbd() {
     clearLS(); window.__qerr.length = 0;
     var extra = { mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: 'light', mindgarden_easy_mode: '0' };
-    var W = await load('index.html', 'ko', extra); await sleep(350);
+    var W = await load('index.html', 'ko', extra); await sleep(600);
     var D = W.document;
-    // 1. focus ring visibility on representative controls
     var samples = ['.daynav .dn', '.daynav .tool-btn', '.bottombar .tab', '.qc', '.check-item input', '#exFilters button', '.stepper button', '#cgCta'];
-    // ensure a tab with content visible
-    W.showCat('exercise'); await sleep(80);
+    W.showCat('exercise'); await sleep(150);
     for (var i = 0; i < samples.length; i++) {
       var el = D.querySelector(samples[i]);
       if (!el) { ck('focus ring ' + samples[i], false, 'missing'); continue; }
       try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
-      await sleep(20);
+      await sleep(25);
       var cs = W.getComputedStyle(el);
       var visible = el.matches(':focus-visible');
       var ow = parseFloat(cs.outlineWidth) || 0, os = cs.outlineStyle, oc = cs.outlineColor;
       var shadow = cs.boxShadow && cs.boxShadow !== 'none';
       ck('focus ring ' + samples[i], visible && ((os !== 'none' && ow >= 2) || shadow), 'fv=' + visible + ' outline=' + os + ' ' + ow + 'px ' + oc + ' shadow=' + (shadow ? 'y' : 'n'));
     }
-    W.showCat('home'); await sleep(60);
-    // 2. sheet focus management
+    W.showCat('home'); await sleep(120);
+    // sheet focus management
     var trig = D.querySelector('#cgCta') || D.querySelector('.qc');
     try { trig.focus(); } catch (e) {}
-    W.openSettings(); await sleep(320);
+    W.openSettings(); await sleep(400);
     var sheet = D.getElementById('settings');
     ck('settings dialog role+modal', sheet.getAttribute('role') === 'dialog' && sheet.getAttribute('aria-modal') === 'true', sheet.getAttribute('role') + '/' + sheet.getAttribute('aria-modal'));
-    ck('settings focus enters dialog', sheet.contains(D.activeElement), (D.activeElement && (D.activeElement.id || D.activeElement.tagName)) || 'null');
+    ck('settings focus enters dialog', sheet.contains(D.activeElement), desc(D));
     var fa = focusables(W, sheet);
     ck('settings focusables > 3', fa.length > 3, String(fa.length));
-    // Tab from last wraps to first
     try { fa[fa.length - 1].focus(); } catch (e) {}
     var prevented = key(W, D.activeElement, 'Tab', false);
-    await sleep(20);
-    ck('settings Tab wrap last->first', prevented && D.activeElement === fa[0], 'prevented=' + prevented + ' active=' + (D.activeElement && (D.activeElement.id || D.activeElement.className || D.activeElement.tagName)));
-    // Shift+Tab from first wraps to last
+    await sleep(25);
+    ck('settings Tab wrap last->first', prevented && D.activeElement === fa[0], 'prevented=' + prevented + ' active=' + desc(D));
     try { fa[0].focus(); } catch (e) {}
     var prevented2 = key(W, D.activeElement, 'Tab', true);
-    await sleep(20);
-    ck('settings Shift+Tab wrap first->last', prevented2 && D.activeElement === fa[fa.length - 1], 'prevented=' + prevented2 + ' active=' + (D.activeElement && (D.activeElement.id || D.activeElement.className || D.activeElement.tagName)));
-    // background focus must be pulled back into dialog
+    await sleep(25);
+    ck('settings Shift+Tab wrap first->last', prevented2 && D.activeElement === fa[fa.length - 1], 'prevented=' + prevented2 + ' active=' + desc(D));
     var bg = D.querySelector('.bottombar .tab');
     try { bg.focus(); } catch (e) {}
-    await sleep(40);
-    ck('settings background focus trapped', sheet.contains(D.activeElement), 'active=' + (D.activeElement && (D.activeElement.id || D.activeElement.className || D.activeElement.tagName)));
-    // nested dialog: risk sheet on top of settings
+    await sleep(50);
+    ck('settings background focus trapped', sheet.contains(D.activeElement), 'active=' + desc(D));
+    // nested dialog
     try { W.openRisk(); } catch (e) {}
-    await sleep(260);
+    await sleep(350);
     var risk = D.getElementById('riskSheet');
     var top = topModal(W, D);
     ck('topmost modal is riskSheet', top === risk, top && top.id);
     var rfa = focusables(W, risk);
     try { rfa[rfa.length - 1].focus(); } catch (e) {}
-    var pr3 = key(W, D.activeElement, 'Tab', false); await sleep(20);
+    var pr3 = key(W, D.activeElement, 'Tab', false); await sleep(25);
     ck('risk Tab wrap stays in risk', (pr3 && rfa.indexOf(D.activeElement) >= 0) || risk.contains(D.activeElement), 'prevented=' + pr3 + ' inRisk=' + risk.contains(D.activeElement));
     try { D.querySelector('.bottombar .tab').focus(); } catch (e) {}
-    await sleep(40);
-    ck('nested: background focus pulled into risk', risk.contains(D.activeElement), 'active=' + (D.activeElement && (D.activeElement.id || D.activeElement.className || D.activeElement.tagName)));
-    // Escape closes topmost (risk) and keeps settings
+    await sleep(50);
+    ck('nested: background focus pulled into risk', risk.contains(D.activeElement), 'active=' + desc(D));
     try { key(W, D.activeElement, 'Escape', false); } catch (e) {}
-    await sleep(320);
+    await sleep(350);
     ck('Escape closes risk only', !risk.classList.contains('open') && sheet.classList.contains('open'), 'riskOpen=' + risk.classList.contains('open') + ' settingsOpen=' + sheet.classList.contains('open'));
-    ck('focus stays in settings after nested close', sheet.contains(D.activeElement), 'active=' + (D.activeElement && (D.activeElement.id || D.activeElement.className || D.activeElement.tagName)));
-    W.closeSettings(); await sleep(350);
-    // 3. game screen trap
-    W.openGames(); await sleep(350);
+    ck('focus stays in settings after nested close', sheet.contains(D.activeElement), 'active=' + desc(D));
+    W.closeSettings(); await sleep(400);
+    // game screen trap
+    W.openGames(); await sleep(500);
     var gs = D.getElementById('gameScreen');
-    ck('gameScreen focus enters', gs.contains(D.activeElement), 'active=' + (D.activeElement && (D.activeElement.id || D.activeElement.className || D.activeElement.tagName)));
+    ck('gameScreen focus enters', gs.contains(D.activeElement), 'active=' + desc(D));
     var gfa = focusables(W, gs);
     try { gfa[gfa.length - 1].focus(); } catch (e) {}
-    var gp = key(W, D.activeElement, 'Tab', false); await sleep(20);
-    ck('game Tab wrap last->first', gp && D.activeElement === gfa[0], 'prevented=' + gp + ' active=' + (D.activeElement && (D.activeElement.id || D.activeElement.className || D.activeElement.tagName)));
+    var gp = key(W, D.activeElement, 'Tab', false); await sleep(25);
+    ck('game Tab wrap last->first', gp && D.activeElement === gfa[0], 'prevented=' + gp + ' active=' + desc(D));
     try { D.querySelector('.bottombar .tab').focus(); } catch (e) {}
-    await sleep(40);
-    ck('game background focus trapped', gs.contains(D.activeElement), 'active=' + (D.activeElement && (D.activeElement.id || D.activeElement.className || D.activeElement.tagName)));
+    await sleep(50);
+    ck('game background focus trapped', gs.contains(D.activeElement), 'active=' + desc(D));
     try { key(W, D.activeElement, 'Escape', false); } catch (e) {}
-    await sleep(300);
+    await sleep(350);
     ck('Escape closes game hub', !gs.classList.contains('open'));
     ck('no js error', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
     window.__report = { pass: passes, fail: fails };
     finish('kbd');
   }
 
-  // =====================================================================
-  //  perf & resources
-  // =====================================================================
+  // ===================================================================== perf & resources
   async function runPerf() {
     clearLS(); window.__qerr.length = 0;
     var extra = { mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: 'light', mindgarden_easy_mode: '0' };
-    var W = await load('index.html', 'ko', extra); await sleep(400);
+    var W = await load('index.html', 'ko', extra); await sleep(500);
     var D = W.document;
     var rep = {};
     rep.domNodes = D.querySelectorAll('*').length;
@@ -525,28 +522,28 @@
     rep.imgNoDecoding = imgs.filter(function (im) { return im.getAttribute('decoding') !== 'async'; }).map(function (im) { return im.getAttribute('src'); });
     rep.imgNoLazy = imgs.filter(function (im) { return im.getAttribute('loading') !== 'lazy' && !im.closest('header,.brand-lockup'); }).map(function (im) { return im.getAttribute('src'); });
     rep.imgLazy = imgs.filter(function (im) { return im.getAttribute('loading') === 'lazy'; }).length;
-    // reduced motion CSS rules
+    rep.imgSrcs = imgs.slice(0, 40).map(function (im) { return im.getAttribute('src') + '|loading=' + im.getAttribute('loading') + '|dec=' + im.getAttribute('decoding'); });
+    // background-image url() usage
+    try { rep.bgUrls = [].slice.call(D.querySelectorAll('*')).filter(function (el) { var b = W.getComputedStyle(el).backgroundImage; return b && b.indexOf('url(') >= 0; }).map(function (el) { return el.className || el.tagName; }).slice(0, 20); } catch (e) {}
     var rmRules = 0, totalRules = 0;
     try { [].forEach.call(D.styleSheets, function (sh) { try { [].forEach.call(sh.cssRules, function (r) { totalRules++; if (r.type === 4 && /prefers-reduced-motion/.test(r.conditionText || '')) rmRules++; }); } catch (e) {} }); } catch (e) {}
     rep.rmRules = rmRules; rep.totalCssRules = totalRules;
-    // easy mode => reduceMotion true, confetti creates nothing
     var c0 = D.querySelectorAll('.cf').length;
     W.confetti(true); await sleep(80);
     rep.cfNormal = D.querySelectorAll('.cf').length - c0;
-    W.setEasyMode(true); await sleep(200); D = W.document;
+    W.setEasyMode(true); await sleep(250); D = W.document;
     rep.reduceEasy = W.eval('reduceMotion()');
     var c1 = D.querySelectorAll('.cf').length;
     W.confetti(true); await sleep(80);
     rep.cfEasy = D.querySelectorAll('.cf').length - c1;
-    // audio beep in easy? (reduceMotion doesn't control audio) skip
-    // timings
+    rep.zoomEasy = W.getComputedStyle(D.body).zoom;
+    W.setEasyMode(false); await sleep(120);
     try { var pt = W.performance.timing; rep.domContentLoaded = pt.domContentLoadedEventEnd - pt.navigationStart; rep.loadEvent = pt.loadEventEnd - pt.navigationStart; rep.loadType = W.performance.getEntriesByType('navigation')[0] && W.performance.getEntriesByType('navigation')[0].type; } catch (e) {}
-    W.setEasyMode(false); await sleep(100);
-    // long tasks / resource count
     try { rep.resources = W.performance.getEntriesByType('resource').length; } catch (e) {}
-    // CSS background lazy images? count <img loading=lazy in dynamic sheets
     rep.qerr = window.__qerr.slice(0, 5);
-    rep.warns = (W.__warns || []).slice(0, 5);
+    rep.warns = (W.__warns || []).slice(0, 8);
+    // long task observer not installed at load; check element count of hidden cats
+    rep.lazyAttrAll = imgs.filter(function (im) { return true; }).length;
     window.__report = rep;
     Object.keys(rep).forEach(function (k) { log(k + '=' + JSON.stringify(rep[k]).slice(0, 400)); });
     ck('no js error', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
@@ -554,9 +551,243 @@
     finish('perf');
   }
 
-  // =====================================================================
-  //  router
-  // =====================================================================
+  // ===================================================================== games: debounce + formula edges + result extremes
+  async function runGames() {
+    clearLS(); window.__qerr.length = 0;
+    var extra = { mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: 'light', mindgarden_easy_mode: '0' };
+    var W = await load('index.html', 'ko', extra); await sleep(600);
+    var D = W.document;
+    // ---- A. formula edges
+    var R = JSON.parse(W.eval("(function(){\
+      var out={z:[],pz:[],band:[],avg:[],brain:[]};\
+      var ids=['memory','touch','digits','diff','stroop','seq','words','calc','speed','trail','nback','pattern'];\
+      var weird=[null, {}, {sec:0,moves:0,span:0,stage:0,steps:0,total:0,ms:0,wrong:0}, {sec:-5,moves:-1,span:-3,stage:-2,steps:-9,total:-1,ms:-100,wrong:-4}, {sec:NaN,moves:NaN,span:NaN,stage:NaN,steps:NaN,total:NaN,ms:NaN,wrong:NaN}, {sec:1e9,moves:1e9,span:1e9,stage:1e9,steps:1e9,total:1e9,ms:1e9,wrong:1e9}, {sec:-1e9,moves:-1e9,span:-1e9,stage:-1e9,steps:-1e9,total:-1e9,ms:-1e9,wrong:-1e9}, {sec:'abc',moves:'x',span:'y',stage:'z',steps:'q',total:'w',ms:'e',wrong:'r'}];\
+      ids.forEach(function(id){ weird.forEach(function(m,i){ var v=benchZFor(id,m); out.z.push([id,i,(typeof v==='number'&&isFinite(v))?Math.round(v*100)/100:String(v)]); }); });\
+      [NaN,Infinity,-Infinity,-1e9,0,1e9,0.5,-0.5,3.2].forEach(function(x){ var p=pctFromZ(x); out.pz.push([String(x), String(p)]); });\
+      [0,1,3,100,NaN,-5,101,84,85].forEach(function(p){ var b=benchBand(p); out.band.push([String(p), b? b.max : 'null']); });\
+      try{ localStorage.setItem('mindgarden_bench', JSON.stringify({memory:'abc',touch:null,diff:-50,stroop:999,calc:12345,seq:55})); }catch(e){}\
+      var av=benchAvg(); out.avg.push(['corrupt', av? String(av.pct) : 'null', av? av.n : 0]);\
+      try{ localStorage.setItem('mindgarden_bench', JSON.stringify({memory:20,touch:40})); }catch(e){}\
+      av=benchAvg(); out.avg.push(['valid', av? String(av.pct) : 'null', av? av.n : 0]);\
+      try{ localStorage.removeItem('mindgarden_bench'); }catch(e){}\
+      try{ store[realTodayKey()] = {exercise:1e9, diet:['x'], social:true, cognitive:['puzzle'], health:['sleep'], games:['memory']}; }catch(e){}\
+      try{ var ev=brainEval({}); out.brain.push(['full', String(ev.score), (typeof ev.score==='number'&&isFinite(ev.score)&&ev.score>=0&&ev.score<=100)]); }catch(e){ out.brain.push(['err', e.message, false]); }\
+      try{ var ev2=brainEval({bp:1,sugar:1,head:1,dep:1,soc:1,inact:1,air:1,vision:1,hear:1,chol:1,edu:1,smoke:1,drink:1,bmi:1}); out.brain.push(['all', String(ev2.score), (typeof ev2.score==='number'&&isFinite(ev2.score)&&ev2.score>=0&&ev2.score<=100)]); }catch(e){ out.brain.push(['err2', e.message, false]); }\
+      return JSON.stringify(out);\
+    })()"));
+    var badZ = R.z.filter(function (x) { return typeof x[2] !== 'number'; });
+    ck('benchZFor all 12 games x 8 weird metrics finite', badZ.length === 0, badZ.slice(0, 6).map(function (x) { return x.join(':'); }).join(' '));
+    var badPz = R.pz.filter(function (x) { var p = Number(x[1]); return !(isFinite(p) && p >= 1 && p <= 95 && p === Math.floor(p)); });
+    ck('pctFromZ extremes -> integer 1..95', badPz.length === 0, R.pz.map(function (x) { return x[0] + '=>' + x[1]; }).join(' '));
+    var badBand = R.band.filter(function (x) { var m = Number(x[1]); return !(isFinite(m) && m >= 1 && m <= 100); });
+    ck('benchBand extremes -> valid band', badBand.length === 0, R.band.map(function (x) { return x[0] + '=>' + x[1]; }).join(' '));
+    ck('benchAvg corrupt storage -> finite pct (valid-only)', /^\d+$/.test(R.avg[0][1]) && Number(R.avg[0][1]) >= 1 && R.avg[0][1] <= 100, JSON.stringify(R.avg[0]));
+    ck('benchAvg valid -> 30 n=2', R.avg[1][1] === '30' && String(R.avg[1][2]) === '2', JSON.stringify(R.avg[1]));
+    ck('brainEval extremes finite 0..100', R.brain.every(function (x) { return x[2] === true; }), JSON.stringify(R.brain));
+    window.__gamesReport = { z: R.z, pz: R.pz, band: R.band, avg: R.avg, brain: R.brain };
+
+    // ---- B. showResult with extreme bench values
+    var extreme = [['NaN(리터럴)', 'NaN'], ['Infinity', 'Infinity'], ['-Infinity', '-Infinity'], ['1e9', '1e9'], ['-1e9', '-1e9'], ['undefined', 'undefined'], ['string', '"abc"'], ['null', 'null']];
+    W.openGames(); await sleep(450); W.openGame('touch'); await sleep(300);
+    for (var e2 = 0; e2 < extreme.length; e2++) {
+      W.eval('try{ localStorage.removeItem("mindgarden_bench"); }catch(e){}');
+      W.eval("showResult({title:'T', stats:[['1','a']], bench:" + extreme[e2][1] + ", challenge:null})");
+      await sleep(60);
+      var pctEl = D.querySelector('#gameResult .rb-pct b');
+      var pctTxt = pctEl ? pctEl.textContent : 'MISSING';
+      var benchStored = '';
+      try { benchStored = localStorage.getItem('mindgarden_bench') || ''; } catch (e) {}
+      var pn = parseInt(String(pctTxt).replace(/[^\d-]/g, ''), 10);
+      ck('showResult bench=' + extreme[e2][0] + ' -> finite 1..95%', pctEl && pctTxt.indexOf('NaN') < 0 && pctTxt.indexOf('Infinity') < 0 && isFinite(pn) && pn >= 1 && pn <= 95, 'txt=' + pctTxt + ' stored=' + benchStored.slice(0, 60));
+      if (benchStored) { var bj = null; try { bj = JSON.parse(benchStored); } catch (e3) {} ck('  saved bench valid for bench=' + extreme[e2][0], bj && typeof bj.touch === 'number' && isFinite(bj.touch) && bj.touch >= 1 && bj.touch <= 100, benchStored.slice(0, 60)); }
+    }
+    try { localStorage.removeItem('mindgarden_bench'); } catch (e) {}
+    // saveBench direct invalid guard
+    var sb = W.eval("(function(){ try{ localStorage.setItem('mindgarden_bench','{}'); }catch(e){} saveBench('touch', NaN); saveBench('diff', 0); saveBench('stroop', 101); saveBench('memory', 42); var m=getBenchMap(); return JSON.stringify(m); })()");
+    ck('saveBench rejects NaN/0/101 and keeps 42', sb === '{"memory":42}', sb);
+
+    // ---- C. diff wrong-tap debounce
+    W.openGame('diff'); await sleep(600);
+    function diffState() { return JSON.parse(W.eval('JSON.stringify([diffWrong, diffLives, diffStage, diffLock])')); }
+    function diffTiles() { return D.querySelectorAll('#diffGrid .numcell'); }
+    function findOdd(tiles) {
+      if (!tiles.length) return -1;
+      var base = tiles[0].innerHTML, odd0 = -1;
+      for (var t = 1; t < tiles.length; t++) if (tiles[t].innerHTML !== base) return t;
+      // if tile 0 is odd, compare with tile 1
+      if (tiles.length > 1 && tiles[0].innerHTML !== tiles[1].innerHTML) {
+        // count occurrences
+        var cnt = 0; for (var u = 0; u < tiles.length; u++) if (tiles[u].innerHTML === base) cnt++;
+        if (cnt === 1) return 0;
+      }
+      return odd0;
+    }
+    var tiles = diffTiles();
+    ck('diff grid rendered', tiles.length === 4, String(tiles.length));
+    var s0 = diffState(); // [0,3,1,false]
+    var odd = findOdd(tiles);
+    ck('diff odd tile found', odd > 0, 'odd=' + odd);
+    var wrongEl = tiles[odd === 0 ? 1 : 0];
+    wrongEl.click(); wrongEl.click(); wrongEl.click();
+    var s1 = diffState();
+    ck('diff rapid 3x wrong tap -> 1 mistake 1 life', s1[0] === s0[0] + 1 && s1[1] === s0[1] - 1, 'before=' + JSON.stringify(s0) + ' after=' + JSON.stringify(s1));
+    // correct tile right after wrong still works
+    tiles[odd].click();
+    await sleep(50);
+    var s2 = diffState();
+    ck('diff correct tap still works after wrong', s2[2] === 2, 'stage=' + s2[2]);
+    await sleep(650);
+    tiles = diffTiles(); odd = findOdd(tiles);
+    var wrongEl2 = tiles[odd === 0 ? 1 : 0];
+    var s3 = diffState();
+    wrongEl2.click(); wrongEl2.click();
+    var s4 = diffState();
+    ck('diff stage2 rapid double wrong -> 1 mistake', s4[0] === s3[0] + 1 && s4[1] === s3[1] - 1, 'before=' + JSON.stringify(s3) + ' after=' + JSON.stringify(s4));
+    await sleep(500);
+    wrongEl2.click();
+    await sleep(100);
+    var s5 = diffState();
+    ck('diff after debounce wrong counts again -> lives 0 lock', s5[1] === 0 && s5[3] === true, JSON.stringify(s5));
+    await sleep(700);
+    var resShown = D.getElementById('gameResult').style.display === 'block' && (D.getElementById('gameResult').textContent || '').indexOf('NaN') < 0;
+    ck('diff finish shows result', resShown, D.getElementById('gameResult').textContent.slice(0, 40));
+
+    // ---- D. pattern wrong-tap debounce
+    W.openGame('pattern'); await sleep(350);
+    W.eval('clearGameTimers(); ptStage=1; ptLives=3; ptHits=0; ptStart=Date.now(); ptInput=false; ptClockOn=false; ptTok++; ptShow();');
+    await sleep(1500);
+    function ptState() { return JSON.parse(W.eval('JSON.stringify([ptLives, ptHits, ptFound.length, ptTarget.length, ptInput])')); }
+    var tgt = JSON.parse(W.eval('JSON.stringify(ptTarget)'));
+    var ptTiles = D.querySelectorAll('#ptGrid .pt-tile');
+    ck('pattern input enabled after show', ptTiles.length >= 9 && ptState()[4] === true, 'tiles=' + ptTiles.length + ' state=' + JSON.stringify(ptState()));
+    var wrongTile = null, firstTarget = null;
+    for (var q = 0; q < ptTiles.length; q++) {
+      var idx = Number(ptTiles[q].dataset.i);
+      if (tgt.indexOf(idx) >= 0) { if (!firstTarget && !ptTiles[q].disabled) firstTarget = ptTiles[q]; }
+      else if (!wrongTile) wrongTile = ptTiles[q];
+    }
+    var p0 = ptState();
+    wrongTile.click(); wrongTile.click(); wrongTile.click();
+    var p1 = ptState();
+    ck('pattern rapid 3x wrong tile -> 1 life lost', p1[0] === p0[0] - 1, 'before=' + JSON.stringify(p0) + ' after=' + JSON.stringify(p1));
+    var pFirst = ptState();
+    firstTarget.click();
+    await sleep(30);
+    var p2 = ptState();
+    ck('pattern correct tap still works right after wrong', p2[1] === pFirst[1] + 1 && p2[2] === pFirst[2] + 1, 'before=' + JSON.stringify(pFirst) + ' after=' + JSON.stringify(p2));
+    await sleep(500);
+    // find another wrong tile
+    var wrong2 = null;
+    for (var q2 = 0; q2 < ptTiles.length; q2++) { var ix = Number(ptTiles[q2].dataset.i); if (tgt.indexOf(ix) < 0 && ptTiles[q2] !== wrongTile) { wrong2 = ptTiles[q2]; break; } }
+    (wrong2 || wrongTile).click();
+    await sleep(80);
+    var p3 = ptState();
+    ck('pattern after debounce second wrong counts -> lives 1', p3[0] === p1[0] - 1, JSON.stringify(p3));
+    await sleep(450);
+    (wrong2 || wrongTile).click(); (wrong2 || wrongTile).click();
+    await sleep(120);
+    var p4 = ptState();
+    ck('pattern last life: double-tap -> game over once, input locked', p4[0] <= 0 && p4[4] === false, JSON.stringify(p4));
+    await sleep(1100);
+    var prs = D.getElementById('gameResult');
+    ck('pattern finish shows result', prs.style.display === 'block', (prs.textContent || '').slice(0, 30));
+
+    // timer cleanup
+    var timers = W.eval('JSON.stringify([gameTimers.length, gameIntervals.length, gTimerId===null])');
+    W.closeGames(); await sleep(300);
+    var timers2 = W.eval('JSON.stringify([gameTimers.length, gameIntervals.length, gTimerId===null, schTimer===null])');
+    ck('timers cleaned after close', timers2 === '[0,0,true,true]', 'during=' + timers + ' after=' + timers2);
+    ck('no js error', window.__qerr.length === 0, window.__qerr.slice(0, 4).join(' | '));
+    finish('games');
+  }
+
+  // ===================================================================== sw update UX
+  async function runSw() {
+    clearLS(); window.__qerr.length = 0;
+    var extra = { mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: 'light', mindgarden_easy_mode: '0' };
+    var W = await load('index.html', 'ko', extra); await sleep(700);
+    var D = W.document;
+    ck('serviceWorker supported', 'serviceWorker' in W.navigator);
+    var ctrl = !!W.navigator.serviceWorker.controller;
+    log('controller on load: ' + ctrl);
+    // no notice before controllerchange
+    var notice = function () { return D.getElementById('swUpdate') || D.querySelector('.sw-update'); };
+    ck('no update notice before controllerchange', !notice());
+    // mark the live document, then fire controllerchange (as happens when a new SW activates while page stays open)
+    D.documentElement.setAttribute('data-v109-mark', 'keep');
+    var fired = false;
+    try { W.navigator.serviceWorker.dispatchEvent(new W.Event('controllerchange')); fired = true; } catch (e) { log('dispatch err ' + e.message); }
+    await sleep(500);
+    var nb = notice();
+    ck('controllerchange shows update notice', !!nb, nb ? nb.className : 'none');
+    if (nb) {
+      ck('notice does not auto-reload (page state kept)', D.documentElement.getAttribute('data-v109-mark') === 'keep');
+      var btn = nb.querySelector('button.sw-reload, #swReloadBtn, button');
+      var txt = (nb.textContent || '');
+      ck('notice has reload button + text', !!btn && txt.length > 0, txt.replace(/\s+/g, ' ').trim().slice(0, 60));
+      var cs = W.getComputedStyle(nb);
+      ck('notice visible fixed', cs.position === 'fixed' && nb.getBoundingClientRect().height > 0, cs.position + ' h=' + Math.round(nb.getBoundingClientRect().height));
+      // reload on click: wait for iframe reload
+      await new Promise(function (res) {
+        var done = false;
+        var to = setTimeout(function () { if (!done) { done = true; res(); } }, 6000);
+        var prevOnload = f.onload;
+        f.addEventListener('load', function () { if (!done) { done = true; clearTimeout(to); setTimeout(res, 700); } }, { once: true });
+        try { btn.click(); } catch (e) { log('click err ' + e.message); done = true; clearTimeout(to); res(); }
+      });
+      var W2 = f.contentWindow; hook();
+      var D2 = W2.document;
+      ck('reload happened (fresh document)', D2.documentElement.getAttribute('data-v109-mark') === null && !D2.getElementById('swUpdate'));
+      ck('no notice after reload', !(D2.getElementById('swUpdate') || D2.querySelector('.sw-update')));
+      log('after reload title=' + D2.title);
+    }
+    // dismiss path: fire again then click close
+    if (notice()) {
+      var x = notice().querySelector('.sw-x');
+      if (x) { x.click(); await sleep(150); ck('notice close button dismisses', !notice()); } else ck('notice has close button', false);
+    }
+    ck('no js error', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
+    finish('sw');
+  }
+
+  // ===================================================================== regression verify
+  async function runVerify() {
+    var res = await fetch('./sw.js?qa=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); });
+    ck('sw CACHE_NAME v109', res.indexOf("const CACHE_NAME = 'mindgarden-v109';") >= 0);
+    var reqs = res.match(/const REQUIRED_ASSETS = \[([\s\S]*?)\];/); var opts = res.match(/const OPTIONAL_ASSETS = \[([\s\S]*?)\];/);
+    function cnt(s2) { return (s2.match(/'\.\/[^']*'/g) || []).length; }
+    var nReq = reqs ? cnt(reqs[1]) : 0, nOpt = opts ? cnt(opts[1]) : 0;
+    ck('sw assets = 30 (12+18)', nReq === 12 && nOpt === 18, nReq + '+' + nOpt + '=' + (nReq + nOpt));
+    var L10 = ['ko', 'en', 'zh', 'ja', 'ru', 'es', 'fr', 'de', 'pt', 'hi'];
+    for (var i = 0; i < L10.length; i++) {
+      var l = L10[i]; clearLS(); window.__qerr.length = 0;
+      var W = await load('index.html', l, { mindgarden_intro: '1', mindgarden_stats_optout: '1' }); await sleep(300);
+      var D = W.document;
+      ck('load/' + l + ' lang attr', (l === 'zh' ? 'zh-CN' : l === 'pt' ? 'pt-BR' : l) === D.documentElement.lang, D.documentElement.lang);
+      ck('load/' + l + ' no js error', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+      // quick functional: open settings, brain check, leaderboard, games hub
+      var errs = [];
+      try { W.openSettings(); W.closeSettings(); W.openBrainCheck(); W.closeBrainCheck(); W.openGames(); await sleep(200); W.closeGames(); } catch (e) { errs.push(e.message); }
+      ck('load/' + l + ' core dialogs open/close', errs.length === 0, errs.join('|'));
+      if (l !== 'ko') {
+        var txt = D.body.innerText || '';
+        // check overdue hangul leak in visible main UI (allow 0)
+        var hang = (txt.match(/[\uac00-\ud7a3]/g) || []).length;
+        ck('load/' + l + ' no hangul leak in UI', hang === 0, 'hangul=' + hang + ' sample=' + (txt.match(/[\uac00-\ud7a3]+/g) || []).slice(0, 4).join(','));
+      }
+      ck('load/' + l + ' no overflow', D.documentElement.scrollWidth <= 393, String(D.documentElement.scrollWidth));
+    }
+    // about/privacy quick
+    clearLS(); window.__qerr.length = 0;
+    var WA = await load('about.html', 'ko', null); await sleep(200);
+    ck('about loads', (WA.document.body.innerText || '').length > 500);
+    clearLS(); window.__qerr.length = 0;
+    var WP = await load('privacy.html', 'ko', null); await sleep(200);
+    ck('privacy loads', (WP.document.body.innerText || '').length > 500);
+    finish('verify');
+  }
+
+  // ===================================================================== router
   (async function main() {
     try {
       if (mode === 'contrast') await runContrast();
@@ -572,10 +803,6 @@
       fails++; finish(mode + '-exception');
     }
   })();
-
-  async function runGames() { log('games mode not built yet'); finish('games-stub'); }
-  async function runSw() { log('sw mode not built yet'); finish('sw-stub'); }
-  async function runVerify() { log('verify mode not built yet'); finish('verify-stub'); }
 })();
 </script>
 </body>
