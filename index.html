@@ -4235,18 +4235,25 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     html.easy-mode .top-tools, html.fs-large .top-tools { margin-left: auto; }
   }
 
-  /* v103: 320px 쉬운 화면·큰 글자에서 하단 탭 라벨 말줄임(Exer… 등) 완화 — 좁은 화면에서만 글자를 살짝 줄여 한 줄 전체 표시 */
+  /* v103: 320px 좁은 화면에서 하단 탭 라벨 말줄임(Exer… 등)·게임 상단 바 가로 넘침 완화 */
   @media (max-width: 380px) {
+    /* 하단 탭: 긴 라벨은 말줄임 대신 두 줄로 줄바꿈해 전체 표시 */
     .bottombar .tab span:last-child,
     html.easy-mode .bottombar .tab span:last-child,
-    html.fs-large .bottombar .tab span:last-child { font-size: 9.5px; letter-spacing: -.04em; }
+    html.fs-large .bottombar .tab span:last-child { font-size: 9px; letter-spacing: -.04em; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.08; overflow-wrap: anywhere; }
     html[lang="en"] .bottombar .tab span:last-child,
     html[lang="ru"] .bottombar .tab span:last-child,
     html[lang="es"] .bottombar .tab span:last-child,
     html[lang="fr"] .bottombar .tab span:last-child,
     html[lang="de"] .bottombar .tab span:last-child,
     html[lang="pt"] .bottombar .tab span:last-child,
-    html[lang="hi"] .bottombar .tab span:last-child { font-size: 9px; letter-spacing: -.045em; }
+    html[lang="hi"] .bottombar .tab span:last-child { font-size: 8.5px; letter-spacing: -.045em; }
+    html.easy-mode .bottombar .tab, html.fs-large .bottombar .tab { height: auto; }
+    /* 게임 화면 상단 바: 뒤로가기 라벨이 길어도 닫기 버튼이 화면 밖으로 밀리지 않게 */
+    .gs-bar { gap: 5px; padding-left: 8px; padding-right: 8px; }
+    .gs-back { padding: 7px 9px; font-size: 12.5px; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .gs-title { font-size: 15px; }
+    html.easy-mode .gs-sfx, html.easy-mode .gs-bar .x-close { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
   }
 
 </style>
