@@ -533,7 +533,7 @@
       return n;
     } catch (e) { return 0; }
   }
-  var LAYOUT_WRAP_SEL = '.exf button, .lb-tab, .lb-pill, .lb-btn, .lb-level, .plg-pick, .plg-add, .plg-in, .gstep button, .rx-go, .crs-go, .game-btn, .sw-reload, .sw-msg, .hub-lb-btn, .ts-cta, .idea-btn, .rx-more, .rx-mini-cta, .bc-recheck, .lb-nick-btn, .stepper button, .tr-ranges button, .chk-row input[type="date"], .lb-optin, .goal-check, .lb-row-btn, .hs-go, .lb-x, .gc-cta, .rx-done, .plg-change, .plg-check, .bd-btn, .lc-btn, .clean-acc > summary.clean-sum';
+  var LAYOUT_WRAP_SEL = '.exf button, .lb-tab, .lb-pill, .lb-btn, .lb-level, .plg-pick, .plg-add, .plg-in, .gstep button, .rx-go, .crs-go, .game-btn, .sw-reload, .sw-msg, .hub-lb-btn, .ts-cta, .idea-btn, .rx-more, .rx-mini-cta, .bc-recheck, .lb-nick-btn, .stepper button, .tr-ranges button, .chk-row input[type="date"], .lb-optin, .goal-check, .lb-row-btn, .hs-go, .lb-x, .gc-cta, .rx-done, .plg-change, .plg-check, .bd-btn, .lc-btn';
   function auditLayout(W, D, screen) {
     var res = { screen: screen, issues: [], elems: 0, controls: 0, maxLines: 0 };
     var winW = W.innerWidth, winH = W.innerHeight;
@@ -559,12 +559,16 @@
       }
       return null;
     }
+    var openModals = [].slice.call(D.querySelectorAll('.sheet.open, .gscreen.open, .lb-modal.open')).filter(function (e) { return !e.classList.contains('closing'); });
+    var scopeRoot = openModals.length ? openModals[openModals.length - 1] : null;
+    if (!scopeRoot) { var swb0 = D.getElementById('swUpdate'); if (swb0 && swb0.classList.contains('show')) scopeRoot = swb0; }
     var all = D.querySelectorAll('body *');
     var ctrls = [];
     var WRAP_SET = new Set(D.querySelectorAll(LAYOUT_WRAP_SEL));
     for (var i = 0; i < all.length; i++) {
       var el = all[i], tag = el.tagName;
       if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|HEAD|META|LINK|TITLE|OPTION|DATALIST|BR|HR|SOURCE|TRACK)$/.test(tag)) continue;
+      if (scopeRoot && el !== scopeRoot && !scopeRoot.contains(el)) continue;
       if (!el.getClientRects().length) continue;
       if (el.closest('.sr-only,.lg-sr,.visually-hidden,[hidden],.kb-hint')) continue;
       var det = el.closest('details'); if (det && !det.open && !el.closest('summary')) continue;
@@ -629,7 +633,7 @@
     async function A(name, openDet) {
       try { D.getAnimations().forEach(function (x) { try { x.finish(); } catch (e) {} }); } catch (e) {}
       var saved = null;
-      if (openDet) { saved = openAll(); await sleep(120); }
+      if (openDet) { saved = openAll(); await sleep(480); }
       var res = auditLayout(W, D, name);
       if (saved) closeAll(saved);
       scans.push({ screen: name, elems: res.elems, controls: res.controls, maxLines: res.maxLines, issues: res.issues.length });
