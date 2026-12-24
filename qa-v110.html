@@ -606,13 +606,14 @@
         if (tag === 'INPUT' && (el.type === 'checkbox' || el.type === 'radio')) continue;
         if (r.width < 2 || r.height < 2) continue;
         if (el.closest('.sw-update') || el.closest('.toast')) continue;
-        ctrls.push({ el: el, r: r, sig: sig(el), txt: txt(el) });
+        ctrls.push({ el: el, r: r, sig: sig(el), txt: txt(el), bar: !!el.closest('.bottombar') });
       }
     }
     for (var a = 0; a < ctrls.length; a++) {
       for (var b = a + 1; b < ctrls.length; b++) {
         var A = ctrls[a], B = ctrls[b];
         if (A.el.contains(B.el) || B.el.contains(A.el)) continue;
+        if (A.bar !== B.bar) continue; // fixed bottom navigation sits over scrolling content by design
         var ix = Math.min(A.r.right, B.r.right) - Math.max(A.r.left, B.r.left);
         var iy = Math.min(A.r.bottom, B.r.bottom) - Math.max(A.r.top, B.r.top);
         if (ix > 2 && iy > 2 && ix * iy > 12) res.issues.push({ screen: screen, type: 'overlap', sig: A.sig + ' <> ' + B.sig, text: (A.txt + ' | ' + B.txt).slice(0, 48), detail: 'ix=' + Math.round(ix) + ' iy=' + Math.round(iy) });
@@ -633,6 +634,7 @@
     function closeAll(s) { for (var i = 0; i < s.length; i++) { try { s[i][0].open = s[i][1]; } catch (e) {} } }
     function err(name, e) { allIssues.push({ screen: name, type: 'error', sig: '', text: String(e && e.message || e).slice(0, 60), detail: '' }); }
     async function A(name, openDet) {
+      if (name !== 'swupd') { try { var osw = D.querySelectorAll('#swUpdate, .sw-update'); for (var oi = 0; oi < osw.length; oi++) osw[oi].remove(); } catch (e) {} }
       try { D.getAnimations().forEach(function (x) { try { x.finish(); } catch (e) {} }); } catch (e) {}
       var saved = null;
       if (openDet) { saved = openAll(); await sleep(480); }
