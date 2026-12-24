@@ -4349,6 +4349,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   .mcard.matched .mcard-front::before { color: var(--on-accent); }
   .wcell.sel::after { color: var(--on-accent); }
   .trcell.done::after, .trcell.tr-l.done::after { color: var(--on-accent); }
+  /* 320px 독일어 등 긴 합성어 시트 제목: 음절 나눔 허용(가로 넘침 방지) */
+  .sheet-card h3 { hyphens: auto; overflow-wrap: break-word; }
   /* 삼중 모드(줌): 순위표 닉네임이 단어 중간에서 끊기지 않게 */
   html.fs-large .lb-nick-info b, html.easy-mode .lb-nick-info b { overflow-wrap: normal; word-break: keep-all; }
   /* 320px 삼중 모드: 설정 표시 모드 선택·식단 기록 헤더 줄바꿈, 새 버전 안내 바 폭(줌 보정) */
