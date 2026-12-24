@@ -604,10 +604,10 @@
       W.eval("closeGames()"); await sleep(30);
       gs = gstate(W); ck('game/touch close clears interval', !gs.sch && gs.timers === 0 && gs.intervals === 0, JSON.stringify(gs));
 
-      // 3) digits: double click OK
-      srReset(); W.eval("openGames('digits')"); await sleep(180);
+      // 3) digits: double click OK (skip readyCountdown wait; start the round directly)
+      srReset(); shortReady(); W.eval("openGames('digits'); clearGameTimers(); digitsRound();"); await sleep(80);
       var okBtn = D.getElementById('digitOk');
-      ck('game/digits input shown', !!okBtn && !!D.getElementById('digitIn'));
+      ck('game/digits input shown', !!okBtn && !!D.getElementById('digitIn'), W.eval("document.getElementById('gameAlt').innerHTML.slice(0,60)"));
       if (okBtn) { okBtn.click(); okBtn.click(); }
       await sleep(40);
       ck('game/digits double OK -> one result', W.eval("__srCount") === 1, 'sr=' + W.eval("__srCount"));
@@ -648,10 +648,10 @@
       ck('game/seq double wrong tap -> one result', W.eval("__srCount") === 1, 'sr=' + W.eval("__srCount"));
       W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/seq close clean', gs.timers === 0 && gs.intervals === 0);
 
-      // 7) words: double click Check
-      srReset(); W.eval("openGames('words')"); await sleep(220);
+      // 7) words: double click Check (skip readyCountdown wait; start the study round directly)
+      srReset(); shortReady(); W.eval("openGames('words'); clearGameTimers(); wordsRound(1);"); await sleep(100);
       var wOk = D.getElementById('wOk');
-      ck('game/words pick grid shown', !!wOk);
+      ck('game/words pick grid shown', !!wOk, W.eval("document.getElementById('gameAlt').innerHTML.slice(0,60)"));
       if (wOk) { wOk.click(); wOk.click(); }
       await sleep(40);
       ck('game/words double Check -> one result', W.eval("__srCount") === 1, 'sr=' + W.eval("__srCount"));
