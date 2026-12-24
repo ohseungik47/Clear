@@ -194,7 +194,7 @@
       const lang = qs.get('lang') || 'ko';
       const seed = qs.get('seed') === '0' ? false : (qs.get('seed') === 'lb' ? 'lb' : (qs.get('seed') === 'full' ? 'full' : true));
       const LS = baseLS(lang, seed, { theme: qs.get('theme') || '', easy: qs.get('easy') === '1', fs: qs.get('fs') === '1', hc: qs.get('hc') === '1' });
-      await loadFrame('./index.html?qa=v102-view', LS);
+      await loadFrame('./index.html', LS);
       const w = f.contentWindow, d = w.document;
       await sleep(380);
       const go = qs.get('go') || 'home';
@@ -286,7 +286,7 @@
         for (const [W, H] of dims) {
           setSize(W, H);
           window.__qerr.length = 0;
-          await loadFrame('./index.html?qa=v102-layout', baseLS(L, true, opts));
+          await loadFrame('./index.html', baseLS(L, true, opts));
           const w = f.contentWindow, d = w.document;
           await sleep(320);
           let bad = [];
@@ -457,7 +457,7 @@
     if (mode === 'backup') {
       const out = [];
       const ck = (n, ok, info) => out.push({ n, ok: !!ok, info: info === undefined ? '' : String(info) });
-      await loadFrame('./index.html?qa=v102-backup', baseLS('ko', 'full', {}));
+      await loadFrame('./index.html', baseLS('ko', 'full', {}));
       const w = f.contentWindow, d = w.document;
       await sleep(420);
       w.confirm = () => true;
@@ -588,7 +588,7 @@
       const out = [];
       const ck = (n, ok, info) => out.push({ n, ok: !!ok, info: info === undefined ? '' : String(info) });
       // --- A) XSS via live inputs (pledge, nickname, note)
-      await loadFrame('./index.html?qa=v102-sec', baseLS('ko', true, {}));
+      await loadFrame('./index.html', baseLS('ko', true, {}));
       const w = f.contentWindow, d = w.document;
       await sleep(360);
       window.__xss = 0;
@@ -605,7 +605,7 @@
       ck('xss: custom pledge text rendered as text', plgOk, plgInfo);
       // localStorage custom pledge with full payload (bypasses 40 cut)
       ls(Object.assign(baseLS('ko', true, {}), { mindgarden_pledge: JSON.stringify({ d: dateKeyToday(), k: 'custom', t: payload, done: 0 }) }));
-      await loadFrame('./index.html?qa=v102-sec2', undefined);
+      await loadFrame('./index.html', undefined);
       const w2 = f.contentWindow, d2 = w2.document; await sleep(360);
       const inj2 = d2.querySelectorAll('img[src="x"]').length;
       ck('xss: stored pledge payload escaped', inj2 === 0 && !window.__xss, 'imgs=' + inj2 + ' xss=' + window.__xss + ' plgHTML=' + ((d2.getElementById('plgBody') || {}).innerHTML || '').indexOf('<img') );
@@ -659,7 +659,7 @@
       } catch (e) { ck('storage: denied test setup', false, e.message); }
       // --- F) quota exceeded setItem
       try {
-        await loadFrame('./index.html?qa=v102-quota', baseLS('ko', true, {}));
+        await loadFrame('./index.html', baseLS('ko', true, {}));
         const w3 = f.contentWindow, d3 = w3.document; await sleep(300);
         const origSet = Storage.prototype.setItem;
         let thrownToConsole = 0;
@@ -683,7 +683,7 @@
     if (mode === 'a11y') {
       const out = [];
       const ck = (n, ok, info) => out.push({ n, ok: !!ok, info: info === undefined ? '' : String(info) });
-      await loadFrame('./index.html?qa=v102-a11y', baseLS('ko', 'full', {}));
+      await loadFrame('./index.html', baseLS('ko', 'full', {}));
       const w = f.contentWindow, d = w.document;
       await sleep(420);
       const collect = (label) => {
@@ -794,7 +794,7 @@
       for (const L of only) {
         setSize(390, 844);
         window.__qerr.length = 0;
-        await loadFrame('./index.html?qa=v102-sweep-' + L, baseLS(L, true, {}));
+        await loadFrame('./index.html', baseLS(L, true, {}));
         const ww = f.contentWindow, dd = ww.document;
         await sleep(280);
         const bad = [];
@@ -896,7 +896,7 @@
       const out = [];
       const ck = (n, ok, info) => out.push({ n, ok: !!ok, info: info === undefined ? '' : String(info) });
       // 1) build payload in session 1
-      await loadFrame('./index.html?qa=v102-ch1', baseLS('ko', 'lb', {}));
+      await loadFrame('./index.html', baseLS('ko', 'lb', {}));
       const w1 = f.contentWindow; await sleep(320);
       let url = '', tok = '';
       try {
@@ -954,7 +954,7 @@
       const out = [];
       const ck = (n, ok, info) => out.push({ n, ok: !!ok, info: info === undefined ? '' : String(info) });
       // empty/mine state without records
-      await loadFrame('./index.html?qa=v102-lb1', baseLS('ko', false, {}));
+      await loadFrame('./index.html', baseLS('ko', false, {}));
       let w = f.contentWindow, d = w.document; await sleep(320);
       w.openGames(); await sleep(220);
       w.openLeaderboard('memory', 'mine'); await sleep(420);
@@ -992,7 +992,7 @@
       for (const L of GL) {
         for (const g of GAMES) {
           window.__qerr.length = 0;
-          await loadFrame('./index.html?qa=v102-games-' + g + '-' + L, baseLS(L, true, {}));
+          await loadFrame('./index.html', baseLS(L, true, {}));
           const w = f.contentWindow, d = w.document;
           await sleep(260);
           try { w.openGames(g); } catch (e) { ck(L + ':' + g + ':open', false, e.message); }
@@ -1317,7 +1317,7 @@
         const LS0 = baseLS(L, '1', {});
         const st0 = JSON.parse(LS0.mindgarden_v1); const tk = keyFor(0);
         st0[tk].games = []; st0[tk].cognitive = (st0[tk].cognitive || []).filter(x => x !== 'puzzle'); LS0.mindgarden_v1 = JSON.stringify(st0);
-        await loadFrame('./index.html?qa=v102-gf-' + L, LS0);
+        await loadFrame('./index.html', LS0);
         const w = f.contentWindow, d = w.document;
         await sleep(420);
         const glist = onlyG || GAMES;
@@ -1379,7 +1379,7 @@
       const ev = (w, expr) => { try { return w.eval(expr); } catch (e) { return null; } };
       for (const L of GL) {
         window.__qerr.length = 0;
-        await loadFrame('./index.html?qa=v102-flows-' + L, baseLS(L, 'full', {}));
+        await loadFrame('./index.html', baseLS(L, 'full', {}));
         const w = f.contentWindow, d = w.document; await sleep(460);
         const bad = [];
         const scan = (label, txt) => {
