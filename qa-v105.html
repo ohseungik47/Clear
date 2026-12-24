@@ -2025,7 +2025,13 @@
       w.closeGames(); await sl(160);
       // other sheets quickly: open forecast/mood/month get role; aria-label set
       const trigMonth = d.querySelector('button[onclick*="openMonth"]');
-      if (trigMonth) { trigMonth.focus(); trigMonth.click(); await sl(320); ck('a11y: month sheet open focus + label', d.getElementById('monthSheet').classList.contains('open') && d.activeElement === d.getElementById('monthSheet') && !!d.getElementById('monthSheet').getAttribute('aria-label'), (d.activeElement || {}).id); w.closeMonth(); await sl(260); ck('a11y: month close returns focus', d.activeElement === trigMonth, (d.activeElement || {}).tagName); }
+      if (trigMonth) {
+        const _det = trigMonth.closest('details'); if (_det) { _det.open = true; await sl(180); }
+        trigMonth.focus(); await sl(30); trigMonth.click(); await sl(340);
+        ck('a11y: month sheet open focus + label', d.getElementById('monthSheet').classList.contains('open') && d.activeElement === d.getElementById('monthSheet') && !!d.getElementById('monthSheet').getAttribute('aria-label'), (d.activeElement || {}).id);
+        w.closeMonth(); await sl(300);
+        ck('a11y: month close returns focus', d.activeElement === trigMonth, (d.activeElement || {}).tagName + '#' + (d.activeElement || {}).id + ' text=' + (d.activeElement ? (d.activeElement.textContent || '').trim().slice(0, 12) : '') + ' trig=' + (trigMonth.textContent || '').trim().slice(0, 12));
+      }
       ck('a11y: no js errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
 
       // ---------- 7) privacy.html lang buttons >=44px + static lang/og alignment
