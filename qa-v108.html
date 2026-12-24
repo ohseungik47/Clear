@@ -638,8 +638,8 @@
       ck('game/stroop double click counts once', stDelta === 1, 'delta=' + stDelta);
       W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/stroop close clean', gs.timers === 0 && gs.intervals === 0 && !gs.clock); shortReady();
 
-      // 6) seq: wrong pad double click
-      srReset(); W.eval("openGames('seq')"); await sleep(350);
+      // 6) seq: wrong pad double click (start playback directly; short timers)
+      srReset(); shortReady(); W.eval("openGames('seq'); clearGameTimers(); seqPlay();"); await sleep(300);
       ck('game/seq playable', W.eval("seqLock") === false);
       // pick wrong pad
       var wrongPad = W.eval("(seqArr[seqPos] + 1) % 4");
@@ -692,8 +692,8 @@
       ck('game/nback double click counts once', W.eval("nbTotal") === 1, 'total=' + W.eval("nbTotal"));
       W.eval("closeGames()"); await sleep(30); gs = gstate(W); ck('game/nback close clean', gs.timers === 0 && gs.intervals === 0); shortReady();
 
-      // 12) pattern: double click a target tile
-      srReset(); W.eval("openGames('pattern')"); await sleep(250);
+      // 12) pattern: double click a target tile (start round directly; short timers)
+      srReset(); shortReady(); W.eval("openGames('pattern'); clearGameTimers(); ptShow();"); await sleep(80);
       var tidx = W.eval("ptTarget[0]");
       var ptile = D.querySelector('#ptGrid .pt-tile[data-i="' + tidx + '"]');
       if (ptile) { ptile.click(); ptile.click(); }
