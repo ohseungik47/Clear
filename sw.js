@@ -1,6 +1,6 @@
-// v105: ChatGPT 감사 반영 — 설치 원자성(필수 앱 셸 전부 성공해야 새 버전 활성화·구 캐시 삭제), 선택 자산만 실패 허용 · 자정 롤오버·손상 저장소 백업·모달 접근성·뒤로가기 정리
+// v106: about.html 10개 언어·하단 탭 하이브리드 라벨·주간 통계 사전화 + v105 설치 원자성 유지 · activate에서 필수 자산 누락까지 실제 확인
 //      페이지 이동은 네트워크 우선(오프라인이면 캐시), 정적 자산은 캐시 우선으로 비행기 모드에서도 동작
-const CACHE_NAME = 'mindgarden-v105';
+const CACHE_NAME = 'mindgarden-v106';
 // 필수 앱 셸: 하나라도 캐시에 들어오지 못하면 설치를 실패시켜 기존 정상 캐시와 구 워커를 그대로 둬요.
 const REQUIRED_ASSETS = [
   './',
@@ -61,8 +61,9 @@ self.addEventListener('activate', (event) => {
     let full = false;
     try {
       const cache = await caches.open(CACHE_NAME);
-      const keys = await cache.keys();
-      full = keys.length >= REQUIRED_ASSETS.length;
+      // v106: 개수만 세지 않고 필수 자산이 하나도 빠짐없이 실제로 들어 있는지 확인해요
+      const have = await Promise.all(REQUIRED_ASSETS.map((url) => cache.match(url).then((r) => !!r).catch(() => false)));
+      full = have.every(Boolean);
     } catch (e) { full = false; }
     // 새 캐시가 필수 자산을 모두 갖췄을 때만 구 캐시를 정리해요
     if (full) {
@@ -83,13 +84,14 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req).then((res) => {
-        if (res && res.ok) {
+        // v106: 쿼리 문자열이 붙은 주소(?utm= 등)는 캐시에 쌓지 않아요 — 오프라인에선 아래 ignoreSearch로 원래 페이지를 찾아요
+        if (res && res.ok && !url.search) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
         }
         return res;
       }).catch(() =>
-        caches.match(req)
+        caches.match(req, { ignoreSearch: true })
           .then((r) => r || caches.match('./index.html'))
           .then((r) => r || Response.error())
       )
