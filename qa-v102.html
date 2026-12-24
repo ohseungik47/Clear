@@ -14,6 +14,7 @@
 <script>
 (function () {
   const qs = new URLSearchParams(location.search);
+  window.__QAFIX = qs.get('v') || 'f1';
   const f = document.getElementById('f');
   const setStatus = t => { document.getElementById('status').textContent = t; };
   window.QA = { ready: false, result: null };
@@ -103,7 +104,7 @@
   function loadFrame(url, setupLS) {
     return new Promise(resolve => {
       if (setupLS !== undefined) ls(setupLS);
-      const tag = 'qa_tag=' + Date.now() + '-' + Math.floor(Math.random() * 1e6);
+      const tag = 'qa_tag_fixed=' + (window.__QAFIX || 'f1');
       let done = false;
       f.onload = () => { if (done) return; done = true; setTimeout(() => resolve(true), 520); };
       f.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + tag;
