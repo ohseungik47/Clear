@@ -1792,6 +1792,35 @@
       return;
     }
 
+    // ================================================================== FDBG (focus debug, temporary)
+    if (mode === 'fdbg') {
+      const sl = ms => new Promise(r => setTimeout(r, ms));
+      setSize(390, 844);
+      await loadFrame('./index.html', baseLS('ko', 'full', {}));
+      const w = f.contentWindow, d = w.document; await sl(420);
+      const log = [];
+      const st0 = d.getElementById('settings');
+      const trig = d.querySelector('footer button[onclick*="openSettings"]');
+      const origFocus = w.HTMLElement.prototype.focus;
+      w.HTMLElement.prototype.focus = function () {
+        log.push('CALL focus ' + this.tagName + '#' + (this.id || '') + '.' + (typeof this.className === 'string' ? this.className.split(' ').slice(0, 2).join('.') : '') + ' args=' + JSON.stringify(Array.from(arguments)));
+        return origFocus.apply(this, arguments);
+      };
+      ['focusin', 'focusout'].forEach(evn => d.addEventListener(evn, e => log.push(evn + ' ' + (e.target.tagName || '') + '#' + (e.target.id || '') + ' ae=' + (d.activeElement || {}).tagName + '#' + (d.activeElement || {}).id)));
+      log.push('--- trig.focus()');
+      trig.focus(); await sl(50);
+      log.push('ae after trig.focus=' + (d.activeElement || {}).tagName + '#' + (d.activeElement || {}).id);
+      log.push('--- trig.click()');
+      trig.click(); await sl(380);
+      log.push('ae after open=' + (d.activeElement || {}).tagName + '#' + (d.activeElement || {}).id + ' open=' + st0.classList.contains('open'));
+      log.push('--- w.closeSettings()');
+      w.closeSettings(); await sl(400);
+      log.push('ae after close=' + (d.activeElement || {}).tagName + '#' + (d.activeElement || {}).id + ' cls=' + st0.className);
+      w.HTMLElement.prototype.focus = origFocus;
+      finish({ log: log }, 'FDBG\n' + log.join('\n'));
+      return;
+    }
+
     // ================================================================== V105 (ChatGPT audit 7 items + a11y + privacy)
     if (mode === 'v105') {
       const out = []; const ck = (n, ok, info) => out.push({ n: n, ok: !!ok, info: info === undefined ? '' : String(info) });
