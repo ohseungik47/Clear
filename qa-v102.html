@@ -868,7 +868,7 @@
         // 7b) guide safety heading starts uppercase (RU was lowercase in v101)
         try {
           const safetyH = ww.eval('L("안전 수칙","Safety Rules")');
-          if (!/^[A-Z\u00C0-\u024F\u0400-\u04FF]/.test(String(safetyH || ''))) bad.push('safety-heading-lowercase:' + String(safetyH));
+          if (['en','es','fr','pt','ru','de'].indexOf(L) >= 0) { const hc = String(safetyH || '').trim().charAt(0); if (!hc || hc !== hc.toUpperCase() || hc === hc.toLowerCase()) bad.push('safety-heading-lowercase:' + String(safetyH)); }
         } catch (e) { bad.push('safety-heading-eval'); }
         // 8) regression: forbidden bad translations must be gone per language
         const FORBID = {
@@ -1417,7 +1417,7 @@
           await sl(140);
         }
         const safety = ev(w, 'L("안전 수칙","Safety Rules")');
-        ck(L + ':guide-safety-heading-uppercase', /^[A-Z\u00C0-\u024F\u0400-\u04FF]/.test(String(safety || '')), String(safety || ''));
+        { const sS = String(safety || '').trim(), sc0 = sS.charAt(0); const hasCase = ['en', 'es', 'fr', 'pt', 'ru', 'de'].indexOf(L) >= 0; ck(L + ':guide-safety-heading-uppercase', !hasCase || (!!sc0 && sc0 === sc0.toUpperCase() && sc0 !== sc0.toLowerCase()), sS.slice(0, 40)); }
         try {
           w.showCat('health'); await sl(240);
           const tc = d.getElementById('trendCard'); if (tc) { tc.open = true; try { w.renderTrend(); } catch (e) {} }
