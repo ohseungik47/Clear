@@ -1,6 +1,6 @@
-// v103: 9개 언어 288건 3차 정독 감사 반영(딕셔너리·문자열 전수 교정, 공통 폴백/치환자/단위 공백/식단 힌트/로케일 수정) · v102 마감(숨은 광고 슬롯 CSS·HTML·JS 및 ads.txt 정리, privacy.html OG/메타 보강, 320px 쉬운 화면 하단 탭 말줄임 완화)
+// v104: 하단 탭 약칭(es/pt/fr/de/ru)·좁은 화면 하단 탭 바 보정 · 9개 언어 288건 3차 정독 감사 반영(딕셔너리·문자열 전수 교정, 공통 폴백/치환자/단위 공백/식단 힌트/로케일 수정) · v102 마감(숨은 광고 슬롯 CSS·HTML·JS 및 ads.txt 정리, privacy.html OG/메타 보강, 320px 쉬운 화면 하단 탭 말줄임 완화)
 //      페이지 이동은 네트워크 우선(오프라인이면 캐시), 정적 자산은 캐시 우선으로 비행기 모드에서도 동작
-const CACHE_NAME = 'mindgarden-v103';
+const CACHE_NAME = 'mindgarden-v104';
 const ASSETS = [
   './',
   './index.html',
