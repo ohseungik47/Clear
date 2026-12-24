@@ -1931,7 +1931,7 @@
       ck('back: settings sheet open', d.getElementById('settings').classList.contains('open') === true, '');
       w.history.back(); await sl(400);
       ck('back: popstate closes sheet through closeSettings', d.getElementById('settings').classList.contains('open') === false, '');
-      ck('back: focus returns to trigger after popstate close', d.activeElement === trig, (d.activeElement || {}).tagName + '#' + (d.activeElement || {}).id);
+      ck('back: focus returns to trigger after popstate close', d.activeElement === trig, (d.activeElement || {}).tagName + '#' + (d.activeElement || {}).id + ' openOthers=' + d.querySelectorAll('.sheet.open, .gscreen.open, .lb-modal.open').length);
       ck('back: no js errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
 
       // ---------- 5) storage event sync
@@ -1976,12 +1976,20 @@
       ck('nav: bottom bar is <nav> landmark with aria-label', !!nav && nav.tagName === 'NAV' && !!nav.getAttribute('aria-label') && !nav.hasAttribute('role'), nav ? nav.tagName + ' [' + nav.getAttribute('aria-label') + ']' : 'none');
       const navVis = nav ? Array.from(nav.querySelectorAll('.tab')).filter(t => t.offsetParent !== null).length : 0; ck('nav: 7 visible tab buttons in bottom bar', !!nav && navVis === 7, navVis + ' (total ' + (nav ? nav.querySelectorAll('.tab').length : 0) + ')');
       const trig2 = d.querySelector('footer button[onclick*="openSettings"]');
-      trig2.focus(); trig2.click(); await sl(380);
+      const _flog = []; ['focusin', 'focusout'].forEach(evn => d.addEventListener(evn, e => _flog.push(evn.slice(0, 5) + ':' + (e.target.tagName || '') + '#' + (e.target.id || '') + '.' + (typeof e.target.className === 'string' ? e.target.className.split(' ').slice(0, 2).join('.') : ''))));
+      trig2.focus(); await sl(30);
+      const _aeBeforeClick = (d.activeElement || {}).tagName + '#' + (d.activeElement || {}).id;
+      trig2.click(); await sl(380);
       const st = d.getElementById('settings');
       ck('a11y: settings aria-label from heading', st.getAttribute('aria-label') && st.getAttribute('aria-label').indexOf('설정') >= 0, st.getAttribute('aria-label'));
-      ck('a11y: focus enters dialog on open', d.activeElement === st, (d.activeElement || {}).tagName + '#' + (d.activeElement || {}).id);
+      ck('a11y: focus enters dialog on open', d.activeElement === st, (d.activeElement || {}).tagName + '#' + (d.activeElement || {}).id + ' before=' + _aeBeforeClick);
       w.closeSettings(); await sl(280);
-      ck('a11y: focus returns to trigger on close', d.activeElement === trig2, (d.activeElement || {}).tagName + '#' + (d.activeElement || {}).id);
+      ck('a11y: focus returns to trigger on close', d.activeElement === trig2, (d.activeElement || {}).tagName + '#' + (d.activeElement || {}).id + ' flog=' + _flog.join(' | '));
+      // realistic close: click the X button inside the sheet
+      trig2.focus(); trig2.click(); await sl(360);
+      const x2 = st.querySelector('.x-close'); if (x2) { x2.click(); await sl(320); }
+      ck('a11y: focus returns after clicking sheet X', d.activeElement === trig2, (d.activeElement || {}).tagName + '#' + (d.activeElement || {}).id + ' flog=' + _flog.join(' | '));
+      if (st.classList.contains('open')) { w.closeSettings(); await sl(260); }
       // programmatic openGame dialog gets aria-label + focus
       w.openGames('calc'); await sl(360);
       ck('a11y: gameScreen aria-label present', !!gs.getAttribute('aria-label'), gs.getAttribute('aria-label'));
