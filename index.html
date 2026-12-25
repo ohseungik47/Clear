@@ -4395,7 +4395,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '121';};
+    window.__i18nV=function(x){return '122';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -4678,6 +4678,17 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     t.classList.remove('g-shake'); void t.offsetWidth; t.classList.add('g-shake');
     if (!t.__gShakeBound) { t.__gShakeBound = true; t.addEventListener('animationend', () => t.classList.remove('g-shake')); }
   }
+  // v122: 스크린리더용 정답/오답 안내 — 화면에 보이지 않는 전용 라이브 리전(#gameSrFb)에 짧게 알려요
+  //  · 이미 라이브 안내가 있는 곳(숫자 기억 정답 힌트 · N-백 #nbFb · 결과 카드 #gameResult · 스테이지 배너)은 겹치지 않게 그대로 둬요
+  let srFbAlt = 0;
+  function srFeedback(ok) {
+    const el = document.getElementById('gameSrFb');
+    if (!el) return;
+    srFbAlt = 1 - srFbAlt;
+    // 같은 문구가 연달아 와도 다시 읽히도록 눈에 보이지 않는 제로폭 공백을 번갈아 붙여요
+    el.textContent = (ok ? L('정답!', 'Correct!', '答对了！') : L('틀렸어요', 'Not quite', '答错了')) + (srFbAlt ? '\u200B' : '');
+  }
+  function clearSrFeedback() { const el = document.getElementById('gameSrFb'); if (el) el.textContent = ''; srFbAlt = 0; }
   function wrongFx(el) {
     gameShake(document.getElementById('gameAlt'));
     if (el && el.getBoundingClientRect) { rippleRing(el, '#E0633A'); floatChip(el, '–1', { variant: 'bad' }); }
@@ -6355,7 +6366,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     }
   }
   function showHub() {
-    clearGameTimers(); comboReset();
+    clearGameTimers(); comboReset(); clearSrFeedback();
     const hub = document.getElementById('gamesHub'), view = document.getElementById('gameView');
     if (!hub || !view) return;
     hub.classList.add('active'); view.classList.remove('active');
@@ -6373,10 +6384,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     document.querySelector('#gameScreen .gs-back').textContent = L('← 게임 목록', '← All games');
     document.querySelector('#gameScreen .gs-title').innerHTML = icoEmoji(L('🎮 두뇌 게임', '🎮 Brain Games'));
     const gsV = document.getElementById('gameScreen'); if (gsV) gsV.scrollTop = 0;
-    // v121: 게임을 열면 포커스를 게임 영역으로 옮겨요 — 허브 카드가 숨겨지며 포커스가 body로 떨어지던 문제
-    try { if (!view.hasAttribute('tabindex')) view.setAttribute('tabindex', '-1'); view.focus({ preventScroll: true }); } catch (e) {}
   }
-  function openGame(g) { showGameView(); setGame(g); }
+  function openGame(g) {
+    showGameView(); setGame(g);
+    // v122: 게임 이름(#gameLabelText)이 바뀐 뒤에 포커스를 옮겨요 — 스크린리더가 새 게임 이름(#gameView)을 읽도록 (v121: 허브 카드가 숨겨지며 포커스가 body로 떨어지던 문제)
+    const v = document.getElementById('gameView');
+    if (v) { try { if (!v.hasAttribute('tabindex')) v.setAttribute('tabindex', '-1'); v.focus({ preventScroll: true }); } catch (e) {} }
+  }
   function gsBack() {
     const hubOpen = document.getElementById('gamesHub').classList.contains('active');
     if (hubOpen) closeGames(); else showHub();
@@ -6428,7 +6442,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     firstIdx = null; moveCount++; locked = true;
     if (gameCards[a].id === c.id) {
       [a, b].forEach(k => { gameCards[k].matched = true; cardEl(k).classList.add('matched'); });
-      matchedCount++; locked = false; updateStats();
+      matchedCount++; locked = false; updateStats(); srFeedback(true);
       comboHit(); comboBeep(900, .09);
       beep(1175, .14, .07);
       [a, b].forEach(k => { sparkBurst(cardEl(k), 13, ['#2DD4BF', '#5EEAD4', '#F2C14E', '#FFFFFF']); rippleRing(cardEl(k), '#2DD4BF'); shockRing(cardEl(k), '#2DD4BF'); });
@@ -6439,7 +6453,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         finishGame();
       }
     } else {
-      updateStats(); comboReset(); gameShake(document.getElementById('memoryGrid')); haptic(18);
+      updateStats(); comboReset(); srFeedback(false); gameShake(document.getElementById('memoryGrid')); haptic(18);
       [a, b].forEach(k => cardEl(k).classList.add('wrong'));
       beep(212, .12, 0);
       gLater(() => {
@@ -7755,7 +7769,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   // ---- 게임 전환 ----
   function setGame(g) {
     if (!Object.prototype.hasOwnProperty.call(GAME_META, g)) g = 'memory';
-    clearGameTimers(); comboReset();
+    clearGameTimers(); comboReset(); clearSrFeedback();
     { const gsS = document.getElementById('gameScreen'); if (gsS && gsS.classList.contains('open')) gsS.scrollTop = 0; }
     curGame = g;
     { const kbh = document.getElementById('kbHint'); if (kbh) kbh.textContent = kbHintFor(g); }
@@ -7827,8 +7841,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       b.type = 'button'; b.className = 'numcell'; b.textContent = v;
       if (cellFont) b.style.cssText = cellFont;
       b.addEventListener('click', () => {
-        if (v !== schNext) { b.classList.remove('wrongnum'); void b.offsetWidth; b.classList.add('wrongnum'); beep(212, .1, 0); schCombo = 0; comboReset(); const cc0 = document.getElementById('touchComboChip'); if (cc0) cc0.style.display = 'none'; wrongFx(b); haptic(16); return; }
-        b.classList.add('done', 'pop'); b.disabled = true;
+        if (v !== schNext) { b.classList.remove('wrongnum'); void b.offsetWidth; b.classList.add('wrongnum'); beep(212, .1, 0); schCombo = 0; comboReset(); const cc0 = document.getElementById('touchComboChip'); if (cc0) cc0.style.display = 'none'; wrongFx(b); haptic(16); srFeedback(false); return; }
+        b.classList.add('done', 'pop'); b.disabled = true; srFeedback(true);
         floatChip(b, '+1', { variant: 'mint' });
         const nowTs = Date.now();
         if (schLast && nowTs - schLast < 1300) schCombo++; else schCombo = 1;
@@ -8021,7 +8035,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       c.addEventListener('click', () => {
         if (diffLock) return;
         if (i === odd) {
-          diffLock = true;
+          diffLock = true; srFeedback(true);
           c.classList.add('correct'); pulsePop(c);
           comboHit(); comboBeep(880, .09); rippleRing(c, '#2DD4BF'); shockRing(c, '#2DD4BF');
           sparkBurst(c, 12, ['#F2C14E', '#8FAE72', '#9575AC', '#D1725A']);
@@ -8037,7 +8051,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
           // v109: 오답 피드백 중 연타해도 감점은 한 번만 (380ms 디바운스)
           const nowW = Date.now();
           if (nowW - diffWrongAt < 380) return;
-          diffWrongAt = nowW;
+          diffWrongAt = nowW; srFeedback(false);
           diffWrong++; diffLives--; comboReset(); wrongFx(c); haptic(16);
           c.classList.remove('wrongnum'); void c.offsetWidth; c.classList.add('wrongnum'); beep(212, .1, 0);
           const hud = box.querySelector('.g-hud'); if (hud) hud.outerHTML = diffHud();
@@ -8111,14 +8125,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       // v121: 답한 순간 문항 시간초과 가드를 취소해요 — 결과 화면에서 최대 ~4.6초 대기하던 타이머 제거
       if (stGuard) { clearTimeout(stGuard); const gi = gameTimers.indexOf(stGuard); if (gi >= 0) gameTimers.splice(gi, 1); stGuard = 0; }
       if (ok) {
-        stScore++; stStreak++;
+        stScore++; stStreak++; srFeedback(true);
         comboHit(); comboBeep(880, .09);
         if (btn) { btn.classList.add('ok'); rippleRing(btn, STC[c].c); shockRing(btn, STC[c].c); sparkBurst(btn, 10, [STC[c].c, '#F2C14E', '#FFFFFF']); floatChip(btn, '+1', { variant: 'mint' }); comboChipFloat(btn); }
         beep(880, .09, 0); beep(1175, .12, .06);
         const sc = document.getElementById('stScoreEl');
         if (sc) { sc.textContent = stScore; sc.parentElement.classList.remove('bump'); void sc.parentElement.offsetWidth; sc.parentElement.classList.add('bump'); }
       } else {
-        stStreak = 0; stLives--; comboReset(); if (btn) btn.classList.add('bad'); wrongFx(btn || box.querySelector('.stroop-card')); haptic(16);
+        stStreak = 0; stLives--; comboReset(); if (btn) { btn.classList.add('bad'); srFeedback(false); } wrongFx(btn || box.querySelector('.stroop-card')); haptic(16);
         beep(212, .11, 0);
       }
       const doneQ = stQ + 1;
@@ -8237,7 +8251,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       });
       return;
     }
-    seqPos++;
+    seqPos++; srFeedback(true);
     if (seqPos === seqArr.length) {
       const clearedStage = seqArr.length - 2;
       comboHit(); comboBeep(880, .09); rippleRing(p, '#2DD4BF'); shockRing(p, '#2DD4BF');
@@ -8344,6 +8358,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
             }), 320);
             return;
           }
+          srFeedback(true);
           const nextN = wordsCountFor(st + 1);
           box.innerHTML = stageClearHtml(
             L('스테이지 ' + st + ' 클리어!', 'Stage ' + st + ' cleared!', '第' + st + '关通过！'),
@@ -8458,14 +8473,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (cGuard) { clearTimeout(cGuard); const gi = gameTimers.indexOf(cGuard); if (gi >= 0) gameTimers.splice(gi, 1); cGuard = 0; }
       if (tb) { const left = timedOut ? 0 : Math.max(0, limit - (Date.now() - qStart)); tb.style.transition = 'none'; tb.style.width = (left / limit * 100) + '%'; }
       if (ok) {
-        calcOk++; calcStreak++;
+        calcOk++; calcStreak++; srFeedback(true);
         comboHit(); comboBeep(880, .09);
         if (btn) { btn.classList.add('ok'); rippleRing(btn, '#2DD4BF'); shockRing(btn, '#2DD4BF'); sparkBurst(btn, 10, ['#8FD18B', '#5BAE6B', '#F2C14E', '#FFFFFF']); floatChip(btn, '+1', { variant: 'mint' }); comboChipFloat(btn); }
         beep(880, .09, 0); beep(1175, .12, .06);
         const sc = document.getElementById('calcScoreEl');
         if (sc) { sc.textContent = calcOk; sc.parentElement.classList.remove('bump'); void sc.parentElement.offsetWidth; sc.parentElement.classList.add('bump'); }
       } else {
-        calcStreak = 0; calcLives--; comboReset(); if (btn) btn.classList.add('bad'); wrongFx(btn || box.querySelector('.calc-card')); haptic(16);
+        calcStreak = 0; calcLives--; comboReset(); if (!timedOut) srFeedback(false); if (btn) btn.classList.add('bad'); wrongFx(btn || box.querySelector('.calc-card')); haptic(16);
         beep(212, .11, 0);
       }
       if (calcLives <= 0) { gLater(() => finishCalc(), timedOut ? 680 : (ok ? 340 : 520)); return; }
@@ -8586,7 +8601,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         if (!shapeOk) sb.classList.add('bad'); else pulsePop(sb);
         beep(shapeOk ? 760 : 300, .07, 0);
         ans.innerHTML = '<div class="sp-step">' + (shapeOk ? '✓ ' : '✗ ') + L('이제 바깥 점이 있던 곳을 누르세요', 'Now tap where the outer dot was', '现在点击刚才外围圆点的位置') + '</div>';
-        if (hint) hint.textContent = L('바깥 점이 있던 방향을 고르세요', 'Pick the direction of the outer dot', '请选择外围圆点所在的方向') + ' · ' + spStage + '/' + SP_MAX;
+        // v122: 모양 정답/오답을 기존 라이브 힌트 한 채널에 함께 담아요 (별도 리전과 겹치지 않게)
+        if (hint) hint.textContent = (shapeOk ? L('정답!', 'Correct!', '答对了！') : L('틀렸어요', 'Not quite', '答错了')) + ' ' + L('바깥 점이 있던 방향을 고르세요', 'Pick the direction of the outer dot', '请选择外围圆点所在的方向') + ' · ' + spStage + '/' + SP_MAX;
         ring.classList.add('pick');
         ring.querySelectorAll('.sp-slot').forEach(sl => { sl.disabled = false; sl.addEventListener('click', () => pickSpeedSlot(Number(sl.dataset.p), sl)); });
       }));
@@ -8597,6 +8613,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     spSlot = p;
     const ring = document.getElementById('spRing'), center = document.getElementById('spCenter');
     const shapeOk = spShape === spTarget, posOk = p === spPos, passed = shapeOk && posOk;
+    srFeedback(passed);
     ring.classList.remove('pick');
     ring.querySelectorAll('.sp-slot').forEach(sl => { sl.disabled = true; });
     const targetEl = ring.querySelector('.sp-slot[data-p="' + spPos + '"]');
@@ -8703,7 +8720,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (trLocked || b.classList.contains('done')) return;
     const want = trOrder[trStep];
     if (want && key === want.key) {
-      trStep++;
+      trStep++; srFeedback(true);
       b.classList.add('done'); b.dataset.o = trStep; b.disabled = true;
       beep(480 + trStep * 40, .06, 0);
       if (trStep % 2 === 0) { comboHit(); comboBeep(780, .05); rippleRing(b, '#2DD4BF'); shockRing(b, '#2DD4BF'); sparkBurst(b, 8, ['#F2C14E', '#8FAE72', '#9575AC', '#D1725A']); floatChip(b, '+1', { variant: 'mint' }); comboChipFloat(b); }
@@ -8728,7 +8745,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         }
       }
     } else {
-      trWrong++; trTotalWrong++; comboReset(); wrongFx(b); haptic(14);
+      trWrong++; trTotalWrong++; comboReset(); srFeedback(false); wrongFx(b); haptic(14);
       b.classList.remove('wrongnum'); void b.offsetWidth; b.classList.add('wrongnum');
       beep(212, .1, 0);
       const we = document.getElementById('trWrongEl'); if (we) { we.textContent = trWrong; we.parentElement.classList.remove('bump'); void we.parentElement.offsetWidth; we.parentElement.classList.add('bump'); }
@@ -8967,7 +8984,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function ptTap(i, b) {
     if (!ptInput || b.classList.contains('hit')) return;
     if (ptTarget.indexOf(i) >= 0) {
-      b.classList.add('hit'); b.disabled = true;
+      b.classList.add('hit'); b.disabled = true; srFeedback(true);
       ptFound.push(i); ptHits++;
       comboHit(); comboBeep(700, .07); rippleRing(b, '#2DD4BF'); shockRing(b, '#2DD4BF');
       floatChip(b, '+1', { variant: 'mint' }); comboChipFloat(b);
@@ -8983,7 +9000,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       // v109: 오답 피드백 중 연타해도 목숨은 한 번만 (380ms 디바운스)
       const nowW = Date.now();
       if (nowW - ptWrongAt < 380) return;
-      ptWrongAt = nowW;
+      ptWrongAt = nowW; srFeedback(false);
       ptLives--; comboReset(); haptic(16);
       b.classList.remove('miss'); void b.offsetWidth; b.classList.add('miss');
       wrongFx(b);
@@ -9032,8 +9049,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', L('두뇌 게임', 'Brain Games'));
     ov.innerHTML = '<div class="gs-bar"><button type="button" class="gs-back" onclick="gsBack()">' + L('← 닫기', '← Close') + '</button><span class="gs-title">' + icoEmoji(L('🧠 두뇌 게임', '🧠 Brain Games')) + '</span><button type="button" class="gs-sfx" id="gsSfxBtn" aria-label="' + L('효과음 켜짐 (누르면 끄기)', 'Sound on (tap to turn off)', '音效开启（点击关闭）') + '" onclick="toggleSfx()">' + ciIcon('sound') + '</button></div>' +
       '<div class="gs-body">' +
-        '<div id="gamesHub" class="active"><div class="hub-head"><span class="hub-kicker"><span class="hk-dot" aria-hidden="true"></span>' + L('클리어 플레이룸', 'Clear Playroom', '清朗游戏室') + '</span><h2>' + L('12가지 두뇌 게임', '12 Brain Games', '12种脑力游戏') + '</h2><p>' + L('매일 몇 분씩 즐기며 기억력·집중력·처리 속도를 깨워보세요. 게임을 끝내면 오늘의 인지활동에 자동으로 기록돼요.', 'Spend a few minutes a day to wake up your memory, focus, and processing speed. Finishing any game logs it in today’s cognitive activity.') + '</p><div class="hub-actions"><button type="button" class="hub-lb-btn" onclick="openLeaderboard()" data-en="🏆 Leaderboard" data-zh="🏆 排行榜">' + icoEmoji(L('🏆 순위표', '🏆 Leaderboard', '🏆 排行榜')) + '</button></div><div class="hub-prog" id="hubProg"></div><div class="hub-bench" id="hubBench" hidden></div></div><button type="button" class="hub-spot" id="hubSpot" hidden></button><div class="hub-grid" id="hubGrid"></div></div>' +
-        '<div id="gameView"></div>' +
+        '<div id="gamesHub" class="active" role="region" aria-labelledby="hubTitle"><div class="hub-head"><span class="hub-kicker"><span class="hk-dot" aria-hidden="true"></span>' + L('클리어 플레이룸', 'Clear Playroom', '清朗游戏室') + '</span><h2 id="hubTitle">' + L('12가지 두뇌 게임', '12 Brain Games', '12种脑力游戏') + '</h2><p>' + L('매일 몇 분씩 즐기며 기억력·집중력·처리 속도를 깨워보세요. 게임을 끝내면 오늘의 인지활동에 자동으로 기록돼요.', 'Spend a few minutes a day to wake up your memory, focus, and processing speed. Finishing any game logs it in today’s cognitive activity.') + '</p><div class="hub-actions"><button type="button" class="hub-lb-btn" onclick="openLeaderboard()" data-en="🏆 Leaderboard" data-zh="🏆 排行榜">' + icoEmoji(L('🏆 순위표', '🏆 Leaderboard', '🏆 排行榜')) + '</button></div><div class="hub-prog" id="hubProg"></div><div class="hub-bench" id="hubBench" hidden></div></div><button type="button" class="hub-spot" id="hubSpot" hidden></button><div class="hub-grid" id="hubGrid"></div></div>' +
+        '<div id="gameView" role="region" aria-labelledby="gameLabelText"></div>' +
+        '<div id="gameSrFb" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>' +
       '</div>';
     document.body.appendChild(ov);
     ov.querySelector('#gameView').appendChild(box);
@@ -9088,7 +9106,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     trackEvent('tab_view', { target: 'games' });
   }
   function closeGames() {
-    clearGameTimers(); comboReset();
+    clearGameTimers(); comboReset(); clearSrFeedback();
     document.getElementById('gameScreen').classList.remove('open');
     document.body.style.overflow = '';
     const curTab = document.body.dataset.view || 'home';
