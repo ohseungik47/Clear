@@ -674,7 +674,7 @@
     try { await navigator.serviceWorker.register('./sw.js'); await navigator.serviceWorker.ready; swOk = true; } catch (e) {}
     ck('v116 sw: register/ready', swOk, '');
     await sleep(900);
-    var swTxt = await (await fetch('./sw.js', { cache: 'no-store' })).text();
+    var swTxt = await (await fetch('./sw.js?qa116=' + Date.now(), { cache: 'no-store' })).text(); // 쿼리로 SW 런타임 캐시(구 sw.js) 우회
     var cacheName = (swTxt.match(/const CACHE_NAME = '([^']+)'/) || [])[1] || '';
     ck('v116 sw: served CACHE_NAME v116', cacheName === 'mindgarden-v116', cacheName);
     var ckeys = [];
