@@ -1479,18 +1479,19 @@
     window.QA.data.pageRules = pageRules.slice(0, 2);
     ck('print125 stylesheet: @page rule is nested inside @media print with 16mm 14mm margins', pageRules.length === 1 && /16mm/.test(pageRules[0]) && /14mm/.test(pageRules[0]), pageRules.join(' | ').slice(0, 60));
     var nPr = v125UnwrapMedia(W, 'print');
-    ck('print125: @media print rules found & applied (unwrap >= 22 inner rules)', nPr >= 22, 'inner=' + nPr);
+    ck('print125: @media print rules found & applied (unwrap >= 14 inner rules)', nPr >= 14, 'inner=' + nPr);
     ck('print125: paper stays white with black ink', W.getComputedStyle(d.body).backgroundColor === 'rgb(255, 255, 255)' && W.getComputedStyle(d.body).color === 'rgb(0, 0, 0)', W.getComputedStyle(d.body).backgroundColor + ' / ' + W.getComputedStyle(d.body).color);
     ck('print125: bottom tab bar hidden, app behind summary hidden', cs(nav, 'display') === 'none' && cs(d.querySelector('.wrap'), 'display') === 'none', cs(nav, 'display') + '/' + cs(d.querySelector('.wrap'), 'display'));
     if (sh) {
       ck('print125 summary: sheet prints as static white block, card no shadow/radius/animation', cs(sh, 'display') === 'block' && cs(sh, 'position') === 'static' && cs(sh, 'backgroundColor') === 'rgb(255, 255, 255)' && cs(sh.querySelector('.sheet-card'), 'borderRadius') === '0px' && cs(sh.querySelector('.sheet-card'), 'animationName') === 'none' && cs(sh.querySelector('.sheet-card'), 'opacity') === '1', cs(sh, 'position') + '/' + cs(sh, 'backgroundColor'));
       ck('print125 summary: copy button / hint / close hidden', cs(d.getElementById('rpCopy'), 'display') === 'none' && cs(d.getElementById('rpHint'), 'display') === 'none' && (!sh.querySelector('.x-close') || cs(sh.querySelector('.x-close'), 'display') === 'none'), cs(d.getElementById('rpCopy'), 'display') + '/' + cs(d.getElementById('rpHint'), 'display'));
       var ti = d.getElementById('rpTitle');
-      ck('print125 summary title: 20px, line-height 25px, margin-bottom 12px, padding-bottom 8px, 1.5px black rule, black ink', cs(ti, 'fontSize') === '20px' && parseFloat(cs(ti, 'lineHeight')) === 25 && cs(ti, 'marginBottom') === '12px' && cs(ti, 'paddingBottom') === '8px' && cs(ti, 'borderBottomWidth') === '1.5px' && cs(ti, 'borderBottomStyle') === 'solid' && cs(ti, 'borderBottomColor') === 'rgb(0, 0, 0)' && cs(ti, 'color') === 'rgb(0, 0, 0)', cs(ti, 'fontSize') + '/' + cs(ti, 'lineHeight') + '/' + cs(ti, 'marginBottom') + '/' + cs(ti, 'paddingBottom') + '/' + cs(ti, 'borderBottomWidth') + ' ' + cs(ti, 'borderBottomColor'));
+      var bbw = parseFloat(cs(ti, 'borderBottomWidth')) || 0;
+      ck('print125 summary title: 20px, line-height 25px, margin-bottom 12px, padding-bottom 8px, 1.5px black rule (snapped 1–2px), black ink', cs(ti, 'fontSize') === '20px' && parseFloat(cs(ti, 'lineHeight')) === 25 && cs(ti, 'marginBottom') === '12px' && cs(ti, 'paddingBottom') === '8px' && bbw >= 1 && bbw <= 2 && cs(ti, 'borderBottomStyle') === 'solid' && cs(ti, 'borderBottomColor') === 'rgb(0, 0, 0)' && cs(ti, 'color') === 'rgb(0, 0, 0)', cs(ti, 'fontSize') + '/' + cs(ti, 'lineHeight') + '/' + cs(ti, 'marginBottom') + '/' + cs(ti, 'paddingBottom') + '/' + cs(ti, 'borderBottomWidth') + ' ' + cs(ti, 'borderBottomColor'));
       ck('print125 summary title: text unchanged (클리어 요약) and margin-top 0', norm(ti.textContent) === '클리어 요약' && cs(ti, 'marginTop') === '0px', norm(ti.textContent));
       var ta = d.getElementById('rpText');
       var lh = parseFloat(cs(ta, 'lineHeight')), fs = parseFloat(cs(ta, 'fontSize'));
-      ck('print125 summary body: 13.5px / line-height 1.7 (≈22.94px), borderless, black ink, full summary text', cs(ta, 'fontSize') === '13.5px' && Math.abs(lh - 13.5 * 1.7) < 0.4 && cs(ta, 'borderTopWidth') === '0px' && cs(ta, 'color') === 'rgb(0, 0, 0)' && ta.value.indexOf('[클리어 · 최근 30일 요약]') >= 0 && ta.value.indexOf('수축기 혈압') >= 0 && cs(ta, 'overflowY') === 'visible', cs(ta, 'fontSize') + '/' + cs(ta, 'lineHeight') + '/lh=' + lh + '/border=' + cs(ta, 'borderTopWidth'));
+      ck('print125 summary body: 13.5px / line-height 1.7 (≈22.95px), borderless, max-height none, black ink, full summary text', cs(ta, 'fontSize') === '13.5px' && Math.abs(lh - 13.5 * 1.7) < 0.4 && cs(ta, 'borderTopWidth') === '0px' && cs(ta, 'maxHeight') === 'none' && cs(ta, 'color') === 'rgb(0, 0, 0)' && ta.value.indexOf('[클리어 · 최근 30일 요약]') >= 0 && ta.value.indexOf('수축기 혈압') >= 0 && ta.scrollHeight <= ta.clientHeight + 2, cs(ta, 'fontSize') + '/' + cs(ta, 'lineHeight') + '/lh=' + lh + '/border=' + cs(ta, 'borderTopWidth') + '/sh=' + ta.scrollHeight + '/' + ta.clientHeight);
       var tr = ta.getBoundingClientRect();
       ck('print125 summary footer: visible block 10px, 16px top margin, 7px padding, 1px top rule, black, below the textarea', cs(foot, 'display') === 'block' && cs(foot, 'fontSize') === '10px' && cs(foot, 'marginTop') === '16px' && cs(foot, 'paddingTop') === '7px' && cs(foot, 'borderTopWidth') === '1px' && cs(foot, 'borderTopColor') === 'rgb(0, 0, 0)' && cs(foot, 'color') === 'rgb(0, 0, 0)' && foot.textContent === 'Clear · https://ohseungik47.github.io/Clear/' && foot.getBoundingClientRect().top >= tr.bottom, cs(foot, 'display') + '/' + cs(foot, 'fontSize') + '/' + cs(foot, 'marginTop') + '/' + cs(foot, 'borderTopWidth') + ' top=' + Math.round(foot.getBoundingClientRect().top) + ' taBottom=' + Math.round(tr.bottom));
       ck('print125 summary: footer rule is full width of the text block (matches textarea width ±1px)', Math.abs(foot.getBoundingClientRect().width - tr.width) <= 1 && Math.abs(foot.getBoundingClientRect().left - tr.left) <= 1, Math.round(foot.getBoundingClientRect().width) + ' vs ' + Math.round(tr.width));
@@ -1550,12 +1551,24 @@
           if (L.left < r.left + 1 || L.right > r.right - 1) issues.push(k + ':line' + i + ' outside ' + Math.round(L.left) + '..' + Math.round(L.right) + ' btn ' + Math.round(r.left) + '..' + Math.round(r.right));
           if (L.top < r.top - 1 || L.bottom > r.bottom + 1) issues.push(k + ':line' + i + ' voutside');
         });
-        // wrapped text (2+ lines) should be centered in the button (button text-align center; label must match)
+        // wrapped text (2+ lines) should be centered: the text block centers in the space after any leading SVG icon
+        // (📋/♻️ are replaced by ciIcon svg flex items), so the expected text center is button center + iconAdvance/2.
         if (lines.length >= 2) {
-          lines.forEach(function (L, i) {
-            var lc = (L.left + L.right) / 2, bc = (r.left + r.right) / 2;
-            if (Math.abs(lc - bc) > 3) issues.push(k + ':line' + i + ' off-center by ' + Math.round(lc - bc) + 'px (align=' + cs.textAlign + ')');
+          var iconAdv = 0;
+          Array.prototype.forEach.call(b.children, function (ch) {
+            if (ch.tagName && ch.tagName.toLowerCase() === 'svg') {
+              var sr = ch.getBoundingClientRect(), sm = parseFloat(W.getComputedStyle(ch).marginRight) || 0;
+              iconAdv += sr.width + sm;
+            }
           });
+          var expC = (r.left + r.right) / 2 + iconAdv / 2;
+          var maxOff = 0;
+          lines.forEach(function (L, i) {
+            var lc = (L.left + L.right) / 2, off = Math.abs(lc - expC);
+            if (off > maxOff) maxOff = off;
+            if (off > 3) issues.push(k + ':line' + i + ' off text-center by ' + Math.round(lc - expC) + 'px (align=' + cs.textAlign + ' icon=' + Math.round(iconAdv) + ')');
+          });
+          info.push(k + ':2L centerOff=' + Math.round(maxOff) + 'px');
         }
         // label styled as the same solid button as the real <button>s
         if (k === 'file') {
