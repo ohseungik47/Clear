@@ -1408,7 +1408,7 @@
     window.QA.data = { rows: [] };
     var LL = ['ko', 'en', 'de', 'es', 'fr', 'pt', 'ru', 'zh', 'ja', 'hi'];
     await v122ResetSw();
-    var modeList = [{ k: 'large', opts: { fs: true } }, { k: 'easy+large', opts: { fs: true, easy: true } }];
+    var modeList = [{ k: 'normal', opts: {} }, { k: 'large', opts: { fs: true } }, { k: 'easy+large', opts: { fs: true, easy: true } }];
     var WID = [320, 390];
     for (var i = 0; i < LL.length; i++) {
       var lg = LL[i];
@@ -1437,13 +1437,17 @@
             var inItem = br.right <= ir.right + 0.5 && br.left >= ir.left - 0.5;
             var itemFit = item.scrollWidth <= item.clientWidth + 1;
             var txtCol = item.querySelector('.crs-txt');
-            var txtColW = txtCol ? Math.round(txtCol.getBoundingClientRect().width) : 0;
-            info.push(norm(b.textContent) + '[btn ' + Math.round(btnW) + ', txt ' + txtW + ', col ' + txtColW + ']');
+            var colR = txtCol ? txtCol.getBoundingClientRect() : null;
+            var txtColW = colR ? Math.round(colR.width) : 0;
+            var wrapped = !!(colR && br.top >= colR.bottom - 1);
+            info.push(norm(b.textContent) + '[btn ' + Math.round(btnW) + ', txt ' + txtW + ', col ' + txtColW + (wrapped ? ' wrap' : '') + ']');
             if (!scrollOk || !textInside || !inItem || !itemFit || cs.display === 'none') fails.push(norm(b.textContent) + ' sw=' + b.scrollWidth + '/' + b.clientWidth + ' in=' + textInside + ' item=' + inItem + ' itemFit=' + itemFit);
+            if (md.k !== 'normal' && txtColW < 110) fails.push('TEXT-COL-CRUSHED:' + norm(b.textContent) + ' col=' + txtColW);
+            if (!txtCol || txtColW <= 0) fails.push('TEXT-COL-ZERO:' + norm(b.textContent));
           });
           var over = d.documentElement.scrollWidth - W.innerWidth;
           var cls = d.documentElement.className;
-          ck('crs122 ' + lg + ' ' + md.k + ' ' + w + ': 3 .crs-go buttons fit (no clip/overflow)', btns.length === 3 && fails.length === 0 && over <= 1 && /\bfs-large\b/.test(cls) && (md.k !== 'easy+large' || /\beasy-mode\b/.test(cls)), 'over=' + over + ' fails=' + fails.join(' ; ') + ' info=' + info.join(' '));
+          ck('crs122 ' + lg + ' ' + md.k + ' ' + w + ': 3 .crs-go buttons fit + course text column keeps room (no clip/overflow/crush)', btns.length === 3 && fails.length === 0 && over <= 1 && (md.k === 'normal' || /\bfs-large\b/.test(cls)) && (md.k !== 'easy+large' || /\beasy-mode\b/.test(cls)), 'over=' + over + ' fails=' + fails.join(' ; ') + ' info=' + info.join(' '));
           ck('crs122 ' + lg + ' ' + md.k + ' ' + w + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
           window.QA.data.rows.push({ lang: lg, mode: md.k, w: w, over: over, info: info.join(' ') });
         }
