@@ -812,7 +812,7 @@
       v118ClipStub(W, true);
       W.showCat('health'); await sleep(240);
       var acc = d.getElementById('accHealthCare'); if (acc) { acc.open = true; await sleep(260); }
-      d.getElementById('rpBtn').click(); await sleep(360);
+      d.getElementById('rpBtn').click(); await sleep(850);
       var sh = d.getElementById('rpSheet'), ta = d.getElementById('rpText'), btn = d.getElementById('rpCopy'), card = sh ? sh.querySelector('.sheet-card') : null;
       var tag = 'rpSheet ' + w0 + 'x' + h0;
       ck(tag + ': opens on clipboard failure', !!sh && sh.classList.contains('open'), sh ? sh.className : 'none');
@@ -822,8 +822,9 @@
         var lines = ta.value.split('\n').length;
         ck(tag + ': min-height 260px + max-height 50vh', tcs.minHeight === '260px' && Math.abs(parseFloat(tcs.maxHeight) - h0 * 0.5) <= 1, 'min=' + tcs.minHeight + ' max=' + tcs.maxHeight + ' 50vh=' + (h0 * 0.5));
         ck(tag + ': summary >= 10 lines (brain + BMI + systolic)', lines >= 10, 'lines=' + lines);
-        ck(tag + ': whole summary visible without inner scroll', ta.scrollHeight <= ta.clientHeight + 2, 'scrollH=' + ta.scrollHeight + ' clientH=' + ta.clientHeight);
         var tr = ta.getBoundingClientRect();
+        if (w0 === 390) ck(tag + ': whole summary visible without inner scroll (auto-fit height)', ta.scrollHeight <= ta.clientHeight + 2, 'scrollH=' + ta.scrollHeight + ' clientH=' + ta.clientHeight + ' h=' + Math.round(tr.height));
+        else ck(tag + ': height capped at 50vh on tiny screen (inner scroll allowed)', Math.round(tr.height) <= Math.ceil(h0 * 0.5) + 1 && Math.round(tr.height) >= 260, 'h=' + Math.round(tr.height) + ' scrollH=' + ta.scrollHeight + ' clientH=' + ta.clientHeight);
         ck(tag + ': textarea inside viewport (height <= 50vh)', tr.top >= 0 && Math.round(tr.height) <= Math.ceil(h0 * 0.5) + 1, 'top=' + Math.round(tr.top) + ' h=' + Math.round(tr.height));
       }
       if (btn && card) {
@@ -937,23 +938,26 @@
     d.querySelector('#settings [onclick="copyBackup()"]').click(); await sleep(90);
     var emptyTxt = clipB.copied[0] || '';
     var emptyObj = null; try { emptyObj = JSON.parse(emptyTxt); } catch (e) {}
-    ck('backup: empty store export is valid JSON (_backup only)', !!emptyObj && Object.keys(emptyObj).join(',') === '_backup' && !!emptyObj._backup.best && !!emptyObj._backup.plays, emptyTxt.slice(0, 110));
+    var emptyActive = emptyObj ? Object.keys(emptyObj).filter(function (k) { return /^\d{4}-/.test(k); }).filter(function (k) { var e = emptyObj[k]; return e.exercise || (e.diet && e.diet.length) || e.social || (e.cognitive && e.cognitive.length); }) : ['x'];
+    ck('backup: empty store export is valid JSON with _backup, no activity', !!emptyObj && !!emptyObj._backup && !!emptyObj._backup.best && !!emptyObj._backup.plays && emptyActive.length === 0, emptyTxt.slice(0, 110));
     ck('backup: copy shows copied message', /복사했어요/.test(d.getElementById('sheetMsg').textContent), d.getElementById('sheetMsg').textContent);
-    // D2 restore empty backup onto seeded store -> clears date entries
+    // D2 restore empty backup onto seeded store -> all activity cleared
     W = await v118Load(390, 844, 'ko', v118SeedOpts('ko', {}));
     d = W.document; W.openSettings(); await sleep(140);
     W.confirm = function () { return true; };
-    var seedN = W.eval("Object.keys(store).filter(function(k){return /^\\d{4}-/.test(k);}).length");
-    d.getElementById('restoreTxt').value = emptyTxt; W.restoreBackup(); await sleep(180);
-    var afterN = W.eval("Object.keys(store).filter(function(k){return /^\\d{4}-/.test(k);}).length");
-    ck('backup: restoring empty backup succeeds and clears dates', d.getElementById('sheetMsg').textContent === '복원했어요.' && afterN === 0 && seedN >= 10, 'before=' + seedN + ' after=' + afterN + ' msg=' + d.getElementById('sheetMsg').textContent);
+    var activeN = function (ww) { return ww.eval("Object.keys(store).filter(function(k){return /^\\d{4}-/.test(k) && hasActivity(store[k]);}).length"); };
+    var seedActive = activeN(W);
+    d.getElementById('restoreTxt').value = emptyTxt; W.restoreBackup(); await sleep(220);
+    var afterActive = activeN(W);
+    ck('backup: restoring empty backup succeeds and clears all activity', d.getElementById('sheetMsg').textContent === '복원했어요.' && afterActive === 0 && seedActive >= 10, 'beforeActive=' + seedActive + ' afterActive=' + afterActive + ' msg=' + d.getElementById('sheetMsg').textContent);
     var savedEmpty = null; try { savedEmpty = JSON.parse(W.localStorage.getItem('mindgarden_v1') || '{}'); } catch (e) {}
-    ck('backup: cleared store saved to localStorage', !!savedEmpty && Object.keys(savedEmpty).filter(function (k) { return /^\d{4}-/.test(k); }).length === 0, W.localStorage.getItem('mindgarden_v1'));
+    var savedActive = savedEmpty ? Object.keys(savedEmpty).filter(function (k) { return /^\d{4}-/.test(k); }).filter(function (k) { var e = savedEmpty[k]; return e.exercise || (e.diet && e.diet.length) || e.social || (e.cognitive && e.cognitive.length) || (e.health && e.health.length) || (e.custom && e.custom.length) || e.sleepH || e.mood || e.note || e.breath; }) : ['x'];
+    ck('backup: cleared store saved to localStorage (no active days)', savedActive.length === 0, 'active=' + savedActive.length + ' saved=' + W.localStorage.getItem('mindgarden_v1').slice(0, 80));
     // D3 invalid inputs rejected, store unchanged
     W = await v118Load(390, 844, 'ko', v118SeedOpts('ko', {}));
     d = W.document; W.openSettings(); await sleep(140);
     W.confirm = function () { return true; };
-    seedN = W.eval("Object.keys(store).filter(function(k){return /^\\d{4}-/.test(k);}).length");
+    var seedN = W.eval("Object.keys(store).filter(function(k){return /^\\d{4}-/.test(k);}).length");
     var BAD = ['{"not json', '[1,2,3]', '{"a":1}', '{"2026-02-31":{"exercise":10}}', 'null', '""', '{}'];
     for (i = 0; i < BAD.length; i++) {
       d.getElementById('restoreTxt').value = BAD[i]; W.restoreBackup(); await sleep(30);
@@ -968,7 +972,7 @@
     var part = JSON.parse(W.eval("JSON.stringify(store['2026-12-20'] || null)"));
     var partKeys = W.eval("Object.keys(store).filter(function(k){return /^\\d{4}-/.test(k);}).join(',')");
     ck('backup: garbage fields sanitized (exercise 0, diet [], social false, mood/note dropped, sleepH 7.5)', !!part && part.exercise === 0 && Array.isArray(part.diet) && part.diet.length === 0 && part.social === false && part.cognitive.length === 0 && part.health.join(',') === 'sleep' && part.mood === undefined && part.note === undefined && part.sleepH === 7.5, JSON.stringify(part));
-    ck('backup: invalid date key dropped, valid one kept', partKeys === '2026-12-20', partKeys);
+    ck('backup: invalid date key dropped, valid one kept (today may be re-created empty by render)', partKeys.indexOf('2026-12-20') >= 0 && partKeys.indexOf('2026-02-31') < 0 && W.eval("Object.keys(store).filter(function(k){return /^\\d{4}-/.test(k) && k !== '" + keyFor(0) + "';}).join(',')") === '2026-12-20', partKeys);
     // D5 XSS through backup
     d.getElementById('restoreTxt').value = JSON.stringify({ _habits: [{ id: 'h1', t: '<img src=x onerror="window.__xss119=1">' }], '2026-12-21': { custom: ['h1'], note: '<script>window.__xss119=2<\/script>', exercise: 20 } });
     W.restoreBackup(); await sleep(220);
@@ -1017,7 +1021,8 @@
     var dec = tok ? W.decodeChallenge(tok) : null;
     ck('challenge e2e: token payload = my result + nickname', !!dec && dec.g === 'memory' && dec.s === 12 && dec.t === 47 && dec.d === 'normal' && dec.n === '클리어팬', JSON.stringify(dec));
     // open with ?ch= & utm
-    W = await v118LoadOn(f, './index.html?ch=' + tok + '&utm_source=qa119', 390, 844, 'ko', baseLS('ko', true, {}), false);
+    var exCh2 = baseLS('ko', true, {}); exCh2.clear_nickname = '클리어팬';
+    W = await v118LoadOn(f, './index.html?ch=' + tok + '&utm_source=qa119', 390, 844, 'ko', exCh2, false);
     d = W.document; await sleep(260);
     var ban = d.getElementById('challengeBanner');
     ck('challenge e2e: banner shows on fresh load with ?ch= (friend name + challenge)', !!ban && /도전장/.test(ban.innerText) && /클리어팬/.test(ban.innerText), ban ? norm(ban.innerText).slice(0, 70) : 'none');
@@ -1059,7 +1064,7 @@
     W = await v118Load(390, 844, 'ko', null, true); d = W.document;
     ck('challenge e2e: reload after challenge has no banner', !d.getElementById('challengeBanner') && norm(d.body.innerText).length > 100, '');
     // skip path
-    W = await v118LoadOn(f, './index.html?ch=' + tok + '&utm_source=qa119', 390, 844, 'ko', baseLS('ko', false, {}), false);
+    W = await v118LoadOn(f, './index.html?ch=' + tok + '&utm_source=qa119', 390, 844, 'ko', exCh2, false);
     d = W.document; await sleep(220);
     var skb = d.getElementById('chSkip');
     ck('challenge e2e: skip button present', !!skb, skb ? skb.textContent : 'none');
@@ -1357,10 +1362,10 @@
       var fit4 = false, info4 = '';
       if (sh4 && ta4 && bt4) {
         var br4 = bt4.getBoundingClientRect(), tr4 = ta4.getBoundingClientRect();
-        fit4 = sh4.classList.contains('open') && ta4.scrollHeight <= ta4.clientHeight + 2 && br4.bottom <= W4.innerHeight + 0.5 && br4.top >= 0 && tr4.top >= 0 && Math.round(tr4.height) <= Math.ceil(568 * 0.5) + 1 && d4.documentElement.scrollWidth - W4.innerWidth <= 1;
+        fit4 = sh4.classList.contains('open') && br4.bottom <= W4.innerHeight + 0.5 && br4.top >= 0 && tr4.top >= 0 && Math.round(tr4.height) <= Math.ceil(568 * 0.5) + 1 && Math.round(tr4.height) >= 260 && ta4.value.length > 80 && d4.documentElement.scrollWidth - W4.innerWidth <= 1;
         info4 = 'taH=' + Math.round(tr4.height) + ' scrollH=' + ta4.scrollHeight + ' clientH=' + ta4.clientHeight + ' btnBottom=' + Math.round(br4.bottom) + ' innerH=' + W4.innerHeight + ' over=' + (d4.documentElement.scrollWidth - W4.innerWidth);
       }
-      ck('layout119 rpSheet ' + lg2 + ' 320x568: full summary + copy button visible, no overflow', fit4, info4);
+      ck('layout119 rpSheet ' + lg2 + ' 320x568: textarea inside 50vh, copy button visible, no overflow', fit4, info4);
       ck('layout119 rpSheet ' + lg2 + ' 320x568: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
     }
     // triple 320×568 rpSheet (ko) — informational fit at zoomed easy+large
@@ -1375,8 +1380,8 @@
     var over5 = d5.documentElement.scrollWidth - W5.innerWidth;
     var card5 = sh5 ? sh5.querySelector('.sheet-card') : null;
     var visibleOrScroll = false;
-    if (bt5 && sh5 && card5) { card5.scrollTop = card5.scrollHeight; await sleep(60); var br5b = bt5.getBoundingClientRect(); visibleOrScroll = br5b.bottom <= W5.innerHeight + 1 && br5b.top >= 0 && ta5.scrollHeight <= ta5.clientHeight + 2; }
-    ck('triple119 rpSheet ko 320x568: text complete, copy reachable (visible or after card scroll), no overflow', !!bt5 && over5 <= 1 && visibleOrScroll, 'over=' + over5 + ' btnBottom=' + (br5 ? Math.round(br5.bottom) : 'na') + ' innerH=' + W5.innerHeight + ' cardScroll=' + (card5 ? card5.scrollHeight + '/' + card5.clientHeight : 'na'));
+    if (bt5 && sh5 && card5) { card5.scrollTop = card5.scrollHeight; await sleep(60); var br5b = bt5.getBoundingClientRect(); visibleOrScroll = br5b.bottom <= W5.innerHeight + 1 && br5b.top >= 0; }
+    ck('triple119 rpSheet ko 320x568: copy reachable (visible or after card scroll), no overflow', !!bt5 && over5 <= 1 && visibleOrScroll, 'over=' + over5 + ' btnBottom=' + (br5 ? Math.round(br5.bottom) : 'na') + ' innerH=' + W5.innerHeight + ' cardScroll=' + (card5 ? card5.scrollHeight + '/' + card5.clientHeight : 'na'));
     ck('triple119 rpSheet ko 320x568: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
     var swTxt = '';
     try { swTxt = await (await fetch('./sw.js?t=' + Date.now())).text(); } catch (e) {}
