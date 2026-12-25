@@ -793,6 +793,22 @@
   async function v118Switch(W, cat) { try { W.showCat(cat); } catch (e) {} await sleep(260); }
 
 
+  async function v123SettleSheet(d) {
+    // v123 harness: wait for the rpSheet slide-up to settle before measuring (was a fixed sleep(340) racing the .34s animation)
+    try {
+      var sh = d.getElementById('rpSheet');
+      if (sh && sh.getAnimations) {
+        var t0 = Date.now();
+        while (Date.now() - t0 < 2500) {
+          var anims = sh.getAnimations({ subtree: true });
+          var running = anims.some(function (a) { var tm = a.effect && a.effect.getTiming ? a.effect.getTiming() : null; return a.playState === 'running' && tm && tm.iterations !== Infinity; });
+          if (!running) break;
+          await sleep(40);
+        }
+      }
+    } catch (e) {}
+    await sleep(80);
+  }
   async function runLayout123() {
     window.QA.data = {};
     var LL = ['en', 'de', 'es', 'pt', 'fr', 'zh', 'ru', 'ja', 'hi', 'ko'];
@@ -853,7 +869,7 @@
       v118ClipStub(W4, true);
       W4.showCat('health'); await sleep(200);
       var a4 = d4.getElementById('accHealthCare'); if (a4) { a4.open = true; await sleep(240); }
-      d4.getElementById('rpBtn').click(); await sleep(340);
+      d4.getElementById('rpBtn').click(); await v123SettleSheet(d4);
       var sh4 = d4.getElementById('rpSheet'), ta4 = d4.getElementById('rpText'), bt4 = d4.getElementById('rpCopy');
       var fit4 = false, info4 = '';
       if (sh4 && ta4 && bt4) {
@@ -870,7 +886,7 @@
     v118ClipStub(W5, true);
     W5.showCat('health'); await sleep(220);
     var a5 = d5.getElementById('accHealthCare'); if (a5) { a5.open = true; await sleep(240); }
-    d5.getElementById('rpBtn').click(); await sleep(340);
+    d5.getElementById('rpBtn').click(); await v123SettleSheet(d5);
     var bt5 = d5.getElementById('rpCopy'), sh5 = d5.getElementById('rpSheet'), ta5 = d5.getElementById('rpText');
     var br5 = bt5 ? bt5.getBoundingClientRect() : null;
     var over5 = d5.documentElement.scrollWidth - W5.innerWidth;
