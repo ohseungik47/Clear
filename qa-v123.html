@@ -804,15 +804,21 @@
     }
   };
   async function v123SettleSheet(d) {
-    // v123 harness: the rpSheet slides up (sheetUpV78 .34s, 'both' fill → 0% keyframe = translateY(42px) scale(.985) → btnBottom 571).
-    // Wait for it if it runs, then pin the resting state (inline animation:none on the card) so a throttled/frozen animation
-    // (occluded tab) can never be measured at its 0% keyframe instead of the layout the user actually sees at rest.
+    // v123 harness: rpBtn → shareReport → copyReportText → clipboard stub rejects → showReportFallback runs in a microtask,
+    // so #rpSheet does not exist yet right after click(). Wait for it to appear (open), then wait for the slide-up if it runs,
+    // and pin the card's resting state (inline animation:none) so a throttled/frozen sheetUpV78 (occluded tab) or a
+    // half-started animation is never measured at its 0% keyframe (translateY 42px → btnBottom 571) instead of rest (526.9).
     try {
-      var sh = d.getElementById('rpSheet');
+      var sh = null, t0 = Date.now();
+      while (Date.now() - t0 < 800) {
+        sh = d.getElementById('rpSheet');
+        if (sh && sh.classList.contains('open')) break;
+        await sleep(20);
+      }
       if (sh) {
-        var t0 = Date.now();
+        var t1 = Date.now();
         if (sh.getAnimations) {
-          while (Date.now() - t0 < 900) {
+          while (Date.now() - t1 < 900) {
             var running = sh.getAnimations({ subtree: true }).some(function (a) { var tm = a.effect && a.effect.getTiming ? a.effect.getTiming() : null; return a.playState === 'running' && tm && tm.iterations !== Infinity; });
             if (!running) break;
             await sleep(50);
