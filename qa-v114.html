@@ -212,7 +212,7 @@
     var SING = {
       es: { banner: /1 día\b/, bannerBad: /1 días/, share: '🔥 1 día seguido', shareBad: '1 días', monthOk: null, monthBad: /1 días/, insight: '(1 día)', insightBad: '(1 días)' },
       pt: { banner: /1 dia\b/, bannerBad: /1 dias/, share: '🔥 1 dia seguido', shareBad: '1 dias', monthOk: 'Maior sequência: 1 dia', monthBad: /1 dias/, insight: '(1 dia)', insightBad: '(1 dias)' },
-      de: { banner: /1 Tag\b/, bannerBad: /1 Tage/, share: '🔥 1 Tag hintereinander', shareBad: '1 Tage', monthOk: 'Längste Serie 1 Tag', monthBad: /1 Tage/, insight: '(1 Tag)', insightBad: '(1 Tage)' }
+      de: { banner: /1 Tag\b/, bannerBad: /1 Tage/, share: '🔥 1 Tag hintereinander', shareBad: '1 Tage', monthOk: 'Längste Serie 1 Tag', monthBad: /(^|[^0-9])1 Tage/, insight: '(1 Tag)', insightBad: '(1 Tage)' }
     };
     for (var k = 0; k < 3; k++) {
       var sl = ['es', 'pt', 'de'][k], cfg = SING[sl];
@@ -346,8 +346,12 @@
     tc.open = true; await sleep(320);
     ck('B2 trend: reopening card picks up latest data', W.eval("document.querySelector('#trendChart svg') === window.__svgRef") === false, '');
 
-    // renderHero memo + CTA still works
-    W.showCat('home'); await sleep(200);
+    // renderHero memo + CTA still works (fresh one-day store: only exercise done → CTA present)
+    var oneHero = {}; oneHero[keyFor(0)] = { exercise: 20, diet: [], social: false, cognitive: [], health: [] };
+    var LShero = baseLS('ko', false, {}); LShero.mindgarden_v1 = JSON.stringify(oneHero);
+    W = await load(390, 844, 'ko', LShero);
+    d = W.document;
+    W.showCat('home'); await sleep(240);
     var hm = d.getElementById('heroMsg');
     ck('B2 hero: CTA button rendered', !!(hm && hm.querySelector('.hero-go')), hm ? norm(hm.innerText).slice(0, 40) : 'none');
     W.eval("window.__heroNode = document.getElementById('heroMsg').firstChild; window.__heroBtn = document.querySelector('#heroMsg .hero-go'); window.__heroMut = 0; window.__heroMo = new MutationObserver(function(ms){ window.__heroMut += ms.length; }); window.__heroMo.observe(document.getElementById('heroMsg'), { childList: true, subtree: true, characterData: true });");
@@ -363,10 +367,12 @@
     W.eval("window.__heroMut = 0;");
 
     // renderBodyCard setHtml: BMI result node memo
-    W.showCat('health'); await sleep(220);
+    W.showCat('health'); await sleep(240);
+    var bmc = d.getElementById('bmiCard'); if (bmc) { bmc.open = true; await sleep(140); }
     W.eval("(function(){ var h=document.getElementById('bmiH'); var w=document.getElementById('bmiW'); if(h){ h.value='170'; h.dispatchEvent(new Event('input',{bubbles:true})); } if(w){ w.value='65'; w.dispatchEvent(new Event('input',{bubbles:true})); } })()");
-    await sleep(160);
-    ck('B2 bmi: result rendered from inputs', /BMI|kg\/m²/.test(norm((d.getElementById('bmiResult') || {}).innerText || '')), norm((d.getElementById('bmiResult') || {}).innerText || '').slice(0, 40));
+    await sleep(200);
+    var bmiTxt = norm((d.getElementById('bmiResult') || {}).textContent || '');
+    ck('B2 bmi: result rendered from inputs', /kg\/m²/.test(bmiTxt), bmiTxt.slice(0, 60));
     W.eval("window.__bmiNode = document.getElementById('bmiResult').firstChild; window.__bmiMut = 0; window.__bmiMo = new MutationObserver(function(ms){ window.__bmiMut += ms.length; }); window.__bmiMo.observe(document.getElementById('bmiResult'), { childList: true, subtree: true }); for (var i = 0; i < 5; i++) renderBodyResult();");
     await sleep(80);
     ck('B2 bmi: repeated renderBodyResult → 0 mutations', Number(W.eval('window.__bmiMut')) === 0 && W.eval("document.getElementById('bmiResult').firstChild === window.__bmiNode") === true, 'mut=' + W.eval('window.__bmiMut'));
