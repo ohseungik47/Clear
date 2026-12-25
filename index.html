@@ -12768,9 +12768,16 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
         return fetch(tableUrl + '?' + baseQs, { headers: lbHeaders({ Range: fetchLim + '-' + (fetchLim * 2 - 1) }) })
           .then(res2 => {
             if (!res2.ok && res2.status !== 206) throw new Error('http_' + res2.status);
+            // v115: 2차 Range 응답의 Content-Range를 확인해요. 시작이 요청 위치(fetchLim)와 다르면
+            //       서버가 Range를 무시하거나 다른 구간을 준 것이므로 새 행으로 받지 않아요(null).
+            //       헤더가 없거나 해석할 수 없으면 dedupe(addRows)가 겹치는 행을 흡수해요.
+            //       추가 요청은 최대 1회뿐이라 루프 없이 항상 끝나요.
+            const cr = String((res2.headers && res2.headers.get) ? res2.headers.get('Content-Range') : '') || '';
+            const crm = /^(\d+)-(\d+)\/(\d+|\*)$/.exec(cr.trim());
+            if (crm && Number(crm[1]) !== fetchLim) return null;
             return res2.json();
           })
-          .then(rows2 => { if (Array.isArray(rows2)) addRows(rows2); return out; })
+          .then(rows2 => { if (Array.isArray(rows2)) addRows(rows2.slice(0, fetchLim * 2)); return out; })
           .catch(() => out);
       });
     });
