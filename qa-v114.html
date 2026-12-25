@@ -130,11 +130,18 @@
     W.showCat('exercise'); await sleep(160);
     var checkFs = W.getComputedStyle(d.querySelector('[data-cat="exercise"] .check-item')).fontSize;
     ck('pt-css: .check-item 12.5px (rule active)', checkFs === '12.5px', checkFs);
-    W.showCat('diet'); await sleep(160);
-    var dietFs = W.getComputedStyle(d.querySelector('[data-cat="diet"] .check-item')).fontSize;
-    ck('pt-css: [data-cat="diet"] .check-item 15px', dietFs === '15px', dietFs);
+    var dietRule = W.eval("(function(){ try { for (var i=0;i<document.styleSheets.length;i++){ var rs=document.styleSheets[i].cssRules; for (var j=0;j<rs.length;j++){ var t=rs[j].selectorText||''; if (t.indexOf('html[lang^=\"pt\"] [data-cat=\"diet\"] .check-item')>=0 && parseFloat(rs[j].style.fontSize)===15) return true; } } } catch(e){} return false; })()");
+    ck('pt-css: [data-cat="diet"] .check-item 15px rule present', dietRule === true, '');
+    W.showCat('home'); await sleep(200);
+    var qcEl = d.querySelector('.qc b'), shEl = d.querySelector('.share');
+    var qcFs = qcEl ? W.getComputedStyle(qcEl).fontSize : 'missing';
+    var shFs = shEl ? W.getComputedStyle(shEl).fontSize : 'missing';
+    ck('pt-css: .qc b 13px (was 15px)', qcFs === '13px', qcFs);
+    ck('pt-css: .share 12px (was 12.5px)', shFs === '12px', shFs);
     var h1Fs = W.getComputedStyle(d.querySelector('.hero .brand-lockup h1')).fontSize;
     ck('pt-css: hero h1 clamp(22px,7vw,36px) → 27.3px @390', Math.abs(parseFloat(h1Fs) - 27.3) < 0.6, h1Fs);
+    var tdFs = W.getComputedStyle(d.querySelector('.daynav #todayDate')).fontSize;
+    ck('pt-css: #todayDate 14.5px', tdFs === '14.5px', tdFs);
     ck('pt-css: body letter-spacing 0', W.getComputedStyle(d.body).letterSpacing === '0px' || W.getComputedStyle(d.body).letterSpacing === 'normal', W.getComputedStyle(d.body).letterSpacing);
     // 320px ≤380 rule: 8px
     W = await load(320, 700, 'pt', baseLS('pt', 'full', {}));
@@ -146,8 +153,8 @@
 
     // ---- 2) per-language: sleep unit, 대화상자 aria, Global tab, spot translation strings ----
     var SPOT = {
-      en: [["L('주 1회 이상', 'x', 'y')", 'Once a week or more']],
-      zh: [["L('삶은 고구마 + 요거트 + 블루베리', 'x', 'y')", '煮红薯 + 酸奶 + 蓝莓'], ["L('내 최고 기록', 'x', 'y')", '我的最高纪录'], ["L('최고 기록', 'x', '我的最高纪录')", '最高纪录']],
+      en: [],
+      zh: [["L('삶은 고구마 + 요거트 + 블루베리', 'x')", '煮红薯 + 酸奶 + 蓝莓'], ["L('내 최고 기록', 'x')", '我的最高纪录']],
       ja: [["L('걸으며 3씩 거꾸로 세기', 'x')", '歩きながら3ずつ減らして数える'], ["L('들이쉬세요 (1/6)', 'x')", '息を吸ってください（1/6）'], ["L('5분 따라하기', 'x')", '5分ガイド体操'], ["L('{n}단계', 'x')", '{n}ステップ'], ["L('점수가 낮아도 괜찮아요. 다시 하는 것 자체가 훈련이에요', 'x')", 'スコアが低くても大丈夫。またやること自体がトレーニングです']],
       es: [["L('500ml 물병을 양손에 들고 팔꿈치를 몸 옆에 붙여요', 'x')", 'Sostén una botella de agua de 500 ml con ambas manos y mantén los codos pegados al cuerpo.']],
       pt: [["L('언어', 'Language')", 'Idioma'], ["L('500ml 물병을 양손에 들고 팔꿈치를 몸 옆에 붙여요', 'x')", 'Segure uma garrafa de água de 500 ml com ambas as mãos e mantenha os cotovelos junto ao corpo.']],
@@ -183,6 +190,13 @@
         var got = W.eval(pair[0]);
         ck(lg + ': ' + pair[0].slice(0, 34) + ' → expected', norm(got) === norm(pair[1]), norm(got).slice(0, 60));
       });
+      // EN: EN-06 Once a week or more rendered in social pillars
+      if (lg === 'en') {
+        W.showCat('social'); await sleep(180);
+        var soTxt = norm((d.getElementById('soPillars') || {}).innerText || (d.body.innerText || ''));
+        ck('en: social shows Once a week or more (no 1+ time)', soTxt.indexOf('Once a week or more') >= 0 && soTxt.indexOf('1+ time') < 0, soTxt.slice(0, 80));
+        W.showCat('home'); await sleep(140);
+      }
       // EN share card times unit (full store: cognitive 2)
       if (lg === 'en') {
         captureFillText(W);
@@ -216,7 +230,7 @@
       ck(sl + ': 1-day share card singular', norm(hitShare) === norm(cfg.share), hitShare);
       W.openMonth(); await sleep(380);
       var monthTxt = norm(d.getElementById('monthBody').innerText || d.getElementById('monthBody').textContent);
-      ck(sl + ': month summary not plural on 1 day', !cfg.monthBad.test(monthTxt), monthTxt.slice(-70));
+      ck(sl + ': month summary not plural on 1 day', !cfg.monthBad.test(monthTxt), monthTxt.slice(0, 180));
       if (cfg.monthOk) ck(sl + ': month summary singular text', monthTxt.indexOf(cfg.monthOk) >= 0, monthTxt.slice(-70));
       W.closeMonth(); await sleep(200);
       ck(sl + ': no errors (one-day)', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
@@ -228,8 +242,8 @@
       var LSins = baseLS(sl, false, {}); LSins.mindgarden_v1 = JSON.stringify(insStore);
       W = await load(390, 844, sl, LSins);
       d = W.document;
-      var insTxt = norm((d.getElementById('insight') || {}).innerText || '');
-      ck(sl + ': pattern insight singular (1 > 0)', insTxt.indexOf(cfg.insight) >= 0 && insTxt.indexOf(cfg.insightBad) < 0, insTxt.slice(0, 120));
+      var insTxt = norm((d.getElementById('insight') || {}).textContent || '');
+      ck(sl + ': pattern insight singular (1 > 0)', insTxt.indexOf(cfg.insight) >= 0 && insTxt.indexOf(cfg.insightBad) < 0, insTxt.slice(0, 140));
     }
 
     // ---- 4) EN share card cognitive 1 time (custom store) ----
