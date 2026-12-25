@@ -1555,6 +1555,7 @@
     var nPr = v124UnwrapMedia(W, 'print');
     ck('print124: @media print rules found & applied (unwrap)', nPr >= 10, 'inner=' + nPr);
     ck('print124: body white paper + black ink', W.getComputedStyle(d.body).backgroundColor === 'rgb(255, 255, 255)' && W.getComputedStyle(d.body).color === 'rgb(0, 0, 0)', W.getComputedStyle(d.body).backgroundColor + ' / ' + W.getComputedStyle(d.body).color);
+    ck('print124: decorative background layers (body::before aurora / body::after grain / html::before rings) hidden', W.getComputedStyle(d.body, '::before').display === 'none' && W.getComputedStyle(d.body, '::after').display === 'none' && W.getComputedStyle(d.documentElement, '::before').display === 'none', W.getComputedStyle(d.body, '::before').display + '/' + W.getComputedStyle(d.body, '::after').display + '/' + W.getComputedStyle(d.documentElement, '::before').display);
     ck('print124: html white background too', W.getComputedStyle(d.documentElement).backgroundColor === 'rgb(255, 255, 255)', W.getComputedStyle(d.documentElement).backgroundColor);
     ck('print124: bottom tab bar hidden (.tabs.bottombar)', cs(nav, 'display') === 'none', cs(nav, 'display'));
     ck('print124: .wrap normal block, max-width none, no bottom nav padding', cs(d.querySelector('.wrap'), 'display') === 'block' && cs(d.querySelector('.wrap'), 'maxWidth') === 'none' && cs(d.querySelector('.wrap'), 'paddingBottom') === '0px', cs(d.querySelector('.wrap'), 'display') + '/' + cs(d.querySelector('.wrap'), 'maxWidth') + '/' + cs(d.querySelector('.wrap'), 'paddingBottom'));
