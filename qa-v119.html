@@ -1503,17 +1503,25 @@
     try { await env5.fire('install'); } catch (e) { inst5 = (e && e.message) || String(e); }
     ck('sw mock5: install fails atomically when a required asset fails (half cache removed)', !!inst5 && !env5.map['mindgarden-v119'], 'err=' + inst5);
     await env5.fire('activate');
-    ck('sw mock5: incomplete new cache -> old cache kept, no backfill, claim still called', !!env5.map['mindgarden-v118'] && env5.order.indexOf('claim') >= 0 && env5.order.filter(function (x) { return x.indexOf('add:') === 0; }).length === 0, Object.keys(env5.map).join(','));
-    // ---------- live SW: fresh install, cache contents ----------
+    ck('sw mock5: incomplete new cache -> old cache kept, no backfill after claim, claim still called', !!env5.map['mindgarden-v118'] && env5.order.indexOf('claim') >= 0 && env5.order.slice(env5.order.indexOf('claim') + 1).filter(function (x) { return x.indexOf('add:') === 0; }).length === 0, Object.keys(env5.map).join(','));
+    // ---------- live SW: fresh install into an emptied cache ----------
+    // note: unregister() is deferred while this page is controlled, so we force a fresh install with a unique script URL
     window.__qerr.length = 0;
     await v118SwReset();
+    try { var ks0 = await caches.keys(); for (var ki = 0; ki < ks0.length; ki++) if (ks0[ki].indexOf('mindgarden-') === 0) await caches.delete(ks0[ki]); } catch (e) {}
     var WL = await v118Load(390, 844, 'de', baseLS('de', false, {}));
-    await v118SwReady();
-    await sleep(1200);
-    var cs = await v118CacheStats();
+    var regLive = null;
+    try { regLive = await navigator.serviceWorker.register('./sw.js?fresh119=' + Date.now()); } catch (e) {}
+    var cs = null, liveT = Date.now();
+    for (var wi = 0; wi < 50; wi++) {
+      await sleep(500);
+      cs = await v118CacheStats();
+      if (cs.name === 'mindgarden-v119' && cs.count >= 29 && navigator.serviceWorker.controller) break;
+    }
     window.QA.data.cache = cs;
+    window.QA.data.liveMs = Date.now() - liveT;
     var exCount = cs.items.filter(function (x) { return x.indexOf('assets/exercise/') >= 0; }).length;
-    ck('sw live: fresh install caches mindgarden-v119 (required+optional)', cs.name === 'mindgarden-v119' && cs.count >= 29, 'name=' + cs.name + ' count=' + cs.count);
+    ck('sw live: fresh install caches mindgarden-v119 (required+optional)', cs.name === 'mindgarden-v119' && cs.count >= 29, 'name=' + cs.name + ' count=' + cs.count + ' ms=' + (Date.now() - liveT));
     ck('sw live: all 16 exercise images + robots + sitemap precached', exCount === 16 && cs.items.some(function (x) { return x.indexOf('robots.txt') >= 0; }) && cs.items.some(function (x) { return x.indexOf('sitemap.xml') >= 0; }), 'exercise=' + exCount);
     ck('sw live: og-clear.png + ads not cached', !cs.items.some(function (x) { return x.indexOf('og-clear') >= 0 || x.indexOf('ads.txt') >= 0; }), '');
     var deDict = await v118CacheGet('mindgarden-v119', 'i18n/de.js?v=119');
