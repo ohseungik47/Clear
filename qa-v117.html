@@ -1132,8 +1132,8 @@
     window.QA.data = {};
     var LL = ['de', 'es', 'pt', 'fr', 'zh', 'ko'];
     var WID = [320, 390, 768, 1280];
-    var deShort = { home: 'Start', exercise: 'Beweg.', diet: 'Ernähr.', social: 'Sozial', cognitive: 'Kogn.', health: 'Gesundh.', games: 'Spiele' };
-    var deFull = { home: 'Start', exercise: 'Bewegung', diet: 'Ernährung', social: 'Soziales', cognitive: 'Kognition', health: 'Gesundheit', games: 'Spiele' };
+    var deShort = { home: 'Start', all: 'Alle', exercise: 'Beweg.', diet: 'Ernähr.', social: 'Sozial', cognitive: 'Kogn.', health: 'Gesundh.', games: 'Spiele' };
+    var deFull = { home: 'Start', all: 'Alle', exercise: 'Bewegung', diet: 'Ernährung', social: 'Soziales', cognitive: 'Kognition', health: 'Gesundheit', games: 'Spiele' };
     var sum = { labels: {}, over: [] };
     for (var i = 0; i < LL.length; i++) {
       var lg = LL[i];
@@ -1150,7 +1150,7 @@
           var tabs = Array.prototype.slice.call(d.querySelectorAll('.bottombar .tab'));
           var labels = tabs.map(function (t) { return norm((t.querySelector('span:last-child') || {}).textContent || ''); });
           var exp = w <= 640 ? deShort : deFull;
-          var okLbl = tabs.length === 7 && tabs.every(function (t) { var k = t.dataset.tab; return labels[tabs.indexOf(t)] === exp[k]; });
+          var okLbl = tabs.length === 8 && tabs.every(function (t) { var k = t.dataset.tab; return labels[tabs.indexOf(t)] === exp[k]; });
           sum.labels[w] = labels;
           ck('layout117 de ' + w + ': bottom tab labels match ' + (w <= 640 ? 'short' : 'full'), okLbl, JSON.stringify(labels));
           var clipped = [];
@@ -1197,12 +1197,44 @@
   }
   window.runLayout117 = runLayout117;
 
+  async function runShot117() {
+    var lang = qs.get('lang') || 'de';
+    var w0 = parseInt(qs.get('w') || '390', 10), h0 = parseInt(qs.get('h') || '844', 10);
+    var go = qs.get('go') || 'trend';
+    window.__qerr.length = 0;
+    var W = await v117Load(w0, h0, lang, v117LS(lang, {}));
+    await sleep(400);
+    await v117WaitFonts(W, 2500);
+    try { W.eval('renderBodyHist();'); } catch (e) {}
+    if (go === 'trend' || go === 'bmi' || go === 'health') {
+      W.showCat('health'); await sleep(240);
+      var d = W.document; d.documentElement.style.scrollBehavior = 'auto';
+      if (go === 'trend') {
+        var tc = d.getElementById('trendCard'); if (tc) tc.open = true; await sleep(320);
+        try { W.eval("trendSetMetric('sleep');"); } catch (e) {}
+        await sleep(240);
+        if (tc) W.scrollTo(0, tc.getBoundingClientRect().top + W.scrollY - 66);
+      } else if (go === 'bmi') {
+        var bc = d.getElementById('bmiCard'); if (bc) W.scrollTo(0, bc.getBoundingClientRect().top + W.scrollY - 70);
+      }
+      await sleep(260);
+    } else if (go === 'home') {
+      W.showCat('home'); await sleep(260);
+    }
+    W.document.querySelectorAll('.toast').forEach(function (t) { t.remove(); });
+    document.title = 'SHOT ' + lang + ' ' + go;
+    out.textContent = '';
+    window.QA.ready = true; window.__done = true;
+  }
+  window.runShot117 = runShot117;
+
   (async function () {
     try {
       if (mode === 'langfix') await runLangFix();
       else if (mode === 'fonts') await runFonts117();
       else if (mode === 'v117') await runV117();
       else if (mode === 'layout117') await runLayout117();
+      else if (mode === 'shot117') await runShot117();
       else if (mode === 'uxperf') await runUxPerf();
       else if (mode === 'layout') await runLayout();
       else if (mode === 'docs') await runDocs();
