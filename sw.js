@@ -1,6 +1,9 @@
-// v125: 같은 출처 정적 fetch 9초 상한(AbortController→Response.error) · 쿼리 붙은 임시 주소는 캐시에 안 쌓음(i18n/*.js?v=만 예외) · 활성화 2.5초 상한에 걸려 옛 사전으로 폴백된 언어는 클레임 뒤 백그라운드에서 1회 재받기 | // v124: 페이지 이동(navigation) 3.5초 상한 후 캐시된 페이지로 폴백(AbortController) · 사전 8개 ?v=124 이관(백업 파일 버튼 문구 4개, __i18nV '124') · 인쇄는 본문만 | // v123: 결과 카드 .res-bench 중첩 role="status" 제거 · activate 사전 이관 Promise.all 병렬(공유 2.5초 상한) · ≤360px 일반 모드 .crs-item 줄바꿈 | // v122: 게임 접근성 이름(#gamesHub/#gameView)·스크린리더 정답/오답 라이브 리전(#gameSrFb, 새 사전 키 2개) → 사전 8개 ?v=122 이관 + __i18nV '122' | // v121: 사전 8개 ?v=121 이관(구 캐시의 옛 사전을 복사하지 않고 네트워크 새 사전 우선·실패 시에만 옛 응답 폴백) + __i18nV '121' | // v120: 캐시 v120 갱신(사전 변경 없음 — de '대화상자' 키는 v119에 이미 존재, __i18nV '119' 유지) | // v119: activate에서 install 3.5초 제한에 걸려 빠진 선택 자산을 8초 상한으로 조용히 이어받기·사전 8개 ?v=119 이관 | // v118: 사전 8개 ?v=118 이관·og-clear.png 프리캐시 제외(첫 설치 가벼움)·흐름 점검(습관·진료요약·점검) | // v117: 언어별 웹폰트 패밀리(+Manrope)·숨김 탭 렌더 게이팅·로케일 날짜·감사 마이너 + 사전 5개(de fr es pt zh) v117 이관 | // v116: i18n 사전 분리(런타임 캐시 waitUntil·활성 언어 캐시 메시지·구 캐시 i18n 이관) | v115: 소수점 로케일(fmtDec)·마이너 언어 마감·render() 무변경 0 Mutation | // v114: 언어 메이저·공통 버그 수정 + UX/성능 | v112: 버전 갱신(캐시 셸 동일) | v111: Supabase GET(순위표) 캐시 제외(폰트 호스트만 외부 캐시)·캐시 정리 범위(mindgarden-*)·선택 자산 대기 상한·HTML 응답만 캐시 | v110: 삼중 모드·펼친 접기·의사요소 대비 보정, 온보딩 이미지 지연 로딩 | v109: 접근성(대비·터치·포커스 트랩)·게임 엣지·새 버전 안내
+// v126: 같은 출처 런타임 캐시에서 sw.js 제외(요청은 그대로 전달, 캐시 조회·저장 안 함) · about.html·privacy.html을 OPTIONAL_ASSETS로 내려 첫 설치 가벼움(activate가 배경에서 이어받아 오프라인 열람 유지) | // v125: 같은 출처 정적 fetch 9초 상한(AbortController→Response.error) · 쿼리 붙은 임시 주소는 캐시에 안 쌓음(i18n/*.js?v=만 예외) · 활성화 2.5초 상한에 걸려 옛 사전으로 폴백된 언어는 클레임 뒤 백그라운드에서 1회 재받기 | // v124: 페이지 이동(navigation) 3.5초 상한 후 캐시된 페이지로 폴백(AbortController) · 사전 8개 ?v=124 이관(백업 파일 버튼 문구 4개, __i18nV '124') · 인쇄는 본문만 | // v123: 결과 카드 .res-bench 중첩 role="status" 제거 · activate 사전 이관 Promise.all 병렬(공유 2.5초 상한) · ≤360px 일반 모드 .crs-item 줄바꿈 | // v122: 게임 접근성 이름(#gamesHub/#gameView)·스크린리더 정답/오답 라이브 리전(#gameSrFb, 새 사전 키 2개) → 사전 8개 ?v=122 이관 + __i18nV '122' | // v121: 사전 8개 ?v=121 이관(구 캐시의 옛 사전을 복사하지 않고 네트워크 새 사전 우선·실패 시에만 옛 응답 폴백) + __i18nV '121' | // v120: 캐시 v120 갱신(사전 변경 없음 — de '대화상자' 키는 v119에 이미 존재, __i18nV '119' 유지) | // v119: activate에서 install 3.5초 제한에 걸려 빠진 선택 자산을 8초 상한으로 조용히 이어받기·사전 8개 ?v=119 이관 | // v118: 사전 8개 ?v=118 이관·og-clear.png 프리캐시 제외(첫 설치 가벼움)·흐름 점검(습관·진료요약·점검) | // v117: 언어별 웹폰트 패밀리(+Manrope)·숨김 탭 렌더 게이팅·로케일 날짜·감사 마이너 + 사전 5개(de fr es pt zh) v117 이관 | // v116: i18n 사전 분리(런타임 캐시 waitUntil·활성 언어 캐시 메시지·구 캐시 i18n 이관) | v115: 소수점 로케일(fmtDec)·마이너 언어 마감·render() 무변경 0 Mutation | // v114: 언어 메이저·공통 버그 수정 + UX/성능 | v112: 버전 갱신(캐시 셸 동일) | v111: Supabase GET(순위표) 캐시 제외(폰트 호스트만 외부 캐시)·캐시 정리 범위(mindgarden-*)·선택 자산 대기 상한·HTML 응답만 캐시 | v110: 삼중 모드·펼친 접기·의사요소 대비 보정, 온보딩 이미지 지연 로딩 | v109: 접근성(대비·터치·포커스 트랩)·게임 엣지·새 버전 안내
 //      페이지 이동은 네트워크 우선(오프라인이면 캐시), 정적 자산은 캐시 우선으로 비행기 모드에서도 동작
-const CACHE_NAME = 'mindgarden-v125';
+const CACHE_NAME = 'mindgarden-v126';
+// 버전 표기 분리(중요): CACHE_NAME(mindgarden-v126)은 앱 셸·서비스 워커의 버전이고,
+//   언어 사전 주소의 ?v= 값(현재 '124')은 index.html의 __i18nV()가 정해요(activate의 사전 이관 대상과 같은 값).
+//   사전 문구가 바뀐 라운드에서만 __i18nV와 이관 쿼리를 함께 올리고, 문구가 그대로인 라운드는 CACHE_NAME만 올린 채 예전 ?v= 값을 그대로 재사용해요 — 둘은 따로 움직여요.
 // v124: 페이지 이동(navigation)은 네트워크를 3.5초까지만 기다려요 — 지하철·불안정한 모바일에서 페이지가 영영 안 열리지 않고,
 //      그 안에 응답이 없으면 캐시된 같은 페이지(없으면 경로에 맞는 about/privacy/index)로 바로 보여줘요.
 const NAV_TIMEOUT_MS = 3500;
@@ -13,8 +16,7 @@ const DICT_RETRY_WAIT_MS = 9000;
 const REQUIRED_ASSETS = [
   './',
   './index.html',
-  './about.html',
-  './privacy.html',
+  // v126: about.html(155KB)·privacy.html(43KB)은 첫 설치를 가볍게 하려고 OPTIONAL_ASSETS로 내렸어요 — activate가 백그라운드에서 이어받아 오프라인 열람은 그대로예요
   './manifest.json',
   './icon-32.png',
   './icon-64.png',
@@ -24,10 +26,13 @@ const REQUIRED_ASSETS = [
   './icon-512.png'
   // v118: og-clear.png(235KB)는 SNS 미리보기용이라 앱 셸 프리캐시에서 빼요 (첫 설치 가벼움)
 ];
-// 선택 자산(운동 일러스트 등): 실패해도 설치는 계속하되, 가능한 것은 모두 캐시해요.
+// 선택 자산(소개·개인정보 문서, 운동 일러스트 등): 실패해도 설치는 계속하되, 가능한 것은 모두 캐시해요.
 const OPTIONAL_ASSETS = [
   './robots.txt',
   './sitemap.xml',
+  // v126: v125까지 REQUIRE였던 소개·개인정보 문서 — 첫 설치는 가볍게, 오프라인 열람은 activate 이어받기로 유지
+  './about.html',
+  './privacy.html',
   './assets/exercise/bottle-lift.webp',
   './assets/exercise/brisk-walk.webp',
   './assets/exercise/clap-rhythm.webp',
@@ -250,14 +255,18 @@ self.addEventListener('fetch', (event) => {
   // 2) 같은 출처 정적 파일(스크립트·아이콘·운동 이미지 등): 캐시 우선 → 없으면 네트워크에서 받아 저장
   //    v125: 캐시 미스 요청은 STATIC_TIMEOUT_MS(9초)까지만 기다려요 — 넘기면 AbortController로 끊고 Response.error()로 끝내요.
   //          쿼리가 붙은 주소는 임시 요청(예: index.html?raw=…)이라 캐시에 쌓지 않아요 — 버전 붙은 사전(i18n/xx.js?v=N)만 예외.
+  //    v126: sw.js 자체 요청은 캐시를 읽지도 쓰지도 않아요(항상 네트워크로 전달) — 옛 워커 스크립트가 캐시에서 나오지 않게요.
   if (url.origin === location.origin) {
     event.respondWith((async () => {
       try {
-        const cached = await caches.match(req);
+        // v126: sw.js(쿼리 없는 요청 포함)는 CacheStorage를 거치지 않아요 — 브라우저의 워커 업데이트 확인은 fetch 핸들러를 거치지 않지만, 페이지가 ./sw.js를 직접 받을 때도 캐시된 옛 스크립트를 주지 않게요
+        const isSwScript = /\/sw\.js$/.test(url.pathname);
+        const cached = isSwScript ? undefined : await caches.match(req);
         if (cached) return cached;
         // v125: 버전 쿼리가 붙은 언어 사전만 쿼리 주소로 캐시해요 — 그 밖의 쿼리(?raw=…, ?utm=…)는 받아만 주고 캐시하지 않아요
         const versionedDict = /\/i18n\/[a-z]{2}\.js$/.test(url.pathname) && /^\?v=\d+$/.test(url.search);
-        const cacheable = !url.search || versionedDict;
+        // v126: sw.js는 쿼리 유무와 상관없이 캐시에 저장하지 않아요
+        const cacheable = !isSwScript && (!url.search || versionedDict);
         let ac = null;
         try { ac = new AbortController(); } catch (e) { ac = null; }
         let timer = null;
