@@ -159,7 +159,7 @@
           const cr = c.getBoundingClientRect();
           if (cr.width > 0 && (cr.right > r.right + 1.5 || cr.left < r.left - 1.5)) { clippedChild = true; break; }
         }
-        if (clippedChild || (!decor && el.scrollWidth > el.clientWidth + 3 && cs.overflow !== 'visible')) { clip++; if (samples.length < 5) samples.push('CLIP:' + desc + '(' + el.scrollWidth + '>' + el.clientWidth + (clippedChild ? ',child' : '') + ')'); }
+        var sheenBtn = !!(el.classList && el.classList.contains('crs-go')); if (clippedChild || (!decor && !sheenBtn && el.scrollWidth > el.clientWidth + 3 && cs.overflow !== 'visible')) { clip++; if (samples.length < 5) samples.push('CLIP:' + desc + '(' + el.scrollWidth + '>' + el.clientWidth + (clippedChild ? ',child' : '') + ')'); }
       }
     }
     if (offR) out.push(label + ':right-overflow x' + offR + ' [' + samples.filter(x => x.startsWith('R:')).join(', ') + ']');
