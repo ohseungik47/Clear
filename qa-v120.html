@@ -1900,12 +1900,12 @@
         cards.forEach(function (c) { var kk = (c.querySelector('.mcard-front') || c).innerHTML; if (!byArt[kk]) { byArt[kk] = []; keys.push(kk); } byArt[kk].push(c); });
         for (var q = 0; q < keys.length; q++) { var pr = byArt[keys[q]]; pr[0].click(); pr[1].click(); await sleep(60); }
         await waitFor(function () { return !!d.querySelector('#gameResult .res-card'); }, 5000, 60);
-        await sleep(500);
-        d.querySelectorAll('.toast').forEach(function (t) { t.remove(); });
-        d.querySelectorAll('.cf').forEach(function (t) { t.remove(); });
-        var gr = d.getElementById('gameResult');
-        try { W.scrollTo(0, gr.getBoundingClientRect().top + W.scrollY - 70); } catch (e) {}
-        await sleep(250);
+        await sleep(1300);
+        d.querySelectorAll('.toast, .cf, .spark, .float-chip, .ripple-ring, .shock-ring, .stage-banner').forEach(function (t) { t.remove(); });
+        var gr = d.getElementById('gameResult'), gsS = d.getElementById('gameScreen');
+        try { gsS.scrollTop = gr.getBoundingClientRect().top - gsS.getBoundingClientRect().top + gsS.scrollTop - 64; } catch (e) {}
+        await sleep(320);
+        d.querySelectorAll('.toast, .cf, .spark, .float-chip, .ripple-ring, .shock-ring').forEach(function (t) { t.remove(); });
       }
     }
     d = f.contentWindow.document;
