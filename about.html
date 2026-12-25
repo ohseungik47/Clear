@@ -61,6 +61,8 @@
   }
   * { box-sizing: border-box; }
   html { background: var(--bg); scroll-behavior: smooth; }
+  /* v124: 모션 감소 설정에서는 부드러운 스크롤 대신 바로 이동해요 */
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   body {
     margin: 0;
     background: var(--bg);

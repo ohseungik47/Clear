@@ -1023,8 +1023,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
   :focus-visible { outline: 2px solid var(--cognitive); outline-offset: 2px; }
 
+  /* v124: 모션 감소 — 요소는 모션을 끄고, ::before/::after 의사요소(카드 셔·링·체크 표시)는 0.001초에 끝 프레임으로 바로 보내
+     체크 표시 같은 상태 표시가 사라지지 않고 그대로 보이게 해요. 게임의 남은 시간 막대·링(#digitsRing·#stTimerBar·#wBar·
+     #calcTimerBar·#nbTimerBar)의 트랜지션은 장식이 아니라 정보라서 남겨요. */
   @media (prefers-reduced-motion: reduce) {
-    * { transition: none !important; animation: none !important; }
+    *:not(#digitsRing):not(#stTimerBar):not(#wBar):not(#calcTimerBar):not(#nbTimerBar) { transition: none !important; animation: none !important; }
+    *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
+    html { scroll-behavior: auto !important; }
   }
 
   /* ===== 간체 중국어 타이포 ===== */
@@ -4395,6 +4400,25 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     .tabs.bottombar, html.fs-large .bottombar, html.easy-mode .bottombar { padding-left: 0; padding-right: 0; }
     [data-cat="health"] > #hStat .ts-top { flex-wrap: wrap; row-gap: 4px; }
   }
+  /* v124: 인쇄(print) — 흰 종이에 검은 글씨. 하단 탭 바·플로팅 배너·이펙트·게임/도전장/순위표 오버레이를 숨기고,
+     진료 상담용 요약(#rpSheet)이 열려 있으면 요약만 깔끔하게 찍히게 해요. */
+  @media print {
+    html, body { background: #FFFFFF !important; color: #000000 !important; }
+    .wrap { max-width: none !important; padding: 0 !important; display: block !important; }
+    .tabs.bottombar, .toast, .stage-banner, .float-chip, #gComboPill, .sw-update, .cf, .spark, .ripple-ring, .shock-ring,
+    .gscreen, .ch-ov, .lb-modal, .intro, .lang-gate, .daynav .dn, .daynav .tool-btn { display: none !important; }
+    .sheet { display: none !important; }
+    body:has(#rpSheet.open) > .wrap,
+    body:has(#rpSheet.open) > .tabs.bottombar { display: none !important; }
+    #rpSheet.open { display: block !important; position: static !important; inset: auto !important; padding: 0 !important; background: #FFFFFF !important; }
+    #rpSheet.open .sheet-card { display: block !important; max-width: none !important; max-height: none !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: #FFFFFF !important; color: #000000 !important; transform: none !important; opacity: 1 !important; animation: none !important; }
+    #rpSheet.open .sheet-card * { color: #000000 !important; background: transparent !important; box-shadow: none !important; text-shadow: none !important; }
+    #rpSheet.open #rpHint, #rpSheet.open #rpCopy { display: none !important; }
+    #rpSheet.open #rpText { height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important; border: 0 !important; padding: 0 !important; resize: none !important; font-size: 13px; line-height: 1.6; }
+    .category, .hcard, .exp-card, .tabstat, .rx-card, .brain-card, .bc-rx, .rk-card { break-inside: avoid; }
+  }
+  /* v124: 백업 파일 불러오기 라벨 버튼(파일 선택 input 은 sr-only) */
+  .sheet-btn.file-btn { cursor: pointer; }
 </style>
 <script>
   /* v87: 언어 미선택(1단계)이거나 앱 소개 미완료(2단계)일 때 홈 화면이 잠깐 비치지 않도록 시작 화면만 먼저 보여줌 */
@@ -4407,7 +4431,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '122';};
+    window.__i18nV=function(x){return '124';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -4866,6 +4890,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (easyMode) return true;
     try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
   }
+  // v124: 모션 감소 설정에서는 부드러운 스크롤 대신 바로 이동해요 (scrollIntoView 의 behavior 는 CSS scroll-behavior 보다 우선)
+  function scrollBehavior() { return reduceMotion() ? 'auto' : 'smooth'; }
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang === 'pt' ? 'pt-BR' : lang;
   document.title = LANG_TITLES[lang] || LANG_TITLES.ko;
   function applyStaticLang() {
@@ -6329,7 +6355,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       const bn = box.querySelector('.res-bench');
       if (bn) { rippleRing(bn, '#2DD4BF'); if (hi) sparkBurst(bn, 14, ['#F2C14E', '#FFE9A6', '#5EEAD4', '#FFFFFF']); }
     }, 240);
-    try { box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+    try { box.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' }); } catch (e) {}
   }
 
   // ---- 허브 ----
@@ -7787,7 +7813,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     curGame = g;
     { const kbh = document.getElementById('kbHint'); if (kbh) kbh.textContent = kbHintFor(g); }
     document.querySelectorAll('.gpick').forEach(b => b.setAttribute('aria-pressed', b.dataset.game === g ? 'true' : 'false'));
-    { const ap = document.querySelector('.gpick[aria-pressed="true"]'); if (ap && ap.scrollIntoView) { try { ap.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } catch (e) {} } }
+    { const ap = document.querySelector('.gpick[aria-pressed="true"]'); if (ap && ap.scrollIntoView) { try { ap.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest', inline: 'center' }); } catch (e) {} } }
     const res = document.getElementById('gameResult');
     res.style.display = 'none'; res.innerHTML = ''; res.classList.remove('pop');
     const mem = g === 'memory';
@@ -10106,8 +10132,11 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '<p class="sheet-msg" id="statsMsg" role="status" aria-live="polite"></p>' +
       '</div>' +
       '<button type="button" class="sheet-btn" onclick="copyBackup()">' + icoEmoji(L('📋 백업 복사하기', '📋 Copy backup')) + '</button>' +
+      '<button type="button" class="sheet-btn" id="backupDlBtn" onclick="downloadBackup()">' + icoEmoji(L('⬇️ 백업 파일로 저장', '⬇️ Save backup file', '⬇️ 保存为备份文件')) + '</button>' +
       '<textarea id="restoreTxt" aria-label="' + L('백업 내용 붙여넣기', 'Paste backup text') + '" placeholder="' + L('백업한 내용을 여기에 붙여넣고 복원하세요', 'Paste your backup here to restore') + '"></textarea>' +
       '<button type="button" class="sheet-btn" onclick="restoreBackup()">' + icoEmoji(L('♻️ 복원하기', '♻️ Restore')) + '</button>' +
+      '<label class="sheet-btn file-btn" for="backupFile">' + icoEmoji(L('📂 백업 파일에서 불러오기', '📂 Load from a backup file', '📂 从备份文件导入')) + '</label>' +
+      '<input type="file" id="backupFile" accept="application/json,.json" class="sr-only" onchange="loadBackupFile(this)">' +
       '<p class="sheet-p" id="sheetMsg"></p>' +
       '<a class="sheet-link" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('클리어 소개 · 근거 기반 뇌 건강 가이드', 'About Clear · Evidence-Based Brain Health Guide', '关于清朗 · 基于证据的脑健康指南') + '</a>' +
       '<a class="sheet-link" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보처리방침', 'Privacy Policy') + '</a>' +
@@ -10149,7 +10178,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     try { renderGoalSettings(); renderRemUI(); renderStatsUI(); renderEasyButtons(); renderInstallCard(); } catch (e) {}
     if (section) {
       const blk = document.getElementById(section === 'goals' ? 'goalsBlock' : 'remBlock');
-      if (blk) setTimeout(() => { try { blk.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { try { blk.scrollIntoView(); } catch (e2) {} } }, 90);
+      if (blk) setTimeout(() => { try { blk.scrollIntoView({ block: 'start', behavior: scrollBehavior() }); } catch (e) { try { blk.scrollIntoView(); } catch (e2) {} } }, 90);
     }
   }
   function closeSettings() { const s = document.getElementById('settings'); if (s) shutSheet(s); }
@@ -10213,13 +10242,56 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (Object.keys(ex.bench).length) localStorage.setItem('mindgarden_bench', JSON.stringify(ex.bench)); else localStorage.removeItem('mindgarden_bench');
     } catch (e) {}
   }
-  function copyBackup() {
+  // v124: 백업 파일 내려받기 — 파일 이름에 실제 오늘 날짜를 붙여 여러 번 받아도 구분되게 해요 (clear-backup-YYYY-MM-DD.json)
+  function backupJsonText() {
     let out;
     try { out = Object.assign({}, store, { _backup: backupExtras() }); } catch (e) { out = store; }
-    const txt = JSON.stringify(out), msg = document.getElementById('sheetMsg');
+    return JSON.stringify(out);
+  }
+  function backupFileName() { return 'clear-backup-' + realTodayKey() + '.json'; }
+  function copyBackup() {
+    const txt = backupJsonText(), msg = document.getElementById('sheetMsg');
     const manual = () => { document.getElementById('restoreTxt').value = txt; msg.textContent = L('아래 칸의 내용을 직접 복사해 보관하세요.', 'Copy the text in the box below and keep it safe.'); };
     if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => { msg.textContent = L('복사했어요. 메모장이나 메시지에 붙여넣어 보관하세요.', 'Copied. Paste it into a note or message to keep it.'); }, manual);
     else manual();
+  }
+  function downloadBackup() {
+    const txt = backupJsonText(), msg = document.getElementById('sheetMsg');
+    try {
+      const blob = new Blob([txt], { type: 'application/json;charset=utf-8' });
+      const u = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = u; a.download = backupFileName();
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => { try { URL.revokeObjectURL(u); } catch (e) {} }, 4000);
+      msg.textContent = L('백업 파일을 저장했어요. 다운로드 폴더에서 확인하세요.', 'Backup file saved. Check your Downloads folder.', '备份文件已保存。请在下载文件夹中查看。');
+    } catch (e) {
+      // 다운로드가 막힌 환경에서는 기존처럼 복사·직접 복사로 이어가요
+      try { copyBackup(); } catch (e2) {}
+    }
+  }
+  // v124: 내려받은 백업 파일(.json)을 골라 붙여넣기 칸에 채워요 — 그다음 '복원하기'로 적용해요
+  function loadBackupFile(inp) {
+    const msg = document.getElementById('sheetMsg');
+    const f = inp && inp.files && inp.files[0];
+    if (!f) return;
+    const fail = () => {
+      try { inp.value = ''; } catch (e) {}
+      try { msg.textContent = L('백업 내용이 올바르지 않아요.', "This backup isn’t valid.", '备份内容无效。'); } catch (e) {}
+    };
+    if (f.size > 1500000) { fail(); return; }
+    try {
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          document.getElementById('restoreTxt').value = String(r.result || '');
+          msg.textContent = L('백업 파일을 불러왔어요. 아래 복원하기를 눌러 적용하세요.', 'Backup file loaded. Tap Restore below to apply it.', '已导入备份文件。请点击下方的“恢复”来应用。');
+        } catch (e) {}
+        try { inp.value = ''; } catch (e) {}
+      };
+      r.onerror = fail;
+      r.readAsText(f);
+    } catch (e) { fail(); }
   }
   function restoreBackup() {
     const msg = document.getElementById('sheetMsg');
@@ -10276,7 +10348,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
   function goCat(k) {
     showCat(k);
-    document.querySelector('section.today').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.querySelector('section.today').scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
   }
   function shareWeek() {
     const s = Array.from(document.querySelectorAll('.ws')).map(w => w.querySelector('small').textContent + ' ' + w.querySelector('b').textContent).join(' · ');
@@ -10396,7 +10468,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const common = '<div class="rk-card"><h4>' + L('공통 유의사항', 'Important notes') + '</h4><p>' + L('이 점검은 진단이 아니에요. 갑자기 기억·언어 문제가 생기거나, 익숙한 길에서 길을 잃거나, 판단력이 눈에 띄게 떨어지면 가까운 치매안심센터나 신경과에서 평가받으세요.', "This check is not a diagnosis. If memory or language problems come on suddenly, you get lost on familiar routes, or your judgment drops noticeably, get evaluated at a nearby Dementia Care Center or neurology clinic.") + '</p><p class="rk-care">' + L('⚠️ 갑작스러운 혼동·심한 두통·한쪽 팔다리 힘 빠짐·말 어눌함은 뇌졸중일 수 있어요. 즉시 119에 연락하세요. 복용 중인 약은 임의로 끊거나 바꾸지 마세요.', "⚠️ Sudden confusion, a severe headache, weakness in one arm or leg, or slurred speech can be a stroke. Call 119 right away (in Korea). Don’t stop or change medications on your own.") + '</p>' + (lang === 'ko' ? '' : '<p class="rk-care">' + L('119·109는 한국의 응급·자살예방 번호예요. 다른 나라에서는 현지 응급번호와 상담 전화를 이용하세요.', '119 and 109 are Korea’s emergency and suicide-prevention numbers. Outside Korea, use your local emergency and helpline numbers.', '119·109 是韩国的急救与自杀预防号码。在其他国家请使用当地急救与求助电话。') + '</p>') + '</div>';
     if (!picked.length) { out.innerHTML = '<p class="sheet-p">' + L('체크한 항목이 없어요. 지금의 건강 습관을 잘 이어가세요. 걱정되는 증상이 있다면 치매안심센터(1899-9988)에 상담할 수 있어요.', 'You have not selected any items. Keep up your current healthy habits. If you have any concerning symptoms, contact a Dementia Care Center (1899-9988).') + '</p>' + common; return; }
     out.innerHTML = '<p class="sheet-p"><b>' + L('체크한 항목 ' + picked.length + '개 · 챙길 우선순위', picked.length + ' checked · priorities', '已勾选 ' + picked.length + ' 项 · 优先关注') + '</b><br>' + L('뒤의 % 는 전 세계 치매 사례 중 해당 요인과 연관된 비중(랜싯 2024 추정)으로, 개인의 위험도가 아니에요. 큰 순서대로 보여드려요.', "The % is the share of dementia cases worldwide linked to that factor (Lancet 2024 estimate) — not your personal risk. Sorted largest first.") + '</p>' + picked.map(r => '<div class="rk-card"><h4><span>' + r[0] + ' ' + r[1] + '</span><em>' + r[3] + '%</em></h4><p><b>' + L('왜 중요한가', 'Why it matters') + '</b> ' + r[5] + '</p><p><b>' + L('이렇게 해보세요', 'What to try') + '</b> ' + r[6] + '</p><p class="rk-care">⚠️ <b>' + L('유의할 점', 'Keep in mind') + '</b> ' + r[7] + '</p></div>').join('') + common;
-    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    out.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
   }
   function openBreath() {
     if (dayOffset !== 0) shiftDay(-dayOffset);

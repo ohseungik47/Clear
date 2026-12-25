@@ -1,6 +1,9 @@
-// v123: 결과 카드 .res-bench 중첩 role="status" 제거 · activate 사전 이관 Promise.all 병렬(공유 2.5초 상한) · ≤360px 일반 모드 .crs-item 줄바꿈 | // v122: 게임 접근성 이름(#gamesHub/#gameView)·스크린리더 정답/오답 라이브 리전(#gameSrFb, 새 사전 키 2개) → 사전 8개 ?v=122 이관 + __i18nV '122' | // v121: 사전 8개 ?v=121 이관(구 캐시의 옛 사전을 복사하지 않고 네트워크 새 사전 우선·실패 시에만 옛 응답 폴백) + __i18nV '121' | // v120: 캐시 v120 갱신(사전 변경 없음 — de '대화상자' 키는 v119에 이미 존재, __i18nV '119' 유지) | // v119: activate에서 install 3.5초 제한에 걸려 빠진 선택 자산을 8초 상한으로 조용히 이어받기·사전 8개 ?v=119 이관 | // v118: 사전 8개 ?v=118 이관·og-clear.png 프리캐시 제외(첫 설치 가벼움)·흐름 점검(습관·진료요약·점검) | // v117: 언어별 웹폰트 패밀리(+Manrope)·숨김 탭 렌더 게이팅·로케일 날짜·감사 마이너 + 사전 5개(de fr es pt zh) v117 이관 | // v116: i18n 사전 분리(런타임 캐시 waitUntil·활성 언어 캐시 메시지·구 캐시 i18n 이관) | v115: 소수점 로케일(fmtDec)·마이너 언어 마감·render() 무변경 0 Mutation | // v114: 언어 메이저·공통 버그 수정 + UX/성능 | v112: 버전 갱신(캐시 셸 동일) | v111: Supabase GET(순위표) 캐시 제외(폰트 호스트만 외부 캐시)·캐시 정리 범위(mindgarden-*)·선택 자산 대기 상한·HTML 응답만 캐시 | v110: 삼중 모드·펼친 접기·의사요소 대비 보정, 온보딩 이미지 지연 로딩 | v109: 접근성(대비·터치·포커스 트랩)·게임 엣지·새 버전 안내
+// v124: 페이지 이동(navigation) 3.5초 상한 후 캐시된 페이지로 폴백(AbortController) · 사전 8개 ?v=124 이관(백업 파일 버튼 문구 4개, __i18nV '124') · 인쇄는 본문만 | // v123: 결과 카드 .res-bench 중첩 role="status" 제거 · activate 사전 이관 Promise.all 병렬(공유 2.5초 상한) · ≤360px 일반 모드 .crs-item 줄바꿈 | // v122: 게임 접근성 이름(#gamesHub/#gameView)·스크린리더 정답/오답 라이브 리전(#gameSrFb, 새 사전 키 2개) → 사전 8개 ?v=122 이관 + __i18nV '122' | // v121: 사전 8개 ?v=121 이관(구 캐시의 옛 사전을 복사하지 않고 네트워크 새 사전 우선·실패 시에만 옛 응답 폴백) + __i18nV '121' | // v120: 캐시 v120 갱신(사전 변경 없음 — de '대화상자' 키는 v119에 이미 존재, __i18nV '119' 유지) | // v119: activate에서 install 3.5초 제한에 걸려 빠진 선택 자산을 8초 상한으로 조용히 이어받기·사전 8개 ?v=119 이관 | // v118: 사전 8개 ?v=118 이관·og-clear.png 프리캐시 제외(첫 설치 가벼움)·흐름 점검(습관·진료요약·점검) | // v117: 언어별 웹폰트 패밀리(+Manrope)·숨김 탭 렌더 게이팅·로케일 날짜·감사 마이너 + 사전 5개(de fr es pt zh) v117 이관 | // v116: i18n 사전 분리(런타임 캐시 waitUntil·활성 언어 캐시 메시지·구 캐시 i18n 이관) | v115: 소수점 로케일(fmtDec)·마이너 언어 마감·render() 무변경 0 Mutation | // v114: 언어 메이저·공통 버그 수정 + UX/성능 | v112: 버전 갱신(캐시 셸 동일) | v111: Supabase GET(순위표) 캐시 제외(폰트 호스트만 외부 캐시)·캐시 정리 범위(mindgarden-*)·선택 자산 대기 상한·HTML 응답만 캐시 | v110: 삼중 모드·펼친 접기·의사요소 대비 보정, 온보딩 이미지 지연 로딩 | v109: 접근성(대비·터치·포커스 트랩)·게임 엣지·새 버전 안내
 //      페이지 이동은 네트워크 우선(오프라인이면 캐시), 정적 자산은 캐시 우선으로 비행기 모드에서도 동작
-const CACHE_NAME = 'mindgarden-v123';
+const CACHE_NAME = 'mindgarden-v124';
+// v124: 페이지 이동(navigation)은 네트워크를 3.5초까지만 기다려요 — 지하철·불안정한 모바일에서 페이지가 영영 안 열리지 않고,
+//      그 안에 응답이 없으면 캐시된 같은 페이지(없으면 경로에 맞는 about/privacy/index)로 바로 보여줘요.
+const NAV_TIMEOUT_MS = 3500;
 // 필수 앱 셸: 하나라도 캐시에 들어오지 못하면 설치를 실패시켜 기존 정상 캐시와 구 워커를 그대로 둬요.
 const REQUIRED_ASSETS = [
   './',
@@ -90,12 +93,12 @@ self.addEventListener('activate', (event) => {
                 const hit = await oc.match(r);
                 if (!hit) return;
                 // v122: 사전 8개 모두 새 키 2개가 추가돼 새 쿼리(?v=122)로 옮겨 담아요 — 오프라인에서도 새 사전 유지 (v119에서 시작)
-                // v123: 사전은 바뀌지 않아(__i18nV '122' 유지) 이관 대상 주소도 ?v=122 그대로예요
+                // v124: 백업 파일 저장·불러오기 버튼 문구 4개가 추가돼(__i18nV '124') 이관 대상 주소도 ?v=124로 옮겨요
                 let nu = r.url;
                 try {
                   const uu = new URL(r.url);
                   const mm = uu.pathname.match(/\/i18n\/([a-z]{2})\.js$/);
-                  if (mm) { uu.search = '?v=122'; nu = uu.href; }
+                  if (mm) { uu.search = '?v=124'; nu = uu.href; }
                 } catch (e2) {}
                 // v121: 구 캐시의 옛 사전 내용을 새 주소에 그대로 복사하면(캐시 우선) 새 키가 빠진 옛 사전이 계속 서빙돼요
                 //       → 새 주소로 네트워크에서 새 사전을 먼저 받아 담고, 오프라인·실패 시에만 옛 응답을 대신 담아요
@@ -158,24 +161,51 @@ self.addEventListener('fetch', (event) => {
   let url;
   try { url = new URL(req.url); } catch (e) { return; }
 
-  // 1) 페이지 이동: 네트워크 우선 → 오프라인이면 캐시된 페이지 → index.html
+  // 1) 페이지 이동: 네트워크 우선 → (v124) NAV_TIMEOUT_MS(3.5초) 넘게 응답이 없으면 AbortController로 끊고 캐시된 페이지로
+  //    → 오프라인이면 캐시된 페이지 → 요청 경로에 맞는 셸(about.html / privacy.html / index.html) → Response.error()
   if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req).then((res) => {
-        // v106: 쿼리 문자열이 붙은 주소(?utm= 등)는 캐시에 쌓지 않아요 — 오프라인에선 아래 ignoreSearch로 원래 페이지를 찾아요
-        // v111: HTML 응답만 캐시 (캡티브 포털 등의 페이지가 앱 셸 캐시를 덮지 않도록) (O-11)
-        if (res && res.ok && !url.search && /text\/html/i.test(res.headers.get('content-type') || '')) {
-          const copy = res.clone();
-          const putP = caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-          try { event.waitUntil(putP); } catch (e) {}
+    event.respondWith((async () => {
+      const fallback = async () => {
+        try {
+          const hit = await caches.match(req, { ignoreSearch: true });
+          if (hit) return hit;
+          // v124: 캐시에 같은 주소가 없으면(예: ./about 처럼 확장자 없는 주소) 요청 경로에 맞는 페이지를 돌려줘요
+          const pth = (url.pathname || '').toLowerCase();
+          const rel = /\/about(\.html)?$/.test(pth) ? './about.html' : (/\/privacy(\.html)?$/.test(pth) ? './privacy.html' : './index.html');
+          const shell = await caches.match(rel);
+          if (shell) return shell;
+          const idx = await caches.match('./index.html');
+          return idx || Response.error();
+        } catch (e) { return Response.error(); }
+      };
+      let ac = null;
+      try { ac = new AbortController(); } catch (e) { ac = null; }
+      let timer = null;
+      try {
+        const netP = fetch(req, ac ? { signal: ac.signal } : undefined);
+        // v124: 느린·끊긴 연결에서 무한 대기하지 않도록 네트워크와 타임아웃을 경기시켜요
+        const guarded = netP.then((res) => ({ res: res }), () => ({ res: null }));
+        const timeoutP = new Promise((resolve) => { timer = setTimeout(() => resolve({ timeout: true }), NAV_TIMEOUT_MS); });
+        const winner = await Promise.race([guarded, timeoutP]);
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (winner && winner.res) {
+          const res = winner.res;
+          // v106: 쿼리 문자열이 붙은 주소(?utm= 등)는 캐시에 쌓지 않아요 — 오프라인에선 아래 ignoreSearch로 원래 페이지를 찾아요
+          // v111: HTML 응답만 캐시 (캡티브 포털 등의 페이지가 앱 셸 캐시를 덮지 않도록) (O-11)
+          if (res.ok && !url.search && /text\/html/i.test(res.headers.get('content-type') || '')) {
+            const copy = res.clone();
+            const putP = caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+            try { event.waitUntil(putP); } catch (e) {}
+          }
+          return res;
         }
-        return res;
-      }).catch(() =>
-        caches.match(req, { ignoreSearch: true })
-          .then((r) => r || caches.match('./index.html'))
-          .then((r) => r || Response.error())
-      )
-    );
+        // 타임아웃이 먼저 끝났으면 아직 붙잡고 있는 요청을 끊어요 (늦게 온 응답은 버려요)
+        if (winner && winner.timeout && ac) { try { ac.abort(); } catch (e) {} }
+      } catch (e) {
+        if (timer) { clearTimeout(timer); timer = null; }
+      }
+      return fallback();
+    })());
     return;
   }
 
