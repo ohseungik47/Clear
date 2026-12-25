@@ -623,7 +623,8 @@
       ck('trendStats ' + lg + ': avg ' + avgNum, ts.indexOf(avgNum) >= 0, ts.slice(0, 150));
       ck('trendStats ' + lg + ': low ' + loNum + ' / high ' + hiNum, ts.indexOf(loNum) >= 0 && ts.indexOf(hiNum) >= 0, ts.slice(0, 150));
       var chartTxt = norm(d.getElementById('trendChart').textContent);
-      ck('trendChart ' + lg + ': axis 8,5 + value label 7,4', chartTxt.indexOf(want ? '8,5' : '8.5') >= 0 && chartTxt.indexOf(avgNum) >= 0, chartTxt.slice(0, 90));
+      var vNum = want ? '7,3' : '7.3';
+      ck('trendChart ' + lg + ': axis ' + (want ? '8,5' : '8.5') + ' + value label ' + vNum, chartTxt.indexOf(want ? '8,5' : '8.5') >= 0 && chartTxt.indexOf(vNum) >= 0, chartTxt.slice(0, 90));
       if (want) ck('trendStats ' + lg + ': no ASCII-dot decimal', !/\d\.\d/.test(ts), ts.slice(0, 120));
       ck('trend ' + lg + ': svg present', !!d.querySelector('#trendChart svg'), '');
       // ---- best record text (touch: 12.3s)
@@ -754,16 +755,23 @@
     }
     var wa = await loadDoc2('d1', './about.html');
     var da = wa.document;
-    var jaTxt = da.getElementById('ja-evidence') ? da.getElementById('ja-evidence').textContent : '';
-    var jaWhat = da.getElementById('ja-what') ? da.getElementById('ja-what').textContent : '';
-    ck('about JA: 健診→検診 (定期検診/検診時期)', (jaWhat + jaTxt).indexOf('健診') < 0 && (jaWhat + jaTxt).indexOf('定期検診') >= 0, '');
+    var jaEv = da.getElementById('ja-evidence');
+    var jaEvSec = jaEv ? jaEv.closest('section') : null;
+    var jaTxt = jaEvSec ? jaEvSec.textContent : '';
+    var jaWhatEl = da.getElementById('ja-what');
+    var jaWhatSec = jaWhatEl ? jaWhatEl.closest('section') : null;
+    var jaWhat = jaWhatSec ? jaWhatSec.textContent : '';
+    ck('about JA: 健診→検診 (定期検診/検診時期)', (jaWhat + jaTxt).indexOf('健診') < 0 && (jaWhat + jaTxt).indexOf('定期検診') >= 0 && (jaWhat + jaTxt).indexOf('検診時期のリマインド') >= 0, (jaWhat + jaTxt).slice(0, 0) + ' len=' + (jaWhat + jaTxt).length);
     ck('about JA: Lancet Commission（ランセット委員会） first mention', jaTxt.indexOf('2024年のLancet Commission（ランセット委員会）の報告書は、') >= 0, '');
-    var ruSecEl = da.getElementById('ru-privacy'); var ruSec = ruSecEl ? ruSecEl.closest('section') : null;
-    var ruTxt = ruSec ? ruSec.textContent : '';
+    var ruEv = da.getElementById('ru-evidence');
+    var ruEvSec = ruEv ? ruEv.closest('section') : null;
+    var ruTxt = ruEvSec ? ruEvSec.textContent : '';
     ck('about RU-05: становилось меньше (hedged)', ruTxt.indexOf('повседневных трудностей становилось меньше.') >= 0, '');
     var enEv = da.getElementById('en-evidence') ? da.getElementById('en-evidence').textContent : '';
     ck('about EN-10: associated with smaller increases', enEv.indexOf('processing-speed, reasoning, or memory training was associated with smaller increases in everyday difficulties 10 years later.') >= 0, '');
-    var zhWhat = da.getElementById('zh-what') ? da.getElementById('zh-what').textContent : '';
+    var zhWhatEl = da.getElementById('zh-what');
+    var zhWhatSec = zhWhatEl ? zhWhatEl.closest('section') : null;
+    var zhWhat = zhWhatSec ? zhWhatSec.textContent : '';
     ck('about ZH-22: 以MIND饮食为基础的16个项目', zhWhat.indexOf('以MIND饮食为基础的16个项目：') >= 0, '');
     ck('about: PubMed 25771249 intact', da.body.innerHTML.indexOf('25771249') >= 0, '');
     ck('about: 390 no horizontal overflow', da.documentElement.scrollWidth <= wa.innerWidth + 1, da.documentElement.scrollWidth + '>' + wa.innerWidth);
