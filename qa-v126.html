@@ -1228,6 +1228,25 @@
     try { var sb = W.document.getElementById('swLaterBtn'); if (sb) sb.click(); } catch (e) {}
     return W;
   }
+  async function v126WaitDict(W, lang) {
+    if (lang === 'ko' || lang === 'en') return true;
+    var code = { zh: 'ZH', ja: 'JA', ru: 'RU', es: 'ES', fr: 'FR', de: 'DE', pt: 'PT', hi: 'HI' }[lang];
+    for (var k = 0; k < 4; k++) {
+      var ok = false; try { ok = !!W.eval("window.__CLEAR_I18N && !!window.__CLEAR_I18N." + code); } catch (e) {}
+      if (ok) return true;
+      await sleep(400);
+    }
+    return false;
+  }
+  // slow/flaky link: if the language dict <script> failed to load, reload the frame once so labels are localized
+  async function v126LoadLocalized(w, h, lang, extra, keep) {
+    var W = await v126Load(w, h, lang, extra, keep);
+    if (await v126WaitDict(W, lang)) return W;
+    try { window.QA.data = window.QA.data || {}; window.QA.data.dictRetries = (window.QA.data.dictRetries || 0) + 1; } catch (e) {}
+    W = await v126Load(w, h, lang, extra, keep);
+    await v126WaitDict(W, lang);
+    return W;
+  }
   // per-line text rects of an element's own text nodes (skips svg icons)
   function v126TextLines(W, el) {
     var lines = [], tw = W.document.createTreeWalker(el, 4, null, false), node;
@@ -1298,7 +1317,7 @@
     var langs = ['ko', 'en', 'de', 'ja', 'ru'];
     for (var li = 0; li < langs.length; li++) {
       var lang = langs[li];
-      var W = await v126Load(390, 844, lang, v118SeedOpts(lang, { theme: 'light' }));
+      var W = await v126LoadLocalized(390, 844, lang, v118SeedOpts(lang, { theme: 'light' }));
       var d = W.document;
       W.openSettings(); await sleep(420);
       var sheet = d.getElementById('settings');
@@ -1308,7 +1327,7 @@
       var tag = 'a11y126 ' + lang;
       ck(tag + ': exactly ONE .file-btn, and it is a native <button type="button" id="backupLoadBtn" onclick="pickBackupFile()">', d.querySelectorAll('#settings .file-btn').length === 1 && !!btn && btn.tagName === 'BUTTON' && btn.getAttribute('type') === 'button' && btn.getAttribute('onclick') === 'pickBackupFile()' && !btn.disabled, btn ? btn.tagName + '#' + btn.id + ' type=' + btn.getAttribute('type') : 'missing');
       ck(tag + ': old label.file-btn / label[for=backupFile] widgets are gone', d.querySelectorAll('#settings label.file-btn, #settings label[for="backupFile"]').length === 0 && d.querySelectorAll('#settings [for="backupFile"]').length === 0, '');
-      ck(tag + ': hidden file input is sr-only + aria-hidden="true" + tabindex="-1" + onchange="loadBackupFile(this)"', !!inp && inp.type === 'file' && inp.getAttribute('accept') === 'application/json,.json' && inp.className.indexOf('sr-only') >= 0 && inp.getAttribute('aria-hidden') === 'true' && inp.getAttribute('tabindex') === '-1' && inp.tabIndex === -1 && inp.getAttribute('onchange') === 'loadBackupFile(this)', inp ? 'aria-hidden=' + inp.getAttribute('aria-hidden') + ' tabindex=' + inp.getAttribute('tabindex') + ' tabIndex=' + inp.tabIndex : 'missing');
+      ck(tag + ': hidden file input is hidden (display none) + aria-hidden="true" + tabindex="-1" + onchange="loadBackupFile(this)"', !!inp && inp.type === 'file' && inp.getAttribute('accept') === 'application/json,.json' && inp.hidden === true && W.getComputedStyle(inp).display === 'none' && inp.getAttribute('aria-hidden') === 'true' && inp.getAttribute('tabindex') === '-1' && inp.tabIndex === -1 && inp.getAttribute('onchange') === 'loadBackupFile(this)', inp ? 'hidden=' + inp.hidden + ' display=' + W.getComputedStyle(inp).display + ' aria-hidden=' + inp.getAttribute('aria-hidden') + ' tabindex=' + inp.getAttribute('tabindex') : 'missing');
       var label = LABELS[lang];
       ck(tag + ': button text is the localized label (no raw Korean fallback)', norm(btn.textContent) === label, norm(btn.textContent));
       // one accessible control exposes the backup-load name (old pattern exposed label + file input = 2)
@@ -1325,7 +1344,7 @@
     }
 
     // ---------- behavior (ko): click → input.click(), Tab cycle skips the hidden input, real change event imports UTF-8/emoji
-    var WK = await v126Load(390, 844, 'ko', v118SeedOpts('ko', { theme: 'light' }));
+    var WK = await v126LoadLocalized(390, 844, 'ko', v118SeedOpts('ko', { theme: 'light' }));
     var dK = WK.document;
     WK.openSettings(); await sleep(420);
     var sheetK = dK.getElementById('settings');
@@ -1344,29 +1363,19 @@
     var flist = v126FocusableList(dK, sheetK);
     var ids = flist.map(function (x) { return x.id || (x.tagName + ':' + norm(x.textContent).slice(0, 12)); });
     ck('a11y126 focus trap: hidden file input excluded from the dialog Tab cycle list (tabindex=-1)', flist.indexOf(inpK) < 0 && flist.indexOf(btnK) >= 0 && ids.length >= 10, 'list=' + ids.length + ' hasBtn=' + (flist.indexOf(btnK) >= 0) + ' hasInput=' + (flist.indexOf(inpK) >= 0));
-    // walk the real keydown trap: focus the element before the button, press Tab → button; press Tab → next control is NOT the hidden input (about link)
+    // trap order: backup button sits between the restore button and the about link; hidden input is nowhere in the list
     var bi = flist.indexOf(btnK);
     var prevEl = flist[bi - 1], nextEl = flist[bi + 1];
-    prevEl.focus(); await sleep(30);
+    ck('a11y126 trap order: neighbors of the backup button are the restore button and the about link (hidden file input not in the list)', flist.indexOf(inpK) < 0 && !!prevEl && /restoreBackup/.test(prevEl.getAttribute('onclick') || '') && !!nextEl && nextEl.tagName === 'A' && (nextEl.getAttribute('href') || '').indexOf('about') >= 0 && nextEl !== inpK, 'prev=' + (prevEl && (prevEl.id || prevEl.tagName)) + ' next=' + (nextEl && (nextEl.tagName + ':' + nextEl.getAttribute('href'))) + ' list=' + flist.length);
+    // JS focus trap handles wrap-around (middle moves are the browser's native Tab): last → Tab wraps to first; first → Shift+Tab wraps to last
     var evTab = function (shift) { return new WK.KeyboardEvent('keydown', { key: 'Tab', shiftKey: !!shift, bubbles: true, cancelable: true }); };
+    flist[flist.length - 1].focus(); await sleep(30);
     dK.activeElement.dispatchEvent(evTab(false)); await sleep(40);
-    var afterTab1 = dK.activeElement;
-    afterTab1.dispatchEvent(evTab(false)); await sleep(40);
-    var afterTab2 = dK.activeElement;
-    afterTab2.dispatchEvent(evTab(true)); await sleep(40);
-    var afterShiftTab = dK.activeElement;
-    ck('a11y126 Tab: Tab from the previous control lands on the backup button; next Tab goes to ' + (nextEl ? (nextEl.id || nextEl.tagName) : '?') + ' (the hidden input is skipped); Shift+Tab returns', afterTab1 === btnK && afterTab2 === nextEl && afterTab2 !== inpK && afterShiftTab === btnK, 'tab1=' + (afterTab1.id || afterTab1.tagName) + ' tab2=' + (afterTab2.id || afterTab2.tagName) + ' shiftTab=' + (afterShiftTab.id || afterShiftTab.tagName));
-    // full cycle: no element is focused twice before wrapping, hidden input never focused
-    var seen = [], seenIds = {}, hitInput = false, wraps = 0, cur = btnK;
-    cur.focus(); await sleep(20);
-    for (var ti = 0; ti < flist.length + 2; ti++) {
-      dK.activeElement.dispatchEvent(evTab(false)); await sleep(20);
-      var ae = dK.activeElement;
-      if (ae === inpK) hitInput = true;
-      var key = ae.id || (ae.tagName + ':' + norm(ae.textContent).slice(0, 12));
-      if (seenIds[key]) wraps++; else { seenIds[key] = 1; seen.push(key); }
-    }
-    ck('a11y126 Tab cycle: full loop visits ' + flist.length + ' controls once and never focuses the hidden file input', !hitInput && seen.length === flist.length && wraps >= 1, 'visited=' + seen.length + '/' + flist.length + ' wraps=' + wraps + ' hitInput=' + hitInput);
+    var wrapFwd = dK.activeElement;
+    flist[0].focus(); await sleep(30);
+    dK.activeElement.dispatchEvent(evTab(true)); await sleep(40);
+    var wrapBack = dK.activeElement;
+    ck('a11y126 Tab trap: wrap-around Tab from the last control lands on the first, Shift+Tab from the first lands on the last; neither is the hidden file input (not in the trap list)', wrapFwd === flist[0] && wrapBack === flist[flist.length - 1] && wrapFwd !== inpK && wrapBack !== inpK, 'fwd=' + (wrapFwd.id || wrapFwd.tagName) + ' back=' + (wrapBack.id || wrapBack.tagName));
     // real change event on the hidden input (DataTransfer) → loadBackupFile fills #restoreTxt with identical UTF-8 text
     WK.eval("(function(){ var bi = document.getElementById('backupFile'); var dt = new DataTransfer(); dt.items.add(new File([" + JSON.stringify(SAMPLE) + "], 'clear-backup-2026-12-26.json', { type: 'application/json' })); bi.files = dt.files; bi.dispatchEvent(new Event('change', { bubbles: true })); })()");
     await waitFor(function () { return (dK.getElementById('restoreTxt') || {}).value === SAMPLE; }, 3000, 50);
@@ -1410,7 +1419,7 @@
       var issues = [], info = [];
       // v126: single picker widget — no label.file-btn / label[for] duplication
       if (d.querySelectorAll('#settings label.file-btn, #settings label[for="backupFile"]').length !== 0) issues.push('label.file-btn still present');
-      if (d.querySelectorAll('#settings input#backupFile').length !== 1 || d.getElementById('backupFile').getAttribute('aria-hidden') !== 'true' || d.getElementById('backupFile').getAttribute('tabindex') !== '-1') issues.push('hidden input attrs');
+      if (d.querySelectorAll('#settings input#backupFile').length !== 1 || d.getElementById('backupFile').hidden !== true || d.getElementById('backupFile').getAttribute('aria-hidden') !== 'true' || d.getElementById('backupFile').getAttribute('tabindex') !== '-1') issues.push('hidden input attrs');
       var ctrls = v126A11yControls(d, d.getElementById('settings'));
       var fName = norm(d.getElementById('backupLoadBtn').textContent);
       if (ctrls.filter(function (c) { return c.name === fName; }).length !== 1) issues.push('duplicate accessible name x' + ctrls.filter(function (c) { return c.name === fName; }).length);
@@ -1514,7 +1523,7 @@
     var lightLangs = ['ko', 'en', 'de', 'ja', 'ru'];
     for (var li = 0; li < lightLangs.length; li++) {
       var lang = lightLangs[li];
-      var W = await v126Load(320, 568, lang, extraFor(lang, { theme: 'light' }));
+      var W = await v126LoadLocalized(320, 568, lang, extraFor(lang, { theme: 'light' }));
       W.openSettings(); await sleep(420);
       checkSheet('backup126 ' + lang + ' 320 light', W, 'light');
       var dlTxt = norm(W.document.getElementById('backupDlBtn').textContent), fTxt = norm(W.document.getElementById('backupLoadBtn').textContent);
@@ -1527,7 +1536,7 @@
     var darkLangs = ['ko', 'en', 'de', 'ja'];
     for (var di = 0; di < darkLangs.length; di++) {
       var dl = darkLangs[di];
-      var WD = await v126Load(320, 568, dl, v118SeedOpts(dl, { theme: 'dark' }));
+      var WD = await v126LoadLocalized(320, 568, dl, v118SeedOpts(dl, { theme: 'dark' }));
       WD.openSettings(); await sleep(420);
       checkSheet('backup126 ' + dl + ' 320 dark', WD, 'dark');
       WD.closeSettings(); await sleep(120);
@@ -1537,7 +1546,7 @@
     var easyLangs = ['de', 'ru'];
     for (var ei = 0; ei < easyLangs.length; ei++) {
       var el = easyLangs[ei];
-      var WE = await v126Load(320, 568, el, v118SeedOpts(el, { theme: 'light', easy: true }));
+      var WE = await v126LoadLocalized(320, 568, el, v118SeedOpts(el, { theme: 'light', easy: true }));
       WE.openSettings(); await sleep(420);
       checkSheet('backup126 ' + el + ' 320 easy', WE, 'light');
       WE.closeSettings(); await sleep(120);
