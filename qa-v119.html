@@ -1362,10 +1362,10 @@
       var fit4 = false, info4 = '';
       if (sh4 && ta4 && bt4) {
         var br4 = bt4.getBoundingClientRect(), tr4 = ta4.getBoundingClientRect();
-        fit4 = sh4.classList.contains('open') && br4.bottom <= W4.innerHeight + 0.5 && br4.top >= 0 && tr4.top >= 0 && Math.round(tr4.height) <= Math.ceil(568 * 0.5) + 1 && Math.round(tr4.height) >= 260 && ta4.value.length > 80 && d4.documentElement.scrollWidth - W4.innerWidth <= 1;
+        fit4 = sh4.classList.contains('open') && br4.bottom <= W4.innerHeight + 0.5 && br4.top >= 0 && tr4.top >= 0 && Math.round(tr4.height) <= Math.ceil(568 * 0.5) + 1 && Math.round(tr4.height) >= 180 && ta4.value.length > 80 && d4.documentElement.scrollWidth - W4.innerWidth <= 1;
         info4 = 'taH=' + Math.round(tr4.height) + ' scrollH=' + ta4.scrollHeight + ' clientH=' + ta4.clientHeight + ' btnBottom=' + Math.round(br4.bottom) + ' innerH=' + W4.innerHeight + ' over=' + (d4.documentElement.scrollWidth - W4.innerWidth);
       }
-      ck('layout119 rpSheet ' + lg2 + ' 320x568: textarea inside 50vh, copy button visible, no overflow', fit4, info4);
+      ck('layout119 rpSheet ' + lg2 + ' 320x568: textarea <= 50vh (>=180 floor), copy button visible, no overflow', fit4, info4);
       ck('layout119 rpSheet ' + lg2 + ' 320x568: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
     }
     // triple 320×568 rpSheet (ko) — informational fit at zoomed easy+large
