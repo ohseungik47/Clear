@@ -947,11 +947,13 @@
         return {
           match: async function (req, opts) {
             var u = abs(req);
-            if (st.data[u]) return st.data[u];
+            // Cache API returns a fresh Response for every hit (body stream not shared) → clone the stored mock response
+            function cloneHit(x) { try { return x.clone(); } catch (e) { return x; } }
+            if (st.data[u]) return cloneHit(st.data[u]);
             // emulate Cache API ignoreSearch: true
             if (opts && opts.ignoreSearch) {
               var base = u.split('?')[0];
-              for (var k in st.data) { if (k.split('?')[0] === base) return st.data[k]; }
+              for (var k in st.data) { if (k.split('?')[0] === base) return cloneHit(st.data[k]); }
             }
             return undefined;
           },
@@ -975,11 +977,12 @@
         delete: async function (n) { var had = !!env.map[n]; delete env.map[n]; env.order.push('del:' + n); return had; },
         match: async function (req, opts) {
           var u = abs(req);
+          function cloneHit(x) { try { return x.clone(); } catch (e) { return x; } }
           for (var k in env.map) {
-            if (env.map[k].data[u]) return env.map[k].data[u];
+            if (env.map[k].data[u]) return cloneHit(env.map[k].data[u]);
             if (opts && opts.ignoreSearch) {
               var base = u.split('?')[0];
-              for (var k2 in env.map[k].data) { if (k2.split('?')[0] === base) return env.map[k].data[k2]; }
+              for (var k2 in env.map[k].data) { if (k2.split('?')[0] === base) return cloneHit(env.map[k].data[k2]); }
             }
           }
           return undefined;
