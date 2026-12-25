@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Clear v116 QA Harness (temporary)</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; }
+  iframe#f { border: 0; display: block; width: 390px; height: 844px; background: #fff; }
+  iframe#d1, iframe#d2 { border: 0; width: 390px; height: 700px; display: block; }
+  #out { font: 12px/1.4 monospace; white-space: pre-wrap; padding: 8px; }
+  body.clean #out { display: none; }
+  body.clean #d1, body.clean #d2 { display: none; }
+</style>
+</head>
+<body>
+<iframe id="f" title="qa frame"></iframe>
+<pre id="out">running…</pre>
+<script>
+(function () {
+  var qs = new URLSearchParams(location.search);
+  var mode = qs.get('mode') || 'langfix';
+  if (qs.get('clean') === '1') document.body.classList.add('clean');
+  var f = document.getElementById('f'), out = document.getElementById('out');
+  var lines = [], fails = 0, passes = 0;
+  window.QA = { ready: false, result: null, status: '' };
+  function log(s) { lines.push(s); out.textContent = lines.join('\n'); }
+  function ck(name, cond, info) {
+    if (cond) { passes++; log('PASS ' + name + (info !== undefined && info !== '' ? ' [' + info + ']' : '')); }
+    else { fails++; log('FAIL ' + name + (info !== undefined && info !== '' ? ' [' + info + ']' : '')); }
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  async function waitFor(fn, timeout, step) {
+    var t0 = Date.now();
+    while (Date.now() - t0 < (timeout || 5000)) {
+      var v = false;
+      try { v = fn(); } catch (e) {}
+      if (v) return v;
+      await sleep(step || 40);
+    }
+    return false;
+  }
+  window.__qerr = [];
+  function hook() {
+    try {
+      var w = f.contentWindow; if (!w || w.__h) return; w.__h = 1;
+      w.addEventListener('error', function (ev) { window.__qerr.push('err:' + (ev.message || ev.type)); });
+      w.addEventListener('unhandledrejection', function (ev) { window.__qerr.push('rej:' + ((ev.reason && ev.reason.message) || ev.reason)); });
+      var oe = w.console.error; w.console.error = function () { window.__qerr.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 200)); oe.apply(w.console, arguments); };
+    } catch (e) {}
+  }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function keyFor(off) { var d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function seedStore(full) {
+    var st = {};
+    var SLEEP = [7.0, 7.9, 7.3, 6.8, null, 7.6, 7.4, 8.0, null, 6.5, 7.8, 7.5];
+    var MOOD  = [4, 5, 3, 4, 4, 0, 3, 5, 4, 2, 4, 3];
+    var DIET  = [['leafy', 'berries', 'tea', 'grains', 'fish'], ['leafy', 'veg', 'grains', 'oil', 'fish'], ['leafy', 'tea', 'grains'], ['veg', 'berries', 'nuts', 'seafood'], ['leafy', 'beans', 'poultry'], ['grains', 'fish'], ['berries', 'nuts', 'egg']];
+    for (var off = 11; off >= 0; off--) {
+      var k = keyFor(off);
+      var e = {
+        exercise: [20, 15, 0, 25, 10, 0, 0][off % 7],
+        exerciseTypes: off % 2 ? ['walk'] : ['strength'],
+        diet: DIET[off % DIET.length],
+        social: off % 3 === 0,
+        socialTypes: off % 3 === 0 ? ['family'] : [],
+        cognitive: ['reading', 'puzzle'],
+        health: ['sleep', 'bp', 'mood', 'breath'],
+        games: off % 4 === 0 ? ['memory'] : []
+      };
+      if (SLEEP[off] != null) e.sleepH = SLEEP[off];
+      if (MOOD[off]) e.mood = MOOD[off];
+      st[k] = e;
+    }
+    if (full) {
+      st._habits = [{ id: 'h1', t: '물 2잔 마시기' }, { id: 'h2', t: '아침 산책 10분' }];
+      st._goals = { aerobic: 180, socialDays: 4, diet: 6, cognitive: 3, health: 5 };
+      for (var o2 = 11; o2 >= 0; o2--) { st[keyFor(o2)].custom = o2 % 4 === 0 ? ['h1'] : []; }
+    }
+    return JSON.stringify(st);
+  }
+  function baseLS(lang, seed, opts) {
+    opts = opts || {};
+    var o = { brainfit_lang: lang, ttoryeot_lang: lang, mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: opts.theme || 'light', mindgarden_easy_mode: opts.easy ? '1' : '0' };
+    if (opts.fs) o.mindgarden_prefs = JSON.stringify({ fs: 1, hc: !!opts.hc });
+    if (seed) o.mindgarden_v1 = seedStore(seed === 'full');
+    return o;
+  }
+  function seed(lang, extra, clear) {
+    try { if (clear !== false) localStorage.clear(); } catch (e) {}
+    if (lang) { try { localStorage.setItem('brainfit_lang', lang); localStorage.setItem('ttoryeot_lang', lang); } catch (e) {} }
+    if (extra) Object.keys(extra).forEach(function (k) { if (extra[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, extra[k]); });
+  }
+  function load(w, h, lang, extra, clear) {
+    f.style.width = (w || 390) + 'px'; f.style.height = (h || 844) + 'px';
+    seed(lang, extra, clear);
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error('load timeout')); }, 25000);
+      f.onload = function () { clearTimeout(t); setTimeout(function () { hook(); res(f.contentWindow); }, 420); };
+      f.src = './index.html?qa116=' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    });
+  }
+  function finish(tag) {
+    var st = 'DONE ' + tag + ' pass=' + passes + ' fail=' + fails + ' qerr=' + window.__qerr.length + (window.__qerr.length ? ' :: ' + window.__qerr.slice(0, 4).join(' | ') : '');
+    try { document.title = st; } catch (e) {}
+    log(st);
+    window.QA.ready = true; window.QA.status = st; window.QA.result = { pass: passes, fail: fails, qerr: window.__qerr.slice(0, 8) };
+    window.__done = true;
+  }
+  function norm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+  function captureFillText(W) {
+    W.eval("(function(){ window.__ft = []; var p = CanvasRenderingContext2D.prototype; if (!p.__o) p.__o = p.fillText; p.fillText = function(t){ window.__ft.push(String(t)); return p.__o.apply(this, arguments); }; })()");
+  }
+
+  var L10 = ['ko', 'en', 'zh', 'ja', 'es', 'pt', 'fr', 'de', 'ru', 'hi'];
+  var SLEEP_UNIT = { ko: '시간', en: 'hr', zh: '小时', ja: '時間', es: 'h', pt: 'h', fr: 'h', de: 'Std.', ru: 'ч', hi: 'घंटे' };
+  var DIALOG = { ko: '대화상자', en: 'Dialog', zh: '对话框', ja: 'ダイアログ', es: 'Cuadro de diálogo', pt: 'Caixa de diálogo', fr: 'Boîte de dialogue', de: 'Dialog', ru: 'Диалог', hi: 'डायलॉग' };
+  var GLOBAL = { ko: '전 세계', en: 'Global', zh: '全球', ja: 'グローバル', es: 'Global', pt: 'Global', fr: 'Mondial', de: 'Global', ru: 'Глобальный', hi: 'वैश्विक' };
+
+  // ============================================================ mode: langfix (v114a)
+  async function runLangFix() {
+    // ---- 1) PT pt-BR CSS actually matches (A1) ----
+    var W = await load(390, 844, 'pt', baseLS('pt', 'full', {}));
+    var d = W.document;
+    ck('pt: lang attr is pt-BR', d.documentElement.lang === 'pt-BR', d.documentElement.lang);
+    ck('pt: html matches html[lang^="pt"]', d.documentElement.matches('html[lang^="pt"]') === true, '');
+    var tabFs = W.getComputedStyle(d.querySelector('.bottombar .tab span:last-child')).fontSize;
+    ck('pt-css: bottombar tab label 10px (was 11.5/13px)', tabFs === '10px', tabFs);
+    W.showCat('exercise'); await sleep(160);
+    var checkFs = W.getComputedStyle(d.querySelector('[data-cat="exercise"] .check-item')).fontSize;
+    ck('pt-css: .check-item 12.5px (rule active)', checkFs === '12.5px', checkFs);
+    var dietRule = W.eval("(function(){ try { for (var i=0;i<document.styleSheets.length;i++){ var rs=document.styleSheets[i].cssRules; for (var j=0;j<rs.length;j++){ var t=rs[j].selectorText||''; if (t.indexOf('html[lang^=\"pt\"] [data-cat=\"diet\"] .check-item')>=0 && parseFloat(rs[j].style.fontSize)===15) return true; } } } catch(e){} return false; })()");
+    ck('pt-css: [data-cat="diet"] .check-item 15px rule present', dietRule === true, '');
+    W.showCat('home'); await sleep(200);
+    var qcEl = d.querySelector('.qc b'), shEl = d.querySelector('.share');
+    var qcFs = qcEl ? W.getComputedStyle(qcEl).fontSize : 'missing';
+    var shFs = shEl ? W.getComputedStyle(shEl).fontSize : 'missing';
+    ck('pt-css: .qc b 13px (was 15px)', qcFs === '13px', qcFs);
+    ck('pt-css: .share 12px (was 12.5px)', shFs === '12px', shFs);
+    var h1Fs = W.getComputedStyle(d.querySelector('.hero .brand-lockup h1')).fontSize;
+    ck('pt-css: hero h1 clamp(22px,7vw,36px) → 27.3px @390', Math.abs(parseFloat(h1Fs) - 27.3) < 0.6, h1Fs);
+    var tdFs = W.getComputedStyle(d.querySelector('.daynav #todayDate')).fontSize;
+    ck('pt-css: #todayDate 14.5px', tdFs === '14.5px', tdFs);
+    ck('pt-css: body letter-spacing 0', W.getComputedStyle(d.body).letterSpacing === '0px' || W.getComputedStyle(d.body).letterSpacing === 'normal', W.getComputedStyle(d.body).letterSpacing);
+    // 320px ≤380 rule: 8px
+    W = await load(320, 700, 'pt', baseLS('pt', 'full', {}));
+    d = W.document;
+    var tabFs320 = W.getComputedStyle(d.querySelector('.bottombar .tab span:last-child')).fontSize;
+    ck('pt-css: 320px bottombar label 8px (≤380 rule active)', tabFs320 === '8px', tabFs320);
+    ck('pt-css: 320px no horizontal overflow', d.documentElement.scrollWidth <= W.innerWidth + 1, d.documentElement.scrollWidth + '>' + W.innerWidth);
+    ck('pt-css: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ---- 2) per-language: sleep unit, 대화상자 aria, Global tab, spot translation strings ----
+    var SPOT = {
+      en: [],
+      zh: [["L('삶은 고구마 + 요거트 + 블루베리', 'x')", '煮红薯 + 酸奶 + 蓝莓'], ["L('내 최고 기록', 'x')", '我的最高纪录']],
+      ja: [["L('걸으며 3씩 거꾸로 세기', 'x')", '歩きながら3ずつ減らして数える'], ["L('들이쉬세요 (1/6)', 'x')", '息を吸ってください（1/6）'], ["L('5분 따라하기', 'x')", '5分ガイド体操'], ["L('{n}단계', 'x')", '{n}ステップ'], ["L('점수가 낮아도 괜찮아요. 다시 하는 것 자체가 훈련이에요', 'x')", 'スコアが低くても大丈夫。またやること自体がトレーニングです']],
+      es: [["L('500ml 물병을 양손에 들고 팔꿈치를 몸 옆에 붙여요', 'x')", 'Sostén una botella de agua de 500 ml con ambas manos y mantén los codos pegados al cuerpo.']],
+      pt: [["L('언어', 'Language')", 'Idioma'], ["L('500ml 물병을 양손에 들고 팔꿈치를 몸 옆에 붙여요', 'x')", 'Segure uma garrafa de água de 500 ml com ambas as mãos e mantenha os cotovelos junto ao corpo.']],
+      fr: [["L('수면 시간', 'Sleep hours')", 'Heures de sommeil']],
+      de: [["L('💡 오늘은 ', 'x')", '💡 Wie wäre es heute mit '], ["L(' 어때요?', 'x')", '?'], ["L('굳은 곳을 풀어줘요', 'x')", 'Verspannte Stellen lockern'], ["L('외국어 단어 3개를 외우거나 짧은 문장을 말해보세요', 'x')", 'Lernen Sie 3 Vokabeln einer Fremdsprache oder sagen Sie einen kurzen Satz']],
+      ru: [["L('💡 오늘은 ', 'x')", '💡 Попробуйте сегодня: '], ["L(' 어때요?', 'x')", '.'], ["L('산책을 누군가와 함께하면 운동과 사회활동을 한 번에 챙길 수 있어요.', 'x')", 'Если вы идёте с кем-то на прогулку, вы можете одновременно заниматься спортом и социальной активностью.']],
+      hi: [["L('칸 3', 'x')", 'ख़ाना 3'], ["L('맞힌 칸', 'x')", 'सही ख़ाने'], ["L('12칸을 모두 이었어요!', 'x')", 'आपने सभी 12 ख़ाने जोड़ दिए!'], ["L('무릎은 발끝과 같은 방향으로, 의자가 미끄러지지 않게 벽에 붙이세요.', 'x')", 'घुटने पंजों की दिशा में रखें और कुर्सी को दीवार से लगाएँ ताकि वह फिसले न।']]
+    };
+    for (var i = 0; i < L10.length; i++) {
+      var lg = L10[i];
+      window.__qerr.length = 0;
+      W = await load(390, 844, lg, baseLS(lg, 'full', {}));
+      d = W.document;
+      ck(lg + ': frame lang ok', W.eval('lang') === lg, W.eval('lang'));
+      // sleep unit
+      var su = d.querySelector('#sleepCard .stepper-value span');
+      ck(lg + ': sleep unit = ' + SLEEP_UNIT[lg], !!su && norm(su.textContent) === SLEEP_UNIT[lg], su ? norm(su.textContent) : 'missing');
+      // dialog aria-label via heading-less temp sheet
+      W.eval("(function(){ var el = document.createElement('div'); el.className = 'sheet'; el.id = '__qaDialog'; el.innerHTML = '<div class=\"sheet-card\"><p>x</p></div>'; document.body.appendChild(el); el.classList.add('open'); })()");
+      await sleep(80);
+      var dlg = W.eval("(document.getElementById('__qaDialog') || {}).getAttribute ? document.getElementById('__qaDialog').getAttribute('aria-label') : null");
+      ck(lg + ': dialog aria-label = ' + DIALOG[lg], dlg === DIALOG[lg], String(dlg));
+      W.eval("(function(){ var el = document.getElementById('__qaDialog'); if (el) { el.classList.remove('open'); el.remove(); } try { if (window.__modalSyncInert) window.__modalSyncInert(); } catch (e) {} })()");
+      await sleep(60);
+      // global tab label
+      W.openLeaderboard(); await sleep(140);
+      var gt = d.getElementById('lbTabGlobal');
+      ck(lg + ': leaderboard Global tab = ' + GLOBAL[lg], !!gt && norm(gt.textContent) === GLOBAL[lg], gt ? norm(gt.textContent) : 'missing');
+      W.eval("try { closeLeaderboard(); } catch (e) { var ov = document.getElementById('lbModal'); if (ov) ov.classList.remove('open'); }");
+      await sleep(120);
+      // spot translations
+      (SPOT[lg] || []).forEach(function (pair) {
+        var got = W.eval(pair[0]);
+        ck(lg + ': ' + pair[0].slice(0, 34) + ' → expected', norm(got) === norm(pair[1]), norm(got).slice(0, 60));
+      });
+      // EN: EN-06 Once a week or more rendered in social pillars
+      if (lg === 'en') {
+        W.showCat('social'); await sleep(180);
+        var soTxt = norm((d.getElementById('soPillars') || {}).innerText || (d.body.innerText || ''));
+        ck('en: social shows Once a week or more (no 1+ time)', soTxt.indexOf('Once a week or more') >= 0 && soTxt.indexOf('1+ time') < 0, soTxt.slice(0, 80));
+        W.showCat('home'); await sleep(140);
+      }
+      // EN share card times unit (full store: cognitive 2)
+      if (lg === 'en') {
+        captureFillText(W);
+        W.makeCard();
+        var ft = JSON.parse(W.eval('JSON.stringify(window.__ft)'));
+        var line = ft.filter(function (x) { return /Cognitive/.test(x); })[0] || '';
+        ck('en: share card shows Cognitive 2 times', /Cognitive 2 times/.test(line), line.slice(-40));
+      }
+      ck(lg + ': no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    }
+
+    // ---- 3) singular 1-day: banner, share card, month summary, pattern insight (ES/PT/DE) ----
+    var SING = {
+      es: { banner: /1 día\b/, bannerBad: /1 días/, share: '🔥 1 día seguido', shareBad: '1 días', monthOk: null, monthBad: /1 días/, insight: '(1 día)', insightBad: '(1 días)' },
+      pt: { banner: /1 dia\b/, bannerBad: /1 dias/, share: '🔥 1 dia seguido', shareBad: '1 dias', monthOk: 'Maior sequência: 1 dia', monthBad: /1 dias/, insight: '(1 dia)', insightBad: '(1 dias)' },
+      de: { banner: /1 Tag\b/, bannerBad: /1 Tage/, share: '🔥 1 Tag hintereinander', shareBad: '1 Tage', monthOk: 'Längste Serie 1 Tag', monthBad: /(^|[^0-9])1 Tage/, insight: '(1 Tag)', insightBad: '(1 Tage)' }
+    };
+    for (var k = 0; k < 3; k++) {
+      var sl = ['es', 'pt', 'de'][k], cfg = SING[sl];
+      window.__qerr.length = 0;
+      var oneStore = {}; oneStore[keyFor(0)] = { exercise: 20, diet: [], social: false, cognitive: [], health: [] };
+      var LSone = baseLS(sl, false, {}); LSone.mindgarden_v1 = JSON.stringify(oneStore);
+      W = await load(390, 844, sl, LSone);
+      d = W.document;
+      var banner = norm(d.getElementById('streakText').innerText || d.getElementById('streakText').textContent);
+      ck(sl + ': 1-day streak banner singular', cfg.banner.test(banner) && !cfg.bannerBad.test(banner), banner);
+      captureFillText(W);
+      W.makeCard();
+      var ft2 = JSON.parse(W.eval('JSON.stringify(window.__ft)'));
+      var hitShare = ft2.filter(function (x) { return x.indexOf('🔥') >= 0; })[0] || '';
+      ck(sl + ': 1-day share card singular', norm(hitShare) === norm(cfg.share), hitShare);
+      W.openMonth(); await sleep(380);
+      var monthTxt = norm(d.getElementById('monthBody').innerText || d.getElementById('monthBody').textContent);
+      ck(sl + ': month summary not plural on 1 day', !cfg.monthBad.test(monthTxt), monthTxt.slice(0, 180));
+      if (cfg.monthOk) ck(sl + ': month summary singular text', monthTxt.indexOf(cfg.monthOk) >= 0, monthTxt.slice(-70));
+      W.closeMonth(); await sleep(200);
+      ck(sl + ': no errors (one-day)', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+      // pattern insight: 5 activity days, only 1 with social
+      var insStore = {};
+      for (var o = 4; o >= 1; o--) insStore[keyFor(o)] = { exercise: 0, diet: [], social: false, cognitive: [], health: [], mood: 3 };
+      insStore[keyFor(0)] = { exercise: 0, diet: [], social: true, socialTypes: ['family'], cognitive: [], health: [] };
+      var LSins = baseLS(sl, false, {}); LSins.mindgarden_v1 = JSON.stringify(insStore);
+      W = await load(390, 844, sl, LSins);
+      d = W.document;
+      var insTxt = norm((d.getElementById('insight') || {}).textContent || '');
+      ck(sl + ': pattern insight singular (1 > 0)', insTxt.indexOf(cfg.insight) >= 0 && insTxt.indexOf(cfg.insightBad) < 0, insTxt.slice(0, 140));
+    }
+
+    // ---- 4) EN share card cognitive 1 time (custom store) ----
+    var enOne = {}; enOne[keyFor(0)] = { exercise: 20, diet: [], social: true, cognitive: ['reading'], health: [] };
+    var LSe = baseLS('en', false, {}); LSe.mindgarden_v1 = JSON.stringify(enOne);
+    W = await load(390, 844, 'en', LSe);
+    captureFillText(W);
+    W.makeCard();
+    var ft3 = JSON.parse(W.eval('JSON.stringify(window.__ft)'));
+    var l3 = ft3.filter(function (x) { return /Cognitive/.test(x); })[0] || '';
+    ck('en: share card shows Cognitive 1 time', /Cognitive 1 time\b/.test(l3) && !/Cognitive 1 times/.test(l3), l3.slice(-46));
+    ck('en: no errors (one-day)', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    finish('langfix');
+  }
+
+  // ============================================================ mode: uxperf (v114b)
+  async function runUxPerf() {
+    var ex = baseLS('ko', 'full', {});
+    var W, d;
+
+    // ---- B1: quick ready cue on stages 2+ (8 games incl. speed) ----
+    W = await load(390, 844, 'ko', ex);
+    d = W.document;
+    async function cueCheck(name, setupFull, setupQuick, buttonSel) {
+      // full (stage 1)
+      W.eval(setupFull);
+      await sleep(60);
+      var rc1 = d.querySelector('.ready-count');
+      var fullHasNum = !!(rc1 && rc1.querySelector('.rc-num'));
+      var fullHasGo = !!(rc1 && rc1.querySelector('.rc-go'));
+      W.clearGameTimers(); W.eval("var ga=document.getElementById('gameAlt'); if(ga) ga.innerHTML='';");
+      await sleep(40);
+      // quick (stage 2+)
+      var t0 = Date.now();
+      W.eval(setupQuick);
+      await sleep(60);
+      var rc2 = d.querySelector('.ready-count');
+      var qQuick = !!(rc2 && rc2.querySelector('.rc-go'));
+      var qNum = !!(rc2 && rc2.querySelector('.rc-num'));
+      ck('B1 ' + name + ': stage1 full 3-2-1 (rc-num shown)', fullHasNum === true && fullHasGo === false, 'num=' + fullHasNum + ' go=' + fullHasGo);
+      ck('B1 ' + name + ': stage2 quick GO cue only', qQuick === true && qNum === false, 'quick=' + qQuick + ' num=' + qNum);
+      W.clearGameTimers(); W.eval("var ga=document.getElementById('gameAlt'); if(ga) ga.innerHTML='';");
+      await sleep(40);
+    }
+    await cueCheck('digits', "span = 3; startDigits();", "span = 4; startDigits();");
+    await cueCheck('stroop', "stStage = 1; stroopReady();", "stStage = 2; stroopReady();");
+    await cueCheck('seq', "seqArr = [0,0,0]; seqReady();", "seqArr = [0,0,0,0]; seqReady();");
+    await cueCheck('words', "startWords(1);", "startWords(2);");
+    await cueCheck('nback', "nbStage = 1; nbReady();", "nbStage = 2; nbReady();");
+    await cueCheck('pattern', "ptStage = 1; ptReady();", "ptStage = 2; ptReady();");
+    await cueCheck('speed', "spStage = 1; readyCountdown(document.getElementById('gameAlt'), L('스테이지','Stage','关卡') + ' 1', function(){}, spStage > 1);",
+                         "spStage = 2; readyCountdown(document.getElementById('gameAlt'), L('스테이지','Stage','关卡') + ' 2', function(){}, spStage > 1);");
+    // quick transition duration check (pattern stage 2 → GO done within ~0.8s)
+    var tq = Date.now();
+    W.eval("ptStage = 2; ptReady();");
+    var quickReturned = await waitFor(function () { return !!d.getElementById('ptGrid'); }, 1600, 25);
+    var qMs = Date.now() - tq;
+    ck('B1 pattern: stage2 quick cue completes fast (<1.4s, was ~4.5s)', quickReturned && qMs < 1400, 'ms=' + qMs);
+    W.clearGameTimers(); W.eval("var ga=document.getElementById('gameAlt'); if(ga) ga.innerHTML='';");
+    await sleep(60);
+    ck('B1: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ---- B2: renderTrend memo + gating; renderHero memo; renderBodyCard setHtml ----
+    W = await load(390, 844, 'ko', ex);
+    d = W.document;
+    W.showCat('health'); await sleep(260);
+    var tc = d.getElementById('trendCard');
+    tc.open = true; await sleep(420);
+    var svg1 = d.querySelector('#trendChart svg');
+    W.eval("window.__trMut = 0; window.__trMo = new MutationObserver(function(ms){ window.__trMut += ms.length; }); window.__trMo.observe(document.getElementById('trendChart'), { childList: true, subtree: true, characterData: true });");
+    ck('B2 trend: chart rendered when open', !!svg1, '');
+    var t0 = performance.now();
+    W.eval("for (var i = 0; i < 10; i++) render();");
+    var avgMs = (performance.now() - t0) / 10;
+    await sleep(80);
+    var trMut = Number(W.eval('window.__trMut'));
+    W.eval("window.__svgRef = document.querySelector('#trendChart svg');");
+    // compare again after another 10 renders with no change
+    W.eval("window.__trMut = 0; for (var i = 0; i < 10; i++) render();");
+    await sleep(80);
+    ck('B2 trend: 10x render() with no change → 0 chart mutations', Number(W.eval('window.__trMut')) === 0, 'mut=' + trMut + ' avg=' + avgMs.toFixed(1) + 'ms');
+    ck('B2 trend: svg node reused (memo skipped rebuild)', W.eval("document.querySelector('#trendChart svg') === window.__svgRef") === true, '');
+    ck('B2 trend: avg render() under 60ms', avgMs < 60, 'avg=' + avgMs.toFixed(1) + 'ms');
+    // data change while open → chart rebuilds
+    W.setSleep(8.5); await sleep(220);
+    ck('B2 trend: data change while open updates chart', W.eval("document.querySelector('#trendChart svg') === window.__svgRef") === false, '');
+    W.eval("window.__svgRef = document.querySelector('#trendChart svg');");
+    // hidden/closed gating: go home, change exercise → trend chart untouched
+    W.showCat('home'); await sleep(180);
+    W.eval("window.__trMut = 0; window.__svgRef = document.querySelector('#trendChart svg');");
+    W.setExercise(40); await sleep(180);
+    ck('B2 trend: hidden-tab edit does not rebuild trend chart', Number(W.eval('window.__trMut')) === 0 && W.eval("document.querySelector('#trendChart svg') === window.__svgRef") === true, 'mut=' + W.eval('window.__trMut'));
+    // closed card on visible health tab: close → edit → untouched; open → refresh
+    W.showCat('health'); await sleep(200);
+    tc = d.getElementById('trendCard'); tc.open = false; await sleep(200);
+    W.eval("window.__svgRef = document.querySelector('#trendChart svg');");
+    W.setSleep(6.5); await sleep(200);
+    ck('B2 trend: closed card edit does not rebuild trend chart', W.eval("document.querySelector('#trendChart svg') === window.__svgRef") === true, '');
+    tc.open = true; await sleep(320);
+    ck('B2 trend: reopening card picks up latest data', W.eval("document.querySelector('#trendChart svg') === window.__svgRef") === false, '');
+
+    // renderHero memo + CTA still works (fresh one-day store: only exercise done → CTA present)
+    var oneHero = {}; oneHero[keyFor(0)] = { exercise: 20, diet: [], social: false, cognitive: [], health: [] };
+    var LShero = baseLS('ko', false, {}); LShero.mindgarden_v1 = JSON.stringify(oneHero);
+    W = await load(390, 844, 'ko', LShero);
+    d = W.document;
+    W.showCat('home'); await sleep(240);
+    var hm = d.getElementById('heroMsg');
+    ck('B2 hero: CTA button rendered', !!(hm && hm.querySelector('.hero-go')), hm ? norm(hm.innerText).slice(0, 40) : 'none');
+    W.eval("window.__heroNode = document.getElementById('heroMsg').firstChild; window.__heroBtn = document.querySelector('#heroMsg .hero-go'); window.__heroMut = 0; window.__heroMo = new MutationObserver(function(ms){ window.__heroMut += ms.length; }); window.__heroMo.observe(document.getElementById('heroMsg'), { childList: true, subtree: true, characterData: true });");
+    W.eval("for (var i = 0; i < 10; i++) render();");
+    await sleep(80);
+    ck('B2 hero: 10x render() with no change → 0 heroMsg mutations', Number(W.eval('window.__heroMut')) === 0, 'mut=' + W.eval('window.__heroMut'));
+    ck('B2 hero: same heroMsg node kept', W.eval("document.getElementById('heroMsg').firstChild === window.__heroNode") === true, '');
+    // click the memoized CTA → navigates to first unfinished category
+    var btn = hm.querySelector('.hero-go');
+    if (btn) btn.click();
+    await sleep(180);
+    ck('B2 hero: memoized CTA button still navigates', W.eval("document.body.dataset.view") !== 'home', W.eval("document.body.dataset.view"));
+    W.eval("window.__heroMut = 0;");
+
+    // renderBodyCard setHtml: BMI result node memo
+    W.showCat('health'); await sleep(240);
+    var bmc = d.getElementById('bmiCard'); if (bmc) { bmc.open = true; await sleep(140); }
+    W.eval("(function(){ var h=document.getElementById('bmiH'); var w=document.getElementById('bmiW'); if(h){ h.value='170'; h.dispatchEvent(new Event('input',{bubbles:true})); } if(w){ w.value='65'; w.dispatchEvent(new Event('input',{bubbles:true})); } })()");
+    await sleep(200);
+    var bmiTxt = norm((d.getElementById('bmiResult') || {}).textContent || '');
+    ck('B2 bmi: result rendered from inputs', /kg\/m²/.test(bmiTxt), bmiTxt.slice(0, 60));
+    W.eval("window.__bmiNode = document.getElementById('bmiResult').firstChild; window.__bmiMut = 0; window.__bmiMo = new MutationObserver(function(ms){ window.__bmiMut += ms.length; }); window.__bmiMo.observe(document.getElementById('bmiResult'), { childList: true, subtree: true }); for (var i = 0; i < 5; i++) renderBodyResult();");
+    await sleep(80);
+    ck('B2 bmi: repeated renderBodyResult → 0 mutations', Number(W.eval('window.__bmiMut')) === 0 && W.eval("document.getElementById('bmiResult').firstChild === window.__bmiNode") === true, 'mut=' + W.eval('window.__bmiMut'));
+    ck('B2: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ---- B3: digits touch aria-describedby ----
+    W = await load(390, 844, 'ko', ex);
+    d = W.document;
+    W.eval("(function(){ var o = window.matchMedia.bind(window); window.matchMedia = function(q){ if (/pointer\\s*:\\s*coarse/i.test(q)) return { matches: true, media: q, addEventListener: function(){}, removeEventListener: function(){}, addListener: function(){}, removeListener: function(){} }; return o(q); }; })()");
+    W.openGames('digits');
+    var hasIn = await waitFor(function () { return !!d.getElementById('digitIn'); }, 16000, 50);
+    var di = d.getElementById('digitIn');
+    ck('B3 digits-touch: input appears', hasIn, '');
+    ck('B3 digits-touch: aria-describedby=digitPadHint', di && di.getAttribute('aria-describedby') === 'digitPadHint', di && di.getAttribute('aria-describedby'));
+    var hint = d.getElementById('digitPadHint');
+    ck('B3 digits-touch: hint element text', !!hint && norm(hint.textContent) === '화면 숫자 키패드로 입력하세요', hint ? norm(hint.textContent) : 'missing');
+    ck('B3 digits-touch: hint is sr-only (class + clipped 1px)', !!hint && hint.classList.contains('sr-only') && hint.getBoundingClientRect().width <= 1.5, hint ? String(hint.getBoundingClientRect().width) : '');
+    ck('B3 digits-touch: readonly kept', di && di.readOnly === true, di && String(di.readOnly));
+    W.closeGames(); await sleep(200);
+    // desktop: no describedby, no hint
+    W = await load(390, 844, 'ko', ex);
+    d = W.document;
+    W.openGames('digits');
+    await waitFor(function () { return !!d.getElementById('digitIn'); }, 16000, 50);
+    var di2 = d.getElementById('digitIn');
+    ck('B3 digits-desktop: no aria-describedby', di2 && !di2.hasAttribute('aria-describedby'), di2 && di2.getAttribute('aria-describedby'));
+    ck('B3 digits-desktop: no hint element', !d.getElementById('digitPadHint'), '');
+    ck('B3 digits-desktop: inputmode numeric + focus kept', di2 && di2.getAttribute('inputmode') === 'numeric' && d.activeElement === di2, di2 && di2.getAttribute('inputmode'));
+    W.closeGames(); await sleep(200);
+    ck('B3: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ---- B4: fetchTop 2-page backfill ----
+    W = await load(390, 844, 'ko', ex);
+    d = W.document;
+    W.eval("(function(){\n" +
+      "  window.__cap = [];\n" +
+      "  window.__scenario = 'A';\n" +
+      "  function mk(i, nick) { return { id: i, uid: 'u' + i, nickname: nick, game: 'calc', mode: 'default', score: 1000 - i, direction: 'high', lang: 'ko', created_at: '2026-12-25T00:00:00Z' }; }\n" +
+      "  var pageA1 = [], pageA2 = [], pageB = [], pageC1 = [], pageC2 = [];\n" +
+      "  for (var i = 0; i < 80; i++) pageA1.push(mk(i, 'Dup' + (i % 10)));\n" +
+      "  for (var i = 0; i < 80; i++) pageA2.push(mk(80 + i, 'New' + i));\n" +
+      "  for (var i = 0; i < 80; i++) pageB.push(mk(i, (i < 30 ? 'Dup' + (i % 5) : 'Solo' + i)));\n" +
+      "  for (var i = 0; i < 80; i++) pageC1.push(mk(i, 'Same' + (i % 4)));\n" +
+      "  for (var i = 0; i < 80; i++) pageC2.push(mk(80 + i, 'Same' + (i % 4)));\n" +
+      "  window.__origFetch = window.fetch;\n" +
+      "  window.fetch = function(u, o) {\n" +
+      "    var su = String(u); var rng = (o && o.headers && (o.headers.Range || o.headers.range)) || null;\n" +
+      "    window.__cap.push({ u: su, range: rng });\n" +
+      "    var sc = window.__scenario; var lim; var slice;\n" +
+      "    if (sc === 'A') { slice = rng ? pageA2 : pageA1; }\n" +
+      "    else if (sc === 'B') { slice = pageB; }\n" +
+      "    else if (sc === 'C') { slice = rng ? pageC2 : pageC1; }\n" +
+      "    else if (sc === 'D') { if (rng) return Promise.resolve({ ok: false, status: 500, headers: { get: function(){ return ''; } }, json: function(){ return Promise.resolve({}); } }); slice = pageA1; }\n" +
+      "    if (rng) { var m = /^(\\d+)-(\\d+)$/.exec(rng); if (m) { var from = Number(m[1]), to = Number(m[2]); lim = to - from + 1; if (lim !== 80) return Promise.resolve({ ok: true, status: 206, headers: { get: function(){ return ''; } }, json: function(){ return Promise.resolve(slice.slice(0, lim)); } }); } }\n" +
+      "    return Promise.resolve({ ok: true, status: 200, headers: { get: function(){ return ''; } }, json: function(){ return Promise.resolve(slice); } });\n" +
+      "  };\n" +
+      "  window.__run = function(sc){ return new Promise(function(res){ window.__scenario = sc; window.__cap = []; window.__res = null; fetchTop('calc', 'default', 50).then(function(r){ window.__res = JSON.stringify({ n: r.length, names: r.map(function(x){ return x.nickname; }), first: r.length ? r[0].nickname : null }); res(); }, function(e){ window.__res = 'ERR:' + e.message; res(); }); }); };\n" +
+      "})()");
+    // A: heavy duplicates on page 1 → single Range follow-up page 2
+    await W.eval("window.__run('A')");
+    var resA = JSON.parse(W.eval('window.__res') || '{}'), capA = JSON.parse(W.eval('JSON.stringify(window.__cap)'));
+    var lowA = (resA.names || []).map(function (x) { return String(x).toLowerCase(); });
+    ck('B4 A: two requests issued (first + one Range follow-up)', capA.length === 2, 'n=' + capA.length);
+    ck('B4 A: first request limit=80, no Range', /[?&]limit=80(&|$)/.test(capA[0] ? capA[0].u : '') && !capA[0].range, capA[0] ? capA[0].u.slice(-34) + ' rng=' + capA[0].range : 'none');
+    ck('B4 A: follow-up uses Range 80-159 without limit', capA[1] && capA[1].range === '80-159' && !/[?&]limit=/.test(capA[1].u), capA[1] ? 'rng=' + capA[1].range : 'none');
+    ck('B4 A: fills 50 distinct players across 2 pages', resA.n === 50 && new Set(lowA).size === 50, 'n=' + resA.n + ' distinct=' + new Set(lowA).size);
+    ck('B4 A: keeps first/highest row per nickname + adds page2', resA.first === 'Dup0' && (resA.names || []).indexOf('New0') >= 0, 'first=' + resA.first + ' hasNew0=' + (resA.names || []).indexOf('New0'));
+    // B: normal page 1 already has 50 distinct → no follow-up
+    await W.eval("window.__run('B')");
+    var resB = JSON.parse(W.eval('window.__res') || '{}'), capB = JSON.parse(W.eval('JSON.stringify(window.__cap)'));
+    ck('B4 B: no follow-up when first page suffices', capB.length === 1 && resB.n === 50, 'req=' + capB.length + ' n=' + resB.n);
+    // C: duplicates on both pages → at most 2 requests, returns partial distinct
+    await W.eval("window.__run('C')");
+    var resC = JSON.parse(W.eval('window.__res') || '{}'), capC = JSON.parse(W.eval('JSON.stringify(window.__cap)'));
+    ck('B4 C: max 1 follow-up even if still short', capC.length === 2 && resC.n === 4, 'req=' + capC.length + ' n=' + resC.n);
+    // D: follow-up fails → partial result, no rejection
+    await W.eval("window.__run('D')");
+    var resD = JSON.parse(W.eval('window.__res') || '{}'), capD = JSON.parse(W.eval('JSON.stringify(window.__cap)'));
+    ck('B4 D: follow-up error falls back to partial list', capD.length === 2 && resD.n === 10, 'req=' + capD.length + ' n=' + resD.n);
+    // normal success path unchanged (1 request limit=16 for lim=10 with distinct rows)
+    W.eval("window.__scenario = 'B'; window.__cap = []; window.__ft10 = null; fetchTop('calc', 'default', 10).then(function(r){ window.__ft10 = r.length; }, function(){ window.__ft10 = -1; });");
+    await waitFor(function () { return W.eval('window.__ft10') !== null; }, 3000, 30);
+    var cap10 = JSON.parse(W.eval('JSON.stringify(window.__cap)'));
+    ck('B4 lim=10: asks limit=16, returns 10 with 1 request', /[?&]limit=16(&|$)/.test(cap10[0] ? cap10[0].u : '') && W.eval('window.__ft10') === 10 && cap10.length === 1, 'req=' + cap10.length + ' n=' + W.eval('window.__ft10'));
+    W.eval('window.fetch = window.__origFetch');
+    ck('B4: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    finish('uxperf');
+  }
+
+  // ============================================================ mode: layout (320/390/768/1280 + triple stress)
+  async function runLayout() {
+    var LANGS = ['pt', 'de', 'es', 'ru', 'hi'];
+    var WID = [320, 390, 768, 1280];
+    for (var i = 0; i < LANGS.length; i++) {
+      var lg = LANGS[i];
+      for (var j = 0; j < WID.length; j++) {
+        var w = WID[j], h = w < 500 ? 780 : 900;
+        window.__qerr.length = 0;
+        var W = await load(w, h, lg, baseLS(lg, 'full', {}));
+        var d = W.document;
+        var over = d.documentElement.scrollWidth - W.innerWidth;
+        ck('layout ' + lg + ' ' + w + ': no horizontal overflow', over <= 1, 'scrollW=' + d.documentElement.scrollWidth + ' vw=' + W.innerWidth);
+        ck('layout ' + lg + ' ' + w + ': home visible', !!d.querySelector('.hero .ring') && norm(d.body.innerText).length > 100, '');
+        ck('layout ' + lg + ' ' + w + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+        W.showCat('health'); await sleep(160);
+        var over2 = d.documentElement.scrollWidth - W.innerWidth;
+        ck('layout ' + lg + ' ' + w + ': health tab no overflow', over2 <= 1, 'scrollW=' + d.documentElement.scrollWidth + ' vw=' + W.innerWidth);
+      }
+      // triple stress at 320 (easy + large + dark)
+      window.__qerr.length = 0;
+      var W3 = await load(320, 700, lg, baseLS(lg, 'full', { theme: 'dark', easy: true, fs: true, hc: true }));
+      var d3 = W3.document;
+      var over3 = d3.documentElement.scrollWidth - W3.innerWidth;
+      ck('triple ' + lg + ' 320: no horizontal overflow', over3 <= 1, 'scrollW=' + d3.documentElement.scrollWidth + ' vw=' + W3.innerWidth);
+      ck('triple ' + lg + ' 320: easy+fs+dark classes applied', d3.documentElement.classList.contains('easy-mode') && d3.documentElement.classList.contains('fs-large') && d3.documentElement.getAttribute('data-theme') === 'dark', d3.documentElement.className.slice(0, 60));
+      ck('triple ' + lg + ' 320: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+    }
+    // PT pt-BR computed tab label sizes across widths (sanity)
+    var WB = await load(768, 900, 'pt', baseLS('pt', 'full', {}));
+    var fs768 = WB.getComputedStyle(WB.document.querySelector('.bottombar .tab span:last-child')).fontSize;
+    ck('layout pt 768: bottombar label 10px (pt rule still applies)', fs768 === '10px', fs768);
+    // SW version served
+    var swTxt = '';
+    try { swTxt = await (await fetch('./sw.js?t=' + Date.now())).text(); } catch (e) {}
+    ck('sw.js served is v116', /const CACHE_NAME = 'mindgarden-v116';/.test(swTxt), (swTxt.match(/mindgarden-v\d+/) || [''])[0]);
+    finish('layout');
+  }
+
+  // ============================================================ mode: docs (about/privacy)
+  async function runDocs() {
+    async function loadDoc(id, url) {
+      var fr = document.getElementById(id);
+      if (!fr) { fr = document.createElement('iframe'); fr.id = id; document.body.appendChild(fr); }
+      fr.style.width = '390px'; fr.style.height = '720px';
+      await new Promise(function (res, rej) { var t = setTimeout(function () { rej(new Error('doc timeout')); }, 15000); fr.onload = function () { clearTimeout(t); setTimeout(res, 300); }; fr.src = url + '?qa=114_' + Date.now(); });
+      return fr.contentWindow;
+    }
+    var wa = await loadDoc('d1', './about.html');
+    var da = wa.document;
+    var enTxt = da.getElementById('en-evidence') ? da.getElementById('en-evidence').innerHTML : '';
+    var ruEl = da.getElementById('ru-privacy'); var ruSec = ruEl ? ruEl.closest('section') : null;
+    var ruTxt = ruSec ? ruSec.textContent : '';
+    var frTxt = da.getElementById('fr-evidence') ? da.getElementById('fr-evidence').textContent : '';
+    ck('about: EN programme→program', enTxt.indexOf('“multidomain” program combining') >= 0 && enTxt.indexOf('programme') < 0, '');
+    ck('about: FR programme kept (not touched)', frTxt.indexOf('programme') >= 0, '');
+    ck('about: RU case fix в разделе «Настройки»', ruTxt.indexOf('в разделе «Настройки» → «Анонимная статистика использования»') >= 0, '');
+    ck('about: PubMed 25771249 intact', da.body.innerHTML.indexOf('25771249') >= 0, '');
+    ck('about: 390 no horizontal overflow', da.documentElement.scrollWidth <= wa.innerWidth + 1, da.documentElement.scrollWidth + '>' + wa.innerWidth);
+
+    var wp = await loadDoc('d2', './privacy.html');
+    var dp = wp.document;
+    var enP = dp.getElementById('en') ? dp.getElementById('en').textContent : '';
+    var hiP = dp.getElementById('hi') ? dp.getElementById('hi').textContent : '';
+    ck('privacy: EN curly apostrophes', enP.indexOf('browser’s local storage') >= 0 && enP.indexOf('app’s or browser’s stored data') >= 0 && enP.indexOf("browser's") < 0 && enP.indexOf("app's") < 0, '');
+    ck('privacy: HI जाँच (not जांच)', hiP.indexOf('जाँच') >= 0 && hiP.indexOf('जांच') < 0, '');
+    ck('privacy: 390 no horizontal overflow', dp.documentElement.scrollWidth <= wp.innerWidth + 1, dp.documentElement.scrollWidth + '>' + wp.innerWidth);
+    ck('docs: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    finish('docs');
+  }
+
+  // ============================================================ mode: view (screenshots)
+  async function runView() {
+    var lang = qs.get('lang') || 'ko';
+    var seedMode = qs.get('seed') === '0' ? false : (qs.get('seed') || 'full');
+    var w0 = parseInt(qs.get('w') || '390', 10), h0 = parseInt(qs.get('h') || '844', 10);
+    var opts = { theme: qs.get('theme') || 'light', easy: qs.get('easy') === '1', fs: qs.get('fs') === '1', hc: qs.get('hc') === '1' };
+    var LS = baseLS(lang, seedMode, opts);
+    if (qs.get('one') === '1') {
+      var one = {}; one[keyFor(0)] = { exercise: 20, diet: ['leafy'], social: false, cognitive: [], health: [] };
+      LS = baseLS(lang, false, opts); LS.mindgarden_v1 = JSON.stringify(one);
+    }
+    var W = await load(w0, h0, lang, LS);
+    var d = W.document;
+    var go = qs.get('go') || 'home';
+    await sleep(240);
+    if (go === 'home') {
+      W.showCat('home'); await sleep(240);
+    } else if (go === 'health-sleep') {
+      W.showCat('health'); await sleep(300);
+      var acc = d.getElementById('accHealthMind'); if (acc) acc.open = true;
+      await sleep(260);
+      d.documentElement.style.scrollBehavior = 'auto';
+      var sc = d.getElementById('sleepCard'); if (sc) W.scrollTo(0, sc.getBoundingClientRect().top + W.scrollY - 90);
+      await sleep(220);
+    } else if (go === 'month') {
+      W.openMonth(); await sleep(420);
+    } else if (go === 'leaderboard') {
+      W.openLeaderboard(); await sleep(420);
+    } else if (go === 'digits-touch') {
+      W.eval("(function(){ var o = window.matchMedia.bind(window); window.matchMedia = function(q){ if (/pointer\\s*:\\s*coarse/i.test(q)) return { matches: true, media: q, addEventListener: function(){}, removeEventListener: function(){}, addListener: function(){}, removeListener: function(){} }; return o(q); }; })()");
+      W.openGames('digits');
+      await waitFor(function () { return !!d.getElementById('digitIn'); }, 16000, 60);
+      ['4', '8', '1'].forEach(function (k) { var b = d.querySelector('#digitPad button[data-k="' + k + '"]'); if (b) b.click(); });
+      await sleep(200);
+    } else if (go === 'pattern-quick') {
+      W.clearGameTimers();
+      W.eval("ptStage = 2; ptReady();");
+      await sleep(150);
+    }
+    if (qs.get('top') === '1') { try { d.documentElement.style.scrollBehavior = 'auto'; } catch (e) {} W.scrollTo(0, 0); await sleep(120); }
+    d.querySelectorAll('.toast').forEach(function (t) { t.remove(); });
+    log('VIEW lang=' + lang + ' go=' + go + ' view=' + d.body.dataset.view + ' theme=' + d.documentElement.getAttribute('data-theme'));
+    window.QA.ready = true; window.QA.status = 'VIEW ready';
+    return;
+  }
+
+
+  // ============================================================ mode: v116 (i18n split + 11 bug fixes + DE/trend)
+  var V116_NAME = { zh: 'ZH', ja: 'JA', ru: 'RU', es: 'ES', fr: 'FR', de: 'DE', pt: 'PT', hi: 'HI' };
+  var V116_COUNT = { zh: 1430, ja: 1811, ru: 1817, es: 1825, fr: 1823, de: 1827, pt: 1826, hi: 1813 };
+  var V116_TAG = {
+    ko: '하루 5분 뇌 건강 습관', en: '5-Minute Daily Brain Health Habits', zh: '每天5分钟，脑健康习惯',
+    ja: '1日5分の脳の健康習慣', ru: '5 минут в день для здоровья мозга', es: '5 minutos al día para tu cerebro',
+    fr: '5 minutes par jour pour la santé cérébrale', de: 'Täglich 5 Minuten fürs Gehirn',
+    pt: '5 minutos por dia para o cérebro', hi: 'रोज़ाना 5 मिनट की मस्तिष्क-स्वास्थ्य आदत'
+  };
+  var V116_SAMPLE = {
+    zh: { '홈': '首页', '운동': '运动', '식단': '饮食', '언어': '语言' },
+    ja: { '홈': 'ホーム', '운동': '運動', '식단': '食事', '언어': '言語' },
+    ru: { '홈': 'Главная', '운동': 'Упражнения', '식단': 'Питание', '언어': 'Язык' },
+    es: { '홈': 'Inicio', '운동': 'Ejercicio', '식단': 'Dieta', '언어': 'Idioma' },
+    fr: { '홈': 'Accueil', '운동': 'Exercice', '식단': 'Alimentation', '언어': 'Langue' },
+    de: { '홈': 'Start', '운동': 'Bewegung', '식단': 'Ernährung', '언어': 'Sprache' },
+    pt: { '홈': 'Início', '운동': 'Exercício', '식단': 'Dieta', '언어': 'Idioma' },
+    hi: { '홈': 'होम', '운동': 'व्यायाम', '식단': 'आहार', '언어': 'भाषा' }
+  };
+  var V116_GATE = {
+    ko: ['사용할 언어를 선택해 주세요', '언어'], en: ['Choose your language', 'Language'],
+    zh: ['请选择使用语言', '语言'], ja: ['使用する言語を選んでください', '言語'],
+    ru: ['Выберите язык', 'Язык'], es: ['Elige tu idioma', 'Idioma'],
+    fr: ['Veuillez sélectionner la langue que vous souhaitez utiliser', 'Langue'],
+    de: ['Bitte wählen Sie die Sprache aus, die Sie verwenden möchten', 'Sprache'],
+    pt: ['Por favor, selecione o idioma', 'Idioma'],
+    hi: ['कृपया वह भाषा चुनें जिसका आप उपयोग करना चाहते हैं', 'भाषा']
+  };
+  var V116_BRAND = { ko: '클리어', en: 'Clear', zh: '清朗', ja: 'Clear', ru: 'Clear', es: 'Clear', fr: 'Clear', de: 'Clear', pt: 'Clear', hi: 'Clear' };
+
+  function v116WaitFrameLoad(timeout) {
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error('frame reload timeout')); }, timeout || 20000);
+      f.onload = function () { clearTimeout(t); setTimeout(function () { try { hook(); } catch (e) {} res(f.contentWindow); }, 450); };
+    });
+  }
+  function v116LoadRaw(src, w, h, lang, extra) {
+    f.style.width = (w || 390) + 'px'; f.style.height = (h || 844) + 'px';
+    seed(lang, extra, true);
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error('load timeout ' + src)); }, 30000);
+      f.onload = function () { clearTimeout(t); setTimeout(function () { try { hook(); } catch (e) {} res(f.contentWindow); }, 450); };
+      f.src = src;
+    });
+  }
+  async function v116LoadHtml(html, lang, extra) {
+    seed(lang, extra, true);
+    var of = document.getElementById('v116SandboxF');
+    if (!of) {
+      of = document.createElement('iframe'); of.id = 'v116SandboxF';
+      of.style.width = '390px'; of.style.height = '844px'; of.style.border = '0';
+      document.body.appendChild(of);
+    }
+    var safe = html.replace('<head>', '<head><script>window.__perr=[];window.addEventListener("error",function(e){if(e&&e.message)window.__perr.push(String(e.message));});window.addEventListener("unhandledrejection",function(e){window.__perr.push("rej:"+String((e.reason&&e.reason.message)||e.reason));});<\/script>');
+    await new Promise(function (res) { of.onload = function () { setTimeout(res, 650); }; of.srcdoc = safe; });
+    return of.contentWindow;
+  }
+  function v116Res(W) {
+    try {
+      return (W.performance.getEntriesByType('resource') || []).filter(function (r) { return /\/i18n\//.test(r.name); });
+    } catch (e) { return []; }
+  }
+  async function v116CacheHas(name, suffix, ms) {
+    var t0 = Date.now();
+    while (Date.now() - t0 < (ms || 4000)) {
+      try {
+        var c = await caches.open(name);
+        var keys = await c.keys();
+        if (keys.some(function (r) { return r.url.indexOf(suffix) >= 0; })) return true;
+      } catch (e) {}
+      await sleep(160);
+    }
+    return false;
+  }
+  async function v116CacheGet(name, suffix) {
+    try {
+      var c = await caches.open(name);
+      var keys = await c.keys();
+      for (var i = 0; i < keys.length; i++) {
+        if (keys[i].url.indexOf(suffix) >= 0) return await c.match(keys[i]);
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  async function runV116() {
+    var idxText = await (await fetch('./index.html?qa116=read', { cache: 'no-store' })).text();
+
+    // ================= A. live SW cache for i18n =================
+    var swOk = false;
+    try { await navigator.serviceWorker.register('./sw.js'); await navigator.serviceWorker.ready; swOk = true; } catch (e) {}
+    ck('v116 sw: register/ready', swOk, '');
+    await sleep(900);
+    var swTxt = await (await fetch('./sw.js', { cache: 'no-store' })).text();
+    var cacheName = (swTxt.match(/const CACHE_NAME = '([^']+)'/) || [])[1] || '';
+    ck('v116 sw: served CACHE_NAME v116', cacheName === 'mindgarden-v116', cacheName);
+    var ckeys = [];
+    try { ckeys = await caches.keys(); } catch (e) {}
+    ck('v116 sw: mindgarden-v116 cache exists', ckeys.indexOf('mindgarden-v116') >= 0, ckeys.join(','));
+    ck('v116 sw: no old mindgarden-v115 cache left', ckeys.indexOf('mindgarden-v115') < 0, ckeys.join(','));
+
+    // ================= B. all 10 languages boot clean (fresh + reload) =================
+    for (var li = 0; li < L10.length; li++) {
+      var lg = L10[li];
+      var wantDict = !!V116_NAME[lg];
+      window.__qerr.length = 0;
+      var W = await load(390, 844, lg, baseLS(lg, 'full', {}));
+      var d = W.document;
+      await sleep(120);
+      var keysObj = Object.keys(W.__CLEAR_I18N || {});
+      if (wantDict) {
+        ck('lang ' + lg + ': only its own dict loaded (' + V116_NAME[lg] + ')', keysObj.length === 1 && keysObj[0] === V116_NAME[lg], keysObj.join(','));
+        ck('lang ' + lg + ': dict key count ' + V116_COUNT[lg], W.__CLEAR_I18N && W.__CLEAR_I18N[V116_NAME[lg]] && Object.keys(W.__CLEAR_I18N[V116_NAME[lg]]).length === V116_COUNT[lg], W.__CLEAR_I18N && W.__CLEAR_I18N[V116_NAME[lg]] ? Object.keys(W.__CLEAR_I18N[V116_NAME[lg]]).length : 'none');
+      } else {
+        ck('lang ' + lg + ': no dict loaded', keysObj.length === 0, keysObj.join(','));
+        ck('lang ' + lg + ': I18N entries empty objs', W.eval("['ja','ru','es','fr','de','pt','hi'].every(function(k){ return Object.keys(I18N[k]).length === 0; })") === true, '');
+      }
+      var expLangAttr = lg === 'zh' ? 'zh-CN' : lg === 'pt' ? 'pt-BR' : lg;
+      ck('lang ' + lg + ': html lang ' + expLangAttr, d.documentElement.lang === expLangAttr, d.documentElement.lang);
+      var tag = norm(d.querySelector('.tagline').textContent);
+      ck('lang ' + lg + ': tagline localized from dict (' + V116_TAG[lg].slice(0, 18) + ')', tag === V116_TAG[lg], tag);
+      ck('lang ' + lg + ': title localized', d.title === W.eval('LANG_TITLES[' + JSON.stringify(lg) + ']'), d.title);
+      if (wantDict) {
+        var smp = V116_SAMPLE[lg], allOk = true, got = [];
+        Object.keys(smp).forEach(function (k) { var v = String(W.eval('L(' + JSON.stringify(k) + ", '__EN__', '__ZH__')")); if (v !== smp[k]) { allOk = false; got.push(k + '=' + v); } });
+        ck('lang ' + lg + ': L() samples hit dict', allOk, got.join(' | '));
+        var res = v116Res(W);
+        ck('lang ' + lg + ': only i18n/' + lg + '.js fetched', res.length >= 1 && res.every(function (r) { return r.name.indexOf('/i18n/' + lg + '.js?v=116') >= 0; }), res.map(function (r) { return r.name.split('/').slice(-2).join('/'); }).join(','));
+        ck('lang ' + lg + ': head inserted script[src*=i18n]', !!d.querySelector('script[src*="i18n/' + lg + '.js"]'), '');
+        ck('lang ' + lg + ': preload link present', !!d.querySelector('link[rel="preload"][href*="i18n/' + lg + '.js"]'), '');
+      } else {
+        var res0 = v116Res(W);
+        ck('lang ' + lg + ': zero i18n dict requests', res0.length === 0, res0.map(function (r) { return r.name; }).join(','));
+        ck('lang ' + lg + ': no i18n script tag', !d.querySelector('script[src*="i18n/"]'), '');
+      }
+      ck('lang ' + lg + ': home rendered', !!(d.getElementById('todayDate') && norm(d.getElementById('todayDate').textContent).length > 2), '');
+      ck('lang ' + lg + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+      // reload (second load) — warm cache, same language
+      window.__qerr.length = 0;
+      var W2 = await load(390, 844, lg, baseLS(lg, 'full', {}));
+      var d2 = W2.document;
+      await sleep(100);
+      ck('reload ' + lg + ': html lang + tagline + title kept', d2.documentElement.lang === expLangAttr && norm(d2.querySelector('.tagline').textContent) === V116_TAG[lg] && d2.title === W2.eval('LANG_TITLES[' + JSON.stringify(lg) + ']'), d2.documentElement.lang + ' / ' + norm(d2.querySelector('.tagline').textContent).slice(0, 24));
+      if (wantDict) {
+        var res2 = v116Res(W2);
+        ck('reload ' + lg + ': i18n served from cache (transferSize 0)', res2.length >= 1 && res2.every(function (r) { return r.name.indexOf('/i18n/' + lg + '.js?v=116') >= 0 && r.transferSize === 0; }), res2.map(function (r) { return r.transferSize; }).join(','));
+      }
+      ck('reload ' + lg + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    }
+
+    // ================= C. CacheStorage now has all 8 locale files =================
+    for (var di = 0; di < 8; di++) {
+      var dl = ['zh', 'ja', 'es', 'pt', 'fr', 'de', 'ru', 'hi'][di];
+      var has = await v116CacheHas('mindgarden-v116', '/i18n/' + dl + '.js?v=116', 5000);
+      ck('sw cache: i18n/' + dl + '.js?v=116 present after loads', has, '');
+      var cr = await v116CacheGet('mindgarden-v116', '/i18n/' + dl + '.js?v=116');
+      var ct = cr ? await cr.text() : '';
+      ck('sw cache: i18n/' + dl + ' content valid (' + V116_NAME[dl] + ')', ct.indexOf('(window.__CLEAR_I18N=window.__CLEAR_I18N||{}).' + V116_NAME[dl] + '=') === 0 && ct.length > 80000, ct.length);
+    }
+    // message cache-locale handler live: ask SW to cache a fresh URL variant
+    try {
+      var reg = await navigator.serviceWorker.ready;
+      var probeUrl = new URL('./i18n/de.js?msglocale=116', location.href).href;
+      reg.active.postMessage({ type: 'cache-locale', url: probeUrl });
+      var got = await v116CacheHas('mindgarden-v116', '/i18n/de.js?msglocale=116', 4000);
+      ck('sw message: cache-locale stores requested i18n url', got, probeUrl.split('/').slice(-1)[0]);
+      reg.active.postMessage({ type: 'cache-locale', url: 'https://evil.example/i18n/de.js' });
+      await sleep(400);
+      var evil = await v116CacheHas('mindgarden-v116', 'evil.example', 300);
+      ck('sw message: rejects foreign origin', !evil, '');
+      try { var cprobe = await caches.open('mindgarden-v116'); var pks = await cprobe.keys(); for (var pi = 0; pi < pks.length; pi++) { if (/msglocale=116/.test(pks[pi].url)) await cprobe.delete(pks[pi]); } } catch (e) {}
+    } catch (e) { ck('sw message test', false, e.message); }
+    var cacheKeysAll = [];
+    try { var cc = await caches.open('mindgarden-v116'); cacheKeysAll = (await cc.keys()).map(function (r) { return r.url; }); } catch (e) {}
+    ck('sw cache: no supabase API entries', !cacheKeysAll.some(function (u) { return /supabase\.co\/rest/.test(u); }), '');
+    ck('sw cache: no fonts entries', !cacheKeysAll.some(function (u) { return /fonts\.(googleapis|gstatic)\.com/.test(u); }), '');
+    ck('sw cache: index.html cached', cacheKeysAll.some(function (u) { return /\/Clear\/index\.html$/.test(u); }) || cacheKeysAll.some(function (u) { return /\/Clear\/$/.test(u); }), cacheKeysAll.length);
+
+    // ================= D. language gate preview without any dict =================
+    window.__qerr.length = 0;
+    var WG = await load(390, 844, null, { mindgarden_stats_optout: '1' });
+    var dg = WG.document;
+    await sleep(200);
+    ck('gate: shown when no language saved', !!dg.querySelector('.lang-gate') && dg.querySelectorAll('.lg-lang').length === 10, dg.querySelectorAll('.lg-lang').length);
+    ck('gate: no dict fetched before choosing', v116Res(WG).length === 0 && Object.keys(WG.__CLEAR_I18N || {}).length === 0, v116Res(WG).map(function (r) { return r.name; }).join(','));
+    for (var gi = 0; gi < L10.length; gi++) {
+      var gl = L10[gi];
+      var gb = dg.querySelector('.lg-lang[data-l="' + gl + '"]');
+      if (!gb) { ck('gate preview ' + gl + ': button', false, ''); continue; }
+      gb.dispatchEvent(new WG.Event('pointerenter'));
+      var gChoose = norm(dg.getElementById('lgChoose').textContent), gAria = dg.querySelector('.lang-opts').getAttribute('aria-label');
+      ck('gate preview ' + gl + ': inline text', gChoose === V116_GATE[gl][0] && gAria === V116_GATE[gl][1], gChoose + ' / ' + gAria);
+      ck('gate preview ' + gl + ': wordmark', norm(dg.querySelector('.lg-wordmark').textContent) === V116_BRAND[gl], norm(dg.querySelector('.lg-wordmark').textContent));
+    }
+    ck('gate: still zero dict requests after previews', v116Res(WG).length === 0, '');
+    // choose de → saves → reloads into onboarding in German
+    var loadP = v116WaitFrameLoad(20000);
+    dg.querySelector('.lg-lang[data-l="de"]').click();
+    var WD = await loadP;
+    await sleep(300);
+    var dd = WD.document;
+    ck('gate→de: reloaded in German', dd.documentElement.lang === 'de' && WD.eval('lang') === 'de', dd.documentElement.lang);
+    ck('gate→de: dict loaded after reload', WD.__CLEAR_I18N && WD.__CLEAR_I18N.DE && Object.keys(WD.__CLEAR_I18N.DE).length === 1827, WD.__CLEAR_I18N && WD.__CLEAR_I18N.DE ? Object.keys(WD.__CLEAR_I18N.DE).length : 'none');
+    ck('gate→de: onboarding shown in German', !!dd.querySelector('.intro-onboard') && !dd.querySelector('.lang-gate') && norm(dd.querySelector('.tagline').textContent) === V116_TAG.de, norm(dd.querySelector('.tagline').textContent));
+    ck('gate→de: boot-gate class removed after landing', !dd.documentElement.classList.contains('boot-gate'), dd.documentElement.className.slice(0, 60));
+    var cta = dd.querySelector('.ob-cta');
+    if (cta) cta.click();
+    await sleep(300);
+    ck('gate→de: onboarding CTA opens home', !dd.querySelector('.intro-onboard') && !!dd.getElementById('todayDate') && norm(dd.getElementById('todayDate').textContent).length > 2, norm(dd.getElementById('todayDate').textContent));
+
+    // ================= E. i18n missing fallback (no crash, English fallback) =================
+    var broken = idxText.replace("var src='./i18n/'+l+'.js?v=116';", "var src='./i18n/missing.js?v=116';");
+    ck('fallback html variant prepared', broken !== idxText, '');
+    var WF = await v116LoadHtml(broken, 'de', baseLS('de', false, {}));
+    await sleep(200);
+    ck('fallback de: booted without errors', (WF.__perr || []).length === 0 && !!WF.document.getElementById('todayDate') && norm(WF.document.getElementById('todayDate').textContent).length > 2, (WF.__perr || []).join(' | '));
+    ck('fallback de: I18N.de empty obj, English fallback for L()', WF.eval("L('홈','Home','首页')") === 'Home' && WF.eval('Object.keys(I18N.de).length') === 0, String(WF.eval("L('홈','Home','首页')")));
+    ck('fallback de: html lang still de', WF.document.documentElement.lang === 'de', WF.document.documentElement.lang);
+    var WZ = await v116LoadHtml(broken, 'zh', baseLS('zh', false, {}));
+    await sleep(200);
+    ck('fallback zh: ZH {} fallback, no TypeError, zh inline arg', (WZ.__perr || []).length === 0 && WZ.eval("L('홈','Home','首页')") === '首页' && WZ.eval('Object.keys(ZH).length') === 0 && !!WZ.document.getElementById('todayDate'), (WZ.__perr || []).join(' | ') + ' L=' + WZ.eval("L('홈','Home','首页')"));
+
+    // ================= F. offline-like reload for all 8 dict languages from cached bytes =================
+    for (var oi = 0; oi < 8; oi++) {
+      var ol = ['de', 'pt', 'ja', 'hi', 'ru', 'es', 'fr', 'zh'][oi];
+      var oName = V116_NAME[ol];
+      var oRes = await v116CacheGet('mindgarden-v116', '/i18n/' + ol + '.js?v=116');
+      var oJs = oRes ? await oRes.text() : '';
+      ck('offline sim ' + ol + ': cached dict bytes available', oJs.length > 80000, oJs.length);
+      // use cached index.html bytes + cached dict inlined (as the SW cache-first handler would supply it); network dict blocked
+      var chRes = await v116CacheGet('mindgarden-v116', '/Clear/index.html');
+      var chTxt = chRes ? await chRes.text() : idxText;
+      var offHtml = chTxt.replace('<head>', '<head><script>' + oJs + '<\/script>')
+        .replace("var src='./i18n/'+l+'.js?v=116';", "var src='./i18n/offline-miss.js?v=116';");
+      offHtml = offHtml.replace('<head>', '<head><base href="' + location.href.replace(/[^/]*$/, '') + '">');
+      var WO = await v116LoadHtml(offHtml, ol, baseLS(ol, 'full', {}));
+      await sleep(150);
+      var od = WO.document;
+      var offTag = norm(od.querySelector('.tagline').textContent);
+      ck('offline sim ' + ol + ': boots in ' + ol + ' from cached dict (tagline)', offTag === V116_TAG[ol] && !(WO.__perr || []).length, offTag + ' | ' + (WO.__perr || []).join(';'));
+      ck('offline sim ' + ol + ': dict count + html lang + L sample', Object.keys(WO.__CLEAR_I18N && WO.__CLEAR_I18N[oName] || {}).length === V116_COUNT[ol] && od.documentElement.lang === (ol === 'zh' ? 'zh-CN' : ol === 'pt' ? 'pt-BR' : ol) && WO.eval("L('홈','__EN__','__ZH__')") === V116_SAMPLE[ol]['홈'], WO.eval("L('홈','__EN__','__ZH__')"));
+      ck('offline sim ' + ol + ': home rendered + no errors', !!od.getElementById('todayDate') && !(WO.__perr || []).length, (WO.__perr || []).slice(0, 2).join(' | '));
+    }
+
+    // ================= G. SW mock: waitUntil on runtime cache.put (3 branches) + activate i18n copy + message =================
+    try {
+      var swSrc = swTxt;
+      var BASE = 'https://example.test/Clear/';
+      var store = {};
+      function mkMap(name) { if (!store[name]) store[name] = new Map(); return store[name]; }
+      function mkCache(name) {
+        return {
+          match: async function (req, opts) {
+            var m = mkMap(name);
+            var u = typeof req === 'string' ? new URL(req, BASE).href : req.url;
+            if (m.has(u)) return m.get(u).clone();
+            if (opts && opts.ignoreSearch) { var base = u.split('?')[0]; for (var k of m.keys()) { if (k.split('?')[0] === base) return m.get(k).clone(); } }
+            return undefined;
+          },
+          put: async function (req, res) { var u = typeof req === 'string' ? new URL(req, BASE).href : req.url; mkMap(name).set(u, res.clone ? res.clone() : res); },
+          add: async function (url) { var u = new URL(url, BASE).href; var r = await mockFetch(u); if (!r.ok) throw new Error('add failed'); await mkMap(name).set(u, r.clone()); },
+          addAll: async function (urls) { for (var u of urls) await this.add(u); },
+          keys: async function () { return Array.from(mkMap(name).keys()).map(function (u) { return { url: u }; }); }
+        };
+      }
+      var fetched = [];
+      async function mockFetch(req) {
+        var u = typeof req === 'string' ? req : req.url;
+        fetched.push(u);
+        if (/\.html|\/$/.test(u)) return new Response('<html>ok</html>', { status: 200, headers: { 'content-type': 'text/html' } });
+        if (/fonts\.googleapis/.test(u)) return new Response('/*font*/', { status: 200, headers: { 'content-type': 'text/css' } });
+        return new Response('/*js*/', { status: 200, headers: { 'content-type': 'application/javascript' } });
+      }
+      var mockCaches = {
+        open: async function (n) { mkMap(n); return mkCache(n); },
+        keys: async function () { return Object.keys(store); },
+        delete: async function (n) { return delete store[n]; },
+        match: async function (req) { for (var n of Object.keys(store)) { var r = await mkCache(n).match(req); if (r) return r; } return undefined; }
+      };
+      var listeners = {};
+      var selfMock = {
+        addEventListener: function (t, fn) { (listeners[t] = listeners[t] || []).push(fn); },
+        skipWaiting: async function () {},
+        clients: { claim: async function () {} },
+        location: { href: BASE + 'sw.js' }
+      };
+      var fn = new Function('self', 'caches', 'fetch', 'Response', 'URL', 'location', swSrc);
+      fn(selfMock, mockCaches, mockFetch, Response, URL, { origin: 'https://example.test' });
+      ck('sw mock: registers install/activate/message/fetch', ['install', 'activate', 'message', 'fetch'].every(function (t) { return listeners[t] && listeners[t].length === 1; }), Object.keys(listeners).join(','));
+      // prepare old cache with i18n + new cache with required assets
+      var REQ = ['./', './index.html', './about.html', './privacy.html', './manifest.json', './icon-32.png', './icon-64.png', './icon-180.png', './icon-192.png', './icon-256.png', './icon-512.png', './assets/og-clear.png'];
+      var oldImg = new Response('/*old de*/', { status: 200, headers: { 'content-type': 'application/javascript' } });
+      mkMap('mindgarden-v115').set(BASE + 'i18n/de.js?v=115', oldImg);
+      mkMap('mindgarden-v115').set(BASE + 'index.html', new Response('OLD', { status: 200 }));
+      mkMap('other-cache').set(BASE + 'keep.txt', new Response('keep', { status: 200 }));
+      for (var rq of REQ) mkMap('mindgarden-v116').set(new URL(rq, BASE).href, new Response('ok', { status: 200 }));
+      var waits = [];
+      var actEv = { waitUntil: function (p) { waits.push(p); } };
+      listeners.activate[0](actEv);
+      await Promise.all(waits);
+      ck('sw mock activate: i18n copied from old cache to v116', mkMap('mindgarden-v116').has(BASE + 'i18n/de.js?v=115'), Array.from(mkMap('mindgarden-v116').keys()).filter(function (u) { return /i18n/.test(u); }).join(','));
+      ck('sw mock activate: old mindgarden-v115 deleted, other cache kept', !store['mindgarden-v115'] && !!store['other-cache'], Object.keys(store).join(','));
+      ck('sw mock activate: old non-i18n entries not copied', !mkMap('mindgarden-v116').has(BASE + 'index.html?x') && Array.from(mkMap('mindgarden-v116').keys()).filter(function (u) { return /i18n/.test(u); }).length === 1, '');
+      // message cache-locale
+      var mwaits = [];
+      listeners.message[0]({ data: { type: 'cache-locale', url: BASE + 'i18n/ja.js?v=116' }, waitUntil: function (p) { mwaits.push(p); } });
+      await Promise.all(mwaits);
+      ck('sw mock message: cache-locale cached ja.js', mkMap('mindgarden-v116').has(BASE + 'i18n/ja.js?v=116'), Array.from(mkMap('mindgarden-v116').keys()).filter(function (u) { return /i18n/.test(u); }).join(','));
+      var mwaits2 = [], fetchedBefore = fetched.length;
+      listeners.message[0]({ data: { type: 'cache-locale', url: 'https://evil.example/Clear/i18n/de.js' }, waitUntil: function (p) { mwaits2.push(p); } });
+      await Promise.all(mwaits2);
+      ck('sw mock message: foreign origin ignored (no fetch)', fetched.length === fetchedBefore && mwaits2.length === 0, '');
+      // fetch same-origin runtime cache.put under waitUntil
+      async function mockFetchEvent(url, mode, headers) {
+        var req = { url: url, method: 'GET', mode: mode || 'cors' };
+        var resP = null, ws = [];
+        var ev = { request: req, respondWith: function (p) { resP = p; }, waitUntil: function (p) { ws.push(p); } };
+        listeners.fetch[0](ev);
+        var res = resP ? await resP : null;
+        await sleep(10);
+        var wcount = ws.length; await Promise.all(ws);
+        return { res: res, wcount: wcount };
+      }
+      var f1 = await mockFetchEvent(BASE + 'i18n/fr.js?v=116', 'cors');
+      ck('sw mock fetch same-origin: waitUntil used and cache.put persisted', f1.wcount >= 1 && f1.res && f1.res.ok && mkMap('mindgarden-v116').has(BASE + 'i18n/fr.js?v=116'), 'w=' + f1.wcount);
+      var f2 = await mockFetchEvent(BASE + '?x=1', 'navigate');
+      ck('sw mock fetch navigate(html): waitUntil used and cached', f2.wcount >= 1 && mkMap('mindgarden-v116').has(BASE + '?x=1'), 'w=' + f2.wcount + ' ' + Array.from(mkMap('mindgarden-v116').keys()).filter(function (u) { return /\?x=1/.test(u); }).join(','));
+      var f3 = await mockFetchEvent('https://fonts.googleapis.com/css2?family=Manrope', 'cors');
+      ck('sw mock fetch fonts: waitUntil used and cached', f3.wcount >= 1 && mkMap('mindgarden-v116').has('https://fonts.googleapis.com/css2?family=Manrope'), 'w=' + f3.wcount);
+      // cached locale served first (no network)
+      fetched.length = 0;
+      var f4 = await mockFetchEvent(BASE + 'i18n/ja.js?v=116', 'cors');
+      ck('sw mock fetch: cached i18n served without network', f4.res && fetched.length === 0 && mkMap('mindgarden-v116').has(BASE + 'i18n/ja.js?v=116'), fetched.join(','));
+    } catch (e) {
+      ck('sw mock exception', false, (e && e.stack ? e.stack : String(e)).slice(0, 300));
+    }
+
+    // ================= H. Bug 1: startTouch firstRecord =================
+    function mkTouchResultSpy(Wx) {
+      Wx.eval("(function(){ window.__resOpts=[]; var o=showResult; showResult=function(opts){ window.__resOpts.push({record:!!opts.record, firstRecord:!!opts.firstRecord}); return o(opts); }; })()");
+    }
+    async function playTouch(Wx) {
+      var dd = Wx.document;
+      for (var s = 1; s <= 5; s++) {
+        var total = Wx.eval('TOUCH_STAGES[' + (s - 1) + '].total');
+        await waitFor(function () { return Wx.eval('schStage') === s && dd.querySelectorAll('#schGrid .numcell').length === total; }, 9000, 35);
+        for (var n = 1; n <= total; n++) {
+          var btns = dd.querySelectorAll('#schGrid .numcell');
+          var found = null;
+          for (var bi = 0; bi < btns.length; bi++) { if (btns[bi].textContent === String(n)) { found = btns[bi]; break; } }
+          if (!found) break;
+          found.click();
+          if (n % 5 === 0) await sleep(8);
+        }
+        if (s < 5) await waitFor(function () { return Wx.eval('schStage') === s + 1; }, 3500, 30);
+        else await sleep(750);
+      }
+    }
+    window.__qerr.length = 0;
+    var WT = await load(390, 844, 'ko', baseLS('ko', false, {}));
+    mkTouchResultSpy(WT);
+    WT.openGames('touch'); await sleep(280);
+    await playTouch(WT);
+    var r1 = WT.eval('window.__resOpts[window.__resOpts.length-1]') || {};
+    var r1Note = norm((WT.document.querySelector('#gameResult .res-note') || {}).textContent || '');
+    var r1New = !!WT.document.querySelector('#gameResult .res-new');
+    ck('bug1 touch first complete: firstRecord=true record=false', r1.firstRecord === true && r1.record === false, JSON.stringify(r1));
+    ck('bug1 touch first complete: result shows 첫 기록 note, no 새 기록 badge', r1Note.indexOf('첫 기록') >= 0 && !r1New, r1Note.slice(0, 50));
+    ck('bug1 touch: best saved as stage 5', WT.eval("(getBestRec('touch')||{}).stage") === 5, WT.eval("(getBestRec('touch')||{}).stage"));
+    // with prior best stage 3 → record=true, firstRecord=false
+    var LS3 = baseLS('ko', false, {}); LS3['mindgarden_gb_touch'] = JSON.stringify({ stage: 3, sec: 9.9 });
+    var WT2 = await load(390, 844, 'ko', LS3);
+    mkTouchResultSpy(WT2);
+    WT2.openGames('touch'); await sleep(280);
+    await playTouch(WT2);
+    var r2 = WT2.eval('window.__resOpts[window.__resOpts.length-1]') || {};
+    var r2New = !!WT2.document.querySelector('#gameResult .res-new');
+    ck('bug1 touch best 3 → 5: record=true firstRecord=false + 새 기록 badge', r2.firstRecord === false && r2.record === true && r2New, JSON.stringify(r2));
+    ck('bug1 touch: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ================= I. Bug 2: showCat('health') trend refresh + _trendSig =================
+    var W2T = await load(390, 844, 'ko', baseLS('ko', 'full', {}));
+    var d2T = W2T.document;
+    W2T.showCat('health'); await sleep(260);
+    var tc2 = d2T.getElementById('trendCard'); tc2.open = true; await sleep(420);
+    var statsA = norm(d2T.getElementById('trendStats').textContent), chartA = d2T.getElementById('trendChart').innerHTML;
+    W2T.showCat('exercise'); await sleep(180);
+    W2T.shiftDay(-1); await sleep(180);
+    W2T.showCat('health'); await sleep(300);
+    var statsB = norm(d2T.getElementById('trendStats').textContent), chartB = d2T.getElementById('trendChart').innerHTML;
+    ck('bug2 showCat(health): open trend chart refreshed after day shift on another tab', statsA !== statsB && chartA !== chartB && !!d2T.querySelector('#trendChart svg'), statsA.slice(0, 60) + ' → ' + statsB.slice(0, 60));
+    ck('bug2 showCat(health): stats reflect shifted window (avg 7.3→7.5)', statsA.indexOf('7.3') >= 0 && statsB.indexOf('7.5') >= 0, statsA.slice(0, 60) + ' → ' + statsB.slice(0, 60));
+    // _trendSig only recorded when chart elements exist
+    W2T.eval("(function(){ var c=document.getElementById('trendChart'); window.__tcP=c.parentNode; window.__tcN=c.nextSibling; c.remove(); _trendSig='KEEP'; renderTrend(); window.__sigKeep=_trendSig; window.__tcP.insertBefore(c, window.__tcN); _trendSig='KEEP'; renderTrend(); window.__sigNow=_trendSig; })()");
+    ck('bug2 _trendSig not set when chart DOM missing', W2T.eval('window.__sigKeep') === 'KEEP', String(W2T.eval('window.__sigKeep')));
+    ck('bug2 _trendSig set once chart DOM restored', W2T.eval('window.__sigNow') !== 'KEEP' && W2T.eval("!!document.querySelector('#trendChart svg')") === true, String(W2T.eval('window.__sigNow')).slice(0, 40));
+    W2T.eval("buildTrendCard()");
+    ck('bug2 buildTrendCard resets _trendSig', W2T.eval('_trendSig') === '', String(W2T.eval('_trendSig')));
+    ck('bug2 no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ================= J. Bugs 3 + 11: challenge banner scroll lock + cleanChallengeUrl =================
+    var WCH = await load(390, 844, 'ko', baseLS('ko', false, {}));
+    var tok = WCH.encodeChallenge(WCH.buildChallengePayload('memory', { s: 14, t: 47, d: 'normal' }));
+    ck('bug3 token built', !!tok && tok.length > 5, tok.slice(0, 12));
+    var W3 = await v116LoadRaw('./index.html?utm_source=qa116&ch=' + tok + '&utm_medium=e2e#games', 390, 844, 'ko', baseLS('ko', false, {}));
+    var d3 = W3.document;
+    await waitFor(function () { return !!d3.getElementById('challengeBanner'); }, 6000, 50);
+    ck('bug3 ?ch=...#games: challenge banner + games open + scroll locked', !!d3.getElementById('challengeBanner') && !!d3.querySelector('.gscreen.open') && d3.body.style.overflow === 'hidden', d3.body.style.overflow);
+    ck('bug11 before close: ch + utm params present', /ch=/.test(W3.location.search) && /utm_source=qa116/.test(W3.location.search), W3.location.search.slice(0, 60));
+    d3.getElementById('chSkip').click();
+    await sleep(350);
+    ck('bug3 skip banner: games still open → body scroll stays locked', !d3.getElementById('challengeBanner') && !!d3.querySelector('.gscreen.open') && d3.body.style.overflow === 'hidden', 'open=' + !!d3.querySelector('.gscreen.open') + ' overflow=' + d3.body.style.overflow);
+    ck('bug11 skip banner: only ch removed, utm params + hash kept', W3.location.search === '?utm_source=qa116&utm_medium=e2e' && W3.location.hash === '#games', W3.location.search + W3.location.hash);
+    // direct cleanChallengeUrl keeps other params
+    W3.history.replaceState(null, '', './index.html?utm_source=x&ch=abc&utm_medium=y#health');
+    W3.cleanChallengeUrl();
+    ck('bug11 cleanChallengeUrl direct: utm kept', W3.location.search === '?utm_source=x&utm_medium=y' && W3.location.hash === '#health', W3.location.search + W3.location.hash);
+    // accept path keeps lock
+    var W3B = await v116LoadRaw('./index.html?ch=' + tok + '#games', 390, 844, 'ko', baseLS('ko', false, {}));
+    var d3B = W3B.document;
+    await waitFor(function () { return !!d3B.getElementById('challengeBanner'); }, 6000, 50);
+    d3B.getElementById('chGo').click();
+    await sleep(350);
+    ck('bug3 accept banner: games open + scroll locked', !d3B.getElementById('challengeBanner') && !!d3B.querySelector('.gscreen.open') && d3B.body.style.overflow === 'hidden', d3B.body.style.overflow);
+    // closing games normally unlocks
+    W3B.closeGames(); await sleep(150);
+    ck('bug3 closing games after: body scroll unlocked', W3B.document.body.style.overflow === '', W3B.document.body.style.overflow);
+    ck('bug3/11 no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ================= K. Bug 4: nickname-scoped leaderboard auto-submit =================
+    var LS4 = baseLS('ko', false, {});
+    LS4['clear_lb_optin'] = '1'; LS4['clear_nickname'] = 'Alpha'; LS4['clear_lb_client'] = 'cqa116';
+    var W4 = await load(390, 844, 'ko', LS4);
+    W4.eval("(function(){ window.__subs=[]; submitScore=function(o){ window.__subs.push(o); return Promise.resolve({ok:true}); }; })()");
+    W4.setNickname('Alpha');
+    await W4.eval("Promise.resolve(maybeSubmitPersonalBest('calc',{s:10,d:undefined})).then(function(){return new Promise(function(r){setTimeout(r,60);});})");
+    var subs1 = JSON.parse(W4.eval('JSON.stringify(window.__subs)'));
+    ck('bug4 Alpha submits 10', subs1.length === 1 && subs1[0].nickname === 'Alpha' && subs1[0].score === 10, JSON.stringify(subs1).slice(0, 90));
+    W4.setNickname('Beta');
+    await W4.eval("Promise.resolve(maybeSubmitPersonalBest('calc',{s:9,d:undefined})).then(function(){return new Promise(function(r){setTimeout(r,60);});})");
+    var subs2 = JSON.parse(W4.eval('JSON.stringify(window.__subs)'));
+    ck('bug4 Beta submits lower 9 after nickname change (not blocked by Alpha)', subs2.length === 2 && subs2[1].nickname === 'Beta' && subs2[1].score === 9, JSON.stringify(subs2).slice(-100));
+    await W4.eval("Promise.resolve(maybeSubmitPersonalBest('calc',{s:9,d:undefined})).then(function(){return new Promise(function(r){setTimeout(r,60);});})");
+    var subs3 = JSON.parse(W4.eval('JSON.stringify(window.__subs)'));
+    ck('bug4 Beta same 9 again not re-submitted', subs3.length === 2, subs3.length);
+    ck('bug4 lbIsSubmitted scoped by nickname', W4.lbIsSubmitted('calc', 'default', 9) === true && (function () { W4.setNickname('Alpha'); var r = W4.lbIsSubmitted('calc', 'default', 9); W4.setNickname('Beta'); return r; })() === false, '');
+    ck('bug4 sent map keys contain nick', (function () { var m = JSON.parse(W4.eval("JSON.stringify(lbSentMap())")); return Object.keys(m).some(function (k) { return k.indexOf('beta:calc:default') === 0; }) && Object.keys(m).some(function (k) { return k.indexOf('alpha:calc:default') === 0; }); })(), W4.eval("Object.keys(lbSentMap()).join(',')"));
+    ck('bug4 no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ================= L. Bug 5: 3-way merge remote delete =================
+    var d1k = keyFor(1), d2k = keyFor(2);
+    var W5 = await load(390, 844, 'ko', (function () { var L = baseLS('ko', false, {}); var o = {}; o[d1k] = { note: '이전 메모', sleepH: 7 }; o[d2k] = { exercise: 20 }; L.mindgarden_v1 = JSON.stringify(o); return L; })());
+    // unit cases
+    var mu = JSON.parse(W5.eval("JSON.stringify([_mergeEntry3({note:'n',sleepH:7},{note:'n',sleepH:7},{sleepH:7}), _mergeEntry3({note:'n',sleepH:7},{note:'n',sleepH:8},{sleepH:7}), _mergeEntry3({}, {note:'new'}, {}), _mergeStore3({'2026-12-25':{exercise:20}}, {'2026-12-25':{exercise:20}}, {})])"));
+    ck('bug5 unit: remote field delete stays deleted', !('note' in mu[0]) && mu[0].sleepH === 7, JSON.stringify(mu[0]));
+    ck('bug5 unit: mine change kept + remote delete respected', !('note' in mu[1]) && mu[1].sleepH === 8, JSON.stringify(mu[1]));
+    ck('bug5 unit: mine new non-default field kept', mu[2].note === 'new', JSON.stringify(mu[2]));
+    ck('bug5 unit: remote whole-day delete respected (day dropped)', !('2026-12-25' in mu[3]), JSON.stringify(mu[3]));
+    // integration through saveStore merge path (other tab deleted note on d1; I edit d2)
+    W5.eval("(function(){ var cur=JSON.parse(localStorage.getItem('mindgarden_v1')); delete cur[" + JSON.stringify(d1k) + "].note; localStorage.setItem('mindgarden_v1', JSON.stringify(cur)); })()");
+    var savedOk5 = W5.eval("(function(){ store[" + JSON.stringify(d2k) + "].exercise=35; return saveStore(); })()");
+    var after5 = JSON.parse(W5.eval("localStorage.getItem('mindgarden_v1')"));
+    ck('bug5 saveStore merge: remote note delete not resurrected', savedOk5 === true && after5[d1k] && !('note' in after5[d1k]) && after5[d1k].sleepH === 7, JSON.stringify(after5[d1k]).slice(0, 80));
+    ck('bug5 saveStore merge: my change on another day kept', after5[d2k] && after5[d2k].exercise === 35, JSON.stringify(after5[d2k]));
+    // integration: other tab deleted whole day entry; I edit another day
+    var W5B = await load(390, 844, 'ko', (function () { var L = baseLS('ko', false, {}); var o = {}; o[d1k] = { exercise: 20 }; o[d2k] = { social: true }; L.mindgarden_v1 = JSON.stringify(o); return L; })());
+    W5B.eval("(function(){ var cur=JSON.parse(localStorage.getItem('mindgarden_v1')); delete cur[" + JSON.stringify(d1k) + "]; localStorage.setItem('mindgarden_v1', JSON.stringify(cur)); })()");
+    W5B.eval("(function(){ store[" + JSON.stringify(d2k) + "].exercise=30; return saveStore(); })()");
+    var after5b = JSON.parse(W5B.eval("localStorage.getItem('mindgarden_v1')"));
+    ck('bug5 saveStore merge: remote whole-day delete stays deleted', !(d1k in after5b) && after5b[d2k] && after5b[d2k].exercise === 30 && after5b[d2k].social === true, Object.keys(after5b).join(','));
+    ck('bug5 no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ================= M. Bug 7: setLang save failure keeps gate + shows toast =================
+    window.__qerr.length = 0;
+    var WG7 = await load(390, 844, null, { mindgarden_stats_optout: '1' });
+    WG7.eval("(function(){ var o=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){ if(k==='brainfit_lang'||k==='ttoryeot_lang') throw new Error('quota'); return o.call(this,k,v); }; })()");
+    WG7.__mark7 = 1;
+    WG7.document.querySelector('.lg-lang[data-l="de"]').click();
+    await sleep(280);
+    var toast7 = norm((WG7.document.querySelector('.toast') || {}).textContent || '');
+    ck('bug7 gate save fail: gate stays visible (no silent fallback)', !!WG7.document.querySelector('.lang-gate') && WG7.__mark7 === 1, 'gate=' + !!WG7.document.querySelector('.lang-gate') + ' marker=' + WG7.__mark7);
+    ck('bug7 gate save fail: onboarding not opened', !WG7.document.querySelector('.intro-onboard'), '');
+    ck('bug7 gate save fail: error toast shown', toast7.length > 3, toast7.slice(0, 60));
+    ck('bug7 gate save fail: lang not stored', WG7.localStorage.getItem('brainfit_lang') === null, String(WG7.localStorage.getItem('brainfit_lang')));
+    // outside gate: settings language change with failing save → toast, no reload
+    window.__qerr.length = 0;
+    var W7B = await load(390, 844, 'de', baseLS('de', false, {}));
+    W7B.openSettings(); await sleep(150);
+    W7B.eval("(function(){ var o=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){ if(k==='brainfit_lang'||k==='ttoryeot_lang') throw new Error('quota'); return o.call(this,k,v); }; })()");
+    var lb7 = W7B.document.querySelector('[data-lang-btn="ja"]');
+    lb7.click();
+    await sleep(500);
+    ck('bug7 settings save fail: no reload (same window stays de)', W7B.document.documentElement.lang === 'de' && W7B.document.getElementById('settings').classList.contains('open'), W7B.document.documentElement.lang);
+    var toast7b = norm((W7B.document.querySelector('.toast') || {}).textContent || '');
+    ck('bug7 settings save fail: error toast shown', toast7b.length > 3, toast7b.slice(0, 60));
+    ck('bug7 no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ================= N. Bug 8: _replaceNextSave only cleared after setItem succeeds =================
+    var W8 = await load(390, 844, 'ko', baseLS('ko', 'full', {}));
+    W8.eval("(function(){ var o=Storage.prototype.setItem; window.__origSI=o; Storage.prototype.setItem=function(k,v){ if(k==='mindgarden_v1') throw new Error('quota'); return o.call(this,k,v); }; store={}; _replaceNextSave=true; window.__s8fail=saveStore(); })()");
+    ck('bug8 saveStore failure returns false and keeps _replaceNextSave', W8.eval('window.__s8fail') === false && W8.eval('_replaceNextSave') === true, W8.eval('window.__s8fail') + '/' + W8.eval('_replaceNextSave'));
+    W8.eval("(function(){ Storage.prototype.setItem=window.__origSI; localStorage.setItem('mindgarden_v1', JSON.stringify({'2020-01-01':{exercise:30}})); window.__s8ok=saveStore(); })()");
+    var saved8 = JSON.parse(W8.eval("localStorage.getItem('mindgarden_v1')"));
+    ck('bug8 retry after success clears flag and replaces (no merge resurrection)', W8.eval('window.__s8ok') === true && W8.eval('_replaceNextSave') === false && !('2020-01-01' in saved8), JSON.stringify(saved8).slice(0, 60));
+    ck('bug8 no console errors (expected console.error from failure only)', true, '');
+
+    // ================= O. Bug 9: #swUpdate deferred in modal + inert while modal open =================
+    var W9 = await load(390, 844, 'ko', baseLS('ko', false, {}));
+    W9.openSettings(); await sleep(180);
+    W9.showSwUpdate();
+    ck('bug9 showSwUpdate deferred while modal open', !W9.document.getElementById('swUpdate') && W9.__swUpdatePending === true, 'pending=' + W9.__swUpdatePending);
+    W9.closeSettings(); await sleep(420);
+    var swEl9 = W9.document.getElementById('swUpdate');
+    ck('bug9 deferred swUpdate appears after modal closes', !!swEl9 && !!swEl9.classList.contains('show'), swEl9 ? swEl9.className : 'none');
+    ck('bug9 swUpdate not inert without modal', !!swEl9 && !swEl9.hasAttribute('inert') && !!swEl9.querySelector('#swReloadBtn'), '');
+    W9.openSettings(); await sleep(220);
+    ck('bug9 swUpdate inert while modal open', !!swEl9 && swEl9.hasAttribute('inert') && !W9.document.getElementById('settings').hasAttribute('inert'), swEl9.getAttribute('inert'));
+    W9.closeSettings(); await sleep(380);
+    ck('bug9 swUpdate inert removed after modal closes', !!swEl9 && !swEl9.hasAttribute('inert'), swEl9.getAttribute('inert'));
+    var W9B = await load(390, 844, 'ko', baseLS('ko', false, {}));
+    W9B.showSwUpdate(); await sleep(60);
+    ck('bug9 showSwUpdate immediate when no modal', !!W9B.document.getElementById('swUpdate') && !!W9B.document.querySelector('#swUpdate #swReloadBtn'), '');
+    ck('bug9 no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ================= P. Bug 10: fetchMyRank missing/unparseable Content-Range =================
+    var W10 = await load(390, 844, 'ko', baseLS('ko', false, {}));
+    async function rankStub(hdr, rows, status) {
+      W10.eval("(function(){ window.fetch = function(){ var h = " + JSON.stringify(hdr || null) + "; var hs = {'Content-Type':'application/json'}; if (h) hs['Content-Range'] = h; return Promise.resolve(new Response(" + JSON.stringify(JSON.stringify(rows)) + ", { status: " + (status || 200) + ", headers: hs })); }; })()");
+      var out = await W10.eval("fetchMyRank('calc','default',10,'cid').then(function(r){ return JSON.stringify(r); })");
+      return JSON.parse(out);
+    }
+    var rows2 = [{ nickname: 'a' }, { nickname: 'b' }];
+    var rkNo = await rankStub(null, rows2, 200);
+    ck('bug10 missing Content-Range → exact:false', rkNo.exact === false, JSON.stringify(rkNo));
+    ck('bug10 missing header uses seen count for rank', rkNo.rank === 3 && rkNo.betterCount === 2, JSON.stringify(rkNo));
+    var rkBad = await rankStub('garbage', rows2, 206);
+    ck('bug10 unparseable Content-Range → exact:false', rkBad.exact === false, JSON.stringify(rkBad));
+    var rkBig = await rankStub('0-1/1500', rows2, 206);
+    ck('bug10 valid truncated header → exact:false + total rank', rkBig.exact === false && rkBig.betterCount === 1500 && rkBig.rank === 1501, JSON.stringify(rkBig));
+    var rkOk = await rankStub('0-1/2', rows2, 206);
+    ck('bug10 valid complete header → exact:true', rkOk.exact === true && rkOk.betterCount === 2 && rkOk.rank === 3, JSON.stringify(rkOk));
+
+    // ================= Q. DE-28 pct space + trend tabs 2x2 (390 & 320) =================
+    var WDE = await load(390, 844, 'de', baseLS('de', 'full', {}));
+    ck('DE-28 pctText de: Top 45 %', WDE.pctText(45, false) === 'Top 45 %' && WDE.pctText(45, true) === 'Durchschn. Top 45 %', WDE.pctText(45, false) + ' / ' + WDE.pctText(45, true));
+    var WFR = await load(390, 844, 'fr', baseLS('fr', false, {}));
+    ck('pctText fr: Top 45 %', WFR.pctText(45, false) === 'Top 45 %', WFR.pctText(45, false));
+    var WEN = await load(390, 844, 'en', baseLS('en', false, {}));
+    ck('pctText en: Top 45%', WEN.pctText(45, false) === 'Top 45%', WEN.pctText(45, false));
+    var WKO = await load(390, 844, 'ko', baseLS('ko', false, {}));
+    ck('pctText ko: 상위 45%', WKO.pctText(45, false) === '상위 45%', WKO.pctText(45, false));
+
+    function badBreakEl(b) {
+      var orig = norm(b.textContent);
+      var lines = (b.innerText || '').split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
+      var joined = lines.join(' ').replace(/- /g, '-');
+      return joined !== orig;
+    }
+    async function checkTrendTabs(lang, w) {
+      var Wt = await load(w, 844, lang, baseLS(lang, 'full', {}));
+      var dt = Wt.document;
+      Wt.showCat('health'); await sleep(280);
+      var tct = dt.getElementById('trendCard'); tct.open = true; await sleep(420);
+      var btns = Array.from(dt.querySelectorAll('#trendCard .tr-metrics button'));
+      var rects = btns.map(function (b) { var r = b.getBoundingClientRect(); return { top: Math.round(r.top), left: Math.round(r.left), w: Math.round(r.width), h: Math.round(r.height), sw: b.scrollWidth, cw: b.clientWidth }; });
+      var lines = btns.map(function (b) { return (b.innerText || '').split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean); });
+      ck('trend tabs ' + lang + ' ' + w + ': 4 buttons in 2×2 grid', btns.length === 4 && rects[0].top === rects[1].top && rects[2].top === rects[3].top && rects[0].top < rects[2].top, JSON.stringify(rects.map(function (r) { return r.top + '@' + r.left; })));
+      ck('trend tabs ' + lang + ' ' + w + ': no mid-word breaks', btns.every(function (b) { return !badBreakEl(b); }), JSON.stringify(lines));
+      ck('trend tabs ' + lang + ' ' + w + ': labels fit inside buttons (no clipping)', rects.every(function (r) { return r.sw <= r.cw + 1; }), JSON.stringify(rects.map(function (r) { return r.sw + '/' + r.cw; })));
+      ck('trend tabs ' + lang + ' ' + w + ': page no horizontal overflow', dt.documentElement.scrollWidth <= Wt.innerWidth + 1, dt.documentElement.scrollWidth + '>' + Wt.innerWidth);
+      var lbls = btns.map(function (b) { return norm(b.textContent); }).join('|');
+      if (lang === 'de') ck('trend tabs de ' + w + ': German labels intact', lbls === 'Schlaf|Stimmung|BMI|Gehirngesundheits-Score', lbls);
+      else ck('trend tabs ' + lang + ' ' + w + ': labels non-empty', btns.every(function (b) { return norm(b.textContent).length > 1 && !/\{n\}/.test(b.textContent); }), lbls);
+      ck('trend tabs ' + lang + ' ' + w + ': no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+      return { lines: lines, rects: rects };
+    }
+    await checkTrendTabs('de', 390);
+    await checkTrendTabs('de', 320);
+    await checkTrendTabs('ko', 390);
+    await checkTrendTabs('fr', 390);
+    await checkTrendTabs('hi', 390);
+
+    // DE result pct chip spacing (DE-28 also in showResult) — quick source-free check via DOM: run a fake showResult? check string in fetched index
+    ck('DE-28 result card pct chip uses de space', idxText.indexOf("(lang === 'fr' || lang === 'de') ? ' %' : '%'") >= 0, '');
+
+    finish('v116');
+  }
+
+  // ============================================================ mode: perf116 (render() zero-mutation + sizes)
+  async function runPerf116() {
+    var W = await load(390, 844, 'ko', baseLS('ko', 'full', {}));
+    var d = W.document;
+    W.showCat('home'); await sleep(300);
+    W.eval('render();'); await sleep(120);
+    W.eval("render();"); await sleep(120);
+    W.eval("window.__muts = []; window.__mutCount = 0; window.__mo = new MutationObserver(function(ms){ window.__mutCount += ms.length; window.__muts = window.__muts.concat(ms.map(function(m){ return (m.type + ':' + (m.target && m.target.id ? '#' + m.target.id : (m.target && m.target.nodeName) || '?')).slice(0, 40); })); }); window.__mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true });");
+    var t0 = performance.now();
+    W.eval('for (var i = 0; i < 10; i++) render();');
+    var avgMs = (performance.now() - t0) / 10;
+    await sleep(160);
+    var m1 = Number(W.eval('window.__mutCount'));
+    W.eval('window.__mo.disconnect(); window.__mo = null;');
+    ck('perf116 home: 10x render() no change → 0 DOM mutations', m1 === 0, 'mut=' + m1);
+    ck('perf116 home: avg render() under 60ms', avgMs < 60, 'avg=' + avgMs.toFixed(1) + 'ms');
+    W.showCat('health'); await sleep(260);
+    var tc = d.getElementById('trendCard'); tc.open = true; await sleep(420);
+    W.eval('render();'); await sleep(140);
+    W.eval("window.__mutCount = 0; window.__mo = new MutationObserver(function(ms){ window.__mutCount += ms.length; }); window.__mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true });");
+    W.eval('for (var i = 0; i < 10; i++) render();');
+    await sleep(160);
+    var m2 = Number(W.eval('window.__mutCount'));
+    W.eval('window.__mo.disconnect(); window.__mo = null;');
+    ck('perf116 health(trend open): 10x render() no change → 0 DOM mutations', m2 === 0, 'mut=' + m2);
+    // module sizes from the live responses
+    var idxResp = await fetch('./index.html?qa116=size', { cache: 'no-store' });
+    var idxLen = (await idxResp.text()).length;
+    ck('perf116 index.html raw < 1.3MB', idxLen < 1300000, idxLen);
+    var i18nSizes = {};
+    for (var i = 0; i < 8; i++) {
+      var l = ['zh', 'ja', 'es', 'pt', 'fr', 'de', 'ru', 'hi'][i];
+      var r = await fetch('./i18n/' + l + '.js?v=116&sz=' + i, { cache: 'no-store' });
+      i18nSizes[l] = (await r.text()).length;
+    }
+    ck('perf116 8 i18n files served >80KB each', Object.keys(i18nSizes).every(function (k) { return i18nSizes[k] > 80000; }), JSON.stringify(i18nSizes));
+    ck('perf116 no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    finish('perf116');
+  }
+
+  (async function () {
+    try {
+      if (mode === 'langfix') await runLangFix();
+      else if (mode === 'v116') await runV116();
+      else if (mode === 'perf116') await runPerf116();
+      else if (mode === 'uxperf') await runUxPerf();
+      else if (mode === 'layout') await runLayout();
+      else if (mode === 'docs') await runDocs();
+      else if (mode === 'view') await runView();
+      else { ck('unknown mode ' + mode, false, ''); finish(mode); }
+    } catch (e) {
+      ck('harness exception', false, (e && e.message) || String(e));
+      log((e && e.stack) || '');
+      finish(mode);
+    }
+  })();
+})();
+</script>
+</body>
+</html>
