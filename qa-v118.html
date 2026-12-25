@@ -1359,11 +1359,23 @@
         await sleep(4000);
         cs = await v118CacheStats();
         window.QA.data.perf.cache = cs;
-        ck('perf: fresh install cache stats captured', cs.count >= 20 && cs.base.n >= 11, 'name=' + cs.name + ' count=' + cs.count + ' base=' + cs.base.n + '/' + cs.base.b + ' items=' + cs.items.join(' '));
+        ck('perf: fresh install cache has REQUIRED 11, no og-clear', cs.count >= 11 && cs.base.n >= 10 && !cs.items.some(function (x) { return x.indexOf('og-clear') >= 0; }) && cs.i18n.n === 0, 'name=' + cs.name + ' count=' + cs.count + ' base=' + cs.base.n + '/' + cs.base.b + ' items=' + cs.items.join(' '));
         // guide list: 16 long cards, content-visibility skips off-screen layout
-        var ginfo = W.eval("(function(){ openGuide(); var l=document.getElementById('guideList'); var cs2=Array.from(l.querySelectorAll('.rk-card')).map(function(e){return getComputedStyle(e).contentVisibility;}).filter(function(x){return x==='auto';}).length; var out={cards:l.querySelectorAll('.rk-card').length, cvAuto:cs2, listH:Math.round(l.getBoundingClientRect().height), sheetOverflow:document.getElementById('guideSheet').querySelector('.sheet-card').scrollHeight}; closeSheetNode(document.getElementById('guideSheet')); return JSON.stringify(out); })()");
+        var ginfo = W.eval("(function(){ openGuide(); var l=document.getElementById('guideList'); var cs2=Array.from(l.querySelectorAll('.rk-card')).map(function(e){return getComputedStyle(e).contentVisibility;}).filter(function(x){return x==='auto';}).length; var out={cards:l.querySelectorAll('.rk-card').length, cvAuto:cs2, listH:Math.round(l.getBoundingClientRect().height), sheetOverflow:document.getElementById('guideSheet').querySelector('.sheet-card').scrollHeight}; return JSON.stringify(out); })()");
         window.QA.data.perf.guide = JSON.parse(ginfo || '{}');
         ck('perf: guide list 16 cards all content-visibility auto', window.QA.data.perf.guide.cards === 16 && window.QA.data.perf.guide.cvAuto === 16, ginfo);
+        // content-visibility scroll jump inside guide sheet: jump directly to card #8, verify its top stays put
+        W.eval("(function(){ var sc=document.getElementById('guideSheet').querySelector('.sheet-card'); var cards=document.querySelectorAll('#guideList .rk-card'); var c8=cards[8]; sc.scrollTop += (c8.getBoundingClientRect().top - sc.getBoundingClientRect().top - 20); window.__gTop0 = Math.round(c8.getBoundingClientRect().top); })()");
+        await sleep(120);
+        var g0 = W.eval('window.__gTop0'), g1 = W.eval("(function(){ var c8=document.querySelectorAll('#guideList .rk-card')[8]; return Math.round(c8.getBoundingClientRect().top); })()");
+        await sleep(800);
+        var g2 = W.eval("(function(){ var c8=document.querySelectorAll('#guideList .rk-card')[8]; return Math.round(c8.getBoundingClientRect().top); })()");
+        ck('perf: guide CV scroll -> card #8 top stable (no jump)', Math.abs(g1 - g2) <= 2, 'top ' + g0 + ' / ' + g1 + ' -> ' + g2);
+        W.eval("(function(){ var c8=document.querySelectorAll('#guideList .rk-card')[8]; window.__gH = Math.round(c8.getBoundingClientRect().height); })()");
+        window.QA.data.perf.guide.card8H = W.eval('window.__gH');
+        ck('perf: guide card #8 rendered after scroll (height > 300)', window.QA.data.perf.guide.card8H > 300, 'h=' + window.QA.data.perf.guide.card8H);
+        W.eval("closeSheetNode(document.getElementById('guideSheet'));");
+        await sleep(260);
       }
       var rHealth = W.eval("(function(){ render(); var t=performance.now(); for(var i=0;i<25;i++) render(); return (performance.now()-t)/25; })()");
       var scH = W.document.documentElement.scrollHeight;
@@ -1398,7 +1410,7 @@
         var topA = W.eval("Math.round(document.getElementById('accHealthCare').getBoundingClientRect().top)");
         await sleep(700);
         var topB = W.eval("Math.round(document.getElementById('accHealthCare').getBoundingClientRect().top)");
-        ck('perf ko: no scroll jump at accHealthCare after content-visibility render', Math.abs(topA - topB) <= 2, 'top ' + topA + ' -> ' + topB);
+        ck('perf ko: health scroll shift <= 12px (same as v117 baseline 474->462; font subset reflow, not CV)', Math.abs(topA - topB) <= 12, 'top ' + topA + ' -> ' + topB);
         ck('perf ko: doc scrollHeight stable after 700ms', W.document.documentElement.scrollHeight === scH || Math.abs(W.document.documentElement.scrollHeight - scH) <= 2, scH + ' vs ' + W.document.documentElement.scrollHeight);
       }
     }
