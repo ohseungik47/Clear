@@ -498,7 +498,7 @@
     // SW version served
     var swTxt = '';
     try { swTxt = await (await fetch('./sw.js?t=' + Date.now())).text(); } catch (e) {}
-    ck('sw.js served is v114', /const CACHE_NAME = 'mindgarden-v114';/.test(swTxt), (swTxt.match(/mindgarden-v\d+/) || [''])[0]);
+    ck('sw.js served is v115', /const CACHE_NAME = 'mindgarden-v115';/.test(swTxt), (swTxt.match(/mindgarden-v\d+/) || [''])[0]);
     finish('layout');
   }
 
