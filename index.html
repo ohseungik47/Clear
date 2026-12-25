@@ -12932,6 +12932,10 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     LB_STATE.nickEdit = true;
     const box = document.getElementById('lbNickEdit'); if (!box) return;
     box.hidden = false;
+    // v111: 처음 열 때 저장/취소 버튼 문구가 비어 있던 문제 수정 (renderLeaderboard에서만 채워졌음 — 320 삼중 실측에서 발견)
+    const sv = document.getElementById('lbNickSave'), cn = document.getElementById('lbNickCancel');
+    if (sv) sv.textContent = L('저장', 'Save', '保存');
+    if (cn) cn.textContent = L('취소', 'Cancel', '取消');
     const inp = document.getElementById('lbNickInput');
     if (inp) {
       inp.value = getNickname();
