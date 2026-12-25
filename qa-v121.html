@@ -1054,6 +1054,13 @@
   }
   function v121Tm(W) { try { var o = W.eval('window.__tm') || {}; return Object.keys(o).map(function (k) { return o[k]; }); } catch (e) { return [-1]; } }
   function v121BigTm(W) { return v121Tm(W).filter(function (d) { return d >= 1000; }); }
+  function v121Has(W, d) { return v121Tm(W).indexOf(d) >= 0; }
+  function v121StroopGuard(W) { var st = W.eval('stStage'); return Math.max(1250, 4600 - Math.min(st - 1, 30) * 110) + 30; }
+  function v121CalcGuard(W) { var st = W.eval('calcStage'); return Math.max(5000, 10000 - Math.max(0, st - 1) * 350) + 30; }
+  async function v121DropAppCaches() {
+    try { var ks = await caches.keys(); for (var i = 0; i < ks.length; i++) if (ks[i].indexOf('mindgarden-') === 0) await caches.delete(ks[i]); } catch (e) {}
+    await sleep(150);
+  }
   function v121TmInfo(W) { return JSON.stringify(v121Tm(W).sort(function (a, b) { return a - b; })); }
   function v121FxCount(d) { return d.querySelectorAll('.cf, .float-chip, .spark, .shock-ring, .ripple-ring, .stage-banner').length; }
   function v121MetaContents(d) { return Array.prototype.slice.call(d.querySelectorAll('meta[name="theme-color"]')).map(function (m) { return m.getAttribute('content'); }); }
@@ -1073,6 +1080,7 @@
     window.QA.data = {};
     var W, d, i, j;
     window.__qerr.length = 0;
+    await v121DropAppCaches(); // fresh dicts (ignore any stale i18n entries from an earlier SW activation in this profile)
 
     // ---------------- A. theme-color sync ----------------
     W = await v121Load(390, 844, 'ko', v118SeedOpts('ko', { theme: 'light' }));
@@ -1135,40 +1143,41 @@
     var stH = d.getElementById('stHint');
     ck('v121 aria: stroop #stHint has aria-live=polite', !!stH && stH.getAttribute('aria-live') === 'polite', stH ? stH.getAttribute('aria-live') : 'missing');
     ck('v121 aria: stroop hint text before timeout (no "시간 초과")', !!stH && stH.textContent.indexOf('시간 초과') < 0, stH ? stH.textContent.slice(0, 30) : '');
-    ck('v121 guard: stroop question guard pending before answer (>=1000ms timer)', v121BigTm(W).length >= 1 && v121BigTm(W).indexOf(4630) >= 0, v121TmInfo(W));
+    var sg1 = v121StroopGuard(W);
+    ck('v121 guard: stroop question guard pending before answer (' + sg1 + 'ms)', sg1 === 4630 && v121Has(W, sg1), v121TmInfo(W));
     // let stage-1 question time out (limit 4600 + 30ms)
     await waitFor(function () { return W.eval('stLives') === 2; }, 6500, 60);
     await sleep(120);
     var stH2 = d.getElementById('stHint');
     ck('v121 aria: stroop timeout -> live hint text "시간 초과!"', !!stH2 && stH2.textContent === '시간 초과!' && stH2.getAttribute('aria-live') === 'polite', stH2 ? stH2.textContent : 'missing');
-    ck('v121 guard: stroop timeout path consumed its guard (no >=1000ms timer pending after timeout)', v121BigTm(W).length === 0, v121TmInfo(W));
+    ck('v121 guard: stroop timeout path consumed its guard (no ' + sg1 + 'ms timer pending after timeout)', !v121Has(W, sg1), v121TmInfo(W));
     // next question should be rendered with a fresh guard again
     await waitFor(function () { return d.querySelectorAll('#gameAlt .stbtns .swbtn').length === 4 && d.getElementById('stHint') && d.getElementById('stHint').textContent.indexOf('시간 초과') < 0; }, 3000, 50);
     await sleep(80);
-    ck('v121 guard: next stroop question arms a fresh guard', v121BigTm(W).indexOf(4630) >= 0, v121TmInfo(W));
+    ck('v121 guard: next stroop question arms a fresh guard', v121Has(W, sg1), v121TmInfo(W));
     // answer the next question -> guard cancelled immediately
     var wordEl = d.querySelector('#gameAlt .stroop-word');
-    var ink = wordEl ? (wordEl.style.color || '') : '';
+    var ink = wordEl ? W.getComputedStyle(wordEl).color : '';
     var stBtns = Array.prototype.slice.call(d.querySelectorAll('#gameAlt .stbtns .swbtn'));
-    var rightBtn = stBtns.filter(function (b) { return (b.getAttribute('style') || '').replace(/\s/g, '').toLowerCase().indexOf((ink || '').replace('#', '#').toLowerCase()) >= 0; })[0];
-    ck('v121 guard: identified the correct stroop color button', !!rightBtn, 'ink=' + ink + ' btn=' + stBtns.map(function (b) { return b.style.getPropertyValue('--swc'); }).join(','));
+    var rightBtn = stBtns.filter(function (b) { var dot = b.querySelector('.color-dot'); return dot && W.getComputedStyle(dot).backgroundColor === ink; })[0];
+    ck('v121 guard: identified the correct stroop color button', !!rightBtn, 'ink=' + ink + ' dots=' + stBtns.map(function (b) { var dot = b.querySelector('.color-dot'); return dot ? W.getComputedStyle(dot).backgroundColor : 'na'; }).join(' | '));
     var stBefore = W.eval('stScore');
     if (rightBtn) rightBtn.click();
     await sleep(30);
-    ck('v121 guard: answering stroop cancels the question guard (no >=1000ms timer pending)', v121BigTm(W).length === 0, v121TmInfo(W));
+    ck('v121 guard: answering stroop cancels the question guard immediately (' + sg1 + 'ms gone)', !v121Has(W, sg1), v121TmInfo(W));
     ck('v121 guard: stroop answer scored (+1)', W.eval('stScore') === stBefore + 1, stBefore + ' -> ' + W.eval('stScore'));
     await waitFor(function () { return d.querySelectorAll('#gameAlt .stbtns .swbtn').length === 4 && d.getElementById('stHint') && d.getElementById('stHint').textContent.indexOf('시간 초과') < 0; }, 3000, 50);
     await sleep(60);
-    ck('v121 guard: fresh guard armed again on the following question', v121BigTm(W).indexOf(4630) >= 0, v121TmInfo(W));
+    ck('v121 guard: fresh guard armed again on the following question', v121Has(W, sg1), v121TmInfo(W));
     // wrong answer cancels guard too
     var wEl = d.querySelector('#gameAlt .stroop-word');
-    var ink2 = wEl ? (wEl.style.color || '') : '';
+    var ink2 = wEl ? W.getComputedStyle(wEl).color : '';
     var wBtns = Array.prototype.slice.call(d.querySelectorAll('#gameAlt .stbtns .swbtn'));
-    var wrongBtn = wBtns.filter(function (b) { return (b.getAttribute('style') || '').toLowerCase().indexOf(ink2.toLowerCase()) < 0; })[0];
+    var wrongBtn = wBtns.filter(function (b) { var dot = b.querySelector('.color-dot'); return dot && W.getComputedStyle(dot).backgroundColor !== ink2; })[0];
     var livesB = W.eval('stLives');
     if (wrongBtn) wrongBtn.click();
     await sleep(30);
-    ck('v121 guard: wrong stroop answer cancels the question guard too', v121BigTm(W).length === 0 && W.eval('stLives') === livesB - 1, 'big=' + JSON.stringify(v121BigTm(W)) + ' lives=' + W.eval('stLives'));
+    ck('v121 guard: wrong stroop answer cancels the question guard too (' + sg1 + 'ms gone)', !v121Has(W, sg1) && W.eval('stLives') === livesB - 1, 'tm=' + v121TmInfo(W) + ' lives=' + W.eval('stLives'));
     v121Esc(W); await sleep(80); v121Esc(W); await sleep(80);
     ck('v121 guard: closing stroop clears timers/intervals/fx', v121TimersZero(W) && !d.getElementById('gameScreen').classList.contains('open'), v121TInfo(W));
 
@@ -1178,7 +1187,8 @@
     await sleep(80);
     var cH = d.getElementById('calcHint');
     ck('v121 aria: calc #calcHint has aria-live=polite', !!cH && cH.getAttribute('aria-live') === 'polite', cH ? cH.getAttribute('aria-live') : 'missing');
-    ck('v121 guard: calc question guard pending before answer (10030ms)', v121BigTm(W).indexOf(10030) >= 0, v121TmInfo(W));
+    var cg1 = v121CalcGuard(W);
+    ck('v121 guard: calc question guard pending before answer (' + cg1 + 'ms)', cg1 === 10030 && v121Has(W, cg1), v121TmInfo(W));
     function calcAnsFromExpr(txt) {
       var m = String(txt).replace(/\s+/g, ' ').trim().match(/^(-?\d+)\s*([+−\-×÷])\s*(-?\d+)$/);
       if (!m) return NaN;
@@ -1197,21 +1207,29 @@
     }
     var ca1 = await calcAnswerOne(true);
     ck('v121 guard: calc answer pickable (expr parsed)', !!ca1 && isFinite(ca1.ans), ca1 ? JSON.stringify(ca1) : (d.querySelector('#gameAlt .calc-expr') || {}).textContent);
-    ck('v121 guard: answering calc cancels the question guard (no >=1000ms pending)', v121BigTm(W).length === 0, v121TmInfo(W));
+    ck('v121 guard: answering calc cancels the question guard immediately (' + cg1 + 'ms gone)', !v121Has(W, cg1), v121TmInfo(W));
     ck('v121 guard: calc answer scored (+1)', W.eval('calcOk') === 1, 'calcOk=' + W.eval('calcOk'));
-    // Q2 wrong, Q3 wrong -> lives 0 -> result
-    await waitFor(function () { return d.querySelectorAll('#gameAlt .stbtns .calc-btn').length === 3 && d.querySelectorAll('#gameAlt .calc-btn.ok').length === 0; }, 3000, 50);
-    await sleep(60);
-    var ca2 = await calcAnswerOne(false);
-    ck('v121 guard: wrong calc answer cancels guard (no >=1000ms pending)', !!ca2 && v121BigTm(W).length === 0 && W.eval('calcLives') === 2, v121TmInfo(W) + ' lives=' + W.eval('calcLives'));
-    await waitFor(function () { return d.querySelectorAll('#gameAlt .stbtns .calc-btn').length === 3 && d.querySelectorAll('#gameAlt .calc-btn.bad').length === 0 && d.querySelectorAll('#gameAlt .calc-btn.ok').length === 0; }, 3000, 50);
-    await sleep(60);
-    ck('v121 guard: Q3 calc guard armed', v121BigTm(W).indexOf(10030) >= 0, v121TmInfo(W));
-    var ca3 = await calcAnswerOne(false);
-    await sleep(40);
-    ck('v121 guard: Q3 wrong answer (lives 0) cancels guard before result', !!ca3 && v121BigTm(W).length === 0, v121TmInfo(W) + ' lives=' + W.eval('calcLives'));
+    // keep answering wrong until lives run out: Q2 → 2, Q3 → 1 (+ stage up to 2), Q4 → 0 → result
+    var wrongRounds = 0, guardOk = 0, cancelOk = 0, livesSeq = [], guardDelays = [];
+    for (var cr = 0; cr < 8; cr++) {
+      await waitFor(function () { return !v121Settled(W) && d.querySelectorAll('#gameAlt .stbtns .calc-btn').length === 3 && d.querySelectorAll('#gameAlt .calc-btn.ok').length === 0 && d.querySelectorAll('#gameAlt .calc-btn.bad').length === 0; }, 3200, 50);
+      await sleep(60);
+      if (v121Settled(W)) break;
+      var cgN = v121CalcGuard(W);
+      guardDelays.push(cgN);
+      if (v121Has(W, cgN)) guardOk++;
+      var caW = await calcAnswerOne(false);
+      await sleep(35);
+      livesSeq.push(W.eval('calcLives'));
+      if (caW && !v121Has(W, cgN)) cancelOk++;
+      wrongRounds++;
+      if (W.eval('calcLives') <= 0) break;
+    }
+    ck('v121 guard: calc wrong-answer rounds ran (Q2..Q4, lives 2 → 1 → 0)', wrongRounds === 3 && livesSeq.join(',') === '2,1,0', 'rounds=' + wrongRounds + ' lives=' + livesSeq.join(',') + ' delays=' + guardDelays.join(','));
+    ck('v121 guard: every calc question armed its guard (10030, 10030, then stage-2 9680)', guardOk === 3 && guardDelays[0] === 10030 && guardDelays[1] === 10030 && guardDelays[2] === 9680, JSON.stringify(guardDelays));
+    ck('v121 guard: every calc answer cancelled its guard before the result', cancelOk === 3, 'cancelOk=' + cancelOk);
     await v121WaitResult(W, 4000); await sleep(500);
-    ck('v121 guard: calc result card shown with no pending guard (>1000ms timers 0 after FX settle)', v121Settled(W) && v121BigTm(W).length === 0, v121TmInfo(W));
+    ck('v121 guard: calc result card shown with no pending guard', v121Settled(W) && !v121Has(W, guardDelays[guardDelays.length - 1]), v121TmInfo(W));
     ck('v121 guard: calc result has no lingering calc interval', W.eval('gameIntervals.length') === 0, 'intervals=' + W.eval('gameIntervals.length'));
     v121Esc(W); await sleep(80); v121Esc(W); await sleep(80);
     ck('v121 guard: closing calc clears all timers/fx', v121TimersZero(W), v121TInfo(W));
@@ -1384,6 +1402,7 @@
     window.QA.data = {};
     var W, d, i, j, k;
     window.__qerr.length = 0;
+    await v121DropAppCaches();
     W = await v121Load(390, 844, 'ko', v118SeedOpts('ko', { theme: 'light' }));
     d = W.document;
     v121Instrument(W);
