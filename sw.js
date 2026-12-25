@@ -1,6 +1,6 @@
-// v115: 소수점 로케일(fmtDec)·마이너 언어 마감·render() 무변경 0 Mutation | // v114: 언어 메이저·공통 버그 수정 + UX/성능 | v112: 버전 갱신(캐시 셸 동일) | v111: Supabase GET(순위표) 캐시 제외(폰트 호스트만 외부 캐시)·캐시 정리 범위(mindgarden-*)·선택 자산 대기 상한·HTML 응답만 캐시 | v110: 삼중 모드·펼친 접기·의사요소 대비 보정, 온보딩 이미지 지연 로딩 | v109: 접근성(대비·터치·포커스 트랩)·게임 엣지·새 버전 안내
+// v116: i18n 사전 분리(런타임 캐시 waitUntil·활성 언어 캐시 메시지·구 캐시 i18n 이관) | v115: 소수점 로케일(fmtDec)·마이너 언어 마감·render() 무변경 0 Mutation | // v114: 언어 메이저·공통 버그 수정 + UX/성능 | v112: 버전 갱신(캐시 셸 동일) | v111: Supabase GET(순위표) 캐시 제외(폰트 호스트만 외부 캐시)·캐시 정리 범위(mindgarden-*)·선택 자산 대기 상한·HTML 응답만 캐시 | v110: 삼중 모드·펼친 접기·의사요소 대비 보정, 온보딩 이미지 지연 로딩 | v109: 접근성(대비·터치·포커스 트랩)·게임 엣지·새 버전 안내
 //      페이지 이동은 네트워크 우선(오프라인이면 캐시), 정적 자산은 캐시 우선으로 비행기 모드에서도 동작
-const CACHE_NAME = 'mindgarden-v115';
+const CACHE_NAME = 'mindgarden-v116';
 // 필수 앱 셸: 하나라도 캐시에 들어오지 못하면 설치를 실패시켜 기존 정상 캐시와 구 워커를 그대로 둬요.
 const REQUIRED_ASSETS = [
   './',
@@ -70,10 +70,44 @@ self.addEventListener('activate', (event) => {
     if (full) {
       const names = await caches.keys();
       // v111: 이 앱의 캐시(mindgarden-*)만 정리해요 — 같은 출처의 다른 프로젝트 캐시는 건드리지 않아요 (C-3)
-      await Promise.all(names.filter((k) => k !== CACHE_NAME && k.indexOf('mindgarden-') === 0).map((k) => caches.delete(k)));
+      const olds = names.filter((k) => k !== CACHE_NAME && k.indexOf('mindgarden-') === 0);
+      // v116: 사전 분리 — 구 캐시에 이미 받아 둔 i18n/*.js 는 새 캐시로 이관(버전 업 직후 오프라인에서도 사용 언어 유지)
+      try {
+        const nc = await caches.open(CACHE_NAME);
+        for (const k of olds) {
+          const oc = await caches.open(k);
+          const reqs = await oc.keys();
+          for (const r of reqs) {
+            let pth = '';
+            try { pth = new URL(r.url).pathname; } catch (e) { pth = ''; }
+            if (/\/i18n\/[a-z]{2}\.js$/.test(pth)) {
+              const hit = await oc.match(r);
+              if (hit) await nc.put(r, hit);
+            }
+          }
+        }
+      } catch (e) {}
+      await Promise.all(olds.map((k) => caches.delete(k)));
     }
     await self.clients.claim();
   })());
+});
+
+// v116: 활성 언어 사전을 페이지가 알려 주면 캐시에 담아 둬요(첫 방문은 SW가 페이지를 제어하지 않아 런타임 캐시를 못 거침)
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  if (data.type !== 'cache-locale' || typeof data.url !== 'string') return;
+  let u;
+  try {
+    u = new URL(data.url, self.location.href);
+    if (u.origin !== self.location.origin || !/\/i18n\/[a-z]{2}\.js$/.test(u.pathname)) return;
+  } catch (e) { return; }
+  const url = data.url;
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(url).then((hit) => hit || cache.add(url).catch(() => {}))
+    ).catch(() => {})
+  );
 });
 
 self.addEventListener('fetch', (event) => {
@@ -90,7 +124,8 @@ self.addEventListener('fetch', (event) => {
         // v111: HTML 응답만 캐시 (캡티브 포털 등의 페이지가 앱 셸 캐시를 덮지 않도록) (O-11)
         if (res && res.ok && !url.search && /text\/html/i.test(res.headers.get('content-type') || '')) {
           const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+          const putP = caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+          try { event.waitUntil(putP); } catch (e) {}
         }
         return res;
       }).catch(() =>
@@ -110,7 +145,8 @@ self.addEventListener('fetch', (event) => {
         return fetch(req).then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+            const putP = caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+            try { event.waitUntil(putP); } catch (e) {}
           }
           return res;
         }).catch(() => Response.error());
@@ -129,7 +165,8 @@ self.addEventListener('fetch', (event) => {
         return fetch(req).then((res) => {
           if (res && (res.ok || res.type === 'opaque')) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+            const putP = caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+            try { event.waitUntil(putP); } catch (e) {}
           }
           return res;
         }).catch(() => Response.error());
