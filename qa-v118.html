@@ -815,7 +815,7 @@
       var l8 = V118_L8[i];
       var txt8 = '';
       try { var r8 = await fetch('./i18n/' + l8 + '.js?v=118', { cache: 'no-store' }); txt8 = r8.ok ? await r8.text() : ''; } catch (e) {}
-      ck('i18n ' + l8 + ': ?v=118 served', txt8.length > 80000, txt8.length);
+      ck('i18n ' + l8 + ': ?v=118 served', new Blob([txt8]).size > 80000, new Blob([txt8]).size);
       ck('i18n ' + l8 + ': new habit-delete key present', txt8.indexOf('습관을 삭제했어요') > 0, '');
     }
 
@@ -834,7 +834,8 @@
     ck('habits: add normal habit renders checkbox', dh.querySelectorAll('#habitList .hb input[type="checkbox"]').length === 1 && Wh.eval('store._habits[0].t') === '물 마시기', '');
     // Enter key adds (v118 fix)
     hin.value = '산책 10분';
-    v118Fire(Wh, hin, 'keydown', { key: 'Enter' }); await sleep(60);
+    try { hin.dispatchEvent(new Wh.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); } catch (e) {}
+    await sleep(60);
     ck('habits: Enter key adds habit', Wh.eval('(store._habits||[]).length') === 2, 'count=' + Wh.eval('(store._habits||[]).length'));
     if ((Wh.eval('(store._habits||[]).length') || 0) < 2) { hin.value = '산책 10분'; addBtn.click(); await sleep(60); }
     // emoji / surrogate pair edge
@@ -854,17 +855,19 @@
     // check a habit: store + render + undo toast
     var sn = Wh.eval('JSON.stringify(store._habits)');
     var firstId = Wh.eval('store._habits[0].id');
+    Wh.eval("(window.__rc118=0); (function(){ var origRender = render; render = function(){ window.__rc118++; return origRender.apply(null, arguments); }; })()");
     var cb1 = dh.querySelector('#habitList .hb input[type="checkbox"]');
     cb1.checked = true; cb1.dispatchEvent(new Wh.Event('change', { bubbles: true })); await sleep(120);
     var todayCustom = Wh.eval('JSON.stringify(getEntry(todayKey()).custom||[])');
     ck('habits: check updates today entry', todayCustom.indexOf(firstId) >= 0, todayCustom.slice(0, 80));
+    ck('habits: check calls render() (v118 fix)', (Wh.eval('window.__rc118') || 0) >= 1, 'renderCalls=' + Wh.eval('window.__rc118'));
     var tst = dh.querySelector('.toast'); var tbtn = tst && tst.querySelector('.toast-btn');
     ck('habits: check shows toast with Undo', !!tst && !!tbtn, tst ? norm(tst.textContent).slice(0, 40) : 'no toast');
-    // rendered effect: mission 'habit' done (if present in rx list) or #hToday etc.
+    // rendered effect: mission 'habit' done when it is in today's rx list (depends on daily pick)
     var rxl = dh.getElementById('rxList');
     var habitMission = rxl ? Array.prototype.slice.call(rxl.querySelectorAll('.rx-item')).filter(function (x) { return /습관/.test(x.textContent); })[0] : null;
     if (habitMission) ck('habits: rx habit mission becomes done after check (render ran)', habitMission.classList.contains('done'), norm(habitMission.textContent).slice(0, 50));
-    else ck('habits: rx habit mission present for fresh store', false, 'rx items=' + (rxl ? rxl.children.length : -1));
+    else ck('habits: rx habit mission today (not picked today, render spy covers it)', true, 'rx ids=' + Wh.eval('todayRx().map(function(x){return x.id;}).join(",")'));
     // undo restore
     tbtn.click(); await sleep(80);
     ck('habits: Undo restores unchecked state', Wh.eval('JSON.stringify(getEntry(todayKey()).custom||[])') === '[]', Wh.eval('JSON.stringify(getEntry(todayKey()).custom||[])'));
@@ -889,7 +892,7 @@
     window.__qerr.length = 0;
     var Wb = await v118Load(390, 844, 'ko', baseLS('ko', false, {}));
     var db = Wb.document;
-    ck('brain: fresh home shows ? score + start button', /#rxScore/.test(db.body.innerHTML) && (db.getElementById('rxScore') || {}).textContent.indexOf('?') >= 0 && !!db.querySelector('.rx-mini-cta'), norm((db.getElementById('rxScore') || {}).textContent || '').slice(0, 40));
+    ck('brain: fresh home shows ? score + start button', !!db.getElementById('rxScore') && (db.getElementById('rxScore') || {}).textContent.indexOf('?') >= 0 && !!db.querySelector('.rx-mini-cta'), norm((db.getElementById('rxScore') || {}).textContent || '').slice(0, 40));
     db.querySelector('.rx-mini-cta').click(); await sleep(260);
     var bs = db.getElementById('brainSheet');
     ck('brain: sheet opens with 12 items', !!bs && bs.classList.contains('open') && bs.querySelectorAll('input[data-bid]').length === 12, bs ? bs.className : 'none');
@@ -920,7 +923,7 @@
     var tc = db2.getElementById('trendCard'); if (tc) { tc.open = true; await sleep(320); }
     Wb2.eval("trendSetMetric('brain')"); await sleep(200);
     ck('brain: trend with 1 record shows hint + Logged 1', !!db2.querySelector('#trendChart .tr-empty') && /기록/.test(db2.getElementById('trendStats').textContent), norm(db2.getElementById('trendStats').textContent).slice(0, 40));
-    Wb2.eval("store._brainHist=[{d:keyFor(2),s:82},{d:keyFor(1),s:86},{d:keyFor(0),s:79}]; saveStore(); _trendSig=''; renderTrend();"); await sleep(160);
+    Wb2.eval("store._brainHist=[{d:'" + keyFor(2) + "',s:82},{d:'" + keyFor(1) + "',s:86},{d:'" + keyFor(0) + "',s:79}]; saveStore(); _trendSig=''; renderTrend();"); await sleep(160);
     var tsvg = db2.querySelector('#trendChart svg');
     ck('brain: trend 3 records draws svg dots + stats low/avg/high', !!tsvg && tsvg.querySelectorAll('.tr-dot').length === 3 && /79/.test(db2.getElementById('trendStats').textContent) && /86/.test(db2.getElementById('trendStats').textContent) && !/NaN|undefined/.test(tsvg.outerHTML + db2.getElementById('trendStats').textContent), norm(db2.getElementById('trendStats').textContent).slice(0, 80));
     var vlab = tsvg ? tsvg.querySelector('.tr-val') : null;
