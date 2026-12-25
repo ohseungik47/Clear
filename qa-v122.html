@@ -951,7 +951,7 @@
       };
       env.count = function (name) { return env.map[name] ? env.map[name].order.length : 0; };
       env.has = function (name, path) { return !!(env.map[name] && env.map[name].data[BASE + path]); };
-      env.text = async function (name, path) { try { return await env.map[name].data[BASE + path].text(); } catch (e) { return ''; } };
+      env.text = async function (name, path) { try { return await env.map[name].data[BASE + path].clone().text(); } catch (e) { return ''; } };
       return env;
     }
     var realFetch = async function (u) { return fetch(u, { cache: 'no-store' }); };
