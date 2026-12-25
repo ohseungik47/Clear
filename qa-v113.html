@@ -572,7 +572,10 @@
       await waitFor(function () { return d.querySelectorAll('#spRing .sp-slot:not([disabled])').length === 8; }, 2000, 20);
       d.querySelector('#spRing .sp-slot[data-p="' + pos + '"]').click();
       var found = await waitFor(function () { var rc = d.querySelector('.ready-count'); return rc && rc.querySelector('.rc-go'); }, 2500, 30);
-      await sleep(60);
+      await sleep(700);
+      // screenshot helper: re-show the same quick cue frozen (done = noop) so the 0.5s cue can be captured
+      W.readyCountdown(d.getElementById('gameAlt'), W.eval("L('스테이지', 'Stage', '关卡') + ' ' + Math.min(spStage, SP_MAX)"), function () {}, true);
+      await sleep(120);
     } else if (go === 'first-record') {
       W.openGames('memory');
       await waitFor(function () { return d.querySelectorAll('#memoryGrid .mcard').length >= 12; }, 6000, 40);
