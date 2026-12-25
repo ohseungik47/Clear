@@ -5945,6 +5945,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     gameTimers.forEach(clearTimeout); gameIntervals.forEach(clearInterval);
     gameTimers = []; gameIntervals = []; stopGClock();
     if (schTimer) { clearInterval(schTimer); schTimer = null; }
+    // v120: 게임을 닫거나 바꿀 때 떠 있던 스테이지 배너(body에 붙는 고정 레이어)도 함께 치워요 — 허브·홈 위에 잠깐 남던 잔상 제거
+    document.querySelectorAll('.stage-banner').forEach(x => x.remove());
   }
   // ---- 3초 준비 카운트다운 (시간 제한·순간 표시 게임 시작/스테이지 전) ----
   function readyCountdown(box, hint, done, quick) {
@@ -6168,7 +6170,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     el.innerHTML = '<span class="sb-ico" aria-hidden="true">' + ciIcon('sparkle') + '</span><b>' + title + '</b>' + (sub ? '<small>' + sub + '</small>' : '');
     document.body.appendChild(el);
     gLater(() => { const gb = document.querySelector('#gameScreen .game-box') || el; rippleRing(gb, '#2DD4BF'); rippleRing(el, '#F2C14E'); shockRing(gb, '#2DD4BF'); sparkBurst(gb, 14, ['#2DD4BF', '#F2C14E', '#5EEAD4', '#FFFFFF']); gLater(() => sparkBurst(el, 10, ['#F2C14E', '#FFE9A6', '#5EEAD4', '#FFFFFF']), 170); miniConfetti(el, 24); floatChip(el, L('클리어!', 'CLEAR!', '通关！'), { variant: 'gold', big: true, anchorBottom: true, dy: 16, cls: 'stage-chip' }); }, 70);
-    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 340); }, 1100);
+    gLater(() => { el.classList.add('out'); gLater(() => { if (el.parentNode) el.remove(); }, 340); }, 1100); // v120: 추적 타이머로 — 닫을 때 남지 않게
     if (navigator.vibrate) { try { navigator.vibrate(14); } catch (e) {} }
   }
   function getBest() { try { return JSON.parse(localStorage.getItem('mindgarden_best_' + level)); } catch (e) { return null; } }
@@ -10191,6 +10193,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       try { renderPledge(); } catch (e4) {}
       try { if (document.getElementById('hubGrid')) renderHub(); } catch (e4) {}
       try { if (document.getElementById('bdBtn')) renderBadges(); } catch (e4) {}
+      // v120: 복원에 성공하면 붙여넣기 칸을 비워 둬요 — 설정 시트는 한 번 만들어 두고 다시 열기 때문에 옛 백업 글이 남아 있었어요
+      { const rt = document.getElementById('restoreTxt'); if (rt) rt.value = ''; }
       msg.textContent = L('복원했어요.', 'Restored.');
     } catch (e) { msg.textContent = L('백업 내용이 올바르지 않아요.', "This backup isn’t valid."); }
   }
@@ -12685,17 +12689,20 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     } catch (e) { return null; }
   }
   function initChallengeFromUrl() {
-    let raw = '';
-    try { raw = new URLSearchParams(location.search).get('ch') || ''; } catch (e) {}
-    if (!raw) return;
+    let raw = '', has = false;
+    try { const sp = new URLSearchParams(location.search); has = sp.has('ch'); raw = sp.get('ch') || ''; } catch (e) {}
+    if (!has) return;
     const ch = decodeChallenge(raw);
     if (ch) activeChallenge = ch;
+    // v120: 잘못된·빈 ch 파라미터(변조·잘림·?ch=)는 초기 로드에서 바로 정리해요 — ch만 지우고 utm_* 등 다른 파라미터는 유지
+    else cleanChallengeUrl();
   }
   function cleanChallengeUrl() {
     try {
       // v116: ch 파라미터만 제거하고 utm_* 등 다른 쿼리 파라미터는 유지해요
-      if (location.search.indexOf('ch=') >= 0) {
-        const u = new URL(location.href);
+      // v120: search 문자열의 'ch=' 부분 문자열(?search=ch=1, ?utm_x=ch= 등)을 잘못 건드리지 않게 파라미터 이름으로 확인
+      const u = new URL(location.href);
+      if (u.searchParams.has('ch')) {
         u.searchParams.delete('ch');
         history.replaceState(null, '', u.pathname + u.search + u.hash);
       }
