@@ -4426,7 +4426,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     #rpSheet.open .rp-foot { display: block !important; margin: 16px 0 0 !important; padding: 7px 0 0 !important; border-top: 1px solid #000000 !important; font-size: 10px !important; line-height: 1.5 !important; letter-spacing: 0 !important; }
     .category, .hcard, .exp-card, .tabstat, .rx-card, .brain-card, .bc-rx, .rk-card { break-inside: avoid; }
   }
-  /* v126: 백업 파일 불러오기 버튼(.sheet-btn과 같은 모양의 <button>) — 파일 선택 input 은 sr-only + aria-hidden */
+  /* v126: 백업 파일 불러오기 버튼(.sheet-btn과 같은 모양의 <button>) — 파일 선택 input 은 hidden + aria-hidden(접근성 트리·탭 순서에서 제외) */
   .sheet-btn.file-btn { cursor: pointer; }
 </style>
 <script>
@@ -10145,7 +10145,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '<textarea id="restoreTxt" aria-label="' + L('백업 내용 붙여넣기', 'Paste backup text') + '" placeholder="' + L('백업한 내용을 여기에 붙여넣고 복원하세요', 'Paste your backup here to restore') + '"></textarea>' +
       '<button type="button" class="sheet-btn" onclick="restoreBackup()">' + icoEmoji(L('♻️ 복원하기', '♻️ Restore')) + '</button>' +
       '<button type="button" class="sheet-btn file-btn" id="backupLoadBtn" onclick="pickBackupFile()">' + icoEmoji(L('📂 백업 파일에서 불러오기', '📂 Load from a backup file', '📂 从备份文件导入')) + '</button>' +
-      '<input type="file" id="backupFile" accept="application/json,.json" class="sr-only" aria-hidden="true" tabindex="-1" onchange="loadBackupFile(this)">' +
+      '<input type="file" id="backupFile" accept="application/json,.json" hidden aria-hidden="true" tabindex="-1" onchange="loadBackupFile(this)">' +
       '<p class="sheet-p" id="sheetMsg"></p>' +
       '<a class="sheet-link" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('클리어 소개 · 근거 기반 뇌 건강 가이드', 'About Clear · Evidence-Based Brain Health Guide', '关于清朗 · 基于证据的脑健康指南') + '</a>' +
       '<a class="sheet-link" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보처리방침', 'Privacy Policy') + '</a>' +
