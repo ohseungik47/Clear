@@ -657,6 +657,7 @@
         var r = await c.match(keys[i]); var sz = r ? new Blob([await r.arrayBuffer()]).size : 0;
         out.count++; out.bytes += sz;
         var u = keys[i].url;
+        if (/\/sw\.js\?/.test(u) || u.indexOf('qa-v118') >= 0) continue; // harness probes are not part of the app shell
         var kind = /\/i18n\//.test(u) ? 'i18n' : (/fonts\.(googleapis|gstatic)\.com/.test(u) ? 'fonts' : 'base');
         out[kind].n++; out[kind].b += sz;
         if (kind === 'base') out.items.push(u.split('/Clear/')[1] + ' = ' + sz);
@@ -1355,9 +1356,14 @@
       W.showCat('health'); await sleep(600);
       if (plg === 'ko' && !cs) {
         await v118SwReady();
+        await sleep(4000);
         cs = await v118CacheStats();
         window.QA.data.perf.cache = cs;
-        ck('perf: fresh install cache stats captured', cs.count >= 20 && cs.base.n >= 15, 'name=' + cs.name + ' count=' + cs.count + ' base=' + cs.base.n + '/' + cs.base.b + ' items=' + cs.items.join(' '));
+        ck('perf: fresh install cache stats captured', cs.count >= 20 && cs.base.n >= 11, 'name=' + cs.name + ' count=' + cs.count + ' base=' + cs.base.n + '/' + cs.base.b + ' items=' + cs.items.join(' '));
+        // guide list: 16 long cards, content-visibility skips off-screen layout
+        var ginfo = W.eval("(function(){ openGuide(); var l=document.getElementById('guideList'); var cs2=Array.from(l.querySelectorAll('.rk-card')).map(function(e){return getComputedStyle(e).contentVisibility;}).filter(function(x){return x==='auto';}).length; var out={cards:l.querySelectorAll('.rk-card').length, cvAuto:cs2, listH:Math.round(l.getBoundingClientRect().height), sheetOverflow:document.getElementById('guideSheet').querySelector('.sheet-card').scrollHeight}; closeSheetNode(document.getElementById('guideSheet')); return JSON.stringify(out); })()");
+        window.QA.data.perf.guide = JSON.parse(ginfo || '{}');
+        ck('perf: guide list 16 cards all content-visibility auto', window.QA.data.perf.guide.cards === 16 && window.QA.data.perf.guide.cvAuto === 16, ginfo);
       }
       var rHealth = W.eval("(function(){ render(); var t=performance.now(); for(var i=0;i<25;i++) render(); return (performance.now()-t)/25; })()");
       var scH = W.document.documentElement.scrollHeight;
