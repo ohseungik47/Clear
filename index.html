@@ -6240,7 +6240,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       chVsHtml +
       '<div class="res-stats">' + opts.stats.map(s => '<div class="res-stat"><b>' + s[0] + '</b><small>' + s[1] + '</small></div>').join('') + '</div>' +
       '<div class="res-bench' + (hi ? ' rb-hot' : '') + '" role="status">' +
-        '<span class="rb-chip rb-pct">' + benchLang().pct + '<b>' + pct + (lang === 'fr' ? ' %' : '%') + '</b></span>' +
+        '<span class="rb-chip rb-pct">' + benchLang().pct + '<b>' + pct + ((lang === 'fr' || lang === 'de') ? ' %' : '%') + '</b></span>' +
         '<span class="rb-div" aria-hidden="true"></span>' +
         '<span class="rb-chip rb-age">' + ciIcon('brain') + ' ' + ageTxt + '</span>' +
       '</div>' +
