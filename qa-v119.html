@@ -1415,6 +1415,7 @@
             st.data[url] = res; if (st.order.indexOf(url) < 0) st.order.push(url);
             env.order.push('add:' + url.split('/Clear/')[1]); return undefined;
           },
+          addAll: async function (list) { for (var i = 0; i < list.length; i++) { await this.add(list[i]); } return undefined; },
           put: async function (req, res) { var url = abs(req); st.data[url] = res; if (st.order.indexOf(url) < 0) st.order.push(url); return undefined; },
           keys: async function () { return st.order.map(function (u) { return { url: u }; }); }
         };
@@ -1472,7 +1473,7 @@
     var el2 = Date.now() - tA;
     var claim2 = env2.order.indexOf('claim');
     var addAfter2 = env2.order.slice(claim2 + 1).filter(function (x) { return x.indexOf('add:') === 0; });
-    ck('sw mock2: activate backfills the 18 missing optional assets after claim', env2.count('mindgarden-v119') === 29 && addAfter2.length === 18 && claim2 >= 0, 'n=' + env2.count('mindgarden-v119') + ' addsAfterClaim=' + addAfter2.length + ' ms=' + el2);
+    ck('sw mock2: activate backfills the 18 missing optional assets after claim (+ migrated i18n = 30)', env2.count('mindgarden-v119') === 30 && addAfter2.length === 18 && claim2 >= 0 && env2.has('mindgarden-v119', 'assets/exercise/brisk-walk.webp'), 'n=' + env2.count('mindgarden-v119') + ' addsAfterClaim=' + addAfter2.length + ' ms=' + el2);
     ck('sw mock2: backfill bounded and quick when network is fine (<5s)', el2 < 5000, 'ms=' + el2);
     ck('sw mock2: old mindgarden-v118 deleted, unrelated cache kept', !env2.map['mindgarden-v118'] && !!env2.map['other-app-cache'], Object.keys(env2.map).join(','));
     ck('sw mock2: i18n migrated to ?v=119 in new cache', env2.has('mindgarden-v119', 'i18n/de.js?v=119'), env2.map['mindgarden-v119'].order.filter(function (u) { return u.indexOf('i18n') >= 0; }).join(','));
