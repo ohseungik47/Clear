@@ -1247,6 +1247,55 @@
     await v126WaitDict(W, lang);
     return W;
   }
+  // v126 harness: keep the v126 SW + cache alive between modes and serve index.html from the SW cache
+  // (navigate → 3.5s network timeout → cached shell) so slow/flickering remote links can't time out the 1.29MB frame loads.
+  async function v126EnsureSw() {
+    var have = false;
+    try {
+      var ks = await caches.keys();
+      if (ks.indexOf('mindgarden-v126') >= 0 && navigator.serviceWorker && navigator.serviceWorker.controller) {
+        var cc = await caches.open('mindgarden-v126'); var kk = await cc.keys();
+        have = kk.some(function (r) { return /\/Clear\/index\.html$/.test(r.url) && r.url.indexOf('?') < 0; });
+      }
+    } catch (e) {}
+    if (have) return true;
+    try {
+      if (!navigator.serviceWorker.controller) { try { await navigator.serviceWorker.register('./sw.js'); } catch (e2) {} }
+      await navigator.serviceWorker.ready;
+    } catch (e3) {}
+    for (var i = 0; i < 480; i++) {
+      try {
+        var c = await caches.open('mindgarden-v126'); var k = await c.keys();
+        if (k.some(function (r) { return /\/Clear\/index\.html$/.test(r.url) && r.url.indexOf('?') < 0; }) && navigator.serviceWorker.controller) return true;
+      } catch (e4) {}
+      await sleep(500);
+    }
+    return false;
+  }
+  try { window.QA.data = window.QA.data || {}; } catch (e) {}
+  var v126OrigLoad = v118Load;
+  v118Load = async function (w, h, lang, extra, keep) {
+    var cached = false;
+    try {
+      var ks = await caches.keys();
+      if (ks.indexOf('mindgarden-v126') >= 0 && navigator.serviceWorker && navigator.serviceWorker.controller) {
+        var cc = await caches.open('mindgarden-v126'); var kk = await cc.keys();
+        cached = kk.some(function (r) { return /\/Clear\/index\.html$/.test(r.url) && r.url.indexOf('?') < 0; });
+      }
+    } catch (e) {}
+    if (!cached) return v126OrigLoad(w, h, lang, extra, keep);
+    f.style.width = (w || 390) + 'px'; f.style.height = (h || 844) + 'px';
+    if (!keep) seed(lang, extra, true);
+    var W = await new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error('load timeout cached index')); }, 90000);
+      f.onload = function () { clearTimeout(t); setTimeout(function () { try { hook(); } catch (e2) {} res(f.contentWindow); }, 420); };
+      f.src = './index.html?cached126=' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    });
+    await sleep(200);
+    try { var sb = W.document.getElementById('swLaterBtn'); if (sb) sb.click(); } catch (e) {}
+    try { window.QA.data = window.QA.data || {}; window.QA.data.cachedLoads = (window.QA.data.cachedLoads || 0) + 1; } catch (e3) {}
+    return W;
+  };
   // per-line text rects of an element's own text nodes (skips svg icons)
   function v126TextLines(W, el) {
     var lines = [], tw = W.document.createTreeWalker(el, 4, null, false), node;
@@ -1304,7 +1353,7 @@
   //   one native <button id="backupLoadBtn">, hidden input aria-hidden+tabindex=-1, focus trap skips it, real change event import)
   async function runA11y126() {
     window.QA.data = {};
-    await v126ResetSw();
+    await v126EnsureSw();
     window.__qerr.length = 0;
     var LABELS = {
       ko: '📂 백업 파일에서 불러오기',
@@ -1391,7 +1440,7 @@
   //   320 wrap, dark contrast, UTF-8/emoji round-trip — new native button#backupLoadBtn + DataTransfer change)
   async function runBackup126() {
     window.QA.data = {};
-    await v126ResetSw();
+    await v126EnsureSw();
     window.__qerr.length = 0;
     var HABITS = [{ id: 'h1', t: '혈압약 💊 먹기' }, { id: 'h2', t: '朝の散歩 🌅' }, { id: 'h3', t: 'カフェ巡り ☕ 2곳' }];
     var NOTE = '메모 🧠 散歩と復習 ✨';
@@ -1565,7 +1614,7 @@
     var theme = qs.get('theme') || 'light';
     var w0 = parseInt(qs.get('w') || '390', 10), h0 = parseInt(qs.get('h') || '844', 10);
     var W, d;
-    await v126ResetSw();
+    await v126EnsureSw();
     W = await v126Load(w0, h0, lang, v118SeedOpts(lang, { theme: theme }));
     d = W.document; d.documentElement.style.scrollBehavior = 'auto';
     W.openSettings(); await sleep(420);
