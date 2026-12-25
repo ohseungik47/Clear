@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Clear v112 QA Harness (temporary)</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; }
+  #f { border: 0; display: block; width: 390px; height: 844px; background: #fff; }
+  #out { font: 12px/1.4 monospace; white-space: pre-wrap; padding: 8px; }
+  body.clean #out { display: none; }
+</style>
+</head>
+<body>
+<iframe id="f" title="qa frame"></iframe>
+<pre id="out">running…</pre>
+<script>
+(function () {
+  var qs = new URLSearchParams(location.search);
+  var mode = qs.get('mode') || 'fixes';
+  if (qs.get('clean') === '1') document.body.classList.add('clean');
+  var f = document.getElementById('f'), out = document.getElementById('out');
+  var lines = [], fails = 0, passes = 0;
+  function log(s) { lines.push(s); out.textContent = lines.join('\n'); }
+  function ck(name, cond, info) {
+    if (cond) { passes++; log('PASS ' + name + (info ? ' [' + info + ']' : '')); }
+    else { fails++; log('FAIL ' + name + (info ? ' [' + info + ']' : '')); }
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  window.__qerr = [];
+  function hook() {
+    try {
+      var w = f.contentWindow; if (!w || w.__h) return; w.__h = 1;
+      w.addEventListener('error', function (ev) { window.__qerr.push('err:' + (ev.message || ev.type)); });
+      w.addEventListener('unhandledrejection', function (ev) { window.__qerr.push('rej:' + ((ev.reason && ev.reason.message) || ev.reason)); });
+      var oe = w.console.error; w.console.error = function () { window.__qerr.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 200)); oe.apply(w.console, arguments); };
+    } catch (e) {}
+  }
+  function seed(lang, extra, clear) {
+    try { if (clear !== false) localStorage.clear(); } catch (e) {}
+    if (lang) { try { localStorage.setItem('brainfit_lang', lang); localStorage.setItem('ttoryeot_lang', lang); } catch (e) {} }
+    if (extra) Object.keys(extra).forEach(function (k) { if (extra[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, extra[k]); });
+  }
+  function load(w, h, lang, extra, clear) {
+    f.style.width = (w || 390) + 'px'; f.style.height = (h || 844) + 'px';
+    seed(lang, extra, clear);
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error('load timeout')); }, 25000);
+      f.onload = function () { clearTimeout(t); setTimeout(function () { hook(); res(f.contentWindow); }, 400); };
+      f.src = './index.html?qa112=' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    });
+  }
+  function finish(tag) {
+    try { document.title = 'DONE ' + tag + ' pass=' + passes + ' fail=' + fails; } catch (e) {}
+    log('DONE ' + tag + ' pass=' + passes + ' fail=' + fails + ' qerr=' + window.__qerr.length + (window.__qerr.length ? ' :: ' + window.__qerr.slice(0, 4).join(' | ') : ''));
+    window.__done = true;
+  }
+  function scanTxt(txt, L) {
+    var bad = [];
+    if (!txt) return bad;
+    if (/\{n\}|\{0\}|undefined|\bNaN\b|\[object/.test(txt)) bad.push('placeholder');
+    if (L !== 'ko') { var m = txt.replace(/한국어/g, '').match(/[\uAC00-\uD7A3]+/g); if (m) bad.push('korean:' + m.slice(0, 6).join(',')); }
+    return bad;
+  }
+
+  // ============================================================ mode: fixes (v112 수정 검증)
+  async function runFixes() {
+    var ex = { mindgarden_intro: '1', mindgarden_stats_optout: '1' };
+    var W = await load(390, 844, 'ko', ex);
+    var E = function (s) { return W.eval(s); };
+
+    // 1) hasActivity — 수면·기분·일기·호흡·나만의 습관도 기록한 날 (v112)
+    var ha = JSON.parse(E("JSON.stringify([hasActivity({exercise:0,diet:[],social:false,cognitive:[]}), hasActivity({exercise:0,diet:[],social:false,cognitive:[],breath:true}), hasActivity({exercise:0,diet:[],social:false,cognitive:[],sleepH:7}), hasActivity({exercise:0,diet:[],social:false,cognitive:[],mood:3}), hasActivity({exercise:0,diet:[],social:false,cognitive:[],note:'x'}), hasActivity({exercise:0,diet:[],social:false,cognitive:[],custom:['h1']}), hasActivity({exercise:0,diet:[],social:false,cognitive:[],health:[]}), hasActivity({exercise:0,diet:[],social:false,cognitive:[],sleepH:0,mood:0,note:'  '}), hasActivity(undefined)])"));
+    ck('hasActivity: empty entry is not activity', ha[0] === false, String(ha[0]));
+    ck('hasActivity: breath only counts', ha[1] === true, String(ha[1]));
+    ck('hasActivity: sleepH only counts', ha[2] === true, String(ha[2]));
+    ck('hasActivity: mood only counts', ha[3] === true, String(ha[3]));
+    ck('hasActivity: note only counts', ha[4] === true, String(ha[4]));
+    ck('hasActivity: custom habit only counts', ha[5] === true, String(ha[5]));
+    ck('hasActivity: empty health array is not activity', ha[6] === false, String(ha[6]));
+    ck('hasActivity: zero sleep/mood + blank note not activity', ha[7] === false, String(ha[7]));
+    ck('hasActivity: undefined safe', ha[8] === false, String(ha[8]));
+    ck('streak 0 before logging', Number(E('computeStreak()')) === 0, String(E('computeStreak()')));
+
+    // 2) 1분 호흡 완료 → health 'breath' 자동 체크 + 화면(오늘 달성도·연속·체크박스) 즉시 갱신
+    E("(function(){ window.__origST = window.setTimeout; window.setTimeout = function(fn, ms){ return window.__origST(fn, Math.min(ms || 0, 4)); }; openBreath(); return 1; })()");
+    await sleep(500);
+    E("window.setTimeout = window.__origST; 1");
+    var bres = JSON.parse(E("(function(){ var e = getEntry(realTodayKey()); var cb = document.querySelector('input[data-f=\"health\"][value=\"breath\"]'); return JSON.stringify({ breath: e.breath === true, inHealth: (e.health||[]).indexOf('breath') >= 0, checked: !!cb && cb.checked, hToday: (document.getElementById('hToday')||{}).textContent, open: document.getElementById('breathSheet').classList.contains('open'), doneTxt: (document.querySelector('#breathSheet .breath-t')||{}).textContent, streak: computeStreak(), breathState: (document.getElementById('breathState')||{}).textContent, stateArr: JSON.stringify(e.health||[]) }); })()"));
+    ck('breath: completes (done text)', /가벼워졌길|Well done/.test(String(bres.doneTxt || '')), String(bres.doneTxt).slice(0, 30));
+    ck('breath: e.breath saved', bres.breath === true, String(bres.breath));
+    ck('breath: health checklist gets "breath"', bres.inHealth === true, bres.stateArr);
+    ck('breath: health checkbox visually checked', bres.checked === true, String(bres.checked));
+    ck('breath: today health count updated (오늘 1/4)', /1\s*\/\s*4/.test(String(bres.hToday || '')), String(bres.hToday));
+    ck('breath: streak becomes 1 (hasActivity)', bres.streak === 1, String(bres.streak));
+    ck('breath: breathState shows done', /호흡 완료/.test(String(bres.breathState || '')), String(bres.breathState));
+    E('closeBreath(); 1'); await sleep(120);
+    ck('breath: sheet closes', !f.contentDocument.getElementById('breathSheet').classList.contains('open'));
+
+    // 3) 수면 기록 ↔ '충분한 수면(7~8.5h)' 체크 동기화
+    var sl = JSON.parse(E("(function(){ var r = {}; setSleep(8); r.a = getEntry(todayKey()).health.indexOf('sleep') >= 0; setSleep(6); r.b = getEntry(todayKey()).health.indexOf('sleep') >= 0; setSleep(7.5); r.c = getEntry(todayKey()).health.indexOf('sleep') >= 0; setSleep(9); r.d = getEntry(todayKey()).health.indexOf('sleep') >= 0; sleepStep(-5.5); r.e = getEntry(todayKey()).sleepH; r.f = getEntry(todayKey()).health.indexOf('sleep') >= 0; return JSON.stringify(r); })()"));
+    ck('sleep 8h → sleep item checked', sl.a === true, String(sl.a));
+    ck('sleep 6h → sleep item unchecked', sl.b === false, String(sl.b));
+    ck('sleep 7.5h → sleep item checked', sl.c === true, String(sl.c));
+    ck('sleep 9h → sleep item unchecked', sl.d === false, String(sl.d));
+    ck('sleepStep(-5.5) from 9 → 3.5h and unchecked', sl.e === 3.5 && sl.f === false, sl.e + '/' + sl.f);
+
+    // 4) 검진 날짜 입력: 포커스 중 렌더가 입력값을 덮지 않음
+    var ck1 = JSON.parse(E("(function(){ showCat('health'); var det = document.getElementById('accHealthCare'); if (det) det.open = true; var i = document.getElementById('chk-checkup'); i.focus(); i.value = '2026-05-05'; render(); var keep = i.value, foc = document.activeElement === i; i.blur(); render(); var after = i.value; return JSON.stringify({ keep: keep, foc: foc, after: after, stored: (store._checkups || {}).checkup || '' }); })()"));
+    ck('checkup date input focused before render', ck1.foc === true, String(ck1.foc));
+    ck('checkup date input keeps typed value while focused', ck1.keep === '2026-05-05', ck1.keep);
+    ck('checkup date input re-syncs from store after blur', ck1.after === '' && ck1.stored === '', 'after=' + ck1.after + ' stored=' + ck1.stored);
+
+    // 5) O-10: fetchMyRank — 같은 닉네임 행은 하나로 세어 목록(dedupe) 순위와 일치
+    E("(function(){ window.fetch = function(url, opts){ window.__calls = (window.__calls || []).concat([{ url: String(url), range: opts && opts.headers && opts.headers.Range, prefer: opts && opts.headers && opts.headers.Prefer }]); var rows = [{ nickname: 'Alice' }, { nickname: 'alice' }, { nickname: 'Bob' }, { nickname: '' }]; return Promise.resolve({ ok: true, status: 206, headers: { get: function(k){ return String(k).toLowerCase() === 'content-range' ? '0-3/4' : null; } }, json: function(){ return Promise.resolve(rows); } }); }; window.__rk = null; fetchMyRank('memory', 'normal', 12, 'cid').then(function(r){ window.__rk = r; }, function(e){ window.__rk = { err: String(e) }; }); return 1; })()");
+    await sleep(300);
+    var rk = JSON.parse(E("JSON.stringify(window.__rk)"));
+    ck('O-10 fetchMyRank dedupes nicknames (Alice,alice,Bob → 2 better → rank 3)', rk && rk.rank === 3 && rk.betterCount === 2 && rk.exact === true, JSON.stringify(rk));
+    ck('O-10 fetchMyRank keeps response shape', rk && rk.score === 12 && rk.game === 'memory' && rk.mode === 'normal', JSON.stringify(rk));
+    var c0 = JSON.parse(E("JSON.stringify(window.__calls[0])"));
+    ck('O-10 fetchMyRank queries nickname column + score lt for memory + Range 0-999', /select=nickname/.test(c0.url) && /score=lt\.12/.test(c0.url) && /game=eq\.memory/.test(c0.url) && c0.range === '0-999', c0.url.slice(-80) + ' range=' + c0.range);
+    // high-direction game (digits) uses score=gt
+    E("(function(){ window.__rk2 = null; fetchMyRank('digits', 'default', 7, 'cid').then(function(r){ window.__rk2 = r; }, function(e){ window.__rk2 = { err: String(e) }; }); return 1; })()");
+    await sleep(200);
+    var c2 = JSON.parse(E("JSON.stringify(window.__calls[window.__calls.length - 1])"));
+    ck('O-10 fetchMyRank uses score=gt for high-direction games (digits)', /score=gt\.7/.test(c2.url) && /mode=eq\.default/.test(c2.url), c2.url.slice(-70));
+    // truncated fallback (rows fewer than total → use count)
+    E("(function(){ window.fetch = function(){ var rows = [{ nickname: 'A' }]; return Promise.resolve({ ok: true, status: 206, headers: { get: function(k){ return String(k).toLowerCase() === 'content-range' ? '0-0/5' : null; } }, json: function(){ return Promise.resolve(rows); } }); }; window.__rk3 = null; fetchMyRank('memory', 'normal', 12, 'cid').then(function(r){ window.__rk3 = r; }, function(e){ window.__rk3 = { err: String(e) }; }); return 1; })()");
+    await sleep(250);
+    var rk3 = JSON.parse(E("JSON.stringify(window.__rk3)"));
+    ck('O-10 truncated list falls back to row count (rank 6, exact false)', rk3 && rk3.rank === 6 && rk3.exact === false, JSON.stringify(rk3));
+    // HTTP error propagates
+    E("(function(){ window.fetch = function(){ return Promise.resolve({ ok: false, status: 500, headers: { get: function(){ return null; } }, json: function(){ return Promise.resolve([]); } }); }; window.__rk4 = null; fetchMyRank('memory', 'normal', 12, 'cid').then(function(r){ window.__rk4 = r; }, function(e){ window.__rk4 = { err: String(e && e.message) }; }); return 1; })()");
+    await sleep(250);
+    var rk4 = JSON.parse(E("JSON.stringify(window.__rk4)"));
+    ck('O-10 HTTP error rejects with http_500', rk4 && rk4.err === 'http_500', JSON.stringify(rk4));
+
+    ck('no console/page errors in frame', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
+    finish('fixes');
+  }
+
+  // ============================================================ mode: fresh (첫 방문 40~60대 사용자 여정, 빈 상태)
+  async function runFresh() {
+    // 1) 첫 방문: 언어 게이트
+    var W = await load(390, 844, null, { mindgarden_stats_optout: '1' });
+    var D = f.contentDocument;
+    await sleep(500);
+    ck('first visit: lang gate shown', !!D.querySelector('.lang-gate'));
+    ck('first visit: boot-gate hides app behind overlay', D.documentElement.classList.contains('boot-gate'));
+    ck('first visit: 10 language buttons', D.querySelectorAll('.lang-gate .lg-lang').length === 10);
+    ck('first visit: lang gate title non-empty', (D.querySelector('.lang-gate .lg-wordmark') || {}).textContent.length > 0, (D.querySelector('.lang-gate .lg-wordmark') || {}).textContent);
+
+    // 2) 언어 선택(ko) 후 → 온보딩 소개 화면 (언어 선택은 reload 이므로 같은 상태를 직접 시드)
+    W = await load(390, 844, 'ko', { mindgarden_stats_optout: '1' });
+    D = f.contentDocument; await sleep(500);
+    ck('onboarding: intro-onboard shown', !!D.querySelector('.intro-onboard'));
+    ck('onboarding: boot-gate active', D.documentElement.classList.contains('boot-gate'));
+    var obTxt = (D.querySelector('.intro-onboard') || {}).innerText || '';
+    ck('onboarding: has title/lead/3 feats/CTA', D.querySelectorAll('.intro-onboard .ob-feats li').length === 3 && (D.querySelector('.ob-title') || {}).textContent.length > 4 && (D.querySelector('.ob-cta-txt') || {}).textContent.length > 1, obTxt.replace(/\s+/g, ' ').slice(0, 70));
+    ck('onboarding: focus inside overlay', !!D.querySelector('.intro-onboard') && D.querySelector('.intro-onboard').contains(D.activeElement), D.activeElement ? D.activeElement.className : 'none');
+    ck('onboarding: .wrap inert', D.querySelector('.wrap').hasAttribute('inert'));
+    var cta = D.querySelector('.intro-onboard .ob-cta');
+    cta.click(); await sleep(400);
+    ck('onboarding: CTA removes intro', !D.querySelector('.intro-onboard'));
+    ck('onboarding: CTA removes boot-gate + overflow', !D.documentElement.classList.contains('boot-gate') && (D.body.style.overflow || '') === '', D.body.style.overflow);
+    ck('onboarding: .wrap inert released', !D.querySelector('.wrap').hasAttribute('inert'));
+    ck('onboarding: intro flag saved', W.eval("localStorage.getItem('mindgarden_intro')") === '1', String(W.eval("localStorage.getItem('mindgarden_intro')")));
+    var E = function (s) { return W.eval(s); };
+    ck('home: view=home', D.body.dataset.view === 'home', D.body.dataset.view);
+
+    // 3) 홈 빈 상태
+    var homeTxt = D.querySelector('.wrap').innerText;
+    var scanHome = scanTxt(homeTxt, 'ko');
+    ck('home empty: no placeholder text', scanHome.length === 0, scanHome.join(','));
+    ck('home empty: ring 0%', ((D.querySelector('.ring-txt b') || {}).textContent || '').trim() === '0', (D.querySelector('.ring-txt b') || {}).textContent);
+    ck('home empty: hero message + go button', (D.getElementById('heroMsg') || {}).innerText.length > 4 && !!D.querySelector('#heroMsg .hero-go'), (D.getElementById('heroMsg') || {}).innerText.replace(/\s+/g, ' ').slice(0, 40));
+    ck('home empty: streak start text', (D.getElementById('streakText') || {}).innerText.length > 4, (D.getElementById('streakText') || {}).innerText.slice(0, 30));
+    ck('home empty: 5-min plan score is "?" with CTA', ((D.querySelector('#rxScore .rx-score-row b') || {}).textContent || '') === '?' && !!D.querySelector('#rxScore .rx-mini-cta'), (D.querySelector('#rxScore .rx-score-row b') || {}).textContent);
+    ck('home empty: 3 rx missions', D.querySelectorAll('#rxList .rx-item').length === 3, String(D.querySelectorAll('#rxList .rx-item').length));
+    ck('home empty: radar svg + empty hint', !!D.querySelector('#radarCard svg') && !!D.querySelector('#radarCard .rdr-empty'), String(!!D.querySelector('#radarCard .rdr-empty')));
+    ck('home empty: tailored course 3 items', D.querySelectorAll('#courseCard .crs-item').length === 3, String(D.querySelectorAll('#courseCard .crs-item').length));
+    ck('home empty: pledge 5 presets + custom input', D.querySelectorAll('#plgBody .plg-pick').length === 5 && !!D.getElementById('plgInput'), String(D.querySelectorAll('#plgBody .plg-pick').length));
+    ck('home empty: quick access 6 cards', D.querySelectorAll('#homeQuick .qc').length === 6, String(D.querySelectorAll('#homeQuick .qc').length));
+    ck('home empty: week grid 35 cells', D.querySelectorAll('#weekGrid .cell').length === 35, String(D.querySelectorAll('#weekGrid .cell').length));
+    ck('home empty: bottom nav 7 visible tabs', Array.prototype.filter.call(D.querySelectorAll('.bottombar .tab'), function (t) { return t.getBoundingClientRect().width > 0; }).length === 7, '');
+    ck('home empty: no console errors after onboarding', window.__qerr.length === 0, window.__qerr.slice(0, 2).join('|'));
+
+    // 4) 실제 기록 한 번 → 반영 확인 (운동 빠른 +10분 → Undo)
+    var q10 = D.querySelector('#homeQuick .qc[data-go="exercise"]');
+    q10.click(); await sleep(300);
+    ck('nav: exercise tab shown after quick card', D.body.dataset.view === 'exercise' && !D.querySelector('.category[data-cat="exercise"]').hidden);
+    var plus = D.querySelector('.quick button');
+    plus.click(); await sleep(200);
+    ck('exercise: quick +10 logged', Number(E("getEntry(todayKey()).exercise")) === 10, String(E("getEntry(todayKey()).exercise")));
+    ck('exercise: today stat updated', /10/.test((D.getElementById('exToday') || {}).textContent || ''), (D.getElementById('exToday') || {}).textContent);
+    ck('exercise: toast has undo', !!D.querySelector('.toast .toast-btn'), (D.querySelector('.toast') || {}).innerText);
+    var ub = D.querySelector('.toast .toast-btn'); if (ub) ub.click(); await sleep(200);
+    ck('exercise: undo restores 0', Number(E("getEntry(todayKey()).exercise")) === 0, String(E("getEntry(todayKey()).exercise")));
+    // diet checkbox
+    var dcb = D.querySelector('#opt-diet .check-item input');
+    dcb.click(); await sleep(160);
+    ck('diet: checkbox logs item', (E("getEntry(todayKey()).diet.length")) === 1, String(E("getEntry(todayKey()).diet.length")));
+    ck('diet: today count updated', /1\s*\/\s*5/.test((D.getElementById('dtN') || {}).textContent || ''), (D.getElementById('dtN') || {}).textContent);
+    // bottom tabs all open without error
+    var tabErr = [];
+    for (var i = 0; i < ['diet', 'social', 'cognitive', 'health', 'home'].length; i++) {
+      var tb = D.querySelector('.bottombar .tab[data-tab="' + ['diet', 'social', 'cognitive', 'health', 'home'][i] + '"]');
+      if (tb) { tb.click(); await sleep(160); }
+      if (D.body.dataset.view !== ['diet', 'social', 'cognitive', 'health', 'home'][i]) tabErr.push(['diet', 'social', 'cognitive', 'health', 'home'][i]);
+    }
+    ck('nav: all bottom tabs switch', tabErr.length === 0, tabErr.join(','));
+    ck('nav: no console errors during tab tour', window.__qerr.length === 0, window.__qerr.slice(0, 2).join('|'));
+
+    // 5) 게임 허브 → 첫 게임(짝 맞추기) 화면까지
+    var gt = D.querySelector('.bottombar .tab[data-tab="games"]');
+    gt.click(); await sleep(300);
+    ck('games: screen opens on hub', D.getElementById('gameScreen').classList.contains('open') && D.getElementById('gamesHub').classList.contains('active'));
+    ck('games: 12 hub cards', D.querySelectorAll('#hubGrid .hub-card').length === 12, String(D.querySelectorAll('#hubGrid .hub-card').length));
+    ck('games: spotlight + progress present', !!D.getElementById('hubSpot') && !D.getElementById('hubSpot').hidden && /0\s*\/\s*12/.test((D.getElementById('hubProg') || {}).innerText || ''), (D.getElementById('hubProg') || {}).innerText);
+    ck('games: hub best text "기록 없음"', /기록 없음/.test((D.querySelector('#hubGrid .hub-best') || {}).innerText || ''), (D.querySelector('#hubGrid .hub-best') || {}).innerText);
+    D.querySelector('#hubGrid .hub-card[data-game="memory"]').click(); await sleep(300);
+    ck('games: memory opens with 8 cards', D.getElementById('gameView').classList.contains('active') && D.querySelectorAll('#memoryGrid .mcard').length === 8, String(D.querySelectorAll('#memoryGrid .mcard').length));
+    D.querySelector('#gameScreen .gs-back').click(); await sleep(250);
+    ck('games: back → hub', D.getElementById('gamesHub').classList.contains('active'));
+    D.querySelector('#gameScreen .gs-back').click(); await sleep(250);
+    ck('games: back → closed, scroll unlocked', !D.getElementById('gameScreen').classList.contains('open') && (D.body.style.overflow || '') === '', D.body.style.overflow);
+    ck('games: bottom tab restored to view', D.querySelector('.bottombar .tab[aria-pressed="true"]').dataset.tab === 'home', D.querySelector('.bottombar .tab[aria-pressed="true"]').dataset.tab);
+
+    // 6) 뇌 건강 1분 점검 → 저장 → 홈 처방 카드 반영
+    W.openBrainCheck(); await sleep(300);
+    ck('brain check: sheet opens with 12 questions', D.getElementById('brainSheet').classList.contains('open') && D.querySelectorAll('#brainSheet input[data-bid]').length === 12, String(D.querySelectorAll('#brainSheet input[data-bid]').length));
+    var cbs = D.querySelectorAll('#brainSheet input[data-bid]');
+    cbs[0].click(); cbs[6].click(); await sleep(150);
+    var prevScore = (D.getElementById('bsScore') || {}).textContent;
+    ck('brain check: live preview score numeric', /^\d+$/.test(String(prevScore || '')), String(prevScore));
+    D.getElementById('bsSave').click(); await sleep(300);
+    ck('brain check: saved date = today', E("JSON.stringify(store._brain && store._brain.date)") === JSON.stringify(E('realTodayKey()')), String(E("store._brain && store._brain.date")));
+    ck('brain check: history entry added', Number(E("(store._brainHist || []).length")) === 1, String(E("(store._brainHist || []).length")));
+    ck('brain check: sheet closed', !D.getElementById('brainSheet').classList.contains('open'));
+    var rxScore = (D.querySelector('#rxScore .rx-score-row b') || {}).textContent;
+    ck('brain check: home plan score now numeric', /^\d+$/.test(String(rxScore || '')) && rxScore !== '?', String(rxScore));
+
+    // 7) 설정 시트 → .ics 생성
+    D.querySelector('footer button[onclick="openSettings()"]').click(); await sleep(400);
+    ck('settings: opens', D.getElementById('settings').classList.contains('open'));
+    ck('settings: 10 language buttons + restore box', D.querySelectorAll('#settings [data-lang-btn]').length === 10 && !!D.getElementById('restoreTxt'));
+    var ics = String(W.buildIcs('08:30', 'weekdays'));
+    ck('ics: valid vcalendar', /BEGIN:VCALENDAR\r\n/.test(ics) && /RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR/.test(ics) && /END:VCALENDAR\r\n$/.test(ics), ics.length + ' chars');
+    W.closeSettings(); await sleep(250);
+    ck('settings: closed & scroll restored', !D.getElementById('settings').classList.contains('open'));
+
+    // 8) 날짜 이동(어제) → 빈 상태 → 오늘 복귀
+    W.shiftDay(-1); await sleep(220);
+    ck('day nav: yesterday view has no records', Number(E("getEntry(todayKey()).exercise")) === 0 && /어제/.test((D.getElementById('todayDate') || {}).textContent || ''), (D.getElementById('todayDate') || {}).textContent);
+    W.shiftDay(1); await sleep(220);
+    ck('day nav: back to today keeps data', Number(E("getEntry(dateKey(todayD)).diet.length")) === 1, String(E("getEntry(dateKey(todayD)).diet.length")));
+
+    ck('no console/page errors in frame', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
+    finish('fresh');
+  }
+
+  // ============================================================ mode: intro10 (10개 언어 온보딩·빈 홈 텍스트 검수)
+  async function runIntro10() {
+    var LS = ['en', 'zh', 'ja', 'ru', 'es', 'fr', 'de', 'pt', 'hi'];
+    var BRAND = { en: 'Clear', zh: '清朗', ja: 'Clear', ru: 'Clear', es: 'Clear', fr: 'Clear', de: 'Clear', pt: 'Clear', hi: 'Clear' };
+    for (var i = 0; i < LS.length; i++) {
+      var L = LS[i];
+      window.__qerr.length = 0;
+      var W = await load(390, 844, L, { mindgarden_stats_optout: '1' });
+      var D = f.contentDocument; await sleep(450);
+      var ob = D.querySelector('.intro-onboard');
+      var obTxt = ob ? ob.innerText : '';
+      var bad = scanTxt(obTxt, L);
+      ck(L + ': onboarding shown', !!ob, '');
+      ck(L + ': onboarding text clean (no hangul/placeholders)', bad.length === 0 && obTxt.length > 40, bad.join(',') + ' len=' + obTxt.length + ' :: ' + (obTxt.match(/[\uAC00-\uD7A3]+/g) || []).slice(0, 5).join(','));
+      ck(L + ': onboarding brand', (D.querySelector('.ob-brand') || {}).textContent === BRAND[L], (D.querySelector('.ob-brand') || {}).textContent);
+      var cta = D.querySelector('.intro-onboard .ob-cta');
+      if (cta) cta.click();
+      await sleep(420);
+      ck(L + ': onboarding dismissed', !D.querySelector('.intro-onboard') && !D.documentElement.classList.contains('boot-gate'));
+      // 빈 상태 홈 (기록 0)
+      var homeTxt = D.querySelector('.wrap').innerText;
+      var hb = scanTxt(homeTxt, L);
+      ck(L + ': empty home text clean', hb.length === 0, hb.join(',') + ' :: ' + (homeTxt.match(/[\uAC00-\uD7A3]+/g) || []).slice(0, 8).join(','));
+      // 각 탭 빈 상태 텍스트 검수
+      var cats = ['exercise', 'diet', 'social', 'cognitive', 'health'];
+      var tabBad = [];
+      for (var k = 0; k < cats.length; k++) {
+        W.showCat(cats[k]); await sleep(220);
+        var sec = D.querySelector('.category[data-cat="' + cats[k] + '"]');
+        var st = sec ? sec.innerText : '';
+        var b2 = scanTxt(st, L);
+        if (b2.length) tabBad.push(cats[k] + ':' + b2.join(','));
+      }
+      ck(L + ': empty tabs text clean', tabBad.length === 0, tabBad.join(' ; ').slice(0, 160));
+      // 허브 + 결과 카드
+      W.showCat('home'); await sleep(150);
+      W.openGames(); await sleep(320);
+      var hubTxt = D.getElementById('gamesHub') ? D.getElementById('gamesHub').innerText : '';
+      var hb2 = scanTxt(hubTxt, L);
+      ck(L + ': empty hub text clean', hb2.length === 0, hb2.join(',') + ' :: ' + (hubTxt.match(/[\uAC00-\uD7A3]+/g) || []).slice(0, 6).join(','));
+      W.closeGames(); await sleep(160);
+      ck(L + ': no console/page errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    }
+    finish('intro10');
+  }
+
+  (async function main() {
+    try {
+      if (mode === 'fixes') await runFixes();
+      else if (mode === 'fresh') await runFresh();
+      else if (mode === 'intro10') await runIntro10();
+      else { log('unknown mode ' + mode); window.__done = true; }
+    } catch (e) {
+      log('ERROR ' + (e && e.stack || e));
+      window.__done = true;
+    }
+  })();
+})();
+</script>
+</body>
+</html>

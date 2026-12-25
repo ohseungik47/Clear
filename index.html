@@ -5437,7 +5437,9 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   }
 
   function hasActivity(entry) {
-    return !!entry && (entry.exercise > 0 || (entry.exerciseTypes || []).length > 0 || entry.diet.length > 0 || entry.social || (entry.socialTypes || []).length > 0 || entry.cognitive.length > 0 || (entry.health || []).length > 0);
+    // v112: 수면 일기·기분·한 줄 일기·1분 호흡·나만의 습관만 남긴 날도 '기록한 날'로 쳐요
+    //       (연속 기록·월간 표시·인앱 리마인더·뇌 건강 점수의 '최근 7일 기록' 판정을 한 기준으로 통일)
+    return !!entry && (entry.exercise > 0 || (entry.exerciseTypes || []).length > 0 || (entry.diet || []).length > 0 || entry.social || (entry.socialTypes || []).length > 0 || (entry.cognitive || []).length > 0 || (entry.health || []).length > 0 || entry.breath === true || Number(entry.sleepH) > 0 || Number(entry.mood) > 0 || !!(entry.note && String(entry.note).trim()) || (entry.custom || []).length > 0);
   }
 
   function computeStreak() {
@@ -9060,7 +9062,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     CHECKUPS.forEach(([id, , , , months]) => {
       const inp = document.getElementById('chk-' + id), st = document.getElementById('chks-' + id);
       if (!inp) return;
-      inp.value = c[id] || '';
+      // v112: 날짜를 고르는 중(포커스)에는 다른 렌더링이 입력값을 덮지 않아요
+      if (document.activeElement !== inp) inp.value = c[id] || '';
       if (!c[id]) { st.textContent = L('기록 없음', 'No record'); st.className = 'chk-status'; return; }
       const d = new Date(c[id] + 'T00:00:00');
       let m = (todayD.getFullYear() - d.getFullYear()) * 12 + (todayD.getMonth() - d.getMonth());
@@ -10163,10 +10166,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   }
   function sleepStep(d) {
     const e = getEntry(todayKey());
-    e.sleepH = Math.min(14, Math.max(0, (e.sleepH || 0) + d));
-    e.health = e.health || [];
-    if (e.sleepH >= 7 && e.sleepH <= 8.5 && !e.health.includes('sleep')) e.health.push('sleep');
-    saveStore(); render();
+    setSleep(Math.min(14, Math.max(0, (e.sleepH || 0) + d)));
   }
   function openRisk() { document.getElementById('riskSheet').classList.add('open'); }
   function closeRisk() { shutSheet(document.getElementById('riskSheet')); }
@@ -10187,7 +10187,11 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       if (i >= 6) {
         t.textContent = L('수고했어요. 마음이 한결 가벼워졌길 바라요', 'Well done. Hope you feel a little lighter.');
         c.className = 'breath';
-        const e = getEntry(realTodayKey()); e.breath = true; saveStore(); renderMore();
+        const e = getEntry(realTodayKey()); e.breath = true;
+        // v112: 호흡을 끝내면 건강 체크리스트의 '1분 호흡' 항목도 함께 체크되고 오늘 달성도·연속 기록이 바로 갱신돼요
+        e.health = Array.isArray(e.health) ? e.health : [];
+        if (e.health.indexOf('breath') < 0) e.health.push('breath');
+        saveStore(); render();
         return;
       }
       t.textContent = L('들이쉬세요 (' + (i + 1) + '/6)', 'Breathe in (' + (i + 1) + '/6)', '吸气（' + (i + 1) + '/6）'); c.className = 'breath in';
@@ -10476,8 +10480,14 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   function setSleep(v) {
     const e = getEntry(todayKey());
     e.sleepH = Math.max(0, Math.min(14, Math.round((Number(v) || 0) * 10) / 10));
-    e.health = e.health || [];
-    if (e.sleepH >= 7 && e.sleepH <= 8.5 && !e.health.includes('sleep')) e.health.push('sleep');
+    e.health = Array.isArray(e.health) ? e.health : [];
+    // v112: 수면 시간을 기록하면 '충분한 수면(7~8.5시간)' 체크도 함께 맞춰요 — 범위를 벗어나면 해제
+    if (e.sleepH > 0) {
+      const okS = e.sleepH >= 7 && e.sleepH <= 8.5;
+      const si = e.health.indexOf('sleep');
+      if (okS && si < 0) e.health.push('sleep');
+      else if (!okS && si >= 0) e.health.splice(si, 1);
+    }
     saveStore(); render();
   }
   function initTel() {
@@ -12604,6 +12614,11 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       }).then(rows => Array.isArray(rows) ? rows : []);
     });
   }
+  // v112: O-10 — 표시 목록(lbRefreshGlobal)은 닉네임(대소문자 무시) 중복을 하나로 합치는데,
+  //       내 순위는 같은 닉네임의 여러 행을 모두 '나보다 높은 기록'으로 세어 목록보다 뒤로 밀렸어요.
+  //       이제 나보다 높은 점수의 행을 닉네임 열로 받아(최대 LB_RANK_SCAN_MAX행) 중복을 제거해 세요.
+  //       상한을 넘겨 잘린 경우에만 예전처럼 행 수(count)로 계산하고 exact:false 로 알려요.
+  const LB_RANK_SCAN_MAX = 1000;
   function fetchMyRank(gameId, mode, score, clientId) {
     return Promise.resolve().then(() => {
       const meta = CH_META[gameId];
@@ -12614,15 +12629,22 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       if (!isFinite(s)) throw new Error('bad_score');
       const cmp = meta.dir === 'low' ? 'lt' : 'gt';
       const qs = 'game=eq.' + encodeURIComponent(gameId) + '&mode=eq.' + encodeURIComponent(m) +
-        '&score=' + cmp + '.' + encodeURIComponent(String(s)) + '&select=id';
+        '&score=' + cmp + '.' + encodeURIComponent(String(s)) + '&select=nickname';
       return fetch(lbBaseUrl() + '/rest/v1/' + encodeURIComponent(CLEAR_LB_CONFIG.table) + '?' + qs, {
-        headers: lbHeaders({ Prefer: 'count=exact', Range: '0-0' })
+        headers: lbHeaders({ Prefer: 'count=exact', Range: '0-' + (LB_RANK_SCAN_MAX - 1) })
       }).then(res => {
         if (!res.ok && res.status !== 206) throw new Error('http_' + res.status);
         const cr = res.headers.get('Content-Range') || '';
         const mm = cr.match(/\/(\d+)\s*$/);
-        const better = mm ? Number(mm[1]) : 0;
-        return { rank: better + 1, betterCount: better, score: s, game: gameId, mode: m };
+        const totalBetter = mm ? Number(mm[1]) : 0;
+        return res.json().then(rows => {
+          const list = Array.isArray(rows) ? rows : [];
+          const seen = new Set();
+          list.forEach(r => { const k = String((r && r.nickname) || '').toLowerCase(); if (k) seen.add(k); });
+          const truncated = list.length < totalBetter;
+          const better = truncated ? totalBetter : seen.size;
+          return { rank: better + 1, betterCount: better, score: s, game: gameId, mode: m, exact: !truncated };
+        });
       });
     });
   }
