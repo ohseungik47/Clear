@@ -1,6 +1,6 @@
-// v110: 삼중 모드·펼친 접기·의사요소 대비 보정, 온보딩 이미지 지연 로딩 | v109: 접근성(대비·터치·포커스 트랩)·게임 엣지·새 버전 안내 | v107: about·privacy 10개 언어 정밀 검수(근거 링크 FINGER PMID 교정·문장/격식/국가 맥락) + 주간 통계 횟수 단수·복수 + v106 설치 원자성 유지
+// v111: Supabase GET(순위표) 캐시 제외(폰트 호스트만 외부 캐시)·캐시 정리 범위(mindgarden-*)·선택 자산 대기 상한·HTML 응답만 캐시 | v110: 삼중 모드·펼친 접기·의사요소 대비 보정, 온보딩 이미지 지연 로딩 | v109: 접근성(대비·터치·포커스 트랩)·게임 엣지·새 버전 안내
 //      페이지 이동은 네트워크 우선(오프라인이면 캐시), 정적 자산은 캐시 우선으로 비행기 모드에서도 동작
-const CACHE_NAME = 'mindgarden-v110';
+const CACHE_NAME = 'mindgarden-v111';
 // 필수 앱 셸: 하나라도 캐시에 들어오지 못하면 설치를 실패시켜 기존 정상 캐시와 구 워커를 그대로 둬요.
 const REQUIRED_ASSETS = [
   './',
@@ -50,8 +50,9 @@ self.addEventListener('install', (event) => {
       try { await caches.delete(CACHE_NAME); } catch (e2) {}
       throw e;
     }
-    // 선택 자산은 개별 실패를 허용
-    await Promise.all(OPTIONAL_ASSETS.map((url) => cache.add(url).catch(() => {})));
+    // 선택 자산은 개별 실패를 허용. v111: 한 자산이 오래 걸려도 새 워커 활성화를 3.5초 이상 막지 않아요
+    const optAdds = Promise.all(OPTIONAL_ASSETS.map((url) => cache.add(url).catch(() => {})));
+    await Promise.race([optAdds, new Promise((resolve) => setTimeout(resolve, 3500))]);
     await self.skipWaiting();
   })());
 });
@@ -68,7 +69,8 @@ self.addEventListener('activate', (event) => {
     // 새 캐시가 필수 자산을 모두 갖췄을 때만 구 캐시를 정리해요
     if (full) {
       const names = await caches.keys();
-      await Promise.all(names.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)));
+      // v111: 이 앱의 캐시(mindgarden-*)만 정리해요 — 같은 출처의 다른 프로젝트 캐시는 건드리지 않아요 (C-3)
+      await Promise.all(names.filter((k) => k !== CACHE_NAME && k.indexOf('mindgarden-') === 0).map((k) => caches.delete(k)));
     }
     await self.clients.claim();
   })());
@@ -85,7 +87,8 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req).then((res) => {
         // v106: 쿼리 문자열이 붙은 주소(?utm= 등)는 캐시에 쌓지 않아요 — 오프라인에선 아래 ignoreSearch로 원래 페이지를 찾아요
-        if (res && res.ok && !url.search) {
+        // v111: HTML 응답만 캐시 (캡티브 포털 등의 페이지가 앱 셸 캐시를 덮지 않도록) (O-11)
+        if (res && res.ok && !url.search && /text\/html/i.test(res.headers.get('content-type') || '')) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
         }
@@ -116,17 +119,21 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3) 외부 자원(웹폰트 등): 캐시 우선 → 온라인일 때 받아 저장(opaque 응답 포함)
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((res) => {
-        if (res && (res.ok || res.type === 'opaque')) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-        }
-        return res;
-      }).catch(() => Response.error());
-    })
-  );
+  // 3) 외부 정적 자원(웹폰트)만 캐시 우선으로 처리해요.
+  //    v111: Supabase API 같은 다른 교차 출처 GET 응답까지 캐시해 순위표가 기기에서 갱신되지 않던 문제 수정 —
+  //    폰트 호스트가 아닌 외부 요청은 event.respondWith를 호출하지 않아 브라우저가 네트워크로 직접 보내요. (BOTH-1)
+  if (/^https:\/\/fonts\.(googleapis|gstatic)\.com$/i.test(url.hostname)) {
+    event.respondWith(
+      caches.match(req).then((cached) => {
+        if (cached) return cached;
+        return fetch(req).then((res) => {
+          if (res && (res.ok || res.type === 'opaque')) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+          }
+          return res;
+        }).catch(() => Response.error());
+      })
+    );
+  }
 });

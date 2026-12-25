@@ -5209,7 +5209,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   function sanitizeStore(d) {
     if (!d || typeof d !== 'object' || Array.isArray(d)) return {};
     const okDate = v => { if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false; const dt = new Date(v + 'T00:00:00'); return !isNaN(dt.getTime()) && dateKey(dt) === v; };
-    const strArr = (a, maxLen, maxItems) => Array.isArray(a) ? a.filter(x => typeof x === 'string').slice(0, maxItems).map(x => x.slice(0, maxLen)) : [];
+    // v111: 같은 항목이 중복되면 달성도·개수 계산이 부풀려지므로 중복 제거 (C-6)
+    const strArr = (a, maxLen, maxItems) => { if (!Array.isArray(a)) return []; const outA = [], seenA = new Set(); for (let i = 0; i < a.length && outA.length < maxItems; i++) { const x = a[i]; if (typeof x !== 'string') continue; const v = x.slice(0, maxLen); if (!v || seenA.has(v)) continue; seenA.add(v); outA.push(v); } return outA; };
     const out = {};
     Object.keys(d).forEach(k => {
       if (/^\d{4}-\d{2}-\d{2}$/.test(k)) {
@@ -5218,7 +5219,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
         const ne = {
           exercise: Math.max(0, Math.min(1440, Math.round(Number(e.exercise) || 0))),
           diet: strArr(e.diet, 32, 32),
-          social: !!e.social,
+          social: e.social === true,
           cognitive: strArr(e.cognitive, 32, 32),
           health: strArr(e.health, 32, 32),
           custom: strArr(e.custom, 64, 16)
@@ -5226,7 +5227,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
         if (e.games !== undefined) ne.games = strArr(e.games, 32, 32);
         if (e.exerciseTypes !== undefined) ne.exerciseTypes = strArr(e.exerciseTypes, 32, 32);
         if (e.socialTypes !== undefined) ne.socialTypes = strArr(e.socialTypes, 32, 32);
-        if (e.breath) ne.breath = true;
+        if (e.breath === true) ne.breath = true;
         if (e.sleepH !== undefined) { const sh = Number(e.sleepH); if (isFinite(sh) && sh >= 0 && sh <= 14) ne.sleepH = Math.round(sh * 10) / 10; }
         if (e.mood !== undefined) { const mo = Number(e.mood); if (isFinite(mo) && mo >= 0 && mo <= 5) ne.mood = Math.round(mo); }
         if (e.note !== undefined && typeof e.note === 'string' && e.note.trim()) ne.note = e.note.slice(0, 80);
@@ -5239,7 +5240,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     }
     if (d._checkups && typeof d._checkups === 'object' && !Array.isArray(d._checkups)) {
       const chk = {};
-      ['checkup', 'hearing', 'eye', 'zoster'].forEach(id => { if (okDate(d._checkups[id])) chk[id] = d._checkups[id]; });
+      // v111: CHECKUPS.push(['screen', …])로 추가된 치매 선별검사 날짜도 유지 (O-2)
+      ['checkup', 'hearing', 'eye', 'zoster', 'screen'].forEach(id => { if (okDate(d._checkups[id])) chk[id] = d._checkups[id]; });
       if (Object.keys(chk).length) out._checkups = chk;
     }
     if (Array.isArray(d._risk)) { const r = strArr(d._risk, 64, 64); if (r.length) out._risk = r; }
@@ -5306,16 +5308,70 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       }
     }
     goals = normalizeGoals(store._goals);
+    try { _saveRaw = localStorage.getItem(STORAGE_KEY); } catch (e0) {}
+    _saveBaseline = _cloneStore(store);
     try { renderGoalSettings(); renderRemUI(); renderStatsUI(); } catch (e) {}
   }
 
+  // v111: 멀티탭 동시 저장으로 인한 기록 유실(lost update) 방지 — 저장 직전에 다른 탭이 바꾼 내용을 3-way 병합해요 (C-5)
+  let _saveRaw = null;          // 마지막으로 읽거나 쓴 직렬화 문자열
+  let _saveBaseline = null;     // 그 시점의 store 깊은 복사
+  let _replaceNextSave = false; // resetAll·백업 복원처럼 전체 교체하는 저장은 병합하지 않음
+  function _cloneStore(o) { try { return JSON.parse(JSON.stringify(o)); } catch (e) { return null; } }
+  function _sameJson(a, b) { try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return a === b; } }
+  function _isDefaultVal(v) { return v === 0 || v === false || v === '' || v === null || (Array.isArray(v) && v.length === 0); }
+  function _mergeEntry3(baseE, mineE, theirsE) {
+    const b = (baseE && typeof baseE === 'object') ? baseE : {}, m = (mineE && typeof mineE === 'object') ? mineE : {}, t = (theirsE && typeof theirsE === 'object') ? theirsE : {};
+    const out = {}, keys = {};
+    [b, m, t].forEach(o => Object.keys(o).forEach(k => { keys[k] = 1; }));
+    Object.keys(keys).forEach(k => {
+      const bv = b[k], mv = m[k], tv = t[k];
+      // 기준선에 없던 항목이면 0·false·[] 같은 기본값은 '내가 바꾼 것'으로 치지 않아요 (getEntry 기본값이 다른 탭 기록을 덮지 않도록)
+      const mineChanged = (bv === undefined) ? (mv !== undefined && !_isDefaultVal(mv)) : ((mv === undefined) ? true : !_sameJson(mv, bv));
+      if (mineChanged) { if (mv !== undefined) out[k] = mv; return; }
+      if (tv !== undefined) out[k] = tv;
+      else if (mv !== undefined) out[k] = mv;
+    });
+    return out;
+  }
+  function _mergeStore3(base, mine, theirs) {
+    const out = {}, keys = {};
+    [base, mine, theirs].forEach(o => { if (o && typeof o === 'object') Object.keys(o).forEach(k => { keys[k] = 1; }); });
+    Object.keys(keys).forEach(k => {
+      const bv = base ? base[k] : undefined, mv = mine ? mine[k] : undefined, tv = theirs ? theirs[k] : undefined;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k)) {
+        const merged = _mergeEntry3(bv, mv, tv);
+        if (Object.keys(merged).length) out[k] = merged;
+      } else {
+        const mineChanged = (mv === undefined) ? (bv !== undefined) : !_sameJson(mv, bv);
+        if (mineChanged) { if (mv !== undefined) out[k] = mv; }
+        else if (tv !== undefined) out[k] = tv;
+      }
+    });
+    return out;
+  }
   function saveStore() {
     if (storeCorrupt) {
       console.warn('손상된 저장소 보호 중 — 새 저장을 건너뜁니다');
       return false;
     }
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      if (_replaceNextSave) {
+        _replaceNextSave = false;
+      } else if (_saveBaseline) {
+        let curRaw = null;
+        try { curRaw = localStorage.getItem(STORAGE_KEY); } catch (e0) {}
+        if (curRaw && curRaw !== _saveRaw) {
+          try {
+            const curObj = JSON.parse(curRaw);
+            if (curObj && typeof curObj === 'object' && !Array.isArray(curObj)) store = _mergeStore3(_saveBaseline, store, sanitizeStore(curObj));
+          } catch (e1) {}
+        }
+      }
+      const raw = JSON.stringify(store);
+      localStorage.setItem(STORAGE_KEY, raw);
+      _saveRaw = raw;
+      _saveBaseline = _cloneStore(store);
       saveFailNotified = false;
       return true;
     } catch (e) {
@@ -5345,6 +5401,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       }
       store = next;
       goals = normalizeGoals(store._goals);
+      _saveRaw = raw; _saveBaseline = _cloneStore(store);
       lastPct = -1;
       try { render(); } catch (er) {}
       try { renderBodyCard(); } catch (er) {}
@@ -5486,10 +5543,12 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
   }
 
   function snapshotEntry() {
-    try { return { had: Object.prototype.hasOwnProperty.call(store, todayKey()), snap: JSON.parse(JSON.stringify(store[todayKey()] || null)) }; } catch (e) { return { had: false, snap: null }; }
+    try { const k = todayKey(); return { k: k, had: Object.prototype.hasOwnProperty.call(store, k), snap: JSON.parse(JSON.stringify(store[k] || null)) }; } catch (e) { return { had: false, snap: null }; }
   }
   function restoreEntry(s) {
-    if (s && s.had && s.snap) store[todayKey()] = s.snap; else delete store[todayKey()];
+    // v111: 실행 시점의 todayKey()가 아니라 스냅샷을 찍었던 그 날짜 키에만 되돌려요 (날짜 이동·자정 넘김 시 다른 날 기록 보호) (C-4)
+    const k = (s && s.k) ? s.k : todayKey();
+    if (s && s.had && s.snap) store[k] = s.snap; else delete store[k];
     saveStore(); render();
   }
   function toggleDiet(id) {
@@ -5528,6 +5587,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       storeCorrupt = false; saveFailNotified = false; dayOffset = 0;
       store = {};
       goals = normalizeGoals(null);
+      _replaceNextSave = true;
       saveStore();
       // v82: '전체 기록 초기화' — 게임 최고 기록·플레이 횟수·기준 벤치마크·오늘의 약속·순위표 전송 기록까지 함께 지워요 (설정·언어·닉네임은 유지)
       try {
@@ -7547,7 +7607,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
 
   // ---- 게임 전환 ----
   function setGame(g) {
-    if (!GAME_META[g]) g = 'memory';
+    if (!Object.prototype.hasOwnProperty.call(GAME_META, g)) g = 'memory';
     clearGameTimers(); comboReset();
     { const gsS = document.getElementById('gameScreen'); if (gsS && gsS.classList.contains('open')) gsS.scrollTop = 0; }
     curGame = g;
@@ -8059,7 +8119,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const prevStage = prevRec.stage || (prevRec.hits >= 5 ? 1 : 0);
     if (st === 1) wordsBestBefore = prevStage;
     const bestStage = Math.max(prevStage, st);
-    if (st > (prevRec.stage || 0)) setBestRec('words', Object.assign({}, prevRec, { stage: st }));
+    // v111: 스테이지 진입만으로 베스트 기록의 stage를 올리지 않아요 — 클리어했을 때만 저장(순위표 prior+hits 이중계산 방지) (O-3)
     const nDist = Math.min(WORDS.length - n, Math.max(4, Math.round(n * 0.75)));
     const pick = shuffle(WORDS).slice(0, n + nDist), seen = pick.slice(0, n), opts = shuffle(pick);
     const studyMs = wordsStudyMs(st, n);
@@ -8134,7 +8194,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
           if (wnx) wnx.onclick = () => { if (wnx.disabled) return; wnx.disabled = true; startWords(st + 1); };
           return;
         }
-        const isNew = (bestStage > wordsBestBefore && wordsBestBefore > 0) || (!prevRec.stage && hit > (prevRec.hits || 0) && hit > 0);
+        const isNew = false; // v111: 클리어하지 않은 라운드는 새 기록이 아님 (O-3)
         comboReset(); haptic(14);
         const priorWords = WORD_STAGES.slice(0, st - 1).reduce((a2, b2) => a2 + b2, 0);
         showResult({
@@ -8808,6 +8868,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const pill = document.createElement('div'); pill.id = 'gComboPill'; pill.setAttribute('aria-hidden', 'true'); document.body.appendChild(pill);
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
+        // v111: 도전장 오버레이도 Escape로 닫아요 (건너뛰기와 동일) (BOTH-3)
+        if (document.getElementById('challengeBanner')) { e.preventDefault(); try { skipChallenge(); } catch (er) {} return; }
         // v109: 겹쳐 열린 대화상자는 가장 위의 것 하나만 닫아요 (예: 설정 위 위험요인 점검)
         const openM = Array.from(document.querySelectorAll('.sheet.open, .gscreen.open, .lb-modal.open')).filter(x => !x.classList.contains('closing'));
         if (!openM.length) return;
@@ -9507,9 +9569,11 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       li.querySelector('small').textContent = feats[i][1];
     });
     q('.ob-cta-txt').textContent = L('시작하기', 'Get Started');
-    q('.ob-cta').addEventListener('click', () => { finishStartGate(); ov.remove(); });
+    q('.ob-cta').addEventListener('click', () => { finishStartGate(); ov.remove(); try { if (window.__modalSyncInert) window.__modalSyncInert(); } catch (e) {} });
     document.body.appendChild(ov);
     document.body.style.overflow = 'hidden';
+    try { ov.setAttribute('tabindex', '-1'); ov.focus({ preventScroll: true }); } catch (e) {}
+    try { if (window.__modalSyncInert) window.__modalSyncInert(); } catch (e) {}
   }
   function buildLangGate() {
     let saved = null;
@@ -9551,6 +9615,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     preview(sel);
     document.body.appendChild(ov);
     document.body.style.overflow = 'hidden';
+    try { ov.setAttribute('tabindex', '-1'); ov.focus({ preventScroll: true }); } catch (e) {}
+    try { if (window.__modalSyncInert) window.__modalSyncInert(); } catch (e) {}
   }
 
   // ---- 오늘의 팁 확장 (카테고리별 순환) ----
@@ -9895,7 +9961,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     });
     if (x.gb && typeof x.gb === 'object' && !Array.isArray(x.gb)) {
       Object.keys(x.gb).forEach(k => {
-        if (!GAME_META[k]) return;
+        if (!Object.prototype.hasOwnProperty.call(GAME_META, k)) return;
         const v = x.gb[k];
         if (!v || typeof v !== 'object' || Array.isArray(v)) return;
         const clean = {};
@@ -9904,10 +9970,10 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       });
     }
     if (x.plays && typeof x.plays === 'object' && !Array.isArray(x.plays)) {
-      Object.keys(x.plays).forEach(k => { if (GAME_META[k]) { const n = num(x.plays[k]); if (n != null && n >= 0 && n < 1e6) out.plays[k] = Math.round(n); } });
+      Object.keys(x.plays).forEach(k => { if (Object.prototype.hasOwnProperty.call(GAME_META, k)) { const n = num(x.plays[k]); if (n != null && n >= 0 && n < 1e6) out.plays[k] = Math.round(n); } });
     }
     if (x.bench && typeof x.bench === 'object' && !Array.isArray(x.bench)) {
-      Object.keys(x.bench).forEach(k => { if (GAME_META[k]) { const n = num(x.bench[k]); if (n != null && n >= 0 && n <= 100) out.bench[k] = n; } });
+      Object.keys(x.bench).forEach(k => { if (Object.prototype.hasOwnProperty.call(GAME_META, k)) { const n = num(x.bench[k]); if (n != null && n >= 0 && n <= 100) out.bench[k] = n; } });
     }
     return out;
   }
@@ -9917,6 +9983,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     try {
       if (ex.pledge) localStorage.setItem(PLEDGE_KEY, JSON.stringify(ex.pledge)); else localStorage.removeItem(PLEDGE_KEY);
       if (typeof loadPledge === 'function') loadPledge();
+      // v111: 백업에 없는 기존 게임 최고 기록은 남기지 않고 통째로 교체해요 (C-8)
+      try { Object.keys(localStorage).filter(k => /^mindgarden_best_/.test(k) || /^mindgarden_gb_/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e5) {}
       Object.keys(ex.best).forEach(k => localStorage.setItem('mindgarden_best_' + k, JSON.stringify(ex.best[k])));
       Object.keys(ex.gb).forEach(k => localStorage.setItem('mindgarden_gb_' + k, JSON.stringify(ex.gb[k])));
       if (Object.keys(ex.plays).length) localStorage.setItem('mindgarden_plays', JSON.stringify(ex.plays)); else localStorage.removeItem('mindgarden_plays');
@@ -9943,9 +10011,11 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       const extra = raw._backup;
       const d = sanitizeStore(raw);
       if (d._backup !== undefined) delete d._backup;
+      // v111: 날짜 키가 있었는데 전부 무효(예: 2026-02-31)라 유효 날짜가 0개면 기존 기록을 비우지 않도록 거부 (C-7)
+      { const hadDates = Object.keys(raw).some(k => /^\d{4}-\d{2}-\d{2}$/.test(k)); const okDates = Object.keys(d).some(k => /^\d{4}-\d{2}-\d{2}$/.test(k)); if (hadDates && !okDates) throw new Error('bad_dates'); }
       if (!confirm(L('현재 기록을 백업 내용으로 바꿀까요?', 'Replace your current records with this backup?'))) return;
       dayOffset = 0; pledgeState = null;
-      storeCorrupt = false; saveFailNotified = false; store = d; saveStore(); goals = normalizeGoals(store._goals); try { renderGoalSettings(); } catch (e2) {} render(); if (typeof renderBodyCard === 'function') renderBodyCard();
+      storeCorrupt = false; saveFailNotified = false; _replaceNextSave = true; store = d; saveStore(); goals = normalizeGoals(store._goals); try { renderGoalSettings(); } catch (e2) {} render(); if (typeof renderBodyCard === 'function') renderBodyCard();
       if (extra && typeof extra === 'object') { try { applyBackupExtras(extra); } catch (e3) {} }
       try { renderPledge(); } catch (e4) {}
       try { if (document.getElementById('hubGrid')) renderHub(); } catch (e4) {}
@@ -10784,7 +10854,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     makeCard().toBlob(b => {
       const f = new File([b], 'clear.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: L('클리어', 'Clear') }).catch(() => {});
-      else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'clear.png'; a.click(); toast(L('이미지를 저장했어요', 'Image saved')); }
+      else { const a = document.createElement('a'); const u = URL.createObjectURL(b); a.href = u; a.download = 'clear.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => { try { URL.revokeObjectURL(u); } catch (e) {} }, 4000); toast(L('이미지를 저장했어요', 'Image saved')); }
     });
   }
   function buildInsight() {
@@ -10818,8 +10888,11 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const good = rows.filter(r => r.x.sleepH >= 7 && r.x.mood), bad = rows.filter(r => r.x.sleepH > 0 && r.x.sleepH < 7 && r.x.mood);
     if (good.length >= 3 && bad.length >= 3) {
       const a = good.reduce((s, r) => s + r.x.mood, 0) / good.length, b = bad.reduce((s, r) => s + r.x.mood, 0) / bad.length;
-      const dm = Math.abs(a - b).toFixed(1);
-      lines.push(L('잠을 7시간 이상 잔 날은 기분이 평균 ', 'After 7+ hours of sleep, your mood averaged ', '睡满7小时以上的日子，心情平均') + dm + L('점 더 좋았어요.', ' points higher.', ' 分更高。'));
+      // v111: 실제로 7시간 이상 잔 날의 기분이 더 높을 때만 이 문장을 보여요 (방향 무관 '더 좋았어요' 수정) (O-8)
+      if (a - b >= 0.5) {
+        const dm = (a - b).toFixed(1);
+        lines.push(L('잠을 7시간 이상 잔 날은 기분이 평균 ', 'After 7+ hours of sleep, your mood averaged ', '睡满7小时以上的日子，心情平均') + dm + L('점 더 좋았어요.', ' points higher.', ' 分更高。'));
+      }
     }
     el.innerHTML = '<b>' + L('📈 내 패턴 · 최근 30일', '📈 My Patterns · Last 30 Days') + '</b>' + lines.map(l => '<span>' + l + '</span>').join('');
   }
@@ -11576,6 +11649,11 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     // v109: 포커스 트랩 + 배경 inert — 대화상자가 열려 있으면 Tab·Shift+Tab과 포커스가 안쪽에서만 돌아요.
     const LAST_IN = new WeakMap();
     const topOpen = () => {
+      // v111: .intro(언어게이트·온보딩)와 #challengeBanner(.ch-ov)도 role=dialog 오버레이 — 모달 관리 대상에 포함 (BOTH-3)
+      const ch = document.querySelector('.ch-ov');
+      if (ch) return ch;
+      const intr = document.querySelector('.intro');
+      if (intr) return intr;
       const list = Array.from(document.querySelectorAll(SEL_OPEN)).filter(x => !x.classList.contains('closing'));
       return list.length ? list[list.length - 1] : null;
     };
@@ -11651,6 +11729,8 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
     } catch (e) {}
     window.__modalA11yObs = true;
+    window.__modalSyncInert = syncInert;
+    try { syncInert(); } catch (e0) {}
   }
   function addXButtons() {
     const mk = fn => { const x = document.createElement('button'); x.type = 'button'; x.className = 'x-close'; x.setAttribute('aria-label', L('닫기', 'Close')); x.textContent = '✕'; x.onclick = fn; return x; };
@@ -12262,8 +12342,10 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
       const obj = JSON.parse(b64uDec(raw));
       if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
       const g = String(obj.g || '');
-      const meta = CH_META[g];
-      if (!meta || !GAME_META[g]) return null;
+      // v111: __proto__·constructor 같은 상속 프로토타입 키가 화이트리스트를 통과하지 않도록 own-property만 허용
+      const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+      const meta = own(CH_META, g) ? CH_META[g] : null;
+      if (!meta || !own(GAME_META, g)) return null;
       const s = Number(obj.s);
       if (!isFinite(s) || s < meta.min || s > meta.max) return null;
       const ch = { g: g, s: meta.dec ? Math.round(s * 10) / 10 : Math.round(s), dir: meta.dir };
@@ -12331,12 +12413,17 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     q('#chSkip').textContent = L('나중에 할게요', 'Maybe later', '以后再说');
     q('#chGo').addEventListener('click', startChallenge);
     q('#chSkip').addEventListener('click', skipChallenge);
+    // v111: 모달처럼 열림 — 초기 포커스 이동 + 배경 inert (BOTH-3)
+    try { ov.setAttribute('tabindex', '-1'); } catch (e) {}
+    try { q('#chGo').focus({ preventScroll: true }); } catch (e) { try { ov.focus(); } catch (e2) {} }
+    try { if (window.__modalSyncInert) window.__modalSyncInert(); } catch (e) {}
   }
   function removeChallengeBannerEl() {
     const el = document.getElementById('challengeBanner');
     if (el) el.remove();
     cleanChallengeUrl();
     document.body.style.overflow = '';
+    try { if (window.__modalSyncInert) window.__modalSyncInert(); } catch (e) {}
   }
   function skipChallenge() { activeChallenge = null; removeChallengeBannerEl(); }
   function startChallenge() {
@@ -12466,7 +12553,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     } catch (e) { return true; }
   }
   function lbNormMode(gameId, mode) {
-    const meta = CH_META[gameId];
+    const meta = Object.prototype.hasOwnProperty.call(CH_META, gameId) ? CH_META[gameId] : null;
     if (!meta) return 'default';
     return meta.level ? (CH_LEVELS.indexOf(mode) >= 0 ? mode : 'normal') : 'default';
   }
@@ -12786,7 +12873,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     renderLeaderboard();
   }
   function lbSelectGame(id) {
-    if (!GAME_META[id] || !CH_META[id]) return;
+    if (!Object.prototype.hasOwnProperty.call(GAME_META, id) || !Object.prototype.hasOwnProperty.call(CH_META, id)) return;
     LB_STATE.game = id;
     LB_STATE.mode = CH_META[id].level ? (CH_LEVELS.indexOf(LB_STATE.mode) >= 0 ? LB_STATE.mode : 'normal') : 'default';
     renderLeaderboard();
@@ -12920,11 +13007,12 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     renderLbBody(); renderLbFooter();
     fetchTop(g, m, 50).then(rows => {
       if (seq !== lbReqSeq) return;
-      const seen = {}; const list = [];
+      // v111: 닉네임이 constructor·toString·__proto__ 등이어도 상속 속성에 걸려 빠지지 않도록 Set 사용 (C-13)
+      const seen = new Set(); const list = [];
       rows.forEach(r => {
         const key = String(r.nickname || '').toLowerCase();
-        if (!key || seen[key]) return;
-        seen[key] = 1; list.push(r);
+        if (!key || seen.has(key)) return;
+        seen.add(key); list.push(r);
       });
       LB_STATE.rows = list; LB_STATE.loading = false;
       renderLbBody(); renderLbFooter();
