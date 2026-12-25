@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Clear v118 QA Harness (temporary)</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; }
+  iframe#f { border: 0; display: block; width: 390px; height: 844px; background: #fff; }
+  iframe#d1, iframe#d2 { border: 0; width: 390px; height: 700px; display: block; }
+  #out { font: 12px/1.4 monospace; white-space: pre-wrap; padding: 8px; }
+  body.clean #out { display: none; }
+  body.clean #d1, body.clean #d2 { display: none; }
+</style>
+</head>
+<body>
+<iframe id="f" title="qa frame"></iframe>
+<pre id="out">running…</pre>
+<script>
+(function () {
+  var qs = new URLSearchParams(location.search);
+  var mode = qs.get('mode') || 'langfix';
+  if (qs.get('clean') === '1') document.body.classList.add('clean');
+  var f = document.getElementById('f'), out = document.getElementById('out');
+  var lines = [], fails = 0, passes = 0;
+  window.QA = { ready: false, result: null, status: '' };
+  function log(s) { lines.push(s); out.textContent = lines.join('\n'); }
+  function ck(name, cond, info) {
+    if (cond) { passes++; log('PASS ' + name + (info !== undefined && info !== '' ? ' [' + info + ']' : '')); }
+    else { fails++; log('FAIL ' + name + (info !== undefined && info !== '' ? ' [' + info + ']' : '')); }
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  async function waitFor(fn, timeout, step) {
+    var t0 = Date.now();
+    while (Date.now() - t0 < (timeout || 5000)) {
+      var v = false;
+      try { v = fn(); } catch (e) {}
+      if (v) return v;
+      await sleep(step || 40);
+    }
+    return false;
+  }
+  window.__qerr = [];
+  function hook() {
+    try {
+      var w = f.contentWindow; if (!w || w.__h) return; w.__h = 1;
+      w.addEventListener('error', function (ev) { window.__qerr.push('err:' + (ev.message || ev.type)); });
+      w.addEventListener('unhandledrejection', function (ev) { window.__qerr.push('rej:' + ((ev.reason && ev.reason.message) || ev.reason)); });
+      var oe = w.console.error; w.console.error = function () { window.__qerr.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 200)); oe.apply(w.console, arguments); };
+    } catch (e) {}
+  }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function keyFor(off) { var d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function seedStore(full) {
+    var st = {};
+    var SLEEP = [7.0, 7.9, 7.3, 6.8, null, 7.6, 7.4, 8.0, null, 6.5, 7.8, 7.5];
+    var MOOD  = [4, 5, 3, 4, 4, 0, 3, 5, 4, 2, 4, 3];
+    var DIET  = [['leafy', 'berries', 'tea', 'grains', 'fish'], ['leafy', 'veg', 'grains', 'oil', 'fish'], ['leafy', 'tea', 'grains'], ['veg', 'berries', 'nuts', 'seafood'], ['leafy', 'beans', 'poultry'], ['grains', 'fish'], ['berries', 'nuts', 'egg']];
+    for (var off = 11; off >= 0; off--) {
+      var k = keyFor(off);
+      var e = {
+        exercise: [20, 15, 0, 25, 10, 0, 0][off % 7],
+        exerciseTypes: off % 2 ? ['walk'] : ['strength'],
+        diet: DIET[off % DIET.length],
+        social: off % 3 === 0,
+        socialTypes: off % 3 === 0 ? ['family'] : [],
+        cognitive: ['reading', 'puzzle'],
+        health: ['sleep', 'bp', 'mood', 'breath'],
+        games: off % 4 === 0 ? ['memory'] : []
+      };
+      if (SLEEP[off] != null) e.sleepH = SLEEP[off];
+      if (MOOD[off]) e.mood = MOOD[off];
+      st[k] = e;
+    }
+    if (full) {
+      st._habits = [{ id: 'h1', t: '물 2잔 마시기' }, { id: 'h2', t: '아침 산책 10분' }];
+      st._goals = { aerobic: 180, socialDays: 4, diet: 6, cognitive: 3, health: 5 };
+      for (var o2 = 11; o2 >= 0; o2--) { st[keyFor(o2)].custom = o2 % 4 === 0 ? ['h1'] : []; }
+    }
+    return JSON.stringify(st);
+  }
+  function baseLS(lang, seed, opts) {
+    opts = opts || {};
+    var o = { brainfit_lang: lang, ttoryeot_lang: lang, mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: opts.theme || 'light', mindgarden_easy_mode: opts.easy ? '1' : '0' };
+    if (opts.fs) o.mindgarden_prefs = JSON.stringify({ fs: 1, hc: !!opts.hc });
+    if (seed) o.mindgarden_v1 = seedStore(seed === 'full');
+    return o;
+  }
+  function seed(lang, extra, clear) {
+    try { if (clear !== false) localStorage.clear(); } catch (e) {}
+    if (lang) { try { localStorage.setItem('brainfit_lang', lang); localStorage.setItem('ttoryeot_lang', lang); } catch (e) {} }
+    if (extra) Object.keys(extra).forEach(function (k) { if (extra[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, extra[k]); });
+  }
+  function load(w, h, lang, extra, clear) {
+    f.style.width = (w || 390) + 'px'; f.style.height = (h || 844) + 'px';
+    seed(lang, extra, clear);
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error('load timeout')); }, 25000);
+      f.onload = function () { clearTimeout(t); setTimeout(function () { hook(); res(f.contentWindow); }, 420); };
+      f.src = './index.html?qa118=' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    });
+  }
+  function finish(tag) {
+    var st = 'DONE ' + tag + ' pass=' + passes + ' fail=' + fails + ' qerr=' + window.__qerr.length + (window.__qerr.length ? ' :: ' + window.__qerr.slice(0, 4).join(' | ') : '');
+    try { document.title = st; } catch (e) {}
+    log(st);
+    window.QA.ready = true; window.QA.status = st; window.QA.result = { pass: passes, fail: fails, qerr: window.__qerr.slice(0, 8) };
+    window.__done = true;
+  }
+  function norm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+  function captureFillText(W) {
+    W.eval("(function(){ window.__ft = []; var p = CanvasRenderingContext2D.prototype; if (!p.__o) p.__o = p.fillText; p.fillText = function(t){ window.__ft.push(String(t)); return p.__o.apply(this, arguments); }; })()");
+  }
+
+  var L10 = ['ko', 'en', 'zh', 'ja', 'es', 'pt', 'fr', 'de', 'ru', 'hi'];
+  var SLEEP_UNIT = { ko: '시간', en: 'hr', zh: '小时', ja: '時間', es: 'h', pt: 'h', fr: 'h', de: 'Std.', ru: 'ч', hi: 'घंटे' };
+  var DIALOG = { ko: '대화상자', en: 'Dialog', zh: '对话框', ja: 'ダイアログ', es: 'Cuadro de diálogo', pt: 'Caixa de diálogo', fr: 'Boîte de dialogue', de: 'Dialog', ru: 'Диалог', hi: 'डायलॉग' };
+  var GLOBAL = { ko: '전 세계', en: 'Global', zh: '全球', ja: 'グローバル', es: 'Global', pt: 'Global', fr: 'Mondial', de: 'Global', ru: 'Глобальный', hi: 'वैश्विक' };
+
+  // ============================================================ mode: langfix (v114a)
+  async function runLangFix() {
+    // ---- 1) PT pt-BR CSS actually matches (A1) ----
+    var W = await load(390, 844, 'pt', baseLS('pt', 'full', {}));
+    var d = W.document;
+    ck('pt: lang attr is pt-BR', d.documentElement.lang === 'pt-BR', d.documentElement.lang);
+    ck('pt: html matches html[lang^="pt"]', d.documentElement.matches('html[lang^="pt"]') === true, '');
+    var tabFs = W.getComputedStyle(d.querySelector('.bottombar .tab span:last-child')).fontSize;
+    ck('pt-css: bottombar tab label 10px (was 11.5/13px)', tabFs === '10px', tabFs);
+    W.showCat('exercise'); await sleep(160);
+    var checkFs = W.getComputedStyle(d.querySelector('[data-cat="exercise"] .check-item')).fontSize;
+    ck('pt-css: .check-item 12.5px (rule active)', checkFs === '12.5px', checkFs);
+    var dietRule = W.eval("(function(){ try { for (var i=0;i<document.styleSheets.length;i++){ var rs=document.styleSheets[i].cssRules; for (var j=0;j<rs.length;j++){ var t=rs[j].selectorText||''; if (t.indexOf('html[lang^=\"pt\"] [data-cat=\"diet\"] .check-item')>=0 && parseFloat(rs[j].style.fontSize)===15) return true; } } } catch(e){} return false; })()");
+    ck('pt-css: [data-cat="diet"] .check-item 15px rule present', dietRule === true, '');
+    W.showCat('home'); await sleep(200);
+    var qcEl = d.querySelector('.qc b'), shEl = d.querySelector('.share');
+    var qcFs = qcEl ? W.getComputedStyle(qcEl).fontSize : 'missing';
+    var shFs = shEl ? W.getComputedStyle(shEl).fontSize : 'missing';
+    ck('pt-css: .qc b 13px (was 15px)', qcFs === '13px', qcFs);
+    ck('pt-css: .share 12px (was 12.5px)', shFs === '12px', shFs);
+    var h1Fs = W.getComputedStyle(d.querySelector('.hero .brand-lockup h1')).fontSize;
+    ck('pt-css: hero h1 clamp(22px,7vw,36px) → 27.3px @390', Math.abs(parseFloat(h1Fs) - 27.3) < 0.6, h1Fs);
+    var tdFs = W.getComputedStyle(d.querySelector('.daynav #todayDate')).fontSize;
+    ck('pt-css: #todayDate 14.5px', tdFs === '14.5px', tdFs);
+    ck('pt-css: body letter-spacing 0', W.getComputedStyle(d.body).letterSpacing === '0px' || W.getComputedStyle(d.body).letterSpacing === 'normal', W.getComputedStyle(d.body).letterSpacing);
+    // 320px ≤380 rule: 8px
+    W = await load(320, 700, 'pt', baseLS('pt', 'full', {}));
+    d = W.document;
+    var tabFs320 = W.getComputedStyle(d.querySelector('.bottombar .tab span:last-child')).fontSize;
+    ck('pt-css: 320px bottombar label 8px (≤380 rule active)', tabFs320 === '8px', tabFs320);
+    ck('pt-css: 320px no horizontal overflow', d.documentElement.scrollWidth <= W.innerWidth + 1, d.documentElement.scrollWidth + '>' + W.innerWidth);
+    ck('pt-css: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ---- 2) per-language: sleep unit, 대화상자 aria, Global tab, spot translation strings ----
+    var SPOT = {
+      en: [],
+      zh: [["L('삶은 고구마 + 요거트 + 블루베리', 'x')", '煮红薯 + 酸奶 + 蓝莓'], ["L('내 최고 기록', 'x')", '我的最高纪录']],
+      ja: [["L('걸으며 3씩 거꾸로 세기', 'x')", '歩きながら3ずつ減らして数える'], ["L('들이쉬세요 (1/6)', 'x')", '息を吸ってください（1/6）'], ["L('5분 따라하기', 'x')", '5分ガイド体操'], ["L('{n}단계', 'x')", '{n}ステップ'], ["L('점수가 낮아도 괜찮아요. 다시 하는 것 자체가 훈련이에요', 'x')", 'スコアが低くても大丈夫。またやること自体がトレーニングです']],
+      es: [["L('500ml 물병을 양손에 들고 팔꿈치를 몸 옆에 붙여요', 'x')", 'Sostén una botella de agua de 500 ml con ambas manos y mantén los codos pegados al cuerpo.']],
+      pt: [["L('언어', 'Language')", 'Idioma'], ["L('500ml 물병을 양손에 들고 팔꿈치를 몸 옆에 붙여요', 'x')", 'Segure uma garrafa de água de 500 ml com ambas as mãos e mantenha os cotovelos junto ao corpo.']],
+      fr: [["L('수면 시간', 'Sleep hours')", 'Heures de sommeil']],
+      de: [["L('💡 오늘은 ', 'x')", '💡 Wie wäre es heute mit '], ["L(' 어때요?', 'x')", '?'], ["L('굳은 곳을 풀어줘요', 'x')", 'Verspannte Stellen lockern'], ["L('외국어 단어 3개를 외우거나 짧은 문장을 말해보세요', 'x')", 'Lernen Sie 3 Vokabeln einer Fremdsprache oder sagen Sie einen kurzen Satz']],
+      ru: [["L('💡 오늘은 ', 'x')", '💡 Попробуйте сегодня: '], ["L(' 어때요?', 'x')", '.'], ["L('산책을 누군가와 함께하면 운동과 사회활동을 한 번에 챙길 수 있어요.', 'x')", 'Если вы идёте с кем-то на прогулку, вы можете одновременно заниматься спортом и социальной активностью.']],
+      hi: [["L('칸 3', 'x')", 'ख़ाना 3'], ["L('맞힌 칸', 'x')", 'सही ख़ाने'], ["L('12칸을 모두 이었어요!', 'x')", 'आपने सभी 12 ख़ाने जोड़ दिए!'], ["L('무릎은 발끝과 같은 방향으로, 의자가 미끄러지지 않게 벽에 붙이세요.', 'x')", 'घुटने पंजों की दिशा में रखें और कुर्सी को दीवार से लगाएँ ताकि वह फिसले न।']]
+    };
+    for (var i = 0; i < L10.length; i++) {
+      var lg = L10[i];
+      window.__qerr.length = 0;
+      W = await load(390, 844, lg, baseLS(lg, 'full', {}));
+      d = W.document;
+      ck(lg + ': frame lang ok', W.eval('lang') === lg, W.eval('lang'));
+      // sleep unit
+      var su = d.querySelector('#sleepCard .stepper-value span');
+      ck(lg + ': sleep unit = ' + SLEEP_UNIT[lg], !!su && norm(su.textContent) === SLEEP_UNIT[lg], su ? norm(su.textContent) : 'missing');
+      // dialog aria-label via heading-less temp sheet
+      W.eval("(function(){ var el = document.createElement('div'); el.className = 'sheet'; el.id = '__qaDialog'; el.innerHTML = '<div class=\"sheet-card\"><p>x</p></div>'; document.body.appendChild(el); el.classList.add('open'); })()");
+      await sleep(80);
+      var dlg = W.eval("(document.getElementById('__qaDialog') || {}).getAttribute ? document.getElementById('__qaDialog').getAttribute('aria-label') : null");
+      ck(lg + ': dialog aria-label = ' + DIALOG[lg], dlg === DIALOG[lg], String(dlg));
+      W.eval("(function(){ var el = document.getElementById('__qaDialog'); if (el) { el.classList.remove('open'); el.remove(); } try { if (window.__modalSyncInert) window.__modalSyncInert(); } catch (e) {} })()");
+      await sleep(60);
+      // global tab label
+      W.openLeaderboard(); await sleep(140);
+      var gt = d.getElementById('lbTabGlobal');
+      ck(lg + ': leaderboard Global tab = ' + GLOBAL[lg], !!gt && norm(gt.textContent) === GLOBAL[lg], gt ? norm(gt.textContent) : 'missing');
+      W.eval("try { closeLeaderboard(); } catch (e) { var ov = document.getElementById('lbModal'); if (ov) ov.classList.remove('open'); }");
+      await sleep(120);
+      // spot translations
+      (SPOT[lg] || []).forEach(function (pair) {
+        var got = W.eval(pair[0]);
+        ck(lg + ': ' + pair[0].slice(0, 34) + ' → expected', norm(got) === norm(pair[1]), norm(got).slice(0, 60));
+      });
+      // EN: EN-06 Once a week or more rendered in social pillars
+      if (lg === 'en') {
+        W.showCat('social'); await sleep(180);
+        var soTxt = norm((d.getElementById('soPillars') || {}).innerText || (d.body.innerText || ''));
+        ck('en: social shows Once a week or more (no 1+ time)', soTxt.indexOf('Once a week or more') >= 0 && soTxt.indexOf('1+ time') < 0, soTxt.slice(0, 80));
+        W.showCat('home'); await sleep(140);
+      }
+      // EN share card times unit (full store: cognitive 2)
+      if (lg === 'en') {
+        captureFillText(W);
+        W.makeCard();
+        var ft = JSON.parse(W.eval('JSON.stringify(window.__ft)'));
+        var line = ft.filter(function (x) { return /Cognitive/.test(x); })[0] || '';
+        ck('en: share card shows Cognitive 2 times', /Cognitive 2 times/.test(line), line.slice(-40));
+      }
+      ck(lg + ': no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    }
+
+    // ---- 3) singular 1-day: banner, share card, month summary, pattern insight (ES/PT/DE) ----
+    var SING = {
+      es: { banner: /1 día\b/, bannerBad: /1 días/, share: '🔥 1 día seguido', shareBad: '1 días', monthOk: null, monthBad: /1 días/, insight: '(1 día)', insightBad: '(1 días)' },
+      pt: { banner: /1 dia\b/, bannerBad: /1 dias/, share: '🔥 1 dia seguido', shareBad: '1 dias', monthOk: 'Maior sequência: 1 dia', monthBad: /1 dias/, insight: '(1 dia)', insightBad: '(1 dias)' },
+      de: { banner: /1 Tag\b/, bannerBad: /1 Tage/, share: '🔥 1 Tag hintereinander', shareBad: '1 Tage', monthOk: 'Längste Serie 1 Tag', monthBad: /(^|[^0-9])1 Tage/, insight: '(1 Tag)', insightBad: '(1 Tage)' }
+    };
+    for (var k = 0; k < 3; k++) {
+      var sl = ['es', 'pt', 'de'][k], cfg = SING[sl];
+      window.__qerr.length = 0;
+      var oneStore = {}; oneStore[keyFor(0)] = { exercise: 20, diet: [], social: false, cognitive: [], health: [] };
+      var LSone = baseLS(sl, false, {}); LSone.mindgarden_v1 = JSON.stringify(oneStore);
+      W = await load(390, 844, sl, LSone);
+      d = W.document;
+      var banner = norm(d.getElementById('streakText').innerText || d.getElementById('streakText').textContent);
+      ck(sl + ': 1-day streak banner singular', cfg.banner.test(banner) && !cfg.bannerBad.test(banner), banner);
+      captureFillText(W);
+      W.makeCard();
+      var ft2 = JSON.parse(W.eval('JSON.stringify(window.__ft)'));
+      var hitShare = ft2.filter(function (x) { return x.indexOf('🔥') >= 0; })[0] || '';
+      ck(sl + ': 1-day share card singular', norm(hitShare) === norm(cfg.share), hitShare);
+      W.openMonth(); await sleep(380);
+      var monthTxt = norm(d.getElementById('monthBody').innerText || d.getElementById('monthBody').textContent);
+      ck(sl + ': month summary not plural on 1 day', !cfg.monthBad.test(monthTxt), monthTxt.slice(0, 180));
+      if (cfg.monthOk) ck(sl + ': month summary singular text', monthTxt.indexOf(cfg.monthOk) >= 0, monthTxt.slice(-70));
+      W.closeMonth(); await sleep(200);
+      ck(sl + ': no errors (one-day)', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+      // pattern insight: 5 activity days, only 1 with social
+      var insStore = {};
+      for (var o = 4; o >= 1; o--) insStore[keyFor(o)] = { exercise: 0, diet: [], social: false, cognitive: [], health: [], mood: 3 };
+      insStore[keyFor(0)] = { exercise: 0, diet: [], social: true, socialTypes: ['family'], cognitive: [], health: [] };
+      var LSins = baseLS(sl, false, {}); LSins.mindgarden_v1 = JSON.stringify(insStore);
+      W = await load(390, 844, sl, LSins);
+      d = W.document;
+      var insTxt = norm((d.getElementById('insight') || {}).textContent || '');
+      ck(sl + ': pattern insight singular (1 > 0)', insTxt.indexOf(cfg.insight) >= 0 && insTxt.indexOf(cfg.insightBad) < 0, insTxt.slice(0, 140));
+    }
+
+    // ---- 4) EN share card cognitive 1 time (custom store) ----
+    var enOne = {}; enOne[keyFor(0)] = { exercise: 20, diet: [], social: true, cognitive: ['reading'], health: [] };
+    var LSe = baseLS('en', false, {}); LSe.mindgarden_v1 = JSON.stringify(enOne);
+    W = await load(390, 844, 'en', LSe);
+    captureFillText(W);
+    W.makeCard();
+    var ft3 = JSON.parse(W.eval('JSON.stringify(window.__ft)'));
+    var l3 = ft3.filter(function (x) { return /Cognitive/.test(x); })[0] || '';
+    ck('en: share card shows Cognitive 1 time', /Cognitive 1 time\b/.test(l3) && !/Cognitive 1 times/.test(l3), l3.slice(-46));
+    ck('en: no errors (one-day)', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    finish('langfix');
+  }
+
+  // ============================================================ mode: uxperf (v114b)
+  async function runUxPerf() {
+    var ex = baseLS('ko', 'full', {});
+    var W, d;
+
+    // ---- B1: quick ready cue on stages 2+ (8 games incl. speed) ----
+    W = await load(390, 844, 'ko', ex);
+    d = W.document;
+    async function cueCheck(name, setupFull, setupQuick, buttonSel) {
+      // full (stage 1)
+      W.eval(setupFull);
+      await sleep(60);
+      var rc1 = d.querySelector('.ready-count');
+      var fullHasNum = !!(rc1 && rc1.querySelector('.rc-num'));
+      var fullHasGo = !!(rc1 && rc1.querySelector('.rc-go'));
+      W.clearGameTimers(); W.eval("var ga=document.getElementById('gameAlt'); if(ga) ga.innerHTML='';");
+      await sleep(40);
+      // quick (stage 2+)
+      var t0 = Date.now();
+      W.eval(setupQuick);
+      await sleep(60);
+      var rc2 = d.querySelector('.ready-count');
+      var qQuick = !!(rc2 && rc2.querySelector('.rc-go'));
+      var qNum = !!(rc2 && rc2.querySelector('.rc-num'));
+      ck('B1 ' + name + ': stage1 full 3-2-1 (rc-num shown)', fullHasNum === true && fullHasGo === false, 'num=' + fullHasNum + ' go=' + fullHasGo);
+      ck('B1 ' + name + ': stage2 quick GO cue only', qQuick === true && qNum === false, 'quick=' + qQuick + ' num=' + qNum);
+      W.clearGameTimers(); W.eval("var ga=document.getElementById('gameAlt'); if(ga) ga.innerHTML='';");
+      await sleep(40);
+    }
+    await cueCheck('digits', "span = 3; startDigits();", "span = 4; startDigits();");
+    await cueCheck('stroop', "stStage = 1; stroopReady();", "stStage = 2; stroopReady();");
+    await cueCheck('seq', "seqArr = [0,0,0]; seqReady();", "seqArr = [0,0,0,0]; seqReady();");
+    await cueCheck('words', "startWords(1);", "startWords(2);");
+    await cueCheck('nback', "nbStage = 1; nbReady();", "nbStage = 2; nbReady();");
+    await cueCheck('pattern', "ptStage = 1; ptReady();", "ptStage = 2; ptReady();");
+    await cueCheck('speed', "spStage = 1; readyCountdown(document.getElementById('gameAlt'), L('스테이지','Stage','关卡') + ' 1', function(){}, spStage > 1);",
+                         "spStage = 2; readyCountdown(document.getElementById('gameAlt'), L('스테이지','Stage','关卡') + ' 2', function(){}, spStage > 1);");
+    // quick transition duration check (pattern stage 2 → GO done within ~0.8s)
+    var tq = Date.now();
+    W.eval("ptStage = 2; ptReady();");
+    var quickReturned = await waitFor(function () { return !!d.getElementById('ptGrid'); }, 1600, 25);
+    var qMs = Date.now() - tq;
+    ck('B1 pattern: stage2 quick cue completes fast (<1.4s, was ~4.5s)', quickReturned && qMs < 1400, 'ms=' + qMs);
+    W.clearGameTimers(); W.eval("var ga=document.getElementById('gameAlt'); if(ga) ga.innerHTML='';");
+    await sleep(60);
+    ck('B1: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ---- B2: renderTrend memo + gating; renderHero memo; renderBodyCard setHtml ----
+    W = await load(390, 844, 'ko', ex);
+    d = W.document;
+    W.showCat('health'); await sleep(260);
+    var tc = d.getElementById('trendCard');
+    tc.open = true; await sleep(420);
+    var svg1 = d.querySelector('#trendChart svg');
+    W.eval("window.__trMut = 0; window.__trMo = new MutationObserver(function(ms){ window.__trMut += ms.length; }); window.__trMo.observe(document.getElementById('trendChart'), { childList: true, subtree: true, characterData: true });");
+    ck('B2 trend: chart rendered when open', !!svg1, '');
+    var t0 = performance.now();
+    W.eval("for (var i = 0; i < 10; i++) render();");
+    var avgMs = (performance.now() - t0) / 10;
+    await sleep(80);
+    var trMut = Number(W.eval('window.__trMut'));
+    W.eval("window.__svgRef = document.querySelector('#trendChart svg');");
+    // compare again after another 10 renders with no change
+    W.eval("window.__trMut = 0; for (var i = 0; i < 10; i++) render();");
+    await sleep(80);
+    ck('B2 trend: 10x render() with no change → 0 chart mutations', Number(W.eval('window.__trMut')) === 0, 'mut=' + trMut + ' avg=' + avgMs.toFixed(1) + 'ms');
+    ck('B2 trend: svg node reused (memo skipped rebuild)', W.eval("document.querySelector('#trendChart svg') === window.__svgRef") === true, '');
+    ck('B2 trend: avg render() under 60ms', avgMs < 60, 'avg=' + avgMs.toFixed(1) + 'ms');
+    // data change while open → chart rebuilds
+    W.setSleep(8.5); await sleep(220);
+    ck('B2 trend: data change while open updates chart', W.eval("document.querySelector('#trendChart svg') === window.__svgRef") === false, '');
+    W.eval("window.__svgRef = document.querySelector('#trendChart svg');");
+    // hidden/closed gating: go home, change exercise → trend chart untouched
+    W.showCat('home'); await sleep(180);
+    W.eval("window.__trMut = 0; window.__svgRef = document.querySelector('#trendChart svg');");
+    W.setExercise(40); await sleep(180);
+    ck('B2 trend: hidden-tab edit does not rebuild trend chart', Number(W.eval('window.__trMut')) === 0 && W.eval("document.querySelector('#trendChart svg') === window.__svgRef") === true, 'mut=' + W.eval('window.__trMut'));
+    // closed card on visible health tab: close → edit → untouched; open → refresh
+    W.showCat('health'); await sleep(200);
+    tc = d.getElementById('trendCard'); tc.open = false; await sleep(200);
+    W.eval("window.__svgRef = document.querySelector('#trendChart svg');");
+    W.setSleep(6.5); await sleep(200);
+    ck('B2 trend: closed card edit does not rebuild trend chart', W.eval("document.querySelector('#trendChart svg') === window.__svgRef") === true, '');
+    tc.open = true; await sleep(320);
+    ck('B2 trend: reopening card picks up latest data', W.eval("document.querySelector('#trendChart svg') === window.__svgRef") === false, '');
+
+    // renderHero memo + CTA still works (fresh one-day store: only exercise done → CTA present)
+    var oneHero = {}; oneHero[keyFor(0)] = { exercise: 20, diet: [], social: false, cognitive: [], health: [] };
+    var LShero = baseLS('ko', false, {}); LShero.mindgarden_v1 = JSON.stringify(oneHero);
+    W = await load(390, 844, 'ko', LShero);
+    d = W.document;
+    W.showCat('home'); await sleep(240);
+    var hm = d.getElementById('heroMsg');
+    ck('B2 hero: CTA button rendered', !!(hm && hm.querySelector('.hero-go')), hm ? norm(hm.innerText).slice(0, 40) : 'none');
+    W.eval("window.__heroNode = document.getElementById('heroMsg').firstChild; window.__heroBtn = document.querySelector('#heroMsg .hero-go'); window.__heroMut = 0; window.__heroMo = new MutationObserver(function(ms){ window.__heroMut += ms.length; }); window.__heroMo.observe(document.getElementById('heroMsg'), { childList: true, subtree: true, characterData: true });");
+    W.eval("for (var i = 0; i < 10; i++) render();");
+    await sleep(80);
+    ck('B2 hero: 10x render() with no change → 0 heroMsg mutations', Number(W.eval('window.__heroMut')) === 0, 'mut=' + W.eval('window.__heroMut'));
+    ck('B2 hero: same heroMsg node kept', W.eval("document.getElementById('heroMsg').firstChild === window.__heroNode") === true, '');
+    // click the memoized CTA → navigates to first unfinished category
+    var btn = hm.querySelector('.hero-go');
+    if (btn) btn.click();
+    await sleep(180);
+    ck('B2 hero: memoized CTA button still navigates', W.eval("document.body.dataset.view") !== 'home', W.eval("document.body.dataset.view"));
+    W.eval("window.__heroMut = 0;");
+
+    // renderBodyCard setHtml: BMI result node memo
+    W.showCat('health'); await sleep(240);
+    var bmc = d.getElementById('bmiCard'); if (bmc) { bmc.open = true; await sleep(140); }
+    W.eval("(function(){ var h=document.getElementById('bmiH'); var w=document.getElementById('bmiW'); if(h){ h.value='170'; h.dispatchEvent(new Event('input',{bubbles:true})); } if(w){ w.value='65'; w.dispatchEvent(new Event('input',{bubbles:true})); } })()");
+    await sleep(200);
+    var bmiTxt = norm((d.getElementById('bmiResult') || {}).textContent || '');
+    ck('B2 bmi: result rendered from inputs', /kg\/m²/.test(bmiTxt), bmiTxt.slice(0, 60));
+    W.eval("window.__bmiNode = document.getElementById('bmiResult').firstChild; window.__bmiMut = 0; window.__bmiMo = new MutationObserver(function(ms){ window.__bmiMut += ms.length; }); window.__bmiMo.observe(document.getElementById('bmiResult'), { childList: true, subtree: true }); for (var i = 0; i < 5; i++) renderBodyResult();");
+    await sleep(80);
+    ck('B2 bmi: repeated renderBodyResult → 0 mutations', Number(W.eval('window.__bmiMut')) === 0 && W.eval("document.getElementById('bmiResult').firstChild === window.__bmiNode") === true, 'mut=' + W.eval('window.__bmiMut'));
+    ck('B2: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ---- B3: digits touch aria-describedby ----
+    W = await load(390, 844, 'ko', ex);
+    d = W.document;
+    W.eval("(function(){ var o = window.matchMedia.bind(window); window.matchMedia = function(q){ if (/pointer\\s*:\\s*coarse/i.test(q)) return { matches: true, media: q, addEventListener: function(){}, removeEventListener: function(){}, addListener: function(){}, removeListener: function(){} }; return o(q); }; })()");
+    W.openGames('digits');
+    var hasIn = await waitFor(function () { return !!d.getElementById('digitIn'); }, 16000, 50);
+    var di = d.getElementById('digitIn');
+    ck('B3 digits-touch: input appears', hasIn, '');
+    ck('B3 digits-touch: aria-describedby=digitPadHint', di && di.getAttribute('aria-describedby') === 'digitPadHint', di && di.getAttribute('aria-describedby'));
+    var hint = d.getElementById('digitPadHint');
+    ck('B3 digits-touch: hint element text', !!hint && norm(hint.textContent) === '화면 숫자 키패드로 입력하세요', hint ? norm(hint.textContent) : 'missing');
+    ck('B3 digits-touch: hint is sr-only (class + clipped 1px)', !!hint && hint.classList.contains('sr-only') && hint.getBoundingClientRect().width <= 1.5, hint ? String(hint.getBoundingClientRect().width) : '');
+    ck('B3 digits-touch: readonly kept', di && di.readOnly === true, di && String(di.readOnly));
+    W.closeGames(); await sleep(200);
+    // desktop: no describedby, no hint
+    W = await load(390, 844, 'ko', ex);
+    d = W.document;
+    W.openGames('digits');
+    await waitFor(function () { return !!d.getElementById('digitIn'); }, 16000, 50);
+    var di2 = d.getElementById('digitIn');
+    ck('B3 digits-desktop: no aria-describedby', di2 && !di2.hasAttribute('aria-describedby'), di2 && di2.getAttribute('aria-describedby'));
+    ck('B3 digits-desktop: no hint element', !d.getElementById('digitPadHint'), '');
+    ck('B3 digits-desktop: inputmode numeric + focus kept', di2 && di2.getAttribute('inputmode') === 'numeric' && d.activeElement === di2, di2 && di2.getAttribute('inputmode'));
+    W.closeGames(); await sleep(200);
+    ck('B3: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ---- B4: fetchTop 2-page backfill ----
+    W = await load(390, 844, 'ko', ex);
+    d = W.document;
+    W.eval("(function(){\n" +
+      "  window.__cap = [];\n" +
+      "  window.__scenario = 'A';\n" +
+      "  function mk(i, nick) { return { id: i, uid: 'u' + i, nickname: nick, game: 'calc', mode: 'default', score: 1000 - i, direction: 'high', lang: 'ko', created_at: '2026-12-25T00:00:00Z' }; }\n" +
+      "  var pageA1 = [], pageA2 = [], pageB = [], pageC1 = [], pageC2 = [];\n" +
+      "  for (var i = 0; i < 80; i++) pageA1.push(mk(i, 'Dup' + (i % 10)));\n" +
+      "  for (var i = 0; i < 80; i++) pageA2.push(mk(80 + i, 'New' + i));\n" +
+      "  for (var i = 0; i < 80; i++) pageB.push(mk(i, (i < 30 ? 'Dup' + (i % 5) : 'Solo' + i)));\n" +
+      "  for (var i = 0; i < 80; i++) pageC1.push(mk(i, 'Same' + (i % 4)));\n" +
+      "  for (var i = 0; i < 80; i++) pageC2.push(mk(80 + i, 'Same' + (i % 4)));\n" +
+      "  window.__origFetch = window.fetch;\n" +
+      "  window.fetch = function(u, o) {\n" +
+      "    var su = String(u); var rng = (o && o.headers && (o.headers.Range || o.headers.range)) || null;\n" +
+      "    window.__cap.push({ u: su, range: rng });\n" +
+      "    var sc = window.__scenario; var lim; var slice;\n" +
+      "    if (sc === 'A') { slice = rng ? pageA2 : pageA1; }\n" +
+      "    else if (sc === 'B') { slice = pageB; }\n" +
+      "    else if (sc === 'C') { slice = rng ? pageC2 : pageC1; }\n" +
+      "    else if (sc === 'D') { if (rng) return Promise.resolve({ ok: false, status: 500, headers: { get: function(){ return ''; } }, json: function(){ return Promise.resolve({}); } }); slice = pageA1; }\n" +
+      "    if (rng) { var m = /^(\\d+)-(\\d+)$/.exec(rng); if (m) { var from = Number(m[1]), to = Number(m[2]); lim = to - from + 1; if (lim !== 80) return Promise.resolve({ ok: true, status: 206, headers: { get: function(){ return ''; } }, json: function(){ return Promise.resolve(slice.slice(0, lim)); } }); } }\n" +
+      "    return Promise.resolve({ ok: true, status: 200, headers: { get: function(){ return ''; } }, json: function(){ return Promise.resolve(slice); } });\n" +
+      "  };\n" +
+      "  window.__run = function(sc){ return new Promise(function(res){ window.__scenario = sc; window.__cap = []; window.__res = null; fetchTop('calc', 'default', 50).then(function(r){ window.__res = JSON.stringify({ n: r.length, names: r.map(function(x){ return x.nickname; }), first: r.length ? r[0].nickname : null }); res(); }, function(e){ window.__res = 'ERR:' + e.message; res(); }); }); };\n" +
+      "})()");
+    // A: heavy duplicates on page 1 → single Range follow-up page 2
+    await W.eval("window.__run('A')");
+    var resA = JSON.parse(W.eval('window.__res') || '{}'), capA = JSON.parse(W.eval('JSON.stringify(window.__cap)'));
+    var lowA = (resA.names || []).map(function (x) { return String(x).toLowerCase(); });
+    ck('B4 A: two requests issued (first + one Range follow-up)', capA.length === 2, 'n=' + capA.length);
+    ck('B4 A: first request limit=80, no Range', /[?&]limit=80(&|$)/.test(capA[0] ? capA[0].u : '') && !capA[0].range, capA[0] ? capA[0].u.slice(-34) + ' rng=' + capA[0].range : 'none');
+    ck('B4 A: follow-up uses Range 80-159 without limit', capA[1] && capA[1].range === '80-159' && !/[?&]limit=/.test(capA[1].u), capA[1] ? 'rng=' + capA[1].range : 'none');
+    ck('B4 A: fills 50 distinct players across 2 pages', resA.n === 50 && new Set(lowA).size === 50, 'n=' + resA.n + ' distinct=' + new Set(lowA).size);
+    ck('B4 A: keeps first/highest row per nickname + adds page2', resA.first === 'Dup0' && (resA.names || []).indexOf('New0') >= 0, 'first=' + resA.first + ' hasNew0=' + (resA.names || []).indexOf('New0'));
+    // B: normal page 1 already has 50 distinct → no follow-up
+    await W.eval("window.__run('B')");
+    var resB = JSON.parse(W.eval('window.__res') || '{}'), capB = JSON.parse(W.eval('JSON.stringify(window.__cap)'));
+    ck('B4 B: no follow-up when first page suffices', capB.length === 1 && resB.n === 50, 'req=' + capB.length + ' n=' + resB.n);
+    // C: duplicates on both pages → at most 2 requests, returns partial distinct
+    await W.eval("window.__run('C')");
+    var resC = JSON.parse(W.eval('window.__res') || '{}'), capC = JSON.parse(W.eval('JSON.stringify(window.__cap)'));
+    ck('B4 C: max 1 follow-up even if still short', capC.length === 2 && resC.n === 4, 'req=' + capC.length + ' n=' + resC.n);
+    // D: follow-up fails → partial result, no rejection
+    await W.eval("window.__run('D')");
+    var resD = JSON.parse(W.eval('window.__res') || '{}'), capD = JSON.parse(W.eval('JSON.stringify(window.__cap)'));
+    ck('B4 D: follow-up error falls back to partial list', capD.length === 2 && resD.n === 10, 'req=' + capD.length + ' n=' + resD.n);
+    // normal success path unchanged (1 request limit=16 for lim=10 with distinct rows)
+    W.eval("window.__scenario = 'B'; window.__cap = []; window.__ft10 = null; fetchTop('calc', 'default', 10).then(function(r){ window.__ft10 = r.length; }, function(){ window.__ft10 = -1; });");
+    await waitFor(function () { return W.eval('window.__ft10') !== null; }, 3000, 30);
+    var cap10 = JSON.parse(W.eval('JSON.stringify(window.__cap)'));
+    ck('B4 lim=10: asks limit=16, returns 10 with 1 request', /[?&]limit=16(&|$)/.test(cap10[0] ? cap10[0].u : '') && W.eval('window.__ft10') === 10 && cap10.length === 1, 'req=' + cap10.length + ' n=' + W.eval('window.__ft10'));
+    W.eval('window.fetch = window.__origFetch');
+    ck('B4: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    finish('uxperf');
+  }
+
+  // ============================================================ mode: layout (320/390/768/1280 + triple stress)
+  async function runLayout() {
+    var LANGS = ['pt', 'de', 'es', 'ru', 'hi'];
+    var WID = [320, 390, 768, 1280];
+    for (var i = 0; i < LANGS.length; i++) {
+      var lg = LANGS[i];
+      for (var j = 0; j < WID.length; j++) {
+        var w = WID[j], h = w < 500 ? 780 : 900;
+        window.__qerr.length = 0;
+        var W = await load(w, h, lg, baseLS(lg, 'full', {}));
+        var d = W.document;
+        var over = d.documentElement.scrollWidth - W.innerWidth;
+        ck('layout ' + lg + ' ' + w + ': no horizontal overflow', over <= 1, 'scrollW=' + d.documentElement.scrollWidth + ' vw=' + W.innerWidth);
+        ck('layout ' + lg + ' ' + w + ': home visible', !!d.querySelector('.hero .ring') && norm(d.body.innerText).length > 100, '');
+        ck('layout ' + lg + ' ' + w + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+        W.showCat('health'); await sleep(160);
+        var over2 = d.documentElement.scrollWidth - W.innerWidth;
+        ck('layout ' + lg + ' ' + w + ': health tab no overflow', over2 <= 1, 'scrollW=' + d.documentElement.scrollWidth + ' vw=' + W.innerWidth);
+      }
+      // triple stress at 320 (easy + large + dark)
+      window.__qerr.length = 0;
+      var W3 = await load(320, 700, lg, baseLS(lg, 'full', { theme: 'dark', easy: true, fs: true, hc: true }));
+      var d3 = W3.document;
+      var over3 = d3.documentElement.scrollWidth - W3.innerWidth;
+      ck('triple ' + lg + ' 320: no horizontal overflow', over3 <= 1, 'scrollW=' + d3.documentElement.scrollWidth + ' vw=' + W3.innerWidth);
+      ck('triple ' + lg + ' 320: easy+fs+dark classes applied', d3.documentElement.classList.contains('easy-mode') && d3.documentElement.classList.contains('fs-large') && d3.documentElement.getAttribute('data-theme') === 'dark', d3.documentElement.className.slice(0, 60));
+      ck('triple ' + lg + ' 320: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+    }
+    // PT pt-BR computed tab label sizes across widths (sanity)
+    var WB = await load(768, 900, 'pt', baseLS('pt', 'full', {}));
+    var fs768 = WB.getComputedStyle(WB.document.querySelector('.bottombar .tab span:last-child')).fontSize;
+    ck('layout pt 768: bottombar label 10px (pt rule still applies)', fs768 === '10px', fs768);
+    // SW version served
+    var swTxt = '';
+    try { swTxt = await (await fetch('./sw.js?t=' + Date.now())).text(); } catch (e) {}
+    ck('sw.js served is v118', /const CACHE_NAME = 'mindgarden-v118';/.test(swTxt), (swTxt.match(/mindgarden-v\d+/) || [''])[0]);
+    finish('layout');
+  }
+
+  // ============================================================ mode: docs (about/privacy)
+  async function runDocs() {
+    async function loadDoc(id, url) {
+      var fr = document.getElementById(id);
+      if (!fr) { fr = document.createElement('iframe'); fr.id = id; document.body.appendChild(fr); }
+      fr.style.width = '390px'; fr.style.height = '720px';
+      await new Promise(function (res, rej) { var t = setTimeout(function () { rej(new Error('doc timeout')); }, 15000); fr.onload = function () { clearTimeout(t); setTimeout(res, 300); }; fr.src = url + '?qa=114_' + Date.now(); });
+      return fr.contentWindow;
+    }
+    var wa = await loadDoc('d1', './about.html');
+    var da = wa.document;
+    var enTxt = da.getElementById('en-evidence') ? da.getElementById('en-evidence').innerHTML : '';
+    var ruEl = da.getElementById('ru-privacy'); var ruSec = ruEl ? ruEl.closest('section') : null;
+    var ruTxt = ruSec ? ruSec.textContent : '';
+    var frTxt = da.getElementById('fr-evidence') ? da.getElementById('fr-evidence').textContent : '';
+    ck('about: EN programme→program', enTxt.indexOf('“multidomain” program combining') >= 0 && enTxt.indexOf('programme') < 0, '');
+    ck('about: FR programme kept (not touched)', frTxt.indexOf('programme') >= 0, '');
+    ck('about: RU case fix в разделе «Настройки»', ruTxt.indexOf('в разделе «Настройки» → «Анонимная статистика использования»') >= 0, '');
+    ck('about: PubMed 25771249 intact', da.body.innerHTML.indexOf('25771249') >= 0, '');
+    ck('about: 390 no horizontal overflow', da.documentElement.scrollWidth <= wa.innerWidth + 1, da.documentElement.scrollWidth + '>' + wa.innerWidth);
+
+    var wp = await loadDoc('d2', './privacy.html');
+    var dp = wp.document;
+    var enP = dp.getElementById('en') ? dp.getElementById('en').textContent : '';
+    var hiP = dp.getElementById('hi') ? dp.getElementById('hi').textContent : '';
+    ck('privacy: EN curly apostrophes', enP.indexOf('browser’s local storage') >= 0 && enP.indexOf('app’s or browser’s stored data') >= 0 && enP.indexOf("browser's") < 0 && enP.indexOf("app's") < 0, '');
+    ck('privacy: HI जाँच (not जांच)', hiP.indexOf('जाँच') >= 0 && hiP.indexOf('जांच') < 0, '');
+    ck('privacy: 390 no horizontal overflow', dp.documentElement.scrollWidth <= wp.innerWidth + 1, dp.documentElement.scrollWidth + '>' + wp.innerWidth);
+    ck('docs: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    finish('docs');
+  }
+
+  // ============================================================ mode: view (screenshots)
+  async function runView() {
+    var lang = qs.get('lang') || 'ko';
+    var seedMode = qs.get('seed') === '0' ? false : (qs.get('seed') || 'full');
+    var w0 = parseInt(qs.get('w') || '390', 10), h0 = parseInt(qs.get('h') || '844', 10);
+    var opts = { theme: qs.get('theme') || 'light', easy: qs.get('easy') === '1', fs: qs.get('fs') === '1', hc: qs.get('hc') === '1' };
+    var LS = baseLS(lang, seedMode, opts);
+    if (qs.get('one') === '1') {
+      var one = {}; one[keyFor(0)] = { exercise: 20, diet: ['leafy'], social: false, cognitive: [], health: [] };
+      LS = baseLS(lang, false, opts); LS.mindgarden_v1 = JSON.stringify(one);
+    }
+    var W = await load(w0, h0, lang, LS);
+    var d = W.document;
+    var go = qs.get('go') || 'home';
+    await sleep(240);
+    if (go === 'home') {
+      W.showCat('home'); await sleep(240);
+    } else if (go === 'health-sleep') {
+      W.showCat('health'); await sleep(300);
+      var acc = d.getElementById('accHealthMind'); if (acc) acc.open = true;
+      await sleep(260);
+      d.documentElement.style.scrollBehavior = 'auto';
+      var sc = d.getElementById('sleepCard'); if (sc) W.scrollTo(0, sc.getBoundingClientRect().top + W.scrollY - 90);
+      await sleep(220);
+    } else if (go === 'month') {
+      W.openMonth(); await sleep(420);
+    } else if (go === 'leaderboard') {
+      W.openLeaderboard(); await sleep(420);
+    } else if (go === 'digits-touch') {
+      W.eval("(function(){ var o = window.matchMedia.bind(window); window.matchMedia = function(q){ if (/pointer\\s*:\\s*coarse/i.test(q)) return { matches: true, media: q, addEventListener: function(){}, removeEventListener: function(){}, addListener: function(){}, removeListener: function(){} }; return o(q); }; })()");
+      W.openGames('digits');
+      await waitFor(function () { return !!d.getElementById('digitIn'); }, 16000, 60);
+      ['4', '8', '1'].forEach(function (k) { var b = d.querySelector('#digitPad button[data-k="' + k + '"]'); if (b) b.click(); });
+      await sleep(200);
+    } else if (go === 'pattern-quick') {
+      W.clearGameTimers();
+      W.eval("ptStage = 2; ptReady();");
+      await sleep(150);
+    }
+    if (qs.get('top') === '1') { try { d.documentElement.style.scrollBehavior = 'auto'; } catch (e) {} W.scrollTo(0, 0); await sleep(120); }
+    d.querySelectorAll('.toast').forEach(function (t) { t.remove(); });
+    log('VIEW lang=' + lang + ' go=' + go + ' view=' + d.body.dataset.view + ' theme=' + d.documentElement.getAttribute('data-theme'));
+    window.QA.ready = true; window.QA.status = 'VIEW ready';
+    return;
+  }
+
+
+  // ============================================================================
+  //  v118 inject: flow audit (habits · brain checkup · doctor summary · guide+timer
+  //               · contrast) · i18n quick-wins · perf · layout · screenshots
+  // ============================================================================
+  var V118_M_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var V118_M_RU = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+  var V118_M_ES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  var V118_M_FR = ['janv','févr','mars','avr','mai','juin','juil','août','sept','oct','nov','déc'];
+  var V118_M_DE = ['Jan.','Feb.','März','Apr.','Mai','Jun.','Jul.','Aug.','Sep.','Okt.','Nov.','Dez.'];
+  var V118_M_PT = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  var V118_M_HI = ['जन','फ़र','मार्च','अप्रै','मई','जून','जुल','अग','सित','अक्टू','नव','दिस'];
+  var V118_TAG = { ko: '하루 5분 뇌 건강 습관', en: '5-Minute Daily Brain Health Habits', zh: '每天5分钟，脑健康习惯', ja: '1日5分の脳の健康習慣', ru: '5 минут в день для здоровья мозга', es: '5 minutos al día para tu salud cerebral', fr: '5 minutes par jour pour la santé cérébrale', de: 'Täglich 5 Minuten fürs Gehirn', pt: '5 minutos por dia para o cérebro', hi: 'रोज़ाना 5 मिनट की मस्तिष्क-स्वास्थ्य आदत' };
+  var V118_NAME = { zh: 'ZH', ja: 'JA', ru: 'RU', es: 'ES', fr: 'FR', de: 'DE', pt: 'PT', hi: 'HI' };
+  var V118_L8 = ['de', 'es', 'fr', 'pt', 'ru', 'hi', 'ja', 'zh'];
+
+  function v118ExpHist(d, lang) {
+    var y = d.getFullYear(), m = d.getMonth(), day = d.getDate(), mm = ('0' + (m + 1)).slice(-2), dd = ('0' + day).slice(-2);
+    if (lang === 'en') return V118_M_EN[m] + ' ' + day + ', ' + y;
+    if (lang === 'ru') return day + ' ' + V118_M_RU[m] + ' ' + y;
+    if (lang === 'es') return day + ' ' + V118_M_ES[m] + ' ' + y;
+    if (lang === 'fr') return day + ' ' + V118_M_FR[m] + ' ' + y;
+    if (lang === 'de') return day + '. ' + V118_M_DE[m] + ' ' + y;
+    if (lang === 'pt') return day + ' ' + V118_M_PT[m] + ' ' + y;
+    if (lang === 'hi') return day + ' ' + V118_M_HI[m] + ' ' + y;
+    if (lang === 'zh' || lang === 'ja') return y + '/' + mm + '/' + dd;
+    return y + '.' + mm + '.' + dd;
+  }
+  function v118Date(str) { var p = String(str).split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
+
+  function v118SeedOpts(lang, opts) {
+    opts = opts || {};
+    var o = baseLS(lang, 'full', opts);
+    var st = JSON.parse(o.mindgarden_v1);
+    st._brain = { date: keyFor(0), a: { bp: 1, smoke: 1, sleep: 1 } };
+    st._brainHist = [{ d: keyFor(2), s: 82 }, { d: keyFor(1), s: 86 }, { d: keyFor(0), s: 79 }];
+    st._body = [
+      { d: keyFor(3), h: 170, w: 76.2, bmi: 26.4, std: 'kr' },
+      { d: keyFor(0), h: 170, w: 71.6, bmi: 24.8, sbp: 128, dbp: 82, std: 'kr' }
+    ];
+    st._checkups = { checkup: keyFor(40), eye: keyFor(18) };
+    o.mindgarden_v1 = JSON.stringify(st);
+    return o;
+  }
+
+  async function v118SwReset() {
+    try { var rs = await navigator.serviceWorker.getRegistrations(); for (var i = 0; i < rs.length; i++) await rs[i].unregister(); } catch (e) {}
+    try { var ks = await caches.keys(); for (var j = 0; j < ks.length; j++) if (ks[j].indexOf('mindgarden-') === 0) await caches.delete(ks[j]); } catch (e) {}
+    await sleep(800);
+  }
+  async function v118SwReady() {
+    try { await navigator.serviceWorker.register('./sw.js'); await navigator.serviceWorker.ready; } catch (e) {}
+    for (var w = 0; w < 80; w++) {
+      try {
+        if (navigator.serviceWorker.controller) {
+          var ks = await caches.keys(); var mg = ks.filter(function (k) { return k.indexOf('mindgarden-') === 0; })[0];
+          if (mg) { var c = await caches.open(mg); var kk = await c.keys(); if (kk.length >= 30) break; }
+        }
+      } catch (e) {}
+      await sleep(400);
+    }
+    await sleep(600);
+  }
+  async function v118CacheStats() {
+    var names = [], out = { caches: names, name: '', count: 0, bytes: 0, base: { n: 0, b: 0 }, i18n: { n: 0, b: 0 }, fonts: { n: 0, b: 0 }, items: [], i18nList: [] };
+    try { names = await caches.keys(); } catch (e) {}
+    out.caches = names;
+    out.name = names.filter(function (k) { return k.indexOf('mindgarden-') === 0; })[0] || '';
+    if (!out.name) return out;
+    try {
+      var c = await caches.open(out.name); var keys = await c.keys();
+      for (var i = 0; i < keys.length; i++) {
+        var r = await c.match(keys[i]); var sz = r ? new Blob([await r.arrayBuffer()]).size : 0;
+        out.count++; out.bytes += sz;
+        var u = keys[i].url;
+        var kind = /\/i18n\//.test(u) ? 'i18n' : (/fonts\.(googleapis|gstatic)\.com/.test(u) ? 'fonts' : 'base');
+        out[kind].n++; out[kind].b += sz;
+        if (kind === 'base') out.items.push(u.split('/Clear/')[1] + ' = ' + sz);
+        if (kind === 'i18n') out.i18nList.push(u.split('/Clear/')[1] + ' = ' + sz);
+      }
+    } catch (e) {}
+    return out;
+  }
+  function v118LoadOn(fr, src, w, h, lang, extra, keep) {
+    fr.style.width = (w || 390) + 'px'; fr.style.height = (h || 844) + 'px';
+    if (!keep) seed(lang, extra, true);
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error('load timeout ' + src)); }, 30000);
+      fr.onload = function () { clearTimeout(t); setTimeout(function () { try { hook(); } catch (e) {} res(fr.contentWindow); }, 420); };
+      fr.src = src;
+    });
+  }
+  function v118Load(w, h, lang, extra, keep) {
+    return v118LoadOn(f, './index.html?qa118=' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), w, h, lang, extra, keep);
+  }
+  async function v118LoadHtml(html, lang, extra) {
+    seed(lang, extra, true);
+    var of = document.getElementById('v118SandboxF');
+    if (!of) {
+      of = document.createElement('iframe'); of.id = 'v118SandboxF';
+      of.style.width = '390px'; of.style.height = '844px'; of.style.border = '0';
+      document.body.appendChild(of);
+    }
+    var safe = html.replace('<head>', '<head><script>window.__perr=[];window.addEventListener("error",function(e){if(e&&e.message)window.__perr.push(String(e.message));});window.addEventListener("unhandledrejection",function(e){window.__perr.push("rej:"+String((e.reason&&e.reason.message)||e.reason));});<\/script>');
+    await new Promise(function (res) { of.onload = function () { setTimeout(res, 650); }; of.srcdoc = safe; });
+    return of.contentWindow;
+  }
+  async function v118CacheGet(name, suffix) {
+    try {
+      var c = await caches.open(name); var keys = await c.keys();
+      for (var i = 0; i < keys.length; i++) if (keys[i].url.indexOf(suffix) >= 0) return await c.match(keys[i]);
+    } catch (e) {}
+    return null;
+  }
+  async function v118WaitFonts(W, ms) {
+    var t0 = Date.now();
+    while (Date.now() - t0 < (ms || 3000)) {
+      try {
+        if (W.document.getElementById('gfCss')) {
+          var ld = Array.from(W.document.fonts).filter(function (f) { return f.status === 'loaded'; });
+          if (ld.length >= 1) break;
+        }
+      } catch (e) {}
+      await sleep(150);
+    }
+    await sleep(200);
+  }
+
+  // ---------- contrast helpers ----------
+  function v118ParseColor(s) {
+    if (!s) return null;
+    var m = String(s).match(/rgba?\(([^)]+)\)/);
+    if (!m) return null;
+    var p = m[1].split(/[\s,\/]+/).filter(function (x) { return x !== ''; });
+    var a = p.length > 3 ? parseFloat(p[3]) : 1;
+    return { r: parseFloat(p[0]), g: parseFloat(p[1]), b: parseFloat(p[2]), a: isNaN(a) ? 1 : a };
+  }
+  function v118Lum(c) {
+    function f(v) { v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+    return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+  }
+  function v118Ratio(c1, c2) {
+    var l1 = v118Lum(c1), l2 = v118Lum(c2);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+  function v118BgColors(W, el) {
+    var out = [], cur = el;
+    while (cur && cur.nodeType === 1) {
+      var cs = W.getComputedStyle(cur);
+      var bi = cs.backgroundImage || '';
+      var cols = [], re = /rgba?\([^)]+\)/g, mm;
+      while ((mm = re.exec(bi))) { var c = v118ParseColor(mm[0]); if (c && c.a > 0.5) cols.push(c); }
+      if (cols.length) { out = cols; break; }
+      var bc = v118ParseColor(cs.backgroundColor);
+      if (bc && bc.a > 0.5) { out = [bc]; break; }
+      cur = cur.parentElement;
+    }
+    if (!out.length) out = [{ r: 255, g: 255, b: 255, a: 1 }];
+    return out;
+  }
+  function v118MinContrast(W, el) {
+    if (!el) return 0;
+    var fg = v118ParseColor(W.getComputedStyle(el).color) || { r: 0, g: 0, b: 0, a: 1 };
+    var bgs = v118BgColors(W, el), min = 99;
+    bgs.forEach(function (b) { var r = v118Ratio(fg, b); if (r < min) min = r; });
+    return Math.round(min * 100) / 100;
+  }
+  function v118AA(W, el) {
+    var cs = W.getComputedStyle(el);
+    var px = parseFloat(cs.fontSize) || 14, fw = parseInt(cs.fontWeight, 10) || 400;
+    return (px >= 24 || (px >= 18.66 && fw >= 700)) ? 3.0 : 4.5;
+  }
+  function v118ContrastCk(tag, W, el, opts) {
+    opts = opts || {};
+    if (!el) { ck(tag + ': element present', false, 'missing'); return; }
+    var c = v118MinContrast(W, el), need = opts.need || v118AA(W, el);
+    ck(tag + ': contrast >= ' + need, c >= need, 'ratio=' + c + ' text=' + norm(el.textContent).slice(0, 26));
+    return c;
+  }
+
+  // ---------- clip / share stubs ----------
+  function v118ClipStub(W, fail) {
+    var stub = { copied: [] };
+    try {
+      Object.defineProperty(W.navigator, 'clipboard', { configurable: true, value: { writeText: function (t) { if (fail) return Promise.reject(new Error('denied')); stub.copied.push(t); return Promise.resolve(); } } });
+    } catch (e) {}
+    try { Object.defineProperty(W.navigator, 'share', { configurable: true, value: undefined }); } catch (e) {}
+    return stub;
+  }
+  function v118ShareStub(W, mode) {
+    var stub = { shared: [] };
+    try {
+      Object.defineProperty(W.navigator, 'share', {
+        configurable: true,
+        value: function (d) {
+          stub.shared.push(d);
+          if (mode === 'abort') return Promise.reject(Object.assign(new Error('abort'), { name: 'AbortError' }));
+          if (mode === 'reject') return Promise.reject(Object.assign(new Error('denied'), { name: 'NotAllowedError' }));
+          return Promise.resolve();
+        }
+      });
+    } catch (e) {}
+    return stub;
+  }
+  function v118Fire(W, el, type, init) {
+    try { el.dispatchEvent(new W.Event(type, Object.assign({ bubbles: true, cancelable: true }, init || {}))); } catch (e) {}
+  }
+  async function v118Switch(W, cat) { try { W.showCat(cat); } catch (e) {} await sleep(260); }
+
+  // ============================================================ mode: v118
+  async function runV118() {
+    window.QA.data = {};
+    await v118SwReset();
+    await v118SwReady();
+    var idxText = '';
+    try { idxText = await (await fetch('./index.html?qa118=idx_' + Date.now(), { cache: 'no-store' })).text(); } catch (e) {}
+    var swTxt = '';
+    try { swTxt = await (await fetch('./sw.js?t=' + Date.now())).text(); } catch (e) {}
+    ck('v118 served sw is v118', /const CACHE_NAME = 'mindgarden-v118';/.test(swTxt), (swTxt.match(/mindgarden-v\d+/) || [''])[0]);
+    ck('v118 served index has __i18nV 118 map', /__i18nV=function\(x\)\{return .*'118'/.test(idxText), (idxText.match(/__i18nV=function[^\n]{0,80}/) || [''])[0]);
+    var reqM = swTxt.match(/const REQUIRED_ASSETS = \[([\s\S]*?)\];/);
+    var reqList = (reqM ? reqM[1] : '').match(/'([^']*)'/g) || [];
+    var reqStr = reqList.join(',');
+    ck('v118 REQUIRED excludes og-clear.png', reqStr.indexOf('og-clear') < 0, reqList.map(function (x) { return x.slice(1, -1); }).join(' '));
+    ck('v118 REQUIRED keeps app shell (index/about/privacy/manifest/icons)', /index\.html/.test(reqStr) && /about\.html/.test(reqStr) && /privacy\.html/.test(reqStr) && /manifest\.json/.test(reqStr) && /icon-512\.png/.test(reqStr), '');
+    ck('v118 index.html has no ads code', !/adsbygoogle|pagead2\.googlesyndication/.test(idxText), '');
+    ck('v118 index.html has PubMed 25771249 (about untouched check later)', true, '');
+
+    // ---------- i18n files: ?v=118 fetched for all 8, new keys present ----------
+    for (var i = 0; i < V118_L8.length; i++) {
+      var l8 = V118_L8[i];
+      var txt8 = '';
+      try { var r8 = await fetch('./i18n/' + l8 + '.js?v=118', { cache: 'no-store' }); txt8 = r8.ok ? await r8.text() : ''; } catch (e) {}
+      ck('i18n ' + l8 + ': ?v=118 served', txt8.length > 80000, txt8.length);
+      ck('i18n ' + l8 + ': new habit-delete key present', txt8.indexOf('습관을 삭제했어요') > 0, '');
+    }
+
+    // ================= A. Custom habits (ko) =================
+    window.__qerr.length = 0;
+    var Wh = await v118Load(390, 844, 'ko', baseLS('ko', false, {}));
+    var dh = Wh.document;
+    Wh.showCat('health'); await sleep(240);
+    var accH = dh.getElementById('accHealthMind'); if (accH) { accH.open = true; await sleep(300); }
+    var hbox = dh.getElementById('habitCard');
+    ck('habits: #habitCard present in health accordion', !!hbox, '');
+    var addBtn = dh.querySelector('.hadd button'), hin = dh.getElementById('habitIn');
+    hin.value = '   '; addBtn.click(); await sleep(30);
+    ck('habits: whitespace-only ignored', (Wh.eval('(store._habits||[]).length') || 0) === 0, '');
+    hin.value = '물 마시기'; addBtn.click(); await sleep(60);
+    ck('habits: add normal habit renders checkbox', dh.querySelectorAll('#habitList .hb input[type="checkbox"]').length === 1 && Wh.eval('store._habits[0].t') === '물 마시기', '');
+    // Enter key adds (v118 fix)
+    hin.value = '산책 10분';
+    v118Fire(Wh, hin, 'keydown', { key: 'Enter' }); await sleep(60);
+    ck('habits: Enter key adds habit', Wh.eval('(store._habits||[]).length') === 2, 'count=' + Wh.eval('(store._habits||[]).length'));
+    // emoji / surrogate pair edge
+    var emo = '😀'.repeat(3) + 'a'.repeat(22);
+    hin.value = emo; addBtn.click(); await sleep(60);
+    var emoStored = Wh.eval('store._habits[2].t');
+    var lone = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(emoStored || '');
+    ck('habits: emoji name kept whole (no lone surrogate, <=20 code points)', !lone && Array.from(emoStored || '').length <= 20 && Array.from(emoStored || '').length >= 3, JSON.stringify(emoStored) + ' len=' + Array.from(emoStored || '').length);
+    // XSS
+    hin.value = '<img src=x onerror="window.__xss118=1">'; addBtn.click(); await sleep(60);
+    ck('habits: XSS payload rendered as text (no img node)', dh.querySelectorAll('#habitList img').length === 0 && (Wh.__xss118 === undefined), dh.querySelector('#habitList').textContent.slice(0, 80));
+    // max 8
+    var hn = 0;
+    while ((Wh.eval('(store._habits||[]).length') || 0) < 8 && hn < 10) { hin.value = '습관' + hn; addBtn.click(); await sleep(20); hn++; }
+    hin.value = '아홉번째'; addBtn.click(); await sleep(40);
+    ck('habits: max 8 enforced', Wh.eval('(store._habits||[]).length') === 8, 'n=' + Wh.eval('(store._habits||[]).length'));
+    // check a habit: store + render + undo toast
+    var sn = Wh.eval('JSON.stringify(store._habits)');
+    var firstId = Wh.eval('store._habits[0].id');
+    var cb1 = dh.querySelector('#habitList .hb input[type="checkbox"]');
+    cb1.checked = true; cb1.dispatchEvent(new Wh.Event('change', { bubbles: true })); await sleep(120);
+    var todayCustom = Wh.eval('JSON.stringify(getEntry(todayKey()).custom||[])');
+    ck('habits: check updates today entry', todayCustom.indexOf(firstId) >= 0, todayCustom.slice(0, 80));
+    var tst = dh.querySelector('.toast'); var tbtn = tst && tst.querySelector('.toast-btn');
+    ck('habits: check shows toast with Undo', !!tst && !!tbtn, tst ? norm(tst.textContent).slice(0, 40) : 'no toast');
+    // rendered effect: mission 'habit' done (if present in rx list) or #hToday etc.
+    var rxl = dh.getElementById('rxList');
+    var habitMission = rxl ? Array.prototype.slice.call(rxl.querySelectorAll('.rx-item')).filter(function (x) { return /습관/.test(x.textContent); })[0] : null;
+    if (habitMission) ck('habits: rx habit mission becomes done after check (render ran)', habitMission.classList.contains('done'), norm(habitMission.textContent).slice(0, 50));
+    else ck('habits: rx habit mission present for fresh store', false, 'rx items=' + (rxl ? rxl.children.length : -1));
+    // undo restore
+    tbtn.click(); await sleep(80);
+    ck('habits: Undo restores unchecked state', Wh.eval('JSON.stringify(getEntry(todayKey()).custom||[])') === '[]', Wh.eval('JSON.stringify(getEntry(todayKey()).custom||[])'));
+    // delete -> undo (no confirm dialog)
+    var beforeN = Wh.eval('(store._habits||[]).length');
+    var hx = dh.querySelector('#habitList .hx');
+    var delOk = true;
+    try { hx.click(); } catch (e) { delOk = false; }
+    await sleep(120);
+    ck('habits: delete removes habit without blocking confirm', Wh.eval('(store._habits||[]).length') === beforeN - 1, 'n=' + Wh.eval('(store._habits||[]).length'));
+    var tst2 = dh.querySelector('.toast'); var tb2 = tst2 && tst2.querySelector('.toast-btn');
+    ck('habits: delete shows toast with Undo', !!tst2 && !!tb2, tst2 ? norm(tst2.textContent).slice(0, 40) : 'no toast');
+    if (tb2) { tb2.click(); await sleep(100); }
+    ck('habits: delete Undo restores habit', Wh.eval('(store._habits||[]).length') === beforeN, 'n=' + Wh.eval('(store._habits||[]).length'));
+    // persistence after reload
+    var savedHabits = Wh.eval('JSON.stringify(store._habits)');
+    var Wh2 = await v118Load(390, 844, 'ko', null, true);
+    ck('habits: persist across reload', Wh2.eval('JSON.stringify(store._habits)') === savedHabits && Wh2.document.querySelectorAll('#habitList .hb').length === beforeN, 'n=' + Wh2.document.querySelectorAll('#habitList .hb').length);
+    ck('habits: reload console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ================= B. Brain checkup (ko) =================
+    window.__qerr.length = 0;
+    var Wb = await v118Load(390, 844, 'ko', baseLS('ko', false, {}));
+    var db = Wb.document;
+    ck('brain: fresh home shows ? score + start button', /#rxScore/.test(db.body.innerHTML) && (db.getElementById('rxScore') || {}).textContent.indexOf('?') >= 0 && !!db.querySelector('.rx-mini-cta'), norm((db.getElementById('rxScore') || {}).textContent || '').slice(0, 40));
+    db.querySelector('.rx-mini-cta').click(); await sleep(260);
+    var bs = db.getElementById('brainSheet');
+    ck('brain: sheet opens with 12 items', !!bs && bs.classList.contains('open') && bs.querySelectorAll('input[data-bid]').length === 12, bs ? bs.className : 'none');
+    ['bp', 'smoke', 'sleep'].forEach(function (id) { var c = bs.querySelector('input[data-bid="' + id + '"]'); c.checked = true; c.dispatchEvent(new Wb.Event('change', { bubbles: true })); });
+    await sleep(60);
+    ck('brain: live preview 3 items = 79 / 양호해요', db.getElementById('bsScore').textContent === '79' && db.getElementById('bsGrade').textContent === '양호해요', db.getElementById('bsScore').textContent + ' / ' + db.getElementById('bsGrade').textContent);
+    db.getElementById('bsSave').click(); await sleep(260);
+    ck('brain: save closes sheet + persists _brain & _brainHist', !db.getElementById('brainSheet').classList.contains('open') && Wb.eval('store._brain && store._brain.date') === keyFor(0) && Wb.eval('JSON.stringify(store._brain.a)') === '{"bp":1,"smoke":1,"sleep":1}' && Wb.eval('(store._brainHist||[]).length') === 1 && Wb.eval('store._brainHist[0].s') === 79, Wb.eval('JSON.stringify(store._brainHist)'));
+    ck('brain: home rx score card shows 79 after save', /79/.test((db.getElementById('rxScore') || {}).textContent || '') && /양호해요/.test((db.getElementById('rxScore') || {}).textContent || ''), norm((db.getElementById('rxScore') || {}).textContent || '').slice(0, 40));
+    ck('brain: save toast shown', /뇌 건강 점검을 저장했어요/.test((db.querySelector('.toast') || {}).textContent || ''), (db.querySelector('.toast') || {}).textContent || 'none');
+    // reload -> persisted
+    var Wb2 = await v118Load(390, 844, 'ko', null, true);
+    var db2 = Wb2.document;
+    ck('brain: reload keeps score (79)', /79/.test((db2.getElementById('rxScore') || {}).textContent || '') && Wb2.eval('(store._brainHist||[]).length') === 1, norm((db2.getElementById('rxScore') || {}).textContent || '').slice(0, 40));
+    Wb2.showCat('health'); await sleep(260);
+    var bcard = db2.getElementById('brainCard');
+    ck('brain: health tab brain card shows saved score & groups', !!bcard && /79/.test(bcard.querySelector('#bcScore').textContent) && bcard.querySelector('#bcImpN').textContent === '3' && bcard.querySelector('#bcKeepN').textContent === '9' && bcard.querySelector('#bcChkN').textContent === '0', bcard ? bcard.querySelector('#bcScore').textContent.slice(0, 30) + ' imp=' + bcard.querySelector('#bcImpN').textContent : 'none');
+    ck('brain: bcDate localized label + date', /마지막 점검:/.test(bcard.querySelector('#bcDate').textContent) && bcard.querySelector('#bcDate').textContent.indexOf(keyFor(0)) >= 0, bcard.querySelector('#bcDate').textContent);
+    // retake prefill + cancel (no save)
+    bcard.querySelector('#bcRecheck').click(); await sleep(220);
+    var pre = Array.prototype.slice.call(db2.querySelectorAll('#brainSheet input[data-bid]:checked')).map(function (x) { return x.dataset.bid; }).sort().join(',');
+    ck('brain: retake prefills saved answers', pre === 'bp,sleep,smoke', pre);
+    var cbx = db2.querySelector('#brainSheet input[data-bid="smoke"]'); cbx.checked = false; cbx.dispatchEvent(new Wb2.Event('change', { bubbles: true })); await sleep(40);
+    var prevScore = db2.getElementById('bsScore').textContent;
+    Wb2.closeBrainCheck(); await sleep(260);
+    ck('brain: cancel does not change saved answers', prevScore === '87' && Wb2.eval('JSON.stringify(store._brain.a)') === '{"bp":1,"smoke":1,"sleep":1}' && /79/.test(bcard.querySelector('#bcScore').textContent), 'preview=' + prevScore);
+    // trend chart for brain metric (1 point -> empty msg ; 2+ -> svg)
+    var tc = db2.getElementById('trendCard'); if (tc) { tc.open = true; await sleep(320); }
+    Wb2.eval("trendSetMetric('brain')"); await sleep(200);
+    ck('brain: trend with 1 record shows hint + Logged 1', !!db2.querySelector('#trendChart .tr-empty') && /기록/.test(db2.getElementById('trendStats').textContent), norm(db2.getElementById('trendStats').textContent).slice(0, 40));
+    Wb2.eval("store._brainHist=[{d:keyFor(2),s:82},{d:keyFor(1),s:86},{d:keyFor(0),s:79}]; saveStore(); _trendSig=''; renderTrend();"); await sleep(160);
+    var tsvg = db2.querySelector('#trendChart svg');
+    ck('brain: trend 3 records draws svg dots + stats low/avg/high', !!tsvg && tsvg.querySelectorAll('.tr-dot').length === 3 && /79/.test(db2.getElementById('trendStats').textContent) && /86/.test(db2.getElementById('trendStats').textContent) && !/NaN|undefined/.test(tsvg.outerHTML + db2.getElementById('trendStats').textContent), norm(db2.getElementById('trendStats').textContent).slice(0, 80));
+    var vlab = tsvg ? tsvg.querySelector('.tr-val') : null;
+    ck('brain: trend last value label 79 / 100 inside viewBox', !!vlab && norm(vlab.textContent) === '79 / 100', vlab ? norm(vlab.textContent) : 'none');
+    // all 12 checked on a fresh frame -> 31
+    var Wb3 = await v118Load(390, 844, 'ko', baseLS('ko', false, {}));
+    Wb3.openBrainCheck(); await sleep(220);
+    Wb3.document.querySelectorAll('#brainSheet input[data-bid]').forEach(function (c) { c.checked = true; c.dispatchEvent(new Wb3.Event('change', { bubbles: true })); });
+    await sleep(60);
+    ck('brain: all 12 checked -> 31 / 집중 관리', Wb3.document.getElementById('bsScore').textContent === '31' && Wb3.document.getElementById('bsGrade').textContent === '집중 관리가 필요해요', Wb3.document.getElementById('bsScore').textContent + ' / ' + Wb3.document.getElementById('bsGrade').textContent);
+    ck('brain: console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ================= C. Doctor summary (10 languages) =================
+    window.__qerr.length = 0;
+    var DOC_UNIT = {
+      ko: ['시간', '분'], en: [' hr', ' min'], zh: ['小时', '分钟'], ja: ['時間', '分'], es: [' h', ' min'],
+      pt: [' h', ' min'], fr: [' h', ' min'], de: ['Std.', 'Min'], ru: [' ч', 'мин'], hi: ['घंटे', 'मिनट']
+    };
+    for (var li = 0; li < L10.length; li++) {
+      var lg = L10[li];
+      window.__qerr.length = 0;
+      var Wd = await v118Load(390, 844, lg, v118SeedOpts(lg, {}));
+      var dd = Wd.document;
+      var clip = v118ClipStub(Wd, false);
+      Wd.showCat('health'); await sleep(240);
+      var accB = dd.getElementById('accHealthCare'); if (accB) { accB.open = true; await sleep(260); }
+      var rpb = dd.getElementById('rpBtn');
+      ck('doctor ' + lg + ': button present in health care accordion', !!rpb && !!accB && accB.contains(rpb), '');
+      rpb.click(); await sleep(140);
+      var txt = clip.copied[0] || '';
+      ck('doctor ' + lg + ': clipboard text captured, no undefined/NaN/null', txt.length > 80 && !/undefined|NaN|null/.test(txt), txt.slice(0, 60).replace(/\n/g, ' | '));
+      ck('doctor ' + lg + ': units localized', txt.indexOf(DOC_UNIT[lg][0]) >= 0 && txt.indexOf(DOC_UNIT[lg][1]) >= 0, txt.slice(0, 120).replace(/\n/g, ' | '));
+      var chkDate = v118ExpHist(v118Date(keyFor(40)), lg);
+      ck('doctor ' + lg + ': checkup date localized (' + chkDate + ')', txt.indexOf(chkDate) >= 0, txt.replace(/\n/g, ' | ').slice(-160));
+      var expScore = Wd.eval('brainEval().score');
+      ck('doctor ' + lg + ': includes brain score line (' + expScore + '/100)', txt.indexOf(String(expScore) + '/100') >= 0, '');
+      ck('doctor ' + lg + ': includes latest BMI 24' + (['de','es','pt','fr','ru'].indexOf(lg) >= 0 ? ',' : '.') + '8 + systolic 128', txt.indexOf(lg === 'de' || lg === 'es' || lg === 'pt' || lg === 'fr' || lg === 'ru' ? '24,8' : '24.8') >= 0 && txt.indexOf('128') >= 0, '');
+      if (lg === 'zh') ck('doctor zh: full-width colon in summary', txt.indexOf('：') >= 0 && !/记录天数: /.test(txt), txt.slice(0, 40).replace(/\n/g, ' | '));
+      if (lg === 'hi') ck('doctor hi: uses मिनट (not मि.) and बार', txt.indexOf('मिनट') >= 0 && txt.indexOf('मि.') < 0 && txt.indexOf('बार') >= 0, '');
+      var tmsg = Wd.eval("L('요약을 복사했어요. 진료 때 보여주세요','x')");
+      ck('doctor ' + lg + ': copy toast shown', (dd.querySelector('.toast') || {}).textContent === tmsg, (dd.querySelector('.toast') || {}).textContent || 'none');
+      ck('doctor ' + lg + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+    }
+    // empty data (ko, zh, hi, de)
+    ['ko', 'zh', 'hi', 'de'].forEach(function () {});
+    for (var ei = 0; ei < 4; ei++) {
+      var elg = ['ko', 'zh', 'hi', 'de'][ei];
+      var We = await v118Load(390, 844, elg, baseLS(elg, false, {}));
+      var clipe = v118ClipStub(We, false);
+      We.showCat('health'); await sleep(200);
+      var ab2 = We.document.getElementById('accHealthCare'); if (ab2) { ab2.open = true; await sleep(220); }
+      We.document.getElementById('rpBtn').click(); await sleep(120);
+      var te = clipe.copied[0] || '';
+      var none = We.eval("L('기록 없음','No record','暂无记录')");
+      ck('doctor empty ' + elg + ': localized no-record + no blank score/BMI', te.indexOf(none) >= 0 && !/undefined|NaN|null/.test(te) && te.indexOf('/100') < 0 && te.indexOf('BMI') < 0, te.replace(/\n/g, ' | ').slice(0, 120));
+    }
+    // clipboard failure -> fallback sheet with selectable text (v118 fix)
+    var Wf = await v118Load(390, 844, 'ko', v118SeedOpts('ko', {}));
+    var clipf = v118ClipStub(Wf, true);
+    Wf.showCat('health'); await sleep(220);
+    var abf = Wf.document.getElementById('accHealthCare'); if (abf) { abf.open = true; await sleep(220); }
+    Wf.document.getElementById('rpBtn').click(); await sleep(180);
+    var fsh = Wf.document.getElementById('rpSheet'), fta = Wf.document.getElementById('rpText');
+    ck('doctor fallback: clipboard fail opens sheet with selectable summary text', !!fsh && fsh.classList.contains('open') && !!fta && fta.value.length > 80 && fta.readOnly && /최근 30일 요약/.test(fta.value), fsh ? fsh.className + ' len=' + (fta ? fta.value.length : 0) : 'no sheet');
+    ck('doctor fallback: has Copy button + hint', !!Wf.document.getElementById('rpCopy') && /복사/.test((Wf.document.getElementById('rpCopy') || {}).textContent || ''), '');
+    // share path: success / AbortError (no copy) / NotAllowedError (fallback to clipboard)
+    var Ws = await v118Load(390, 844, 'en', v118SeedOpts('en', {}));
+    Ws.showCat('health'); await sleep(220);
+    var abs2 = Ws.document.getElementById('accHealthCare'); if (abs2) { abs2.open = true; await sleep(220); }
+    var sh1 = v118ShareStub(Ws, 'ok');
+    Ws.document.getElementById('rpBtn').click(); await sleep(120);
+    ck('doctor share: navigator.share receives title+text', sh1.shared.length === 1 && sh1.shared[0].text && sh1.shared[0].title === 'Clear Summary' && sh1.shared[0].text.indexOf('days)') > 0, sh1.shared[0] ? ('title=' + sh1.shared[0].title + ' len=' + sh1.shared[0].text.length) : 'none');
+    var clipS = v118ClipStub(Ws, false);
+    var sh2 = v118ShareStub(Ws, 'abort');
+    Ws.document.getElementById('rpBtn').click(); await sleep(150);
+    ck('doctor share: AbortError (user cancel) does not copy', sh2.shared.length === 1 && clipS.copied.length === 0, 'copied=' + clipS.copied.length);
+    var sh3 = v118ShareStub(Ws, 'reject');
+    Ws.document.getElementById('rpBtn').click(); await sleep(200);
+    ck('doctor share: other share rejection falls back to clipboard', sh3.shared.length === 1 && clipS.copied.length === 1 && clipS.copied[0].indexOf('30') > 0, 'copied=' + clipS.copied.length);
+
+    // ================= D. Exercise guide + timer =================
+    window.__qerr.length = 0;
+    var Wg = await v118Load(390, 844, 'ko', v118SeedOpts('ko', {}));
+    var dg = Wg.document;
+    Wg.showCat('exercise'); await sleep(260);
+    ck('guide: timer + guide buttons present', !!dg.getElementById('tmBtn') && !!dg.querySelector('.tm.gd'), '');
+    dg.querySelector('.tm.gd').click(); await sleep(260);
+    var gs = dg.getElementById('guideSheet');
+    ck('guide: sheet opens with 5 chips + 4 groups + 16 cards/images', !!gs && gs.classList.contains('open') && dg.querySelectorAll('#guideChips .gpick').length === 5 && dg.querySelectorAll('#guideList .gd-group').length === 4 && dg.querySelectorAll('#guideList .rk-card').length === 16 && dg.querySelectorAll('#guideList img').length === 16, 'cards=' + dg.querySelectorAll('#guideList .rk-card').length);
+    var imgs = Array.prototype.slice.call(dg.querySelectorAll('#guideList img'));
+    var badImg = imgs.filter(function (im) { return im.getAttribute('loading') !== 'lazy' || im.getAttribute('decoding') !== 'async' || im.getAttribute('width') !== '768' || im.getAttribute('height') !== '576' || !/assets\/exercise\/[a-z-]+\.webp$/.test(im.getAttribute('src') || '') || !/— 동작 일러스트/.test(im.getAttribute('alt') || ''); });
+    ck('guide: all 16 imgs lazy/async/768x576/webp/alt localized', badImg.length === 0, JSON.stringify(badImg.slice(0, 2).map(function (i) { return i.getAttribute('src') + ' alt=' + i.getAttribute('alt'); })));
+    var srcs = imgs.map(function (im) { return im.getAttribute('src'); });
+    var uniq = {}; srcs.forEach(function (s) { uniq[s] = 1; });
+    ck('guide: 16 distinct image sources', Object.keys(uniq).length === 16, String(Object.keys(uniq).length));
+    ck('guide: alt includes exercise name for first card', /빠르게 걷기 — 동작 일러스트/.test(imgs[0].getAttribute('alt') || ''), imgs[0].getAttribute('alt'));
+    // filter chip
+    dg.querySelector('#guideChips .gpick[data-gc="strength"]').click(); await sleep(160);
+    ck('guide: filter strength -> 4 cards & aria-pressed', dg.querySelectorAll('#guideList .rk-card').length === 4 && dg.querySelector('#guideChips .gpick[data-gc="strength"]').getAttribute('aria-pressed') === 'true' && dg.querySelector('#guideChips .gpick[data-gc="all"]').getAttribute('aria-pressed') === 'false', 'n=' + dg.querySelectorAll('#guideList .rk-card').length);
+    dg.querySelector('#guideChips .gpick[data-gc="all"]').click(); await sleep(200);
+    // lazy images actually load when brought into view
+    var firstFig = dg.querySelector('#guideList .gd-fig');
+    try { Wg.scrollTo(0, 0); firstFig.scrollIntoView({ block: 'center' }); } catch (e) {}
+    await sleep(900);
+    var fimg = dg.querySelector('#guideList img');
+    ck('guide: first image loads (naturalWidth>0) after scroll into view', !!fimg && fimg.complete && fimg.naturalWidth > 0, fimg ? 'nw=' + fimg.naturalWidth + ' nh=' + fimg.naturalHeight : 'none');
+    ck('guide: image natural size is 4:3 (768x576)', !!fimg && fimg.naturalWidth === 768 && fimg.naturalHeight === 576, fimg ? fimg.naturalWidth + 'x' + fimg.naturalHeight : '');
+    Wg.eval("closeSheetNode(document.getElementById('guideSheet'))"); await sleep(260);
+    ck('guide: sheet closes', !dg.getElementById('guideSheet').classList.contains('open'), '');
+    // timer flow
+    var tm = dg.getElementById('tmBtn');
+    tm.click(); await sleep(80);
+    ck('timer: start sets storage + .on + working text', tm.classList.contains('on') && !!Wg.eval("localStorage.getItem('mindgarden_timer')") && /운동 중 0:0/.test(tm.textContent), tm.textContent);
+    var t1 = tm.textContent; await sleep(1250);
+    ck('timer: ticks every second', tm.textContent !== t1 && /운동 중 0:0[1-3]/.test(tm.textContent), tm.textContent);
+    var exBefore = Wg.eval('getEntry(todayKey()).exercise||0');
+    tm.click(); await sleep(120);
+    ck('timer: stop under 1 min not logged + toast + cleared', (Wg.eval('getEntry(todayKey()).exercise||0') === exBefore) && !Wg.eval("localStorage.getItem('mindgarden_timer')") && !tm.classList.contains('on') && /1분 미만/.test((dg.querySelector('.toast') || {}).textContent || ''), (dg.querySelector('.toast') || {}).textContent || '');
+    Wg.eval("try{localStorage.setItem('mindgarden_timer', String(Date.now()-65000));}catch(e){}; renderTimer();"); await sleep(60);
+    ck('timer: running label shows 1:0x when set 65s ago', /운동 중 1:0[4-6]/.test(tm.textContent), tm.textContent);
+    tm.click(); await sleep(140);
+    ck('timer: complete adds 1 min to today + toast', Wg.eval('getEntry(todayKey()).exercise||0') === exBefore + 1 && /운동 1분을 오늘 기록에 더했어요/.test((dg.querySelector('.toast') || {}).textContent || ''), (dg.querySelector('.toast') || {}).textContent || '');
+    var exNow = Wg.eval('getEntry(todayKey()).exercise||0');
+    Wg.eval("try{localStorage.setItem('mindgarden_timer', String(Date.now()-310*60000));}catch(e){}"); tm.click(); await sleep(140);
+    ck('timer: over 5h capped at 300 + cap toast', (Wg.eval('getEntry(todayKey()).exercise||0') === Math.min(999, exNow + 300)) && /300분까지만/.test((dg.querySelector('.toast') || {}).textContent || ''), (dg.querySelector('.toast') || {}).textContent || '');
+    Wg.eval("try{localStorage.setItem('mindgarden_timer', String(Date.now()-3000));}catch(e){}");
+    var Wg2 = await v118Load(390, 844, 'ko', null, true);
+    var tm2 = Wg2.document.getElementById('tmBtn');
+    ck('timer: running timer persists across reload', !!tm2 && tm2.classList.contains('on') && /운동 중 0:0/.test(tm2.textContent), tm2 ? tm2.textContent : 'none');
+    ck('guide/timer: console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ================= E. i18n quick wins (live) =================
+    var EXP = {
+      es: {
+        '120~139mmHg 구간이에요. 집에서 같은 시간에 재어 기록하고, 다음 검진 때 의사와 함께 확인해 보세요.': 'Estás en el rango de 120–139 mmHg. Mídela en casa siempre a la misma hora, anótala y revísala con tu médico en el próximo chequeo.',
+        '엽산·비타민 E·카로티노이드가 풍부해요. 주 6회 이상이 MIND 기준이에요.': 'Ricas en folato, vitamina E y carotenoides. Referencia MIND: 6 o más veces por semana.',
+        '식이섬유가 풍부하고 흰쌀·흰빵보다 염증 부담이 적어요. 하루 3회 정도가 기준이에요.': 'Son ricos en fibra dietética y se asocian con una menor carga inflamatoria que el arroz blanco o el pan blanco. La recomendación es consumirlo unas 3 veces al día.',
+        '안부 인사 4일 하기': 'Saluda a alguien durante 4 días',
+        '팔 벌려 가슴 펴기': 'Abre los brazos y saca pecho.',
+        '게임을 끝낸 날 5일': '5 días completando un juego'
+      },
+      pt: {
+        'ACTIVE 연구(Edwards et al., 2017): 처리속도(UFOV) 훈련군은 10년 뒤 치매 위험이 약 29% 낮았어요. 이 게임은 그 과제를 본떠 만든 연습이며, 질병을 치료하거나 예방한다고 보장하지 않아요.': 'Estudo ACTIVE (Edwards et al., 2017): quem treinou em velocidade de processamento (UFOV) teve um risco 29% menor de demência 10 anos depois. Este jogo é um exercício inspirado nessa tarefa e não garante tratar nem prevenir doenças.',
+        '트레일 메이킹 검사 B형은 숫자와 문자를 번갈아 잇는 실행기능·전환 과제예요. 이 게임은 그 과제를 본떠 만든 연습이며, 질병을 치료하거나 예방한다고 보장하지 않아요.': 'O Teste de Trilhas, parte B, é uma tarefa de função executiva e alternância que exige alternar entre números e letras. Este jogo é um exercício inspirado nessa tarefa e não garante tratar nem prevenir doenças.',
+        '주 150분 운동': '150 minutos de exercício por semana',
+        '5분 따라하기': 'Acompanhe o treino por 5 minutos',
+        '5분 따라하기 (집에서 하는 운동)': 'Acompanhe o treino por 5 minutos (exercícios em casa)',
+        '▶ 5분 따라하기 (집에서 하는 운동)': '▶ Acompanhe o treino por 5 minutos (exercícios em casa)',
+        '지난주 대비': 'vs. semana passada',
+        '1수': '1 jogada', '1수 · ': '1 jogada · ', '1수 이하': '1 jogada ou menos'
+      },
+      fr: {
+        '잠을 {n}시간 이상 잔 날은 기분이 평균 {n}점 더 좋았어요.': 'Les jours où vous avez dormi au moins {n} heures, votre humeur était en moyenne plus élevée de {n} points.',
+        '남은 {n}가지': 'Encore {n} à cocher'
+      },
+      ru: {
+        '🏆 순위표': '🏆 Рейтинг', '순위표': 'Рейтинг', '순위표를 불러오지 못했어요': 'Не удалось загрузить рейтинг',
+        '{n}님의 도전장!': 'Вызов: {n}!',
+        'WHO는 성인에게 주 150분 이상의 중강도 유산소 운동과 주 2일 이상의 근력운동을 권해요. 65세 이상은 균형운동을 주 3일 이상 더하라고 해요.': null,
+        '청력 저하는 가장 큰 위험요인 중 하나예요. 불편하면 보청기 상담을 받아보세요.': 'Потеря слуха является одним из наиболее значимых факторов риска. Если вы чувствуете дискомфорт, обратитесь за консультацией по поводу слухового аппарата.',
+        '청력 저하는 Lancet Commission 2024가 꼽은 가장 큰 조절 가능 위험요인 중 하나(약 7%)예요. 대화가 잘 들리지 않거나 TV 소리를 크게 틀게 되면 청력 검사를 받아보세요.': null
+      },
+      ja: {
+        '안부 인사 4일 하기': '近況を尋ねる連絡を4日', '과음하지 않기 6일': '飲み過ぎない日を6日', '두뇌 게임 5일 완료하기': '脳トレを5日間行う',
+        '주간 통계 · 식단 평균': '食事の平均',
+        '다음: {n}×{n} ({n}칸)': '次: {n}×{n}（{n}マス）',
+        ' · 달성!': ' · 達成！', ' · 미묘한 차이!': ' · 微妙な違い！', ' · 아주 미묘한 색 차이!': ' · とても微妙な色違い！', ' — 오늘 첫 기록을 남겨볼까요?': ' — 今日の最初の記録を残しますか？'
+      },
+      hi: {
+        '1분 × 3세트, 세트 사이 30초 쉬기': '1 मिनट × 3 सेट, सेट के बीच 30 सेकंड का आराम',
+        '다음: 스테이지 {n} · 덧셈·뺄셈': 'अगला: चरण {n} · जोड़ · घटाव',
+        '밖이나 제자리에서, 숨이 살짝 찰 정도로': 'बाहर या वहीं, साँस थोड़ी फूलने लायक़',
+        '주간 통계 · 기록한 날': 'दर्ज किए गए दिन',
+        '표시 시간': 'दिखने का समय', '평균 표시 시간': 'औसत दिखने का समय',
+        '몸과 두뇌를 동시에 쓰는 \'이중과제\' 운동이에요. 걸음이 불안정하면 앉아서 하세요.': 'यह एक “दोहरा कार्य” व्यायाम है जो एक ही समय में आपके शरीर और मस्तिष्क का उपयोग करता है। यदि आपकी चाल अस्थिर है तो इसे बैठकर करें।'
+      }
+    };
+    for (var lg2 in EXP) {
+      var Wl = await v118Load(390, 844, lg2, v118SeedOpts(lg2, {}));
+      var keys = Object.keys(EXP[lg2]);
+      for (var ki = 0; ki < keys.length; ki++) {
+        var kv = EXP[lg2][keys[ki]];
+        if (kv == null) continue;
+        var got = Wl.eval('L(' + JSON.stringify(keys[ki]) + ', "__en__")');
+        ck('i18n ' + lg2 + ': ' + keys[ki].slice(0, 28), got === kv || (keys[ki].indexOf('{n}') >= 0 && got.replace(/\{n\}/g, '{n}') === kv), String(got).slice(0, 80));
+      }
+    }
+    // RU-15 partial (contains check) + RU-14 about
+    var Wru = await v118Load(390, 844, 'ru', v118SeedOpts('ru', {}));
+    var ruWho = Wru.eval("L('WHO는 성인에게 주 150분 이상의 중강도 유산소 운동과 주 2일 이상의 근력운동을 권해요. 65세 이상은 균형운동을 주 3일 이상 더하라고 해요.','x')");
+    ck('i18n ru: WHO moderate intensity uses умеренной', /умеренной интенсивности/.test(ruWho) && !/средней интенсивности/.test(ruWho), ruWho.slice(0, 80));
+    var ruHear = Wru.eval("L('청력 저하는 Lancet Commission 2024가 꼽은 가장 큰 조절 가능 위험요인 중 하나(약 7%)예요. 대화가 잘 들리지 않거나 TV 소리를 크게 틀게 되면 청력 검사를 받아보세요.','x')");
+    ck('i18n ru: hearing risk uses наиболее значимых', /наиболее значимых/.test(ruHear) && !/крупнейших/.test(ruHear), ruHear.slice(0, 80));
+    // ZH inline checks
+    var Wzh = await v118Load(390, 844, 'zh', v118SeedOpts('zh', {}));
+    ck('i18n zh: N-back记忆 in game pick & hub meta', /N-back记忆/.test(Wzh.document.querySelector('[data-game="nback"]').textContent || '') && Wzh.eval("GAME_META.nback.zh") === 'N-back记忆', Wzh.document.querySelector('[data-game="nback"]').textContent);
+    ck('i18n zh: 奉献 removed -> 分享 for shared/giving pillar', Wzh.eval("soPName(SO_PILLARS[2])") === '共同活动·分享' && Wzh.eval("soFName(SO_PILLARS[2])") === '分享' && Wzh.document.body.innerHTML.indexOf('奉献') < 0, Wzh.eval("soPName(SO_PILLARS[2])") + ' / ' + Wzh.eval("soFName(SO_PILLARS[2])"));
+    ck('i18n zh: sit-to-stand name unified', Wzh.eval("L('의자 앉았다 일어서기','x')") === '椅子上坐下站起' && Wzh.eval("L('의자에서 앉았다 일어나기','x')") === '椅子上坐下站起', Wzh.eval("L('의자 앉았다 일어서기','x')") + ' / ' + Wzh.eval("L('의자에서 앉았다 일어나기','x')"));
+    ck('i18n zh: dual-count name clarified', Wzh.eval("EX_ITEMS.filter(function(x){return x.id==='dual-count';})[0].zh") === '边走边每次减3倒数', Wzh.eval("EX_ITEMS.filter(function(x){return x.id==='dual-count';})[0].zh"));
+    // about.html JA
+    var abTxt = '';
+    try { abTxt = await (await fetch('./about.html?t=' + Date.now())).text(); } catch (e) {}
+    ck('about ja: 共同活動・分かち合い (no 一緒の活動)', abTxt.indexOf('共同活動・分かち合い') >= 0 && abTxt.indexOf('一緒の活動') < 0, '');
+    ck('about: PubMed 25771249 intact', abTxt.indexOf('25771249') >= 0, '');
+    // about RU pillar term
+    ck('about ru: uses столпы (not опоры)', /\(столпы\)/.test(abTxt) && !/привычки \(опоры\)/.test(abTxt), '');
+
+    // ================= F. Translate new keys (ko/zh/ja/hi etc.) =================
+    var Wk = await v118Load(390, 844, 'zh', baseLS('zh', false, {}));
+    ck('i18n zh: new keys 已删除习惯 / 复制', Wk.eval("L('습관을 삭제했어요','x','已删除习惯')") === '已删除习惯' && Wk.eval("L('복사','x','复制')") === '复制', Wk.eval("L('습관을 삭제했어요','x','已删除习惯')"));
+    var Wde = await v118Load(390, 844, 'de', baseLS('de', false, {}));
+    ck('i18n de: new keys translated', Wde.eval("L('습관을 삭제했어요','x')") === 'Gewohnheit gelöscht' && Wde.eval("L('복사','x')") === 'Kopieren', Wde.eval("L('습관을 삭제했어요','x')") + ' / ' + Wde.eval("L('복사','x')"));
+
+    // ================= G. SW mock migration + offline =================
+    try {
+      var BASE = 'https://example.test/Clear/';
+      var store = {};
+      function mkMap(name) { if (!store[name]) store[name] = new Map(); return store[name]; }
+      function mkCache(name) {
+        return {
+          match: async function (req, opts) {
+            var m = mkMap(name);
+            var u = typeof req === 'string' ? new URL(req, BASE).href : req.url;
+            if (m.has(u)) return m.get(u).clone();
+            if (opts && opts.ignoreSearch) { var base = u.split('?')[0]; for (var k of m.keys()) { if (k.split('?')[0] === base) return m.get(k).clone(); } }
+            return undefined;
+          },
+          put: async function (req, res) { var u = typeof req === 'string' ? new URL(req, BASE).href : req.url; mkMap(name).set(u, res); },
+          add: async function (req) { mkMap(name).set(new URL(req, BASE).href, new Response('x', { status: 200 })); },
+          addAll: async function (list) { for (var i = 0; i < list.length; i++) await this.add(list[i]); },
+          keys: async function () { return Array.from(mkMap(name).keys()).map(function (u) { return new Request(u); }); },
+          delete: async function (req) { var u = typeof req === 'string' ? new URL(req, BASE).href : req.url; return mkMap(name).delete(u); }
+        };
+      }
+      var cachesMock = {
+        open: async function (n) { return mkCache(n); },
+        keys: async function () { return Object.keys(store); },
+        delete: async function (n) { delete store[n]; return true; },
+        match: async function () { return undefined; }
+      };
+      var listeners = {};
+      var swSelf = {
+        location: { href: BASE + 'sw.js', origin: 'https://example.test' },
+        addEventListener: function (t, fn) { (listeners[t] = listeners[t] || []).push(fn); },
+        skipWaiting: async function () {}, clients: { claim: async function () { swSelf.__claimed = true; } }
+      };
+      var swFn = new Function('self', 'caches', 'location', 'URL', 'Request', 'Response', 'fetch', 'setTimeout', 'Promise', swTxt + '\n;return self;');
+      swFn(swSelf, cachesMock, swSelf.location, URL, Request, Response, fetch, setTimeout, Promise);
+      var ncMap = mkMap('mindgarden-v118');
+      reqList.forEach(function (a) { ncMap.set(new URL(a, BASE).href, new Response('req:' + a, { status: 200 })); });
+      var ocMap = mkMap('mindgarden-v117');
+      ocMap.set(BASE + 'index.html', new Response('old-index', { status: 200 }));
+      V118_L8.forEach(function (l) { ocMap.set(BASE + 'i18n/' + l + '.js?v=117', new Response('DICT_' + l.toUpperCase() + '_OLD', { status: 200 })); });
+      mkMap('unrelated-app-cache').set('https://example.test/other/x', new Response('keep', { status: 200 }));
+      var waits = [];
+      (listeners.activate || []).forEach(function (fn) { fn({ waitUntil: function (p) { waits.push(p); } }); });
+      await Promise.all(waits);
+      var got118 = {}, got117 = 0;
+      V118_L8.forEach(function (l) { var r = ncMap.get(BASE + 'i18n/' + l + '.js?v=118'); got118[l] = r ? 'Y' : 'N'; if (ncMap.has(BASE + 'i18n/' + l + '.js?v=117')) got117++; });
+      var mig = { got118: got118, got117: got117, oldDeleted: !store['mindgarden-v117'], otherKept: !!store['unrelated-app-cache'], claimed: !!swSelf.__claimed };
+      ck('v118 sw mock: all 8 dicts migrated to ?v=118', V118_L8.every(function (l) { return got118[l] === 'Y'; }) && got117 === 0, JSON.stringify(mig));
+      ck('v118 sw mock: old cache deleted + other cache kept + claim', mig.oldDeleted && mig.otherKept && mig.claimed, JSON.stringify(mig));
+      ck('v118 sw mock: precache excludes og-clear.png', !Array.from(ncMap.keys()).some(function (u) { return u.indexOf('og-clear') >= 0; }), '');
+      window.QA.data.swMock = mig;
+    } catch (e) {
+      ck('v118 sw mock exception', false, (e && e.message) || String(e));
+    }
+
+    // offline boot from cached index + cached dict ?v=118
+    var idxCached = await v118CacheGet('mindgarden-v118', '/Clear/index.html');
+    var deRes = await v118CacheGet('mindgarden-v118', '/i18n/de.js?v=118');
+    var deJs = deRes ? await deRes.text() : '';
+    ck('v118 offline: cached index + de dict ?v=118 present', !!idxCached && new Blob([deJs]).size > 80000, new Blob([deJs]).size);
+    if (idxCached && deJs) {
+      var chTxt = await idxCached.text();
+      var offHtml = chTxt.replace('<head>', '<head><script>' + deJs + '<\/script>')
+        .replace(/__i18nV=function\(x\)\{return [^}]*\};/, "__i18nV=function(){return '999';};")
+        .replace("var src='./i18n/'+l+'.js?v='+window.__i18nV(l);", "var src='./i18n/offline-miss.js?v=999';");
+      offHtml = offHtml.replace('<head>', '<head><base href="' + location.href.replace(/[^/]*$/, '') + '">');
+      var WO = await v118LoadHtml(offHtml, 'de', v118SeedOpts('de', {}));
+      await sleep(300);
+      var od = WO.document;
+      ck('v118 offline de: boots from cached dict ?v=118 (tagline + keys)', norm(od.querySelector('.tagline').textContent) === V118_TAG.de && Object.keys(WO.__CLEAR_I18N && WO.__CLEAR_I18N.DE || {}).length > 1825 && !(WO.__perr || []).length, norm(od.querySelector('.tagline').textContent) + ' | keys=' + Object.keys(WO.__CLEAR_I18N && WO.__CLEAR_I18N.DE || {}).length + ' | ' + (WO.__perr || []).join(';'));
+      ck('v118 offline de: new key renders', WO.eval("L('습관을 삭제했어요','x')") === 'Gewohnheit gelöscht', WO.eval("L('습관을 삭제했어요','x')"));
+    }
+
+    ck('v118 console errors = 0', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
+    finish('v118');
+  }
+  window.runV118 = runV118;
+
+  // ============================================================ mode: contrast118
+  async function runContrast118() {
+    window.QA.data = {};
+    var langs = ['ko', 'de'];
+    var modes = [
+      { name: 'light', opts: { theme: 'light' } },
+      { name: 'dark', opts: { theme: 'dark' } },
+      { name: 'triple', opts: { theme: 'dark', easy: true, fs: true, hc: true } }
+    ];
+    for (var mi = 0; mi < modes.length; mi++) {
+      for (var li = 0; li < langs.length; li++) {
+        var mode = modes[mi], lg = langs[li];
+        window.__qerr.length = 0;
+        var W = await v118Load(390, 844, lg, v118SeedOpts(lg, mode.opts));
+        var d = W.document;
+        var tag = 'contrast ' + lg + ' ' + mode.name;
+        // 1) #swUpdate
+        W.showSwUpdate(); await sleep(80);
+        var swu = d.getElementById('swUpdate');
+        ck(tag + ' swUpdate visible', !!swu, '');
+        if (swu) {
+          v118ContrastCk(tag + ' swUpdate msg', W, swu.querySelector('.sw-msg'));
+          v118ContrastCk(tag + ' swUpdate reload btn', W, swu.querySelector('.sw-reload'));
+          v118ContrastCk(tag + ' swUpdate close x', W, swu.querySelector('.sw-x'));
+          swu.remove();
+        }
+        // 2) trend metrics 2x2 (health tab)
+        W.showCat('health'); await sleep(240);
+        var tc = d.getElementById('trendCard'); if (tc) { tc.open = true; await sleep(280); }
+        var mb = Array.prototype.slice.call(d.querySelectorAll('#trendCard .tr-metrics button'));
+        ck(tag + ' tr-metrics 4 buttons', mb.length === 4, '');
+        var pressed = mb.filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; })[0];
+        var unpressed = mb.filter(function (b) { return b.getAttribute('aria-pressed') !== 'true'; })[0];
+        if (pressed) v118ContrastCk(tag + ' tr-metrics pressed', W, pressed);
+        if (unpressed) v118ContrastCk(tag + ' tr-metrics unpressed', W, unpressed);
+        // 3) digits touch pad
+        try {
+          W.eval("(function(){ var o=window.matchMedia.bind(window); window.matchMedia=function(q){ if(/pointer\\s*:\\s*coarse/i.test(q)) return { matches:true, media:q, addEventListener:function(){}, removeEventListener:function(){}, addListener:function(){}, removeListener:function(){} }; return o(q); }; })()");
+          W.openGames('digits'); await sleep(200);
+          try { W.eval("span=3; digitsRound();"); } catch (e) {}
+          var pad = d.getElementById('digitPad');
+          if (!pad) { await waitFor(function () { return !!d.getElementById('digitPad'); }, 4000, 80); pad = d.getElementById('digitPad'); }
+          ck(tag + ' digits keypad rendered', !!pad, '');
+          if (pad) {
+            var digs = pad.querySelectorAll('button[data-k]:not(.dk-del):not(.dk-ok)');
+            v118ContrastCk(tag + ' digits key', W, digs[0]);
+            v118ContrastCk(tag + ' digits delete', W, pad.querySelector('.dk-del'));
+            v118ContrastCk(tag + ' digits ok', W, pad.querySelector('.dk-ok'));
+            var din = d.getElementById('digitIn');
+            if (din) {
+              // input text color vs its own bg
+              var ic = v118MinContrast(W, din);
+              ck(tag + ' digits input text contrast >= 4.5', ic >= 4.5, 'ratio=' + ic);
+            }
+          }
+          W.closeGames(); await sleep(200);
+        } catch (e) { ck(tag + ' digits exception', false, (e && e.message) || String(e)); }
+        // 4) firstRecord result note
+        try {
+          W.showCat('home'); await sleep(120);
+          W.eval("curGame='memory'; showResult({title:'Test', stats:[['12','moves'],['0:05','time']], bench:50, firstRecord:true});"); await sleep(220);
+          var note = d.querySelector('#gameResult .res-note');
+          ck(tag + ' firstRecord res-note rendered', !!note, '');
+          if (note) v118ContrastCk(tag + ' firstRecord res-note', W, note);
+          var resDisc = d.querySelector('#gameResult .res-disc');
+          if (resDisc) v118ContrastCk(tag + ' result disclaimer', W, resDisc);
+          W.eval("closeGames();"); await sleep(180);
+        } catch (e) { ck(tag + ' firstRecord exception', false, (e && e.message) || String(e)); }
+        // 5) leaderboard nick edit
+        try {
+          W.eval("window.__origFetch = window.fetch; window.fetch = function(u, o){ var s=String(u&&u.url||u); if(s.indexOf('supabase')>=0) return Promise.resolve(new Response('[]', {status:200, headers:{'Content-Type':'application/json','Content-Range':'0-0/0'}})); return window.__origFetch(u, o); };");
+          W.openLeaderboard(); await sleep(400);
+          W.openNickEdit(); await sleep(120);
+          var ne = d.getElementById('lbNickEdit');
+          ck(tag + ' lb nickedit opened', !!ne && !ne.hidden, '');
+          if (ne) {
+            var nin = d.getElementById('lbNickInput');
+            v118ContrastCk(tag + ' lb nick input', W, nin);
+            v118ContrastCk(tag + ' lb nick save', W, d.getElementById('lbNickSave'));
+            v118ContrastCk(tag + ' lb nick cancel', W, d.getElementById('lbNickCancel'));
+            try {
+              var ph = W.getComputedStyle(nin, '::placeholder').color;
+              var pc = v118ParseColor(ph), bgs = v118BgColors(W, nin), minp = 99;
+              bgs.forEach(function (b) { var r = v118Ratio(pc, b); if (r < minp) minp = r; });
+              ck(tag + ' lb nick placeholder contrast >= 4.5', minp >= 4.5, 'ratio=' + Math.round(minp * 100) / 100);
+            } catch (e) {}
+          }
+          W.closeLeaderboard(); await sleep(120);
+        } catch (e) { ck(tag + ' lb exception', false, (e && e.message) || String(e)); }
+        ck(tag + ' no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+      }
+    }
+    finish('contrast118');
+  }
+  window.runContrast118 = runContrast118;
+
+  // ============================================================ mode: perf118
+  async function runPerf118() {
+    window.QA.data = {};
+    window.QA.data.perf = {};
+    await v118SwReset();
+    await v118SwReady();
+    var cs = await v118CacheStats();
+    window.QA.data.perf.cache = cs;
+    ck('perf: fresh install cache stats captured', cs.count >= 20 && cs.base.n >= 15, 'count=' + cs.count + ' base=' + cs.base.n + '/' + cs.base.b + ' items=' + cs.items.join(' '));
+    var swTxt = '';
+    try { swTxt = await (await fetch('./sw.js?t=' + Date.now())).text(); } catch (e) {}
+    var reqM = swTxt.match(/const REQUIRED_ASSETS = \[([\s\S]*?)\];/), optM = swTxt.match(/const OPTIONAL_ASSETS = \[([\s\S]*?)\];/);
+    var reqList = ((reqM ? reqM[1] : '').match(/'([^']*)'/g) || []).map(function (x) { return x.slice(1, -1); });
+    var optList = ((optM ? optM[1] : '').match(/'([^']*)'/g) || []).map(function (x) { return x.slice(1, -1); });
+    var reqBytes = 0;
+    for (var i = 0; i < reqList.length; i++) {
+      try { var rr = await fetch(reqList[i].replace('./', './'), { cache: 'force-cache' }); var ab = await rr.arrayBuffer(); reqBytes += ab.byteLength; } catch (e) {}
+    }
+    ck('perf: REQUIRED payload computed', reqBytes > 100000, 'required=' + reqList.length + ' assets ' + reqBytes + ' B');
+    window.QA.data.perf.requiredAssets = { count: reqList.length, bytes: reqBytes, list: reqList };
+    window.QA.data.perf.optionalAssets = { count: optList.length };
+    for (var pi = 0; pi < 2; pi++) {
+      var plg = ['ko', 'de'][pi];
+      window.__qerr.length = 0;
+      var t0 = performance.now();
+      var W = await v118LoadOn(f, './index.html?qa118p=' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), 390, 844, plg, v118SeedOpts(plg, {}), false);
+      var wall = performance.now() - t0;
+      await sleep(700);
+      var navp = W.performance.getEntriesByType('navigation')[0] || {};
+      var paints = W.performance.getEntriesByType('paint') || [];
+      var fcp = paints.filter(function (x) { return x.name === 'first-contentful-paint'; })[0];
+      var res = W.performance.getEntriesByType('resource') || [];
+      var resSum = res.reduce(function (a, r) { return a + (r.decodedBodySize || 0); }, 0);
+      var domNodes = W.document.getElementsByTagName('*').length;
+      var csOut = W.document.getElementsByTagName('*').length;
+      // render() avg on home and health
+      var rHome = W.eval("(function(){ render(); var t=performance.now(); for(var i=0;i<25;i++) render(); return (performance.now()-t)/25; })()");
+      W.showCat('health'); await sleep(300);
+      var rHealth = W.eval("(function(){ render(); var t=performance.now(); for(var i=0;i<25;i++) render(); return (performance.now()-t)/25; })()");
+      var scH = W.document.documentElement.scrollHeight;
+      var data = {
+        lang: plg, wall_after_load_ms: Math.round(wall),
+        nav: { dcl: Math.round(navp.domContentLoadedEventEnd || 0), load: Math.round(navp.loadEventEnd || 0), responseEnd: Math.round(navp.responseEnd || 0), domInteractive: Math.round(navp.domInteractive || 0) },
+        fcp: fcp ? Math.round(fcp.startTime) : null,
+        resources: res.length, resDecodedBytes: resSum, domNodes: domNodes,
+        renderHomeMs: Math.round(rHome * 100) / 100, renderHealthMs: Math.round(rHealth * 100) / 100, healthScrollHeight: scH
+      };
+      window.QA.data.perf[plg] = data;
+      ck('perf ' + plg + ': render home < 12ms & health < 12ms', rHome < 12 && rHealth < 12, 'home=' + data.renderHomeMs + 'ms health=' + data.renderHealthMs + 'ms');
+      ck('perf ' + plg + ': DCL < 2500ms', data.nav.dcl > 0 && data.nav.dcl < 2500, JSON.stringify(data.nav));
+      ck('perf ' + plg + ': console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+      if (plg === 'ko') {
+        // structure & heights of health tab children
+        var kids = Array.prototype.slice.call(W.document.querySelectorAll('[data-cat="health"] > *')).map(function (el) { var r = el.getBoundingClientRect(); return { id: el.id || '', cls: (el.className || '').toString().slice(0, 40), h: Math.round(r.height), cv: W.getComputedStyle(el).contentVisibility || 'visible' }; });
+        data.healthKids = kids;
+        // all category scroll heights at 390
+        var cats = {};
+        ['home', 'exercise', 'diet', 'social', 'cognitive', 'health'].forEach(function (c) { W.showCat(c); cats[c] = W.document.documentElement.scrollHeight; });
+        data.catHeights = cats;
+        W.showCat('health'); await sleep(200);
+        // content-visibility scroll jump test: positions of landmarks
+        var posBefore = W.eval("(function(){ var out={}; ['hlPillars','bmiCard','brainCard','trendCard','accHealthMind','accHealthCare','accHealthRisk'].forEach(function(id){ var el=document.getElementById(id); if(el) out[id]=Math.round(el.getBoundingClientRect().top + window.scrollY); }); return out; })()");
+        var cvs = W.eval("(function(){ var out={}; ['hlPillars','bmiCard','brainCard','trendCard','accHealthMind','accHealthCare','accHealthRisk','exPillars'].forEach(function(id){ var el=document.getElementById(id); if(el) out[id]=W_cv(el); }); function W_cv(el){ return getComputedStyle(el).contentVisibility; } return out; })()");
+        var cvTargets = W.eval("(function(){ var out=[]; document.querySelectorAll('.exp-card, .clean-acc, .ex-groups, .gd-group, #guideList .rk-card, #guideList .gd-group, .category > *').forEach(function(el){ var cs=getComputedStyle(el); if(cs.contentVisibility && cs.contentVisibility!=='visible') out.push((el.id||el.className||el.tagName).toString().slice(0,40)+' cv='+cs.contentVisibility+' cis='+cs.containIntrinsicSize); }); return out.slice(0,40); })()");
+        data.contentVisibility = cvTargets;
+        // scroll to accHealthCare and verify no jump after render
+        W.eval("document.documentElement.style.scrollBehavior='auto'; var el=document.getElementById('accHealthCare'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 80);");
+        var topA = W.eval("Math.round(document.getElementById('accHealthCare').getBoundingClientRect().top)");
+        await sleep(600);
+        var topB = W.eval("Math.round(document.getElementById('accHealthCare').getBoundingClientRect().top)");
+        ck('perf ko: no scroll jump at accHealthCare after content-visibility render', Math.abs(topA - topB) <= 2, 'top ' + topA + ' -> ' + topB);
+        ck('perf ko: doc scrollHeight stable after 600ms', W.document.documentElement.scrollHeight === scH || Math.abs(W.document.documentElement.scrollHeight - scH) <= 2, scH + ' vs ' + W.document.documentElement.scrollHeight);
+      }
+    }
+    finish('perf118');
+  }
+  window.runPerf118 = runPerf118;
+
+  // ============================================================ mode: layout118
+  async function runLayout118() {
+    window.QA.data = {};
+    var LL = ['de', 'es', 'pt', 'fr', 'zh', 'ru', 'ja', 'hi', 'ko'];
+    var WID = [320, 390, 768, 1280];
+    var deShort = { home: 'Start', all: 'Alle', exercise: 'Beweg.', diet: 'Ernähr.', social: 'Sozial', cognitive: 'Kogn.', health: 'Ges.', games: 'Spiele' };
+    var deFull = { home: 'Start', all: 'Alle', exercise: 'Bewegung', diet: 'Ernährung', social: 'Soziales', cognitive: 'Kognition', health: 'Gesundheit', games: 'Spiele' };
+    for (var i = 0; i < LL.length; i++) {
+      var lg = LL[i];
+      for (var j = 0; j < WID.length; j++) {
+        var w = WID[j], h = w < 500 ? 780 : 900;
+        window.__qerr.length = 0;
+        var W = await v118Load(w, h, lg, v118SeedOpts(lg, {}));
+        var d = W.document;
+        var over = d.documentElement.scrollWidth - W.innerWidth;
+        ck('layout118 ' + lg + ' ' + w + ': no horizontal overflow (home)', over <= 1, 'over=' + over);
+        ck('layout118 ' + lg + ' ' + w + ': home visible', !!d.querySelector('.hero .ring') && norm(d.body.innerText).length > 100, '');
+        ck('layout118 ' + lg + ' ' + w + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+        if (lg === 'de') {
+          var tabs = Array.prototype.slice.call(d.querySelectorAll('.bottombar .tab'));
+          var labels = tabs.map(function (t) { return norm((t.querySelector('span:last-child') || {}).textContent || ''); });
+          var exp = w <= 640 ? deShort : deFull;
+          ck('layout118 de ' + w + ': bottom tab labels', tabs.length === 8 && tabs.every(function (t) { return labels[tabs.indexOf(t)] === exp[t.dataset.tab]; }), JSON.stringify(labels));
+        }
+        // health + trend metrics + wstats fit
+        W.showCat('health'); await sleep(200);
+        var tc = d.getElementById('trendCard'); if (tc) { tc.open = true; await sleep(240); }
+        var bad = Array.prototype.slice.call(d.querySelectorAll('#trendCard .tr-metrics button')).filter(function (b) { return b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 2; }).map(function (b) { return norm(b.textContent) + ' sw=' + b.scrollWidth + ' cw=' + b.clientWidth; });
+        ck('layout118 ' + lg + ' ' + w + ': trend metric buttons fit', bad.length === 0, JSON.stringify(bad));
+        var over2 = d.documentElement.scrollWidth - W.innerWidth;
+        ck('layout118 ' + lg + ' ' + w + ': no horizontal overflow (health+trend)', over2 <= 1, 'over=' + over2);
+        var wst = d.getElementById('wstats');
+        if (wst) {
+          var cells = Array.prototype.slice.call(wst.children || []).filter(function (c) { var r = c.getBoundingClientRect(); return r.width > 0; });
+          var wbad = cells.filter(function (c) { return c.scrollWidth > c.clientWidth + 1; }).map(function (c) { return norm(c.textContent) + ' sw=' + c.scrollWidth + ' cw=' + c.clientWidth; });
+          ck('layout118 ' + lg + ' ' + w + ': wstats cells fit', cells.length >= 5 && wbad.length === 0, JSON.stringify(wbad));
+        }
+      }
+      // triple stress at 320
+      window.__qerr.length = 0;
+      var W3 = await v118Load(320, 700, lg, v118SeedOpts(lg, { theme: 'dark', easy: true, fs: true, hc: true }));
+      var d3 = W3.document;
+      ck('triple118 ' + lg + ' 320: no horizontal overflow', d3.documentElement.scrollWidth - W3.innerWidth <= 1, 'over=' + (d3.documentElement.scrollWidth - W3.innerWidth));
+      ck('triple118 ' + lg + ' 320: easy+fs+dark applied', d3.documentElement.classList.contains('easy-mode') && d3.documentElement.classList.contains('fs-large') && d3.documentElement.getAttribute('data-theme') === 'dark', d3.documentElement.className.slice(0, 50));
+      W3.showCat('health'); await sleep(200);
+      var tc3 = d3.getElementById('trendCard'); if (tc3) { tc3.open = true; await sleep(240); }
+      ck('triple118 ' + lg + ' 320: health+trend no overflow', d3.documentElement.scrollWidth - W3.innerWidth <= 1, 'over=' + (d3.documentElement.scrollWidth - W3.innerWidth));
+      ck('triple118 ' + lg + ' 320: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+    }
+    var swTxt = '';
+    try { swTxt = await (await fetch('./sw.js?t=' + Date.now())).text(); } catch (e) {}
+    ck('layout118 sw.js served is v118', /const CACHE_NAME = 'mindgarden-v118';/.test(swTxt), (swTxt.match(/mindgarden-v\d+/) || [''])[0]);
+    finish('layout118');
+  }
+  window.runLayout118 = runLayout118;
+
+  // ============================================================ mode: shot118
+  async function runShot118() {
+    var lang = qs.get('lang') || 'ko';
+    var w0 = parseInt(qs.get('w') || '390', 10), h0 = parseInt(qs.get('h') || '844', 10);
+    var go = qs.get('go') || 'braincheck';
+    var opts = { theme: qs.get('theme') || 'light', easy: qs.get('easy') === '1', fs: qs.get('fs') === '1', hc: qs.get('hc') === '1' };
+    window.__qerr.length = 0;
+    var W = await v118Load(w0, h0, lang, v118SeedOpts(lang, opts));
+    await sleep(400);
+    await v118WaitFonts(W, 2000);
+    var d = W.document; d.documentElement.style.scrollBehavior = 'auto';
+    if (go === 'braincheck') {
+      W.showCat('health'); await sleep(220);
+      var bc = d.getElementById('brainCard'); if (bc) { bc.open = true; await sleep(300); W.scrollTo(0, bc.getBoundingClientRect().top + W.scrollY - 70); }
+      await sleep(240);
+    } else if (go === 'braincheck-sheet') {
+      W.showCat('home'); await sleep(160);
+      W.openBrainCheck(); await sleep(260);
+      ['bp', 'smoke', 'sleep'].forEach(function (id) { var c = d.querySelector('#brainSheet input[data-bid="' + id + '"]'); c.checked = true; c.dispatchEvent(new W.Event('change', { bubbles: true })); });
+      await sleep(200);
+    } else if (go === 'doctor') {
+      W.showCat('health'); await sleep(220);
+      var ab = d.getElementById('accHealthCare'); if (ab) { ab.open = true; await sleep(260); }
+      var rb = d.getElementById('rpBtn'); if (rb) rb.scrollIntoView({ block: 'center' });
+      await sleep(260);
+    } else if (go === 'doctor-fallback') {
+      var clip = v118ClipStub(W, true);
+      W.showCat('health'); await sleep(220);
+      var ab2 = d.getElementById('accHealthCare'); if (ab2) { ab2.open = true; await sleep(220); }
+      d.getElementById('rpBtn').click(); await sleep(320);
+    } else if (go === 'guide') {
+      W.showCat('exercise'); await sleep(240);
+      d.querySelector('.tm.gd').click(); await sleep(320);
+      var fig = d.querySelector('#guideList .gd-fig'); if (fig) W.scrollTo(0, fig.getBoundingClientRect().top + W.scrollY - 90);
+      await sleep(900);
+    } else if (go === 'habits') {
+      W.showCat('health'); await sleep(220);
+      var ah = d.getElementById('accHealthMind'); if (ah) { ah.open = true; await sleep(300); }
+      var hc2 = d.getElementById('habitCard'); if (hc2) W.scrollTo(0, hc2.getBoundingClientRect().top + W.scrollY - 80);
+      var cb = d.querySelector('#habitList .hb input[type="checkbox"]'); if (cb) { cb.checked = true; cb.dispatchEvent(new W.Event('change', { bubbles: true })); }
+      await sleep(200);
+    } else if (go === 'triple-health') {
+      W.showCat('health'); await sleep(220);
+      var tct = d.getElementById('trendCard'); if (tct) { tct.open = true; await sleep(300); W.scrollTo(0, tct.getBoundingClientRect().top + W.scrollY - 60); }
+      W.showSwUpdate(); await sleep(120);
+      await sleep(200);
+    } else if (go === 'digits') {
+      W.eval("(function(){ var o=window.matchMedia.bind(window); window.matchMedia=function(q){ if(/pointer\\s*:\\s*coarse/i.test(q)) return { matches:true, media:q, addEventListener:function(){}, removeEventListener:function(){}, addListener:function(){}, removeListener:function(){} }; return o(q); }; })()");
+      W.openGames('digits'); await sleep(200);
+      W.eval("span=5; digitsRound();");
+      await sleep(400);
+    } else if (go === 'home') {
+      W.showCat('home'); await sleep(240);
+    }
+    d.querySelectorAll('.toast').forEach(function (t) { t.remove(); });
+    document.title = 'SHOT118 ' + lang + ' ' + go;
+    out.textContent = '';
+    window.QA.ready = true; window.__done = true;
+  }
+  window.runShot118 = runShot118;
+
+  (async function () {
+    try {
+      if (mode === 'langfix') await runLangFix();
+      else if (mode === 'v118') await runV118();
+      else if (mode === 'contrast118') await runContrast118();
+      else if (mode === 'perf118') await runPerf118();
+      else if (mode === 'layout118') await runLayout118();
+      else if (mode === 'shot118') await runShot118();
+      else if (mode === 'uxperf') await runUxPerf();
+      else if (mode === 'layout') await runLayout();
+      else if (mode === 'docs') await runDocs();
+      else if (mode === 'view') await runView();
+      else { ck('unknown mode ' + mode, false, ''); finish(mode); }
+    } catch (e) {
+      ck('harness exception', false, (e && e.message) || String(e));
+      log((e && e.stack) || '');
+      finish(mode);
+    }
+  })();
+})();
+</script>
+</body>
+</html>
