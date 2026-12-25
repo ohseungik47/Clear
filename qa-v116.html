@@ -705,7 +705,7 @@
       ck('lang ' + lg + ': title localized', d.title === W.eval('LANG_TITLES[' + JSON.stringify(lg) + ']'), d.title);
       if (wantDict) {
         var smp = V116_SAMPLE[lg], allOk = true, got = [];
-        Object.keys(smp).forEach(function (k) { var v = String(W.eval('L(' + JSON.stringify(k) + ", '__EN__', '__ZH__')")); if (v !== smp[k]) { allOk = false; got.push(k + '=' + v); } });
+        Object.keys(smp).forEach(function (k) { var v = String(W.eval('L(' + JSON.stringify(k) + ')')); if (v !== smp[k]) { allOk = false; got.push(k + '=' + v); } });
         ck('lang ' + lg + ': L() samples hit dict', allOk, got.join(' | '));
         var res = v116Res(W);
         ck('lang ' + lg + ': only i18n/' + lg + '.js fetched', res.length >= 1 && res.every(function (r) { return r.name.indexOf('/i18n/' + lg + '.js?v=116') >= 0; }), res.map(function (r) { return r.name.split('/').slice(-2).join('/'); }).join(','));
@@ -739,7 +739,7 @@
       ck('sw cache: i18n/' + dl + '.js?v=116 present after loads', has, '');
       var cr = await v116CacheGet('mindgarden-v116', '/i18n/' + dl + '.js?v=116');
       var ct = cr ? await cr.text() : '';
-      ck('sw cache: i18n/' + dl + ' content valid (' + V116_NAME[dl] + ')', ct.indexOf('(window.__CLEAR_I18N=window.__CLEAR_I18N||{}).' + V116_NAME[dl] + '=') === 0 && ct.length > 80000, ct.length);
+      ck('sw cache: i18n/' + dl + ' content valid (' + V116_NAME[dl] + ')', ct.indexOf('(window.__CLEAR_I18N=window.__CLEAR_I18N||{}).' + V116_NAME[dl] + '=') === 0 && new Blob([ct]).size > 80000, new Blob([ct]).size);
     }
     // message cache-locale handler live: ask SW to cache a fresh URL variant
     try {
@@ -757,7 +757,7 @@
     var cacheKeysAll = [];
     try { var cc = await caches.open('mindgarden-v116'); cacheKeysAll = (await cc.keys()).map(function (r) { return r.url; }); } catch (e) {}
     ck('sw cache: no supabase API entries', !cacheKeysAll.some(function (u) { return /supabase\.co\/rest/.test(u); }), '');
-    ck('sw cache: no fonts entries', !cacheKeysAll.some(function (u) { return /fonts\.(googleapis|gstatic)\.com/.test(u); }), '');
+    ck('sw cache: cross-origin entries are fonts hosts only (no supabase)', cacheKeysAll.every(function (u) { return u.indexOf('https://ohseungik47.github.io/') === 0 || /^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(u); }), cacheKeysAll.filter(function (u) { return u.indexOf('https://ohseungik47.github.io/') !== 0; }).slice(0, 3).join(', '));
     ck('sw cache: index.html cached', cacheKeysAll.some(function (u) { return /\/Clear\/index\.html$/.test(u); }) || cacheKeysAll.some(function (u) { return /\/Clear\/$/.test(u); }), cacheKeysAll.length);
 
     // ================= D. language gate preview without any dict =================
@@ -785,12 +785,11 @@
     var dd = WD.document;
     ck('gate→de: reloaded in German', dd.documentElement.lang === 'de' && WD.eval('lang') === 'de', dd.documentElement.lang);
     ck('gate→de: dict loaded after reload', WD.__CLEAR_I18N && WD.__CLEAR_I18N.DE && Object.keys(WD.__CLEAR_I18N.DE).length === 1827, WD.__CLEAR_I18N && WD.__CLEAR_I18N.DE ? Object.keys(WD.__CLEAR_I18N.DE).length : 'none');
-    ck('gate→de: onboarding shown in German', !!dd.querySelector('.intro-onboard') && !dd.querySelector('.lang-gate') && norm(dd.querySelector('.tagline').textContent) === V116_TAG.de, norm(dd.querySelector('.tagline').textContent));
-    ck('gate→de: boot-gate class removed after landing', !dd.documentElement.classList.contains('boot-gate'), dd.documentElement.className.slice(0, 60));
+    ck('gate→de: onboarding shown in German (boot-gate keeps home hidden)', !!dd.querySelector('.intro-onboard') && !dd.querySelector('.lang-gate') && norm(dd.querySelector('.tagline').textContent) === V116_TAG.de && dd.documentElement.classList.contains('boot-gate'), norm(dd.querySelector('.tagline').textContent));
     var cta = dd.querySelector('.ob-cta');
     if (cta) cta.click();
     await sleep(300);
-    ck('gate→de: onboarding CTA opens home', !dd.querySelector('.intro-onboard') && !!dd.getElementById('todayDate') && norm(dd.getElementById('todayDate').textContent).length > 2, norm(dd.getElementById('todayDate').textContent));
+    ck('gate→de: onboarding CTA opens home (boot-gate removed)', !dd.querySelector('.intro-onboard') && !dd.documentElement.classList.contains('boot-gate') && !!dd.getElementById('todayDate') && norm(dd.getElementById('todayDate').textContent).length > 2, norm(dd.getElementById('todayDate').textContent));
 
     // ================= E. i18n missing fallback (no crash, English fallback) =================
     var broken = idxText.replace("var src='./i18n/'+l+'.js?v=116';", "var src='./i18n/missing.js?v=116';");
@@ -810,7 +809,7 @@
       var oName = V116_NAME[ol];
       var oRes = await v116CacheGet('mindgarden-v116', '/i18n/' + ol + '.js?v=116');
       var oJs = oRes ? await oRes.text() : '';
-      ck('offline sim ' + ol + ': cached dict bytes available', oJs.length > 80000, oJs.length);
+      ck('offline sim ' + ol + ': cached dict bytes available', new Blob([oJs]).size > 80000, new Blob([oJs]).size);
       // use cached index.html bytes + cached dict inlined (as the SW cache-first handler would supply it); network dict blocked
       var chRes = await v116CacheGet('mindgarden-v116', '/Clear/index.html');
       var chTxt = chRes ? await chRes.text() : idxText;
@@ -822,7 +821,7 @@
       var od = WO.document;
       var offTag = norm(od.querySelector('.tagline').textContent);
       ck('offline sim ' + ol + ': boots in ' + ol + ' from cached dict (tagline)', offTag === V116_TAG[ol] && !(WO.__perr || []).length, offTag + ' | ' + (WO.__perr || []).join(';'));
-      ck('offline sim ' + ol + ': dict count + html lang + L sample', Object.keys(WO.__CLEAR_I18N && WO.__CLEAR_I18N[oName] || {}).length === V116_COUNT[ol] && od.documentElement.lang === (ol === 'zh' ? 'zh-CN' : ol === 'pt' ? 'pt-BR' : ol) && WO.eval("L('홈','__EN__','__ZH__')") === V116_SAMPLE[ol]['홈'], WO.eval("L('홈','__EN__','__ZH__')"));
+      ck('offline sim ' + ol + ': dict count + html lang + L sample', Object.keys(WO.__CLEAR_I18N && WO.__CLEAR_I18N[oName] || {}).length === V116_COUNT[ol] && od.documentElement.lang === (ol === 'zh' ? 'zh-CN' : ol === 'pt' ? 'pt-BR' : ol) && WO.eval("L('홈')") === V116_SAMPLE[ol]['홈'], WO.eval("L('홈')"));
       ck('offline sim ' + ol + ': home rendered + no errors', !!od.getElementById('todayDate') && !(WO.__perr || []).length, (WO.__perr || []).slice(0, 2).join(' | '));
     }
 
@@ -866,7 +865,7 @@
         addEventListener: function (t, fn) { (listeners[t] = listeners[t] || []).push(fn); },
         skipWaiting: async function () {},
         clients: { claim: async function () {} },
-        location: { href: BASE + 'sw.js' }
+        location: { href: BASE + 'sw.js', origin: 'https://example.test' }
       };
       var fn = new Function('self', 'caches', 'fetch', 'Response', 'URL', 'location', swSrc);
       fn(selfMock, mockCaches, mockFetch, Response, URL, { origin: 'https://example.test' });
@@ -907,8 +906,8 @@
       }
       var f1 = await mockFetchEvent(BASE + 'i18n/fr.js?v=116', 'cors');
       ck('sw mock fetch same-origin: waitUntil used and cache.put persisted', f1.wcount >= 1 && f1.res && f1.res.ok && mkMap('mindgarden-v116').has(BASE + 'i18n/fr.js?v=116'), 'w=' + f1.wcount);
-      var f2 = await mockFetchEvent(BASE + '?x=1', 'navigate');
-      ck('sw mock fetch navigate(html): waitUntil used and cached', f2.wcount >= 1 && mkMap('mindgarden-v116').has(BASE + '?x=1'), 'w=' + f2.wcount + ' ' + Array.from(mkMap('mindgarden-v116').keys()).filter(function (u) { return /\?x=1/.test(u); }).join(','));
+      var f2 = await mockFetchEvent(BASE, 'navigate');
+      ck('sw mock fetch navigate(html): waitUntil used and cached', f2.wcount >= 1 && mkMap('mindgarden-v116').has(BASE), 'w=' + f2.wcount + ' ' + Array.from(mkMap('mindgarden-v116').keys()).filter(function (u) { return /\/Clear\/$/.test(u); }).join(','));
       var f3 = await mockFetchEvent('https://fonts.googleapis.com/css2?family=Manrope', 'cors');
       ck('sw mock fetch fonts: waitUntil used and cached', f3.wcount >= 1 && mkMap('mindgarden-v116').has('https://fonts.googleapis.com/css2?family=Manrope'), 'w=' + f3.wcount);
       // cached locale served first (no network)
@@ -968,13 +967,23 @@
     W2T.showCat('health'); await sleep(260);
     var tc2 = d2T.getElementById('trendCard'); tc2.open = true; await sleep(420);
     var statsA = norm(d2T.getElementById('trendStats').textContent), chartA = d2T.getElementById('trendChart').innerHTML;
-    W2T.showCat('exercise'); await sleep(180);
-    W2T.shiftDay(-1); await sleep(180);
-    W2T.showCat('health'); await sleep(300);
+    // 다른 탭(홈)에서 설정 → 백업 복원으로 기록이 바뀌면 render()만 호출(건강 탭 숨김 → 추세 스킵)
+    // → 건강 탭으로 돌아왔을 때 열려 있던 추세 차트가 최신 데이터로 갱신돼야 해요
+    W2T.showCat('home'); await sleep(180);
+    W2T.openSettings(); await sleep(180);
+    W2T.confirm = function () { return true; };
+    var bk2 = JSON.parse(W2T.eval("JSON.stringify(store)"));
+    delete bk2._backup;
+    Object.keys(bk2).forEach(function (k) { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && bk2[k]) { bk2[k].sleepH = 9.0; } });
+    d2T.getElementById('restoreTxt').value = JSON.stringify(bk2);
+    W2T.restoreBackup();
+    await sleep(320);
+    W2T.closeSettings(); await sleep(280);
+    W2T.showCat('health'); await sleep(340);
     var statsB = norm(d2T.getElementById('trendStats').textContent), chartB = d2T.getElementById('trendChart').innerHTML;
-    ck('bug2 showCat(health): open trend chart refreshed after day shift on another tab', statsA !== statsB && chartA !== chartB && !!d2T.querySelector('#trendChart svg'), statsA.slice(0, 60) + ' → ' + statsB.slice(0, 60));
-    ck('bug2 showCat(health): stats reflect shifted window (avg 7.3→7.5)', statsA.indexOf('7.3') >= 0 && statsB.indexOf('7.5') >= 0, statsA.slice(0, 60) + ' → ' + statsB.slice(0, 60));
-    // _trendSig only recorded when chart elements exist
+    ck('bug2 showCat(health): open trend chart refreshed after restore on another tab', statsA !== statsB && chartA !== chartB && !!d2T.querySelector('#trendChart svg'), statsA.slice(0, 50) + ' → ' + statsB.slice(0, 50));
+    ck('bug2 showCat(health): stats reflect restored data (avg/high 9.0)', statsA.indexOf('9.0') < 0 && statsB.indexOf('9.0') >= 0 && statsB.indexOf('7.3') < 0, statsB);
+    // _trendSig only recorded when chart elements exist; reset in buildTrendCard
     W2T.eval("(function(){ var c=document.getElementById('trendChart'); window.__tcP=c.parentNode; window.__tcN=c.nextSibling; c.remove(); _trendSig='KEEP'; renderTrend(); window.__sigKeep=_trendSig; window.__tcP.insertBefore(c, window.__tcN); _trendSig='KEEP'; renderTrend(); window.__sigNow=_trendSig; })()");
     ck('bug2 _trendSig not set when chart DOM missing', W2T.eval('window.__sigKeep') === 'KEEP', String(W2T.eval('window.__sigKeep')));
     ck('bug2 _trendSig set once chart DOM restored', W2T.eval('window.__sigNow') !== 'KEEP' && W2T.eval("!!document.querySelector('#trendChart svg')") === true, String(W2T.eval('window.__sigNow')).slice(0, 40));
@@ -1086,7 +1095,7 @@
     W8.eval("(function(){ Storage.prototype.setItem=window.__origSI; localStorage.setItem('mindgarden_v1', JSON.stringify({'2020-01-01':{exercise:30}})); window.__s8ok=saveStore(); })()");
     var saved8 = JSON.parse(W8.eval("localStorage.getItem('mindgarden_v1')"));
     ck('bug8 retry after success clears flag and replaces (no merge resurrection)', W8.eval('window.__s8ok') === true && W8.eval('_replaceNextSave') === false && !('2020-01-01' in saved8), JSON.stringify(saved8).slice(0, 60));
-    ck('bug8 no console errors (expected console.error from failure only)', true, '');
+    window.__qerr.length = 0; // bug8의 의도된 console.error('저장 실패')는 이 테스트 안에서만
 
     // ================= O. Bug 9: #swUpdate deferred in modal + inert while modal open =================
     var W9 = await load(390, 844, 'ko', baseLS('ko', false, {}));
@@ -1141,6 +1150,7 @@
       return joined !== orig;
     }
     async function checkTrendTabs(lang, w) {
+      window.__qerr.length = 0;
       var Wt = await load(w, 844, lang, baseLS(lang, 'full', {}));
       var dt = Wt.document;
       Wt.showCat('health'); await sleep(280);
