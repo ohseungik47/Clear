@@ -1450,7 +1450,9 @@
         ck('layout118 ' + lg + ' ' + w + ': trend metric buttons fit', bad.length === 0, JSON.stringify(bad));
         var over2 = d.documentElement.scrollWidth - W.innerWidth;
         ck('layout118 ' + lg + ' ' + w + ': no horizontal overflow (health+trend)', over2 <= 1, 'over=' + over2);
-        var hm = d.getElementById('homeMore'); if (hm && !hm.open) { hm.open = true; await sleep(320); }
+        var hm = d.getElementById('homeMore');
+        W.showCat('home'); await sleep(520);
+        if (hm && !hm.open) { hm.open = true; await sleep(420); }
         var wst = d.getElementById('wstats');
         if (wst) {
           var cells = Array.prototype.slice.call(wst.children || []).filter(function (c) { var r = c.getBoundingClientRect(); return r.width > 0; });
@@ -1526,7 +1528,8 @@
     } else if (go === 'digits') {
       W.eval("(function(){ var o=window.matchMedia.bind(window); window.matchMedia=function(q){ if(/pointer\\s*:\\s*coarse/i.test(q)) return { matches:true, media:q, addEventListener:function(){}, removeEventListener:function(){}, addListener:function(){}, removeListener:function(){} }; return o(q); }; })()");
       W.openGames('digits'); await sleep(200);
-      W.eval("span=5; digitsRound();");
+      try { W.eval("clearGameTimers(); span=5; digitsRound();"); } catch (e) {}
+      await waitFor(function () { return !!d.getElementById('digitPad'); }, 9000, 100);
       await sleep(400);
     } else if (go === 'home') {
       W.showCat('home'); await sleep(240);
