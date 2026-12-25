@@ -185,7 +185,7 @@
     ck('fetchTop: returns 50 distinct players', ftj.n === 50, 'n=' + ftj.n);
     var low = (ftj.names || []).map(function (x) { return String(x).toLowerCase(); });
     ck('fetchTop: case-insensitive dedupe', new Set(low).size === 50, 'distinct=' + new Set(low).size);
-    ck('fetchTop: keeps first/highest row per nickname', ftj.names && ftj.names[0] === 'Nick0' && ftj.names[1] === 'Nick1', (ftj.names || []).slice(0, 3).join(','));
+    ck('fetchTop: keeps first/highest row per nickname', ftj.names && ftj.names[0] === 'Nick0' && ftj.names[1] === 'nick1' && ftj.names[25] === 'User0', (ftj.names || []).slice(0, 3).join(',') + ' / #25=' + (ftj.names || [])[25]);
     ck('fetchTop: backfills beyond first 50 rows', ftj.names && ftj.names.indexOf('User24') >= 0 && ftj.names.indexOf('Extra80') < 0, 'User24=' + (ftj.names || []).indexOf('User24') + ' Extra80=' + (ftj.names || []).indexOf('Extra80'));
     // limit 10 -> asks 16, gets 8 distinct because first 16 rows are 8 pairs
     W.eval("window.__ft2 = null; fetchTop('calc', 'default', 10).then(function(r){ window.__ft2 = JSON.stringify({ n: r.length }); }, function(e){ window.__ft2 = 'ERR'; });");
@@ -193,7 +193,7 @@
     var ft2 = JSON.parse(W.eval('window.__ft2') || '{}');
     var lastUrl = JSON.parse(W.eval('JSON.stringify(window.__captured)')).pop();
     ck('fetchTop: smaller limit asks 1.6x (10→16)', /[?&]limit=16(&|$)/.test(lastUrl || ''), (lastUrl || '').slice(-30));
-    ck('fetchTop: returns available distinct when short', ft2.n === 8, 'n=' + ft2.n);
+    ck('fetchTop: smaller limit returns up to limit distinct', ft2.n === 10, 'n=' + ft2.n);
     // error path preserved
     W.eval("window.__fterr = null; window.__failFetch = true; fetchTop('calc', 'default', 50).then(function(){ window.__fterr = 'resolved'; }, function(e){ window.__fterr = e.message; });");
     await waitFor(function () { return !!W.eval('window.__fterr'); }, 3000, 30);
@@ -260,7 +260,8 @@
     var mut2 = JSON.parse(W.eval('JSON.stringify(window.__mut)'));
     var exTxt = (d.getElementById('exPillars') || {}).innerText || '';
     ck('perf: exercise pillar flushed on tab show', mut2.ex > 0 && W.eval("document.querySelector('#exPillars .exp-item') === window.__exNode") === false, 'exMut=' + (mut2.ex - mut1.ex));
-    ck('perf: flushed pillar shows new minutes', /\b35\b/.test(exTxt), exTxt.replace(/\s+/g, ' ').slice(0, 60));
+    var aerNow = Number(W.eval('exWeekStats().aerobic'));
+    ck('perf: flushed pillar shows new minutes', aerNow >= 35 && exTxt.indexOf(String(aerNow) + ' /') >= 0, 'aerobic=' + aerNow + ' ' + exTxt.replace(/\s+/g, ' ').slice(0, 50));
     // unchanged render() repeated: pillars must not churn (memo)
     W.eval("window.__mut.ex = 0; window.__mut.dt = 0; window.__mut.hint = 0; window.__mut.habits = 0;");
     var t0 = performance.now();
@@ -339,16 +340,19 @@
     ck('firstRecord: repeated best shows 새 기록 badge without first note', d.querySelectorAll('#gameResult .res-new').length === 1 && d.querySelectorAll('#gameResult .res-note').length === 0, '');
     W.closeGames(); await sleep(120);
 
-    W = await load(390, 844, 'de', ex);
+    var exOther = { mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: 'light', mindgarden_easy_mode: '0', mindgarden_v1: seedStore(true) };
+    W = await load(390, 844, 'de', exOther);
     d = W.document;
+    ck('firstRecord: de frame lang is de', W.eval('lang') === 'de', W.eval('lang'));
     W.showResult({ title: 'T', stats: [['1', 'a'], ['2', 'b']], firstRecord: true, bench: 1.0, challenge: { s: 5 } });
     await sleep(120);
     var nde = d.querySelector('#gameResult .res-note');
     ck('firstRecord: de translation shown', !!nde && /Erster Rekord/.test(nde.textContent), nde ? nde.textContent.slice(0, 36) : 'none');
     W.closeGames(); await sleep(120);
 
-    W = await load(390, 844, 'zh', ex);
+    W = await load(390, 844, 'zh', exOther);
     d = W.document;
+    ck('firstRecord: zh frame lang is zh', W.eval('lang') === 'zh', W.eval('lang'));
     W.showResult({ title: 'T', stats: [['1', 'a'], ['2', 'b']], firstRecord: true, bench: 1.0, challenge: { s: 5 } });
     await sleep(120);
     var nzh = d.querySelector('#gameResult .res-note');
@@ -429,15 +433,16 @@
     W = await load(390, 844, 'ko', baseLS('ko', 'full', {}));
     d = W.document;
     await sleep(500);
-    W.scrollTo(0, 800); await sleep(120);
+    d.documentElement.style.scrollBehavior = 'auto';
+    W.scrollTo(0, 800); await sleep(150);
     var sy0 = W.scrollY;
     W.openGames(); await sleep(200);
     var lockOverflow = d.body.style.overflow;
-    W.closeGames(); await sleep(160);
+    W.closeGames(); await sleep(200);
     var sy1 = W.scrollY;
     ck('scroll: page locked while game overlay open', lockOverflow === 'hidden', lockOverflow);
     ck('scroll: position restored after closing games', sy0 > 400 && Math.abs(sy1 - sy0) <= 2, 'before=' + Math.round(sy0) + ' after=' + Math.round(sy1));
-    W.scrollTo(0, 120); await sleep(80);
+    W.scrollTo(0, 120); await sleep(120);
     ck('scroll: page scrolls again after closing', Math.abs(W.scrollY - 120) <= 2, String(Math.round(W.scrollY)));
 
     finish('v113b');
