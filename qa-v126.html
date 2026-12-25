@@ -1314,11 +1314,20 @@
     if (!html) return v126OrigLoad(w, h, lang, extra, keep);
     f.style.width = (w || 390) + 'px'; f.style.height = (h || 844) + 'px';
     if (!keep) seed(lang, extra, true);
+    var dcode = { zh: 'ZH', ja: 'JA', es: 'ES', pt: 'PT', fr: 'FR', de: 'DE', ru: 'RU', hi: 'HI' };
+    var dlg = lang || (extra && (extra.brainfit_lang || extra.ttoryeot_lang)) || 'ko';
+    var dictTxt = '';
+    if (dcode[dlg]) {
+      try { var dr = await fetch('./i18n/' + dlg + '.js?v=124'); if (dr && dr.ok) { var dt = await dr.text(); if (dt && dt.length > 10000) dictTxt = dt; } } catch (e13) {}
+    }
     try {
       await new Promise(function (res) { f.onload = function () { res(); }; f.src = 'about:blank'; });
       var od = f.contentDocument;
+      var h2 = html.replace('<head>', '<head><base href="' + location.origin + '/Clear/">' + (dictTxt ? '<script>' + dictTxt + '</script>' : ''));
+      // dict is inlined above (about:blank frames are not SW-controlled, so an external dict <script> would hit the network)
+      h2 = h2.replace("document.write('<script src=\"'+src+'\"><\\/script>');", "if(!(window.__CLEAR_I18N&&window.__CLEAR_I18N[(\{zh:'ZH',ja:'JA',es:'ES',pt:'PT',fr:'FR',de:'DE',ru:'RU',hi:'HI'\})[l]]))document.write('<script src=\"'+src+'\"><\\/script>');");
       od.open();
-      od.write(html.replace('<head>', '<head><base href="' + location.origin + '/Clear/">'));
+      od.write(h2);
       od.close();
     } catch (e8) { return v126OrigLoad(w, h, lang, extra, keep); }
     var ok = await waitFor(function () { try { return !!(od.querySelector('.bottombar') || od.querySelector('#todayDate') || od.querySelector('.hero .ring')); } catch (e9) { return false; } }, 9000, 100);
