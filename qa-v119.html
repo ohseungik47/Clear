@@ -1536,6 +1536,7 @@
     window.QA.data = {};
     window.QA.data.perf = {};
     await v118SwReset();
+    try { var ksP = await caches.keys(); for (var kP = 0; kP < ksP.length; kP++) if (ksP[kP].indexOf('mindgarden-') === 0) await caches.delete(ksP[kP]); } catch (e) {}
     var swTxt = '';
     try { swTxt = await (await fetch('./sw.js?t=' + Date.now())).text(); } catch (e) {}
     var reqM = swTxt.match(/const REQUIRED_ASSETS = \[([\s\S]*?)\];/), optM = swTxt.match(/const OPTIONAL_ASSETS = \[([\s\S]*?)\];/);
@@ -1566,9 +1567,10 @@
       await v118WaitFonts(W, 2000);
       W.showCat('health'); await sleep(600);
       if (plg === 'ko' && !cs) {
-        await v118SwReady();
-        await sleep(4000);
-        cs = await v118CacheStats();
+        // fresh install into emptied cache (unregister may be deferred while this page is controlled -> unique script URL)
+        try { var ks1 = await caches.keys(); for (var k1 = 0; k1 < ks1.length; k1++) if (ks1[k1].indexOf('mindgarden-') === 0) await caches.delete(ks1[k1]); } catch (e) {}
+        try { await navigator.serviceWorker.register('./sw.js?fresh119p=' + Date.now()); } catch (e) {}
+        for (var wq = 0; wq < 50; wq++) { await sleep(500); cs = await v118CacheStats(); if (cs.name === 'mindgarden-v119' && cs.count >= 29) break; }
         window.QA.data.perf.cache = cs;
         var exC = cs.items.filter(function (x) { return x.indexOf('assets/exercise/') >= 0; }).length;
         ck('perf119: fresh install cache 11 required + 18 optional (29 items), no og-clear', cs.count >= 29 && exC === 16 && !cs.items.some(function (x) { return x.indexOf('og-clear') >= 0; }) && cs.i18n.n === 0, 'name=' + cs.name + ' count=' + cs.count + ' base=' + cs.base.n + ' exercise=' + exC + ' i18n=' + cs.i18n.n);
