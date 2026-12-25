@@ -261,7 +261,8 @@
     var exTxt = (d.getElementById('exPillars') || {}).innerText || '';
     ck('perf: exercise pillar flushed on tab show', mut2.ex > 0 && W.eval("document.querySelector('#exPillars .exp-item') === window.__exNode") === false, 'exMut=' + (mut2.ex - mut1.ex));
     var aerNow = Number(W.eval('exWeekStats().aerobic'));
-    ck('perf: flushed pillar shows new minutes', aerNow >= 35 && exTxt.indexOf(String(aerNow) + ' /') >= 0, 'aerobic=' + aerNow + ' ' + exTxt.replace(/\s+/g, ' ').slice(0, 50));
+    var exNorm = exTxt.replace(/\s+/g, ' ');
+    ck('perf: flushed pillar shows new minutes', aerNow >= 35 && exNorm.indexOf('유산소 ' + aerNow + ' /') >= 0, 'aerobic=' + aerNow + ' ' + exNorm.slice(0, 50));
     // unchanged render() repeated: pillars must not churn (memo)
     W.eval("window.__mut.ex = 0; window.__mut.dt = 0; window.__mut.hint = 0; window.__mut.habits = 0;");
     var t0 = performance.now();
