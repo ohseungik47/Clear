@@ -1301,11 +1301,17 @@
     if (!cached) return v126OrigLoad(w, h, lang, extra, keep);
     f.style.width = (w || 390) + 'px'; f.style.height = (h || 844) + 'px';
     if (!keep) seed(lang, extra, true);
-    var W = await new Promise(function (res, rej) {
-      var t = setTimeout(function () { rej(new Error('load timeout cached index')); }, 90000);
-      f.onload = function () { clearTimeout(t); setTimeout(function () { try { hook(); } catch (e2) {} res(f.contentWindow); }, 420); };
-      f.src = './index.html?cached126=' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-    });
+    var W = null;
+    for (var at = 0; at < 2 && !W; at++) {
+      try {
+        W = await new Promise(function (res, rej) {
+          var t = setTimeout(function () { rej(new Error('load timeout cached index try' + at)); }, 60000);
+          f.onload = function () { clearTimeout(t); setTimeout(function () { try { hook(); } catch (e2) {} res(f.contentWindow); }, 420); };
+          f.src = './index.html?cached126=' + Date.now() + '_' + at + '_' + Math.random().toString(36).slice(2, 6);
+        });
+      } catch (e7) { W = null; }
+    }
+    if (!W) throw new Error('load timeout cached index (2 tries)');
     await sleep(200);
     try { var sb = W.document.getElementById('swLaterBtn'); if (sb) sb.click(); } catch (e) {}
     try { window.QA.data = window.QA.data || {}; window.QA.data.cachedLoads = (window.QA.data.cachedLoads || 0) + 1; } catch (e3) {}
@@ -1644,6 +1650,32 @@
   }
   window.runShot126 = runShot126;
 
+  // v126 harness: pre-warm the 8 language dicts into the SW cache through the controlling SW (static handler 9s cap + retry)
+  // so cached-index loads never stall on a slow dict <script> fetch.
+  async function v126PrewarmDicts() {
+    var L8 = ['de', 'es', 'fr', 'pt', 'ru', 'hi', 'ja', 'zh'];
+    var done = 0;
+    for (var i = 0; i < L8.length; i++) {
+      var u = './i18n/' + L8[i] + '.js?v=124';
+      for (var k = 0; k < 5; k++) {
+        try { var r = await fetch(u, { cache: 'no-store' }); if (r && r.ok) { done++; break; } } catch (e) {}
+        await sleep(1000);
+      }
+    }
+    try { window.QA.data = window.QA.data || {}; window.QA.data.prewarmedDicts = done; } catch (e2) {}
+    return done;
+  }
+  var v126RunLayout126Orig = runLayout126;
+  runLayout126 = async function () {
+    try { await v126EnsureSw(); await v126PrewarmDicts(); } catch (e) {}
+    return v126RunLayout126Orig();
+  };
+  var v126RunDocs126Orig = runDocs126;
+  runDocs126 = async function () {
+    try { await v126EnsureSw(); } catch (e) {}
+    return v126RunDocs126Orig();
+  };
+
 
   // ============================================================ mode: docs126
   //  A. privacy.html explicit light/dark palette (matching about.html) — AA contrast on every visible text element
@@ -1689,12 +1721,12 @@
     var W, d, i, j;
     var HL = { en: 'en', zh: 'zh-CN', hi: 'hi', es: 'es', fr: 'fr', pt: 'pt', ru: 'ru', de: 'de', ja: 'ja', ko: 'ko' };
     var raw = {};
-    raw.privacy = await (await fetch('./privacy.html?raw=' + Date.now())).text();
-    raw.about = await (await fetch('./about.html?raw=' + Date.now())).text();
-    raw.index = await (await fetch('./index.html?raw=' + Date.now())).text();
-    raw.manifest = await (await fetch('./manifest.json?raw=' + Date.now())).text();
-    raw.robots = await (await fetch('./robots.txt?raw=' + Date.now())).text();
-    raw.sitemap = await (await fetch('./sitemap.xml?raw=' + Date.now())).text();
+    raw.privacy = await (await fetch('./privacy.html')).text();
+    raw.about = await (await fetch('./about.html')).text();
+    raw.index = await (await fetch('./index.html')).text();
+    raw.manifest = await (await fetch('./manifest.json')).text();
+    raw.robots = await (await fetch('./robots.txt')).text();
+    raw.sitemap = await (await fetch('./sitemap.xml')).text();
     raw.sw = await (await fetch('./sw.js?raw=' + Date.now())).text();
 
     // ---------------- A1. privacy raw source ----------------
