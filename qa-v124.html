@@ -1,0 +1,2002 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Clear v124 QA Harness (temporary)</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; }
+  iframe#f { border: 0; display: block; width: 390px; height: 844px; background: #fff; }
+  iframe#d1, iframe#d2 { border: 0; width: 390px; height: 700px; display: block; }
+  #out { font: 12px/1.4 monospace; white-space: pre-wrap; padding: 8px; }
+  body.clean #out { display: none; }
+  body.clean #d1, body.clean #d2 { display: none; }
+</style>
+</head>
+<body>
+<iframe id="f" title="qa frame"></iframe>
+<pre id="out">running…</pre>
+<script>
+(function () {
+  var qs = new URLSearchParams(location.search);
+  var mode = qs.get('mode') || 'langfix';
+  if (qs.get('clean') === '1') document.body.classList.add('clean');
+  var f = document.getElementById('f'), out = document.getElementById('out');
+  var lines = [], fails = 0, passes = 0;
+  window.QA = { ready: false, result: null, status: '' };
+  function log(s) { lines.push(s); out.textContent = lines.join('\n'); }
+  function ck(name, cond, info) {
+    if (cond) { passes++; log('PASS ' + name + (info !== undefined && info !== '' ? ' [' + info + ']' : '')); }
+    else { fails++; log('FAIL ' + name + (info !== undefined && info !== '' ? ' [' + info + ']' : '')); }
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  async function waitFor(fn, timeout, step) {
+    var t0 = Date.now();
+    while (Date.now() - t0 < (timeout || 5000)) {
+      var v = false;
+      try { v = fn(); } catch (e) {}
+      if (v) return v;
+      await sleep(step || 40);
+    }
+    return false;
+  }
+  window.__qerr = [];
+  function hook() {
+    try {
+      var w = f.contentWindow; if (!w || w.__h) return; w.__h = 1;
+      w.addEventListener('error', function (ev) { window.__qerr.push('err:' + (ev.message || ev.type)); });
+      w.addEventListener('unhandledrejection', function (ev) { window.__qerr.push('rej:' + ((ev.reason && ev.reason.message) || ev.reason)); });
+      var oe = w.console.error; w.console.error = function () { window.__qerr.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 200)); oe.apply(w.console, arguments); };
+    } catch (e) {}
+  }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function keyFor(off) { var d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function seedStore(full) {
+    var st = {};
+    var SLEEP = [7.0, 7.9, 7.3, 6.8, null, 7.6, 7.4, 8.0, null, 6.5, 7.8, 7.5];
+    var MOOD  = [4, 5, 3, 4, 4, 0, 3, 5, 4, 2, 4, 3];
+    var DIET  = [['leafy', 'berries', 'tea', 'grains', 'fish'], ['leafy', 'veg', 'grains', 'oil', 'fish'], ['leafy', 'tea', 'grains'], ['veg', 'berries', 'nuts', 'seafood'], ['leafy', 'beans', 'poultry'], ['grains', 'fish'], ['berries', 'nuts', 'egg']];
+    for (var off = 11; off >= 0; off--) {
+      var k = keyFor(off);
+      var e = {
+        exercise: [20, 15, 0, 25, 10, 0, 0][off % 7],
+        exerciseTypes: off % 2 ? ['walk'] : ['strength'],
+        diet: DIET[off % DIET.length],
+        social: off % 3 === 0,
+        socialTypes: off % 3 === 0 ? ['family'] : [],
+        cognitive: ['reading', 'puzzle'],
+        health: ['sleep', 'bp', 'mood', 'breath'],
+        games: off % 4 === 0 ? ['memory'] : []
+      };
+      if (SLEEP[off] != null) e.sleepH = SLEEP[off];
+      if (MOOD[off]) e.mood = MOOD[off];
+      st[k] = e;
+    }
+    if (full) {
+      st._habits = [{ id: 'h1', t: '물 2잔 마시기' }, { id: 'h2', t: '아침 산책 10분' }];
+      st._goals = { aerobic: 180, socialDays: 4, diet: 6, cognitive: 3, health: 5 };
+      for (var o2 = 11; o2 >= 0; o2--) { st[keyFor(o2)].custom = o2 % 4 === 0 ? ['h1'] : []; }
+    }
+    return JSON.stringify(st);
+  }
+  function baseLS(lang, seed, opts) {
+    opts = opts || {};
+    var o = { brainfit_lang: lang, ttoryeot_lang: lang, mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: opts.theme || 'light', mindgarden_easy_mode: opts.easy ? '1' : '0' };
+    if (opts.fs) o.mindgarden_prefs = JSON.stringify({ fs: 1, hc: !!opts.hc });
+    if (seed) o.mindgarden_v1 = seedStore(seed === 'full');
+    return o;
+  }
+  function seed(lang, extra, clear) {
+    try { if (clear !== false) localStorage.clear(); } catch (e) {}
+    if (lang) { try { localStorage.setItem('brainfit_lang', lang); localStorage.setItem('ttoryeot_lang', lang); } catch (e) {} }
+    if (extra) Object.keys(extra).forEach(function (k) { if (extra[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, extra[k]); });
+  }
+  function load(w, h, lang, extra, clear) {
+    f.style.width = (w || 390) + 'px'; f.style.height = (h || 844) + 'px';
+    seed(lang, extra, clear);
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error('load timeout')); }, 25000);
+      f.onload = function () { clearTimeout(t); setTimeout(function () { hook(); res(f.contentWindow); }, 420); };
+      f.src = './index.html?qa124=' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    });
+  }
+  function finish(tag) {
+    var st = 'DONE ' + tag + ' pass=' + passes + ' fail=' + fails + ' qerr=' + window.__qerr.length + (window.__qerr.length ? ' :: ' + window.__qerr.slice(0, 4).join(' | ') : '');
+    try { document.title = st; } catch (e) {}
+    log(st);
+    window.QA.ready = true; window.QA.status = st; window.QA.result = { pass: passes, fail: fails, qerr: window.__qerr.slice(0, 8) };
+    window.__done = true;
+  }
+  function norm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+  function captureFillText(W) {
+    W.eval("(function(){ window.__ft = []; var p = CanvasRenderingContext2D.prototype; if (!p.__o) p.__o = p.fillText; p.fillText = function(t){ window.__ft.push(String(t)); return p.__o.apply(this, arguments); }; })()");
+  }
+
+  var L10 = ['ko', 'en', 'zh', 'ja', 'es', 'pt', 'fr', 'de', 'ru', 'hi'];
+  var SLEEP_UNIT = { ko: '시간', en: 'hr', zh: '小时', ja: '時間', es: 'h', pt: 'h', fr: 'h', de: 'Std.', ru: 'ч', hi: 'घंटे' };
+  var DIALOG = { ko: '대화상자', en: 'Dialog', zh: '对话框', ja: 'ダイアログ', es: 'Cuadro de diálogo', pt: 'Caixa de diálogo', fr: 'Boîte de dialogue', de: 'Dialog', ru: 'Диалог', hi: 'डायलॉग' };
+  var GLOBAL = { ko: '전 세계', en: 'Global', zh: '全球', ja: 'グローバル', es: 'Global', pt: 'Global', fr: 'Mondial', de: 'Global', ru: 'Глобальный', hi: 'वैश्विक' };
+
+  // ============================================================ mode: langfix (v114a)
+  async function runLangFix() {
+    // ---- 1) PT pt-BR CSS actually matches (A1) ----
+    var W = await load(390, 844, 'pt', baseLS('pt', 'full', {}));
+    var d = W.document;
+    ck('pt: lang attr is pt-BR', d.documentElement.lang === 'pt-BR', d.documentElement.lang);
+    ck('pt: html matches html[lang^="pt"]', d.documentElement.matches('html[lang^="pt"]') === true, '');
+    var tabFs = W.getComputedStyle(d.querySelector('.bottombar .tab span:last-child')).fontSize;
+    ck('pt-css: bottombar tab label 10px (was 11.5/13px)', tabFs === '10px', tabFs);
+    W.showCat('exercise'); await sleep(160);
+    var checkFs = W.getComputedStyle(d.querySelector('[data-cat="exercise"] .check-item')).fontSize;
+    ck('pt-css: .check-item 12.5px (rule active)', checkFs === '12.5px', checkFs);
+    var dietRule = W.eval("(function(){ try { for (var i=0;i<document.styleSheets.length;i++){ var rs=document.styleSheets[i].cssRules; for (var j=0;j<rs.length;j++){ var t=rs[j].selectorText||''; if (t.indexOf('html[lang^=\"pt\"] [data-cat=\"diet\"] .check-item')>=0 && parseFloat(rs[j].style.fontSize)===15) return true; } } } catch(e){} return false; })()");
+    ck('pt-css: [data-cat="diet"] .check-item 15px rule present', dietRule === true, '');
+    W.showCat('home'); await sleep(200);
+    var qcEl = d.querySelector('.qc b'), shEl = d.querySelector('.share');
+    var qcFs = qcEl ? W.getComputedStyle(qcEl).fontSize : 'missing';
+    var shFs = shEl ? W.getComputedStyle(shEl).fontSize : 'missing';
+    ck('pt-css: .qc b 13px (was 15px)', qcFs === '13px', qcFs);
+    ck('pt-css: .share 12px (was 12.5px)', shFs === '12px', shFs);
+    var h1Fs = W.getComputedStyle(d.querySelector('.hero .brand-lockup h1')).fontSize;
+    ck('pt-css: hero h1 clamp(22px,7vw,36px) → 27.3px @390', Math.abs(parseFloat(h1Fs) - 27.3) < 0.6, h1Fs);
+    var tdFs = W.getComputedStyle(d.querySelector('.daynav #todayDate')).fontSize;
+    ck('pt-css: #todayDate 14.5px', tdFs === '14.5px', tdFs);
+    ck('pt-css: body letter-spacing 0', W.getComputedStyle(d.body).letterSpacing === '0px' || W.getComputedStyle(d.body).letterSpacing === 'normal', W.getComputedStyle(d.body).letterSpacing);
+    // 320px ≤380 rule: 8px
+    W = await load(320, 700, 'pt', baseLS('pt', 'full', {}));
+    d = W.document;
+    var tabFs320 = W.getComputedStyle(d.querySelector('.bottombar .tab span:last-child')).fontSize;
+    ck('pt-css: 320px bottombar label 8px (≤380 rule active)', tabFs320 === '8px', tabFs320);
+    ck('pt-css: 320px no horizontal overflow', d.documentElement.scrollWidth <= W.innerWidth + 1, d.documentElement.scrollWidth + '>' + W.innerWidth);
+    ck('pt-css: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ---- 2) per-language: sleep unit, 대화상자 aria, Global tab, spot translation strings ----
+    var SPOT = {
+      en: [],
+      zh: [["L('삶은 고구마 + 요거트 + 블루베리', 'x')", '煮红薯 + 酸奶 + 蓝莓'], ["L('내 최고 기록', 'x')", '我的最高纪录']],
+      ja: [["L('걸으며 3씩 거꾸로 세기', 'x')", '歩きながら3ずつ減らして数える'], ["L('들이쉬세요 (1/6)', 'x')", '息を吸ってください（1/6）'], ["L('5분 따라하기', 'x')", '5分ガイド体操'], ["L('{n}단계', 'x')", '{n}ステップ'], ["L('점수가 낮아도 괜찮아요. 다시 하는 것 자체가 훈련이에요', 'x')", 'スコアが低くても大丈夫。またやること自体がトレーニングです']],
+      es: [["L('500ml 물병을 양손에 들고 팔꿈치를 몸 옆에 붙여요', 'x')", 'Sostén una botella de agua de 500 ml con ambas manos y mantén los codos pegados al cuerpo.']],
+      pt: [["L('언어', 'Language')", 'Idioma'], ["L('500ml 물병을 양손에 들고 팔꿈치를 몸 옆에 붙여요', 'x')", 'Segure uma garrafa de água de 500 ml com ambas as mãos e mantenha os cotovelos junto ao corpo.']],
+      fr: [["L('수면 시간', 'Sleep hours')", 'Heures de sommeil']],
+      de: [["L('💡 오늘은 ', 'x')", '💡 Wie wäre es heute mit '], ["L(' 어때요?', 'x')", '?'], ["L('굳은 곳을 풀어줘요', 'x')", 'Verspannte Stellen lockern'], ["L('외국어 단어 3개를 외우거나 짧은 문장을 말해보세요', 'x')", 'Lernen Sie 3 Vokabeln einer Fremdsprache oder sagen Sie einen kurzen Satz']],
+      ru: [["L('💡 오늘은 ', 'x')", '💡 Попробуйте сегодня: '], ["L(' 어때요?', 'x')", '.'], ["L('산책을 누군가와 함께하면 운동과 사회활동을 한 번에 챙길 수 있어요.', 'x')", 'Если вы идёте с кем-то на прогулку, вы можете одновременно заниматься спортом и социальной активностью.']],
+      hi: [["L('칸 3', 'x')", 'ख़ाना 3'], ["L('맞힌 칸', 'x')", 'सही ख़ाने'], ["L('12칸을 모두 이었어요!', 'x')", 'आपने सभी 12 ख़ाने जोड़ दिए!'], ["L('무릎은 발끝과 같은 방향으로, 의자가 미끄러지지 않게 벽에 붙이세요.', 'x')", 'घुटने पंजों की दिशा में रखें और कुर्सी को दीवार से लगाएँ ताकि वह फिसले न।']]
+    };
+    for (var i = 0; i < L10.length; i++) {
+      var lg = L10[i];
+      window.__qerr.length = 0;
+      W = await load(390, 844, lg, baseLS(lg, 'full', {}));
+      d = W.document;
+      ck(lg + ': frame lang ok', W.eval('lang') === lg, W.eval('lang'));
+      // sleep unit
+      var su = d.querySelector('#sleepCard .stepper-value span');
+      ck(lg + ': sleep unit = ' + SLEEP_UNIT[lg], !!su && norm(su.textContent) === SLEEP_UNIT[lg], su ? norm(su.textContent) : 'missing');
+      // dialog aria-label via heading-less temp sheet
+      W.eval("(function(){ var el = document.createElement('div'); el.className = 'sheet'; el.id = '__qaDialog'; el.innerHTML = '<div class=\"sheet-card\"><p>x</p></div>'; document.body.appendChild(el); el.classList.add('open'); })()");
+      await sleep(80);
+      var dlg = W.eval("(document.getElementById('__qaDialog') || {}).getAttribute ? document.getElementById('__qaDialog').getAttribute('aria-label') : null");
+      ck(lg + ': dialog aria-label = ' + DIALOG[lg], dlg === DIALOG[lg], String(dlg));
+      W.eval("(function(){ var el = document.getElementById('__qaDialog'); if (el) { el.classList.remove('open'); el.remove(); } try { if (window.__modalSyncInert) window.__modalSyncInert(); } catch (e) {} })()");
+      await sleep(60);
+      // global tab label
+      W.openLeaderboard(); await sleep(140);
+      var gt = d.getElementById('lbTabGlobal');
+      ck(lg + ': leaderboard Global tab = ' + GLOBAL[lg], !!gt && norm(gt.textContent) === GLOBAL[lg], gt ? norm(gt.textContent) : 'missing');
+      W.eval("try { closeLeaderboard(); } catch (e) { var ov = document.getElementById('lbModal'); if (ov) ov.classList.remove('open'); }");
+      await sleep(120);
+      // spot translations
+      (SPOT[lg] || []).forEach(function (pair) {
+        var got = W.eval(pair[0]);
+        ck(lg + ': ' + pair[0].slice(0, 34) + ' → expected', norm(got) === norm(pair[1]), norm(got).slice(0, 60));
+      });
+      // EN: EN-06 Once a week or more rendered in social pillars
+      if (lg === 'en') {
+        W.showCat('social'); await sleep(180);
+        var soTxt = norm((d.getElementById('soPillars') || {}).innerText || (d.body.innerText || ''));
+        ck('en: social shows Once a week or more (no 1+ time)', soTxt.indexOf('Once a week or more') >= 0 && soTxt.indexOf('1+ time') < 0, soTxt.slice(0, 80));
+        W.showCat('home'); await sleep(140);
+      }
+      // EN share card times unit (full store: cognitive 2)
+      if (lg === 'en') {
+        captureFillText(W);
+        W.makeCard();
+        var ft = JSON.parse(W.eval('JSON.stringify(window.__ft)'));
+        var line = ft.filter(function (x) { return /Cognitive/.test(x); })[0] || '';
+        ck('en: share card shows Cognitive 2 times', /Cognitive 2 times/.test(line), line.slice(-40));
+      }
+      ck(lg + ': no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    }
+
+    // ---- 3) singular 1-day: banner, share card, month summary, pattern insight (ES/PT/DE) ----
+    var SING = {
+      es: { banner: /1 día\b/, bannerBad: /1 días/, share: '🔥 1 día seguido', shareBad: '1 días', monthOk: null, monthBad: /1 días/, insight: '(1 día)', insightBad: '(1 días)' },
+      pt: { banner: /1 dia\b/, bannerBad: /1 dias/, share: '🔥 1 dia seguido', shareBad: '1 dias', monthOk: 'Maior sequência: 1 dia', monthBad: /1 dias/, insight: '(1 dia)', insightBad: '(1 dias)' },
+      de: { banner: /1 Tag\b/, bannerBad: /1 Tage/, share: '🔥 1 Tag hintereinander', shareBad: '1 Tage', monthOk: 'Längste Serie 1 Tag', monthBad: /(^|[^0-9])1 Tage/, insight: '(1 Tag)', insightBad: '(1 Tage)' }
+    };
+    for (var k = 0; k < 3; k++) {
+      var sl = ['es', 'pt', 'de'][k], cfg = SING[sl];
+      window.__qerr.length = 0;
+      var oneStore = {}; oneStore[keyFor(0)] = { exercise: 20, diet: [], social: false, cognitive: [], health: [] };
+      var LSone = baseLS(sl, false, {}); LSone.mindgarden_v1 = JSON.stringify(oneStore);
+      W = await load(390, 844, sl, LSone);
+      d = W.document;
+      var banner = norm(d.getElementById('streakText').innerText || d.getElementById('streakText').textContent);
+      ck(sl + ': 1-day streak banner singular', cfg.banner.test(banner) && !cfg.bannerBad.test(banner), banner);
+      captureFillText(W);
+      W.makeCard();
+      var ft2 = JSON.parse(W.eval('JSON.stringify(window.__ft)'));
+      var hitShare = ft2.filter(function (x) { return x.indexOf('🔥') >= 0; })[0] || '';
+      ck(sl + ': 1-day share card singular', norm(hitShare) === norm(cfg.share), hitShare);
+      W.openMonth(); await sleep(380);
+      var monthTxt = norm(d.getElementById('monthBody').innerText || d.getElementById('monthBody').textContent);
+      ck(sl + ': month summary not plural on 1 day', !cfg.monthBad.test(monthTxt), monthTxt.slice(0, 180));
+      if (cfg.monthOk) ck(sl + ': month summary singular text', monthTxt.indexOf(cfg.monthOk) >= 0, monthTxt.slice(-70));
+      W.closeMonth(); await sleep(200);
+      ck(sl + ': no errors (one-day)', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+      // pattern insight: 5 activity days, only 1 with social
+      var insStore = {};
+      for (var o = 4; o >= 1; o--) insStore[keyFor(o)] = { exercise: 0, diet: [], social: false, cognitive: [], health: [], mood: 3 };
+      insStore[keyFor(0)] = { exercise: 0, diet: [], social: true, socialTypes: ['family'], cognitive: [], health: [] };
+      var LSins = baseLS(sl, false, {}); LSins.mindgarden_v1 = JSON.stringify(insStore);
+      W = await load(390, 844, sl, LSins);
+      d = W.document;
+      var insTxt = norm((d.getElementById('insight') || {}).textContent || '');
+      ck(sl + ': pattern insight singular (1 > 0)', insTxt.indexOf(cfg.insight) >= 0 && insTxt.indexOf(cfg.insightBad) < 0, insTxt.slice(0, 140));
+    }
+
+    // ---- 4) EN share card cognitive 1 time (custom store) ----
+    var enOne = {}; enOne[keyFor(0)] = { exercise: 20, diet: [], social: true, cognitive: ['reading'], health: [] };
+    var LSe = baseLS('en', false, {}); LSe.mindgarden_v1 = JSON.stringify(enOne);
+    W = await load(390, 844, 'en', LSe);
+    captureFillText(W);
+    W.makeCard();
+    var ft3 = JSON.parse(W.eval('JSON.stringify(window.__ft)'));
+    var l3 = ft3.filter(function (x) { return /Cognitive/.test(x); })[0] || '';
+    ck('en: share card shows Cognitive 1 time', /Cognitive 1 time\b/.test(l3) && !/Cognitive 1 times/.test(l3), l3.slice(-46));
+    ck('en: no errors (one-day)', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    finish('langfix');
+  }
+
+  // ============================================================ mode: uxperf (v114b)
+  async function runUxPerf() {
+    var ex = baseLS('ko', 'full', {});
+    var W, d;
+
+    // ---- B1: quick ready cue on stages 2+ (8 games incl. speed) ----
+    W = await load(390, 844, 'ko', ex);
+    d = W.document;
+    async function cueCheck(name, setupFull, setupQuick, buttonSel) {
+      // full (stage 1)
+      W.eval(setupFull);
+      await sleep(60);
+      var rc1 = d.querySelector('.ready-count');
+      var fullHasNum = !!(rc1 && rc1.querySelector('.rc-num'));
+      var fullHasGo = !!(rc1 && rc1.querySelector('.rc-go'));
+      W.clearGameTimers(); W.eval("var ga=document.getElementById('gameAlt'); if(ga) ga.innerHTML='';");
+      await sleep(40);
+      // quick (stage 2+)
+      var t0 = Date.now();
+      W.eval(setupQuick);
+      await sleep(60);
+      var rc2 = d.querySelector('.ready-count');
+      var qQuick = !!(rc2 && rc2.querySelector('.rc-go'));
+      var qNum = !!(rc2 && rc2.querySelector('.rc-num'));
+      ck('B1 ' + name + ': stage1 full 3-2-1 (rc-num shown)', fullHasNum === true && fullHasGo === false, 'num=' + fullHasNum + ' go=' + fullHasGo);
+      ck('B1 ' + name + ': stage2 quick GO cue only', qQuick === true && qNum === false, 'quick=' + qQuick + ' num=' + qNum);
+      W.clearGameTimers(); W.eval("var ga=document.getElementById('gameAlt'); if(ga) ga.innerHTML='';");
+      await sleep(40);
+    }
+    await cueCheck('digits', "span = 3; startDigits();", "span = 4; startDigits();");
+    await cueCheck('stroop', "stStage = 1; stroopReady();", "stStage = 2; stroopReady();");
+    await cueCheck('seq', "seqArr = [0,0,0]; seqReady();", "seqArr = [0,0,0,0]; seqReady();");
+    await cueCheck('words', "startWords(1);", "startWords(2);");
+    await cueCheck('nback', "nbStage = 1; nbReady();", "nbStage = 2; nbReady();");
+    await cueCheck('pattern', "ptStage = 1; ptReady();", "ptStage = 2; ptReady();");
+    await cueCheck('speed', "spStage = 1; readyCountdown(document.getElementById('gameAlt'), L('스테이지','Stage','关卡') + ' 1', function(){}, spStage > 1);",
+                         "spStage = 2; readyCountdown(document.getElementById('gameAlt'), L('스테이지','Stage','关卡') + ' 2', function(){}, spStage > 1);");
+    // quick transition duration check (pattern stage 2 → GO done within ~0.8s)
+    var tq = Date.now();
+    W.eval("ptStage = 2; ptReady();");
+    var quickReturned = await waitFor(function () { return !!d.getElementById('ptGrid'); }, 1600, 25);
+    var qMs = Date.now() - tq;
+    ck('B1 pattern: stage2 quick cue completes fast (<1.4s, was ~4.5s)', quickReturned && qMs < 1400, 'ms=' + qMs);
+    W.clearGameTimers(); W.eval("var ga=document.getElementById('gameAlt'); if(ga) ga.innerHTML='';");
+    await sleep(60);
+    ck('B1: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ---- B2: renderTrend memo + gating; renderHero memo; renderBodyCard setHtml ----
+    W = await load(390, 844, 'ko', ex);
+    d = W.document;
+    W.showCat('health'); await sleep(260);
+    var tc = d.getElementById('trendCard');
+    tc.open = true; await sleep(420);
+    var svg1 = d.querySelector('#trendChart svg');
+    W.eval("window.__trMut = 0; window.__trMo = new MutationObserver(function(ms){ window.__trMut += ms.length; }); window.__trMo.observe(document.getElementById('trendChart'), { childList: true, subtree: true, characterData: true });");
+    ck('B2 trend: chart rendered when open', !!svg1, '');
+    var t0 = performance.now();
+    W.eval("for (var i = 0; i < 10; i++) render();");
+    var avgMs = (performance.now() - t0) / 10;
+    await sleep(80);
+    var trMut = Number(W.eval('window.__trMut'));
+    W.eval("window.__svgRef = document.querySelector('#trendChart svg');");
+    // compare again after another 10 renders with no change
+    W.eval("window.__trMut = 0; for (var i = 0; i < 10; i++) render();");
+    await sleep(80);
+    ck('B2 trend: 10x render() with no change → 0 chart mutations', Number(W.eval('window.__trMut')) === 0, 'mut=' + trMut + ' avg=' + avgMs.toFixed(1) + 'ms');
+    ck('B2 trend: svg node reused (memo skipped rebuild)', W.eval("document.querySelector('#trendChart svg') === window.__svgRef") === true, '');
+    ck('B2 trend: avg render() under 60ms', avgMs < 60, 'avg=' + avgMs.toFixed(1) + 'ms');
+    // data change while open → chart rebuilds
+    W.setSleep(8.5); await sleep(220);
+    ck('B2 trend: data change while open updates chart', W.eval("document.querySelector('#trendChart svg') === window.__svgRef") === false, '');
+    W.eval("window.__svgRef = document.querySelector('#trendChart svg');");
+    // hidden/closed gating: go home, change exercise → trend chart untouched
+    W.showCat('home'); await sleep(180);
+    W.eval("window.__trMut = 0; window.__svgRef = document.querySelector('#trendChart svg');");
+    W.setExercise(40); await sleep(180);
+    ck('B2 trend: hidden-tab edit does not rebuild trend chart', Number(W.eval('window.__trMut')) === 0 && W.eval("document.querySelector('#trendChart svg') === window.__svgRef") === true, 'mut=' + W.eval('window.__trMut'));
+    // closed card on visible health tab: close → edit → untouched; open → refresh
+    W.showCat('health'); await sleep(200);
+    tc = d.getElementById('trendCard'); tc.open = false; await sleep(200);
+    W.eval("window.__svgRef = document.querySelector('#trendChart svg');");
+    W.setSleep(6.5); await sleep(200);
+    ck('B2 trend: closed card edit does not rebuild trend chart', W.eval("document.querySelector('#trendChart svg') === window.__svgRef") === true, '');
+    tc.open = true; await sleep(320);
+    ck('B2 trend: reopening card picks up latest data', W.eval("document.querySelector('#trendChart svg') === window.__svgRef") === false, '');
+
+    // renderHero memo + CTA still works (fresh one-day store: only exercise done → CTA present)
+    var oneHero = {}; oneHero[keyFor(0)] = { exercise: 20, diet: [], social: false, cognitive: [], health: [] };
+    var LShero = baseLS('ko', false, {}); LShero.mindgarden_v1 = JSON.stringify(oneHero);
+    W = await load(390, 844, 'ko', LShero);
+    d = W.document;
+    W.showCat('home'); await sleep(240);
+    var hm = d.getElementById('heroMsg');
+    ck('B2 hero: CTA button rendered', !!(hm && hm.querySelector('.hero-go')), hm ? norm(hm.innerText).slice(0, 40) : 'none');
+    W.eval("window.__heroNode = document.getElementById('heroMsg').firstChild; window.__heroBtn = document.querySelector('#heroMsg .hero-go'); window.__heroMut = 0; window.__heroMo = new MutationObserver(function(ms){ window.__heroMut += ms.length; }); window.__heroMo.observe(document.getElementById('heroMsg'), { childList: true, subtree: true, characterData: true });");
+    W.eval("for (var i = 0; i < 10; i++) render();");
+    await sleep(80);
+    ck('B2 hero: 10x render() with no change → 0 heroMsg mutations', Number(W.eval('window.__heroMut')) === 0, 'mut=' + W.eval('window.__heroMut'));
+    ck('B2 hero: same heroMsg node kept', W.eval("document.getElementById('heroMsg').firstChild === window.__heroNode") === true, '');
+    // click the memoized CTA → navigates to first unfinished category
+    var btn = hm.querySelector('.hero-go');
+    if (btn) btn.click();
+    await sleep(180);
+    ck('B2 hero: memoized CTA button still navigates', W.eval("document.body.dataset.view") !== 'home', W.eval("document.body.dataset.view"));
+    W.eval("window.__heroMut = 0;");
+
+    // renderBodyCard setHtml: BMI result node memo
+    W.showCat('health'); await sleep(240);
+    var bmc = d.getElementById('bmiCard'); if (bmc) { bmc.open = true; await sleep(140); }
+    W.eval("(function(){ var h=document.getElementById('bmiH'); var w=document.getElementById('bmiW'); if(h){ h.value='170'; h.dispatchEvent(new Event('input',{bubbles:true})); } if(w){ w.value='65'; w.dispatchEvent(new Event('input',{bubbles:true})); } })()");
+    await sleep(200);
+    var bmiTxt = norm((d.getElementById('bmiResult') || {}).textContent || '');
+    ck('B2 bmi: result rendered from inputs', /kg\/m²/.test(bmiTxt), bmiTxt.slice(0, 60));
+    W.eval("window.__bmiNode = document.getElementById('bmiResult').firstChild; window.__bmiMut = 0; window.__bmiMo = new MutationObserver(function(ms){ window.__bmiMut += ms.length; }); window.__bmiMo.observe(document.getElementById('bmiResult'), { childList: true, subtree: true }); for (var i = 0; i < 5; i++) renderBodyResult();");
+    await sleep(80);
+    ck('B2 bmi: repeated renderBodyResult → 0 mutations', Number(W.eval('window.__bmiMut')) === 0 && W.eval("document.getElementById('bmiResult').firstChild === window.__bmiNode") === true, 'mut=' + W.eval('window.__bmiMut'));
+    ck('B2: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ---- B3: digits touch aria-describedby ----
+    W = await load(390, 844, 'ko', ex);
+    d = W.document;
+    W.eval("(function(){ var o = window.matchMedia.bind(window); window.matchMedia = function(q){ if (/pointer\\s*:\\s*coarse/i.test(q)) return { matches: true, media: q, addEventListener: function(){}, removeEventListener: function(){}, addListener: function(){}, removeListener: function(){} }; return o(q); }; })()");
+    W.openGames('digits');
+    var hasIn = await waitFor(function () { return !!d.getElementById('digitIn'); }, 16000, 50);
+    var di = d.getElementById('digitIn');
+    ck('B3 digits-touch: input appears', hasIn, '');
+    ck('B3 digits-touch: aria-describedby=digitPadHint', di && di.getAttribute('aria-describedby') === 'digitPadHint', di && di.getAttribute('aria-describedby'));
+    var hint = d.getElementById('digitPadHint');
+    ck('B3 digits-touch: hint element text', !!hint && norm(hint.textContent) === '화면 숫자 키패드로 입력하세요', hint ? norm(hint.textContent) : 'missing');
+    ck('B3 digits-touch: hint is sr-only (class + clipped 1px)', !!hint && hint.classList.contains('sr-only') && hint.getBoundingClientRect().width <= 1.5, hint ? String(hint.getBoundingClientRect().width) : '');
+    ck('B3 digits-touch: readonly kept', di && di.readOnly === true, di && String(di.readOnly));
+    W.closeGames(); await sleep(200);
+    // desktop: no describedby, no hint
+    W = await load(390, 844, 'ko', ex);
+    d = W.document;
+    W.openGames('digits');
+    await waitFor(function () { return !!d.getElementById('digitIn'); }, 16000, 50);
+    var di2 = d.getElementById('digitIn');
+    ck('B3 digits-desktop: no aria-describedby', di2 && !di2.hasAttribute('aria-describedby'), di2 && di2.getAttribute('aria-describedby'));
+    ck('B3 digits-desktop: no hint element', !d.getElementById('digitPadHint'), '');
+    ck('B3 digits-desktop: inputmode numeric + focus kept', di2 && di2.getAttribute('inputmode') === 'numeric' && d.activeElement === di2, di2 && di2.getAttribute('inputmode'));
+    W.closeGames(); await sleep(200);
+    ck('B3: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ---- B4: fetchTop 2-page backfill ----
+    W = await load(390, 844, 'ko', ex);
+    d = W.document;
+    W.eval("(function(){\n" +
+      "  window.__cap = [];\n" +
+      "  window.__scenario = 'A';\n" +
+      "  function mk(i, nick) { return { id: i, uid: 'u' + i, nickname: nick, game: 'calc', mode: 'default', score: 1000 - i, direction: 'high', lang: 'ko', created_at: '2026-12-25T00:00:00Z' }; }\n" +
+      "  var pageA1 = [], pageA2 = [], pageB = [], pageC1 = [], pageC2 = [];\n" +
+      "  for (var i = 0; i < 80; i++) pageA1.push(mk(i, 'Dup' + (i % 10)));\n" +
+      "  for (var i = 0; i < 80; i++) pageA2.push(mk(80 + i, 'New' + i));\n" +
+      "  for (var i = 0; i < 80; i++) pageB.push(mk(i, (i < 30 ? 'Dup' + (i % 5) : 'Solo' + i)));\n" +
+      "  for (var i = 0; i < 80; i++) pageC1.push(mk(i, 'Same' + (i % 4)));\n" +
+      "  for (var i = 0; i < 80; i++) pageC2.push(mk(80 + i, 'Same' + (i % 4)));\n" +
+      "  window.__origFetch = window.fetch;\n" +
+      "  window.fetch = function(u, o) {\n" +
+      "    var su = String(u); var rng = (o && o.headers && (o.headers.Range || o.headers.range)) || null;\n" +
+      "    window.__cap.push({ u: su, range: rng });\n" +
+      "    var sc = window.__scenario; var lim; var slice;\n" +
+      "    if (sc === 'A') { slice = rng ? pageA2 : pageA1; }\n" +
+      "    else if (sc === 'B') { slice = pageB; }\n" +
+      "    else if (sc === 'C') { slice = rng ? pageC2 : pageC1; }\n" +
+      "    else if (sc === 'D') { if (rng) return Promise.resolve({ ok: false, status: 500, headers: { get: function(){ return ''; } }, json: function(){ return Promise.resolve({}); } }); slice = pageA1; }\n" +
+      "    if (rng) { var m = /^(\\d+)-(\\d+)$/.exec(rng); if (m) { var from = Number(m[1]), to = Number(m[2]); lim = to - from + 1; if (lim !== 80) return Promise.resolve({ ok: true, status: 206, headers: { get: function(){ return ''; } }, json: function(){ return Promise.resolve(slice.slice(0, lim)); } }); } }\n" +
+      "    return Promise.resolve({ ok: true, status: 200, headers: { get: function(){ return ''; } }, json: function(){ return Promise.resolve(slice); } });\n" +
+      "  };\n" +
+      "  window.__run = function(sc){ return new Promise(function(res){ window.__scenario = sc; window.__cap = []; window.__res = null; fetchTop('calc', 'default', 50).then(function(r){ window.__res = JSON.stringify({ n: r.length, names: r.map(function(x){ return x.nickname; }), first: r.length ? r[0].nickname : null }); res(); }, function(e){ window.__res = 'ERR:' + e.message; res(); }); }); };\n" +
+      "})()");
+    // A: heavy duplicates on page 1 → single Range follow-up page 2
+    await W.eval("window.__run('A')");
+    var resA = JSON.parse(W.eval('window.__res') || '{}'), capA = JSON.parse(W.eval('JSON.stringify(window.__cap)'));
+    var lowA = (resA.names || []).map(function (x) { return String(x).toLowerCase(); });
+    ck('B4 A: two requests issued (first + one Range follow-up)', capA.length === 2, 'n=' + capA.length);
+    ck('B4 A: first request limit=80, no Range', /[?&]limit=80(&|$)/.test(capA[0] ? capA[0].u : '') && !capA[0].range, capA[0] ? capA[0].u.slice(-34) + ' rng=' + capA[0].range : 'none');
+    ck('B4 A: follow-up uses Range 80-159 without limit', capA[1] && capA[1].range === '80-159' && !/[?&]limit=/.test(capA[1].u), capA[1] ? 'rng=' + capA[1].range : 'none');
+    ck('B4 A: fills 50 distinct players across 2 pages', resA.n === 50 && new Set(lowA).size === 50, 'n=' + resA.n + ' distinct=' + new Set(lowA).size);
+    ck('B4 A: keeps first/highest row per nickname + adds page2', resA.first === 'Dup0' && (resA.names || []).indexOf('New0') >= 0, 'first=' + resA.first + ' hasNew0=' + (resA.names || []).indexOf('New0'));
+    // B: normal page 1 already has 50 distinct → no follow-up
+    await W.eval("window.__run('B')");
+    var resB = JSON.parse(W.eval('window.__res') || '{}'), capB = JSON.parse(W.eval('JSON.stringify(window.__cap)'));
+    ck('B4 B: no follow-up when first page suffices', capB.length === 1 && resB.n === 50, 'req=' + capB.length + ' n=' + resB.n);
+    // C: duplicates on both pages → at most 2 requests, returns partial distinct
+    await W.eval("window.__run('C')");
+    var resC = JSON.parse(W.eval('window.__res') || '{}'), capC = JSON.parse(W.eval('JSON.stringify(window.__cap)'));
+    ck('B4 C: max 1 follow-up even if still short', capC.length === 2 && resC.n === 4, 'req=' + capC.length + ' n=' + resC.n);
+    // D: follow-up fails → partial result, no rejection
+    await W.eval("window.__run('D')");
+    var resD = JSON.parse(W.eval('window.__res') || '{}'), capD = JSON.parse(W.eval('JSON.stringify(window.__cap)'));
+    ck('B4 D: follow-up error falls back to partial list', capD.length === 2 && resD.n === 10, 'req=' + capD.length + ' n=' + resD.n);
+    // normal success path unchanged (1 request limit=16 for lim=10 with distinct rows)
+    W.eval("window.__scenario = 'B'; window.__cap = []; window.__ft10 = null; fetchTop('calc', 'default', 10).then(function(r){ window.__ft10 = r.length; }, function(){ window.__ft10 = -1; });");
+    await waitFor(function () { return W.eval('window.__ft10') !== null; }, 3000, 30);
+    var cap10 = JSON.parse(W.eval('JSON.stringify(window.__cap)'));
+    ck('B4 lim=10: asks limit=16, returns 10 with 1 request', /[?&]limit=16(&|$)/.test(cap10[0] ? cap10[0].u : '') && W.eval('window.__ft10') === 10 && cap10.length === 1, 'req=' + cap10.length + ' n=' + W.eval('window.__ft10'));
+    W.eval('window.fetch = window.__origFetch');
+    ck('B4: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    finish('uxperf');
+  }
+
+  // ============================================================ mode: layout (320/390/768/1280 + triple stress)
+  async function runLayout() {
+    var LANGS = ['pt', 'de', 'es', 'ru', 'hi'];
+    var WID = [320, 390, 768, 1280];
+    for (var i = 0; i < LANGS.length; i++) {
+      var lg = LANGS[i];
+      for (var j = 0; j < WID.length; j++) {
+        var w = WID[j], h = w < 500 ? 780 : 900;
+        window.__qerr.length = 0;
+        var W = await load(w, h, lg, baseLS(lg, 'full', {}));
+        var d = W.document;
+        var over = d.documentElement.scrollWidth - W.innerWidth;
+        ck('layout ' + lg + ' ' + w + ': no horizontal overflow', over <= 1, 'scrollW=' + d.documentElement.scrollWidth + ' vw=' + W.innerWidth);
+        ck('layout ' + lg + ' ' + w + ': home visible', !!d.querySelector('.hero .ring') && norm(d.body.innerText).length > 100, '');
+        ck('layout ' + lg + ' ' + w + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+        W.showCat('health'); await sleep(160);
+        var over2 = d.documentElement.scrollWidth - W.innerWidth;
+        ck('layout ' + lg + ' ' + w + ': health tab no overflow', over2 <= 1, 'scrollW=' + d.documentElement.scrollWidth + ' vw=' + W.innerWidth);
+      }
+      // triple stress at 320 (easy + large + dark)
+      window.__qerr.length = 0;
+      var W3 = await load(320, 700, lg, baseLS(lg, 'full', { theme: 'dark', easy: true, fs: true, hc: true }));
+      var d3 = W3.document;
+      var over3 = d3.documentElement.scrollWidth - W3.innerWidth;
+      ck('triple ' + lg + ' 320: no horizontal overflow', over3 <= 1, 'scrollW=' + d3.documentElement.scrollWidth + ' vw=' + W3.innerWidth);
+      ck('triple ' + lg + ' 320: easy+fs+dark classes applied', d3.documentElement.classList.contains('easy-mode') && d3.documentElement.classList.contains('fs-large') && d3.documentElement.getAttribute('data-theme') === 'dark', d3.documentElement.className.slice(0, 60));
+      ck('triple ' + lg + ' 320: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+    }
+    // PT pt-BR computed tab label sizes across widths (sanity)
+    var WB = await load(768, 900, 'pt', baseLS('pt', 'full', {}));
+    var fs768 = WB.getComputedStyle(WB.document.querySelector('.bottombar .tab span:last-child')).fontSize;
+    ck('layout pt 768: bottombar label 10px (pt rule still applies)', fs768 === '10px', fs768);
+    // SW version served
+    var swTxt = '';
+    try { swTxt = await (await fetch('./sw.js?t=' + Date.now())).text(); } catch (e) {}
+    ck('sw.js served is v114', /const CACHE_NAME = 'mindgarden-v114';/.test(swTxt), (swTxt.match(/mindgarden-v\d+/) || [''])[0]);
+    finish('layout');
+  }
+
+  // ============================================================ mode: docs (about/privacy)
+  async function runDocs() {
+    async function loadDoc(id, url) {
+      var fr = document.getElementById(id);
+      if (!fr) { fr = document.createElement('iframe'); fr.id = id; document.body.appendChild(fr); }
+      fr.style.width = '390px'; fr.style.height = '720px';
+      await new Promise(function (res, rej) { var t = setTimeout(function () { rej(new Error('doc timeout')); }, 15000); fr.onload = function () { clearTimeout(t); setTimeout(res, 300); }; fr.src = url + '?qa=114_' + Date.now(); });
+      return fr.contentWindow;
+    }
+    var wa = await loadDoc('d1', './about.html');
+    var da = wa.document;
+    var enTxt = da.getElementById('en-evidence') ? da.getElementById('en-evidence').innerHTML : '';
+    var ruEl = da.getElementById('ru-privacy'); var ruSec = ruEl ? ruEl.closest('section') : null;
+    var ruTxt = ruSec ? ruSec.textContent : '';
+    var frTxt = da.getElementById('fr-evidence') ? da.getElementById('fr-evidence').textContent : '';
+    ck('about: EN programme→program', enTxt.indexOf('“multidomain” program combining') >= 0 && enTxt.indexOf('programme') < 0, '');
+    ck('about: FR programme kept (not touched)', frTxt.indexOf('programme') >= 0, '');
+    ck('about: RU case fix в разделе «Настройки»', ruTxt.indexOf('в разделе «Настройки» → «Анонимная статистика использования»') >= 0, '');
+    ck('about: PubMed 25771249 intact', da.body.innerHTML.indexOf('25771249') >= 0, '');
+    ck('about: 390 no horizontal overflow', da.documentElement.scrollWidth <= wa.innerWidth + 1, da.documentElement.scrollWidth + '>' + wa.innerWidth);
+
+    var wp = await loadDoc('d2', './privacy.html');
+    var dp = wp.document;
+    var enP = dp.getElementById('en') ? dp.getElementById('en').textContent : '';
+    var hiP = dp.getElementById('hi') ? dp.getElementById('hi').textContent : '';
+    ck('privacy: EN curly apostrophes', enP.indexOf('browser’s local storage') >= 0 && enP.indexOf('app’s or browser’s stored data') >= 0 && enP.indexOf("browser's") < 0 && enP.indexOf("app's") < 0, '');
+    ck('privacy: HI जाँच (not जांच)', hiP.indexOf('जाँच') >= 0 && hiP.indexOf('जांच') < 0, '');
+    ck('privacy: 390 no horizontal overflow', dp.documentElement.scrollWidth <= wp.innerWidth + 1, dp.documentElement.scrollWidth + '>' + wp.innerWidth);
+    ck('docs: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    finish('docs');
+  }
+
+  // ============================================================ mode: view (screenshots)
+  async function runView() {
+    var lang = qs.get('lang') || 'ko';
+    var seedMode = qs.get('seed') === '0' ? false : (qs.get('seed') || 'full');
+    var w0 = parseInt(qs.get('w') || '390', 10), h0 = parseInt(qs.get('h') || '844', 10);
+    var opts = { theme: qs.get('theme') || 'light', easy: qs.get('easy') === '1', fs: qs.get('fs') === '1', hc: qs.get('hc') === '1' };
+    var LS = baseLS(lang, seedMode, opts);
+    if (qs.get('one') === '1') {
+      var one = {}; one[keyFor(0)] = { exercise: 20, diet: ['leafy'], social: false, cognitive: [], health: [] };
+      LS = baseLS(lang, false, opts); LS.mindgarden_v1 = JSON.stringify(one);
+    }
+    var W = await load(w0, h0, lang, LS);
+    var d = W.document;
+    var go = qs.get('go') || 'home';
+    await sleep(240);
+    if (go === 'home') {
+      W.showCat('home'); await sleep(240);
+    } else if (go === 'health-sleep') {
+      W.showCat('health'); await sleep(300);
+      var acc = d.getElementById('accHealthMind'); if (acc) acc.open = true;
+      await sleep(260);
+      d.documentElement.style.scrollBehavior = 'auto';
+      var sc = d.getElementById('sleepCard'); if (sc) W.scrollTo(0, sc.getBoundingClientRect().top + W.scrollY - 90);
+      await sleep(220);
+    } else if (go === 'month') {
+      W.openMonth(); await sleep(420);
+    } else if (go === 'leaderboard') {
+      W.openLeaderboard(); await sleep(420);
+    } else if (go === 'digits-touch') {
+      W.eval("(function(){ var o = window.matchMedia.bind(window); window.matchMedia = function(q){ if (/pointer\\s*:\\s*coarse/i.test(q)) return { matches: true, media: q, addEventListener: function(){}, removeEventListener: function(){}, addListener: function(){}, removeListener: function(){} }; return o(q); }; })()");
+      W.openGames('digits');
+      await waitFor(function () { return !!d.getElementById('digitIn'); }, 16000, 60);
+      ['4', '8', '1'].forEach(function (k) { var b = d.querySelector('#digitPad button[data-k="' + k + '"]'); if (b) b.click(); });
+      await sleep(200);
+    } else if (go === 'pattern-quick') {
+      W.clearGameTimers();
+      W.eval("ptStage = 2; ptReady();");
+      await sleep(150);
+    }
+    if (qs.get('top') === '1') { try { d.documentElement.style.scrollBehavior = 'auto'; } catch (e) {} W.scrollTo(0, 0); await sleep(120); }
+    d.querySelectorAll('.toast').forEach(function (t) { t.remove(); });
+    log('VIEW lang=' + lang + ' go=' + go + ' view=' + d.body.dataset.view + ' theme=' + d.documentElement.getAttribute('data-theme'));
+    window.QA.ready = true; window.QA.status = 'VIEW ready';
+    return;
+  }
+
+
+  // ============================================================================
+  //  v118 inject: flow audit (habits · brain checkup · doctor summary · guide+timer
+  //               · contrast) · i18n quick-wins · perf · layout · screenshots
+  // ============================================================================
+  var V118_M_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var V118_M_RU = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+  var V118_M_ES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  var V118_M_FR = ['janv','févr','mars','avr','mai','juin','juil','août','sept','oct','nov','déc'];
+  var V118_M_DE = ['Jan.','Feb.','März','Apr.','Mai','Jun.','Jul.','Aug.','Sep.','Okt.','Nov.','Dez.'];
+  var V118_M_PT = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  var V118_M_HI = ['जन','फ़र','मार्च','अप्रै','मई','जून','जुल','अग','सित','अक्टू','नव','दिस'];
+  var V118_TAG = { ko: '하루 5분 뇌 건강 습관', en: '5-Minute Daily Brain Health Habits', zh: '每天5分钟，脑健康习惯', ja: '1日5分の脳の健康習慣', ru: '5 минут в день для здоровья мозга', es: '5 minutos al día para tu salud cerebral', fr: '5 minutes par jour pour la santé cérébrale', de: 'Täglich 5 Minuten fürs Gehirn', pt: '5 minutos por dia para o cérebro', hi: 'रोज़ाना 5 मिनट की मस्तिष्क-स्वास्थ्य आदत' };
+  var V118_NAME = { zh: 'ZH', ja: 'JA', ru: 'RU', es: 'ES', fr: 'FR', de: 'DE', pt: 'PT', hi: 'HI' };
+  var V118_L8 = ['de', 'es', 'fr', 'pt', 'ru', 'hi', 'ja', 'zh'];
+
+  function v118ExpHist(d, lang) {
+    var y = d.getFullYear(), m = d.getMonth(), day = d.getDate(), mm = ('0' + (m + 1)).slice(-2), dd = ('0' + day).slice(-2);
+    if (lang === 'en') return V118_M_EN[m] + ' ' + day + ', ' + y;
+    if (lang === 'ru') return day + ' ' + V118_M_RU[m] + ' ' + y;
+    if (lang === 'es') return day + ' ' + V118_M_ES[m] + ' ' + y;
+    if (lang === 'fr') return day + ' ' + V118_M_FR[m] + ' ' + y;
+    if (lang === 'de') return day + '. ' + V118_M_DE[m] + ' ' + y;
+    if (lang === 'pt') return day + ' ' + V118_M_PT[m] + ' ' + y;
+    if (lang === 'hi') return day + ' ' + V118_M_HI[m] + ' ' + y;
+    if (lang === 'zh' || lang === 'ja') return y + '/' + mm + '/' + dd;
+    return y + '.' + mm + '.' + dd;
+  }
+  function v118Date(str) { var p = String(str).split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
+
+  function v118SeedOpts(lang, opts) {
+    opts = opts || {};
+    var o = baseLS(lang, 'full', opts);
+    var st = JSON.parse(o.mindgarden_v1);
+    st._brain = { date: keyFor(0), a: { bp: 1, smoke: 1, sleep: 1 } };
+    st._brainHist = [{ d: keyFor(2), s: 82 }, { d: keyFor(1), s: 86 }, { d: keyFor(0), s: 79 }];
+    st._body = [
+      { d: keyFor(3), h: 170, w: 76.2, bmi: 26.4, std: 'kr' },
+      { d: keyFor(0), h: 170, w: 71.6, bmi: 24.8, sbp: 128, dbp: 82, std: 'kr' }
+    ];
+    st._checkups = { checkup: keyFor(40), eye: keyFor(18) };
+    o.mindgarden_v1 = JSON.stringify(st);
+    return o;
+  }
+
+  async function v118SwReset() {
+    try { var rs = await navigator.serviceWorker.getRegistrations(); for (var i = 0; i < rs.length; i++) await rs[i].unregister(); } catch (e) {}
+    try { var ks = await caches.keys(); for (var j = 0; j < ks.length; j++) if (ks[j].indexOf('mindgarden-') === 0) await caches.delete(ks[j]); } catch (e) {}
+    await sleep(800);
+  }
+  async function v118SwReady() {
+    var reg = null;
+    try { reg = await navigator.serviceWorker.register('./sw.js'); await navigator.serviceWorker.ready; } catch (e) {}
+    for (var w = 0; w < 90; w++) {
+      try {
+        var ks = await caches.keys(); var mg = ks.filter(function (k) { return k.indexOf('mindgarden-') === 0; })[0];
+        if (mg && navigator.serviceWorker.controller) {
+          var c = await caches.open(mg); var kk = await c.keys(); if (kk.length >= 28) break;
+        }
+        if (reg && !reg.installing && !reg.waiting && !reg.active) { try { await reg.update(); } catch (e2) {} }
+      } catch (e) {}
+      await sleep(500);
+    }
+    await sleep(600);
+  }
+  async function v118CacheStats() {
+    var names = [], out = { caches: names, name: '', count: 0, bytes: 0, base: { n: 0, b: 0 }, i18n: { n: 0, b: 0 }, fonts: { n: 0, b: 0 }, items: [], i18nList: [] };
+    try { names = await caches.keys(); } catch (e) {}
+    out.caches = names;
+    out.name = names.filter(function (k) { return k.indexOf('mindgarden-') === 0; })[0] || '';
+    if (!out.name) return out;
+    try {
+      var c = await caches.open(out.name); var keys = await c.keys();
+      for (var i = 0; i < keys.length; i++) {
+        var r = await c.match(keys[i]); var sz = r ? new Blob([await r.arrayBuffer()]).size : 0;
+        out.count++; out.bytes += sz;
+        var u = keys[i].url;
+        if (/\/sw\.js\?/.test(u) || u.indexOf('qa-v118') >= 0) continue; // harness probes are not part of the app shell
+        var kind = /\/i18n\//.test(u) ? 'i18n' : (/fonts\.(googleapis|gstatic)\.com/.test(u) ? 'fonts' : 'base');
+        out[kind].n++; out[kind].b += sz;
+        if (kind === 'base') out.items.push(u.split('/Clear/')[1] + ' = ' + sz);
+        if (kind === 'i18n') out.i18nList.push(u.split('/Clear/')[1] + ' = ' + sz);
+      }
+    } catch (e) {}
+    return out;
+  }
+  function v118LoadOn(fr, src, w, h, lang, extra, keep) {
+    fr.style.width = (w || 390) + 'px'; fr.style.height = (h || 844) + 'px';
+    if (!keep) seed(lang, extra, true);
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error('load timeout ' + src)); }, 30000);
+      fr.onload = function () { clearTimeout(t); setTimeout(function () { try { hook(); } catch (e) {} res(fr.contentWindow); }, 420); };
+      fr.src = src;
+    });
+  }
+  function v118Load(w, h, lang, extra, keep) {
+    return v118LoadOn(f, './index.html?qa118=' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), w, h, lang, extra, keep);
+  }
+  async function v118LoadHtml(html, lang, extra) {
+    seed(lang, extra, true);
+    var of = document.getElementById('v118SandboxF');
+    if (!of) {
+      of = document.createElement('iframe'); of.id = 'v118SandboxF';
+      of.style.width = '390px'; of.style.height = '844px'; of.style.border = '0';
+      document.body.appendChild(of);
+    }
+    var safe = html.replace('<head>', '<head><script>window.__perr=[];window.addEventListener("error",function(e){if(e&&e.message)window.__perr.push(String(e.message));});window.addEventListener("unhandledrejection",function(e){window.__perr.push("rej:"+String((e.reason&&e.reason.message)||e.reason));});<\/script>');
+    await new Promise(function (res) { of.onload = function () { setTimeout(res, 650); }; of.srcdoc = safe; });
+    return of.contentWindow;
+  }
+  async function v118CacheGet(name, suffix) {
+    try {
+      var c = await caches.open(name); var keys = await c.keys();
+      for (var i = 0; i < keys.length; i++) if (keys[i].url.indexOf(suffix) >= 0) return await c.match(keys[i]);
+    } catch (e) {}
+    return null;
+  }
+  async function v118WaitFonts(W, ms) {
+    var t0 = Date.now();
+    while (Date.now() - t0 < (ms || 3000)) {
+      try {
+        if (W.document.getElementById('gfCss')) {
+          var ld = Array.from(W.document.fonts).filter(function (f) { return f.status === 'loaded'; });
+          if (ld.length >= 1) break;
+        }
+      } catch (e) {}
+      await sleep(150);
+    }
+    await sleep(200);
+  }
+
+  // ---------- contrast helpers ----------
+  function v118ParseColor(s) {
+    if (!s) return null;
+    var m = String(s).match(/rgba?\(([^)]+)\)/);
+    if (!m) return null;
+    var p = m[1].split(/[\s,\/]+/).filter(function (x) { return x !== ''; });
+    var a = p.length > 3 ? parseFloat(p[3]) : 1;
+    return { r: parseFloat(p[0]), g: parseFloat(p[1]), b: parseFloat(p[2]), a: isNaN(a) ? 1 : a };
+  }
+  function v118Lum(c) {
+    function f(v) { v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+    return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+  }
+  function v118Ratio(c1, c2) {
+    var l1 = v118Lum(c1), l2 = v118Lum(c2);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+  function v118BgColors(W, el) {
+    var out = [], cur = el;
+    while (cur && cur.nodeType === 1) {
+      var cs = W.getComputedStyle(cur);
+      var bi = cs.backgroundImage || '';
+      var cols = [], re = /rgba?\([^)]+\)/g, mm;
+      while ((mm = re.exec(bi))) { var c = v118ParseColor(mm[0]); if (c && c.a > 0.5) cols.push(c); }
+      if (cols.length) { out = cols; break; }
+      var bc = v118ParseColor(cs.backgroundColor);
+      if (bc && bc.a > 0.5) { out = [bc]; break; }
+      cur = cur.parentElement;
+    }
+    if (!out.length) out = [{ r: 255, g: 255, b: 255, a: 1 }];
+    return out;
+  }
+  function v118MinContrast(W, el) {
+    if (!el) return 0;
+    var fg = v118ParseColor(W.getComputedStyle(el).color) || { r: 0, g: 0, b: 0, a: 1 };
+    var bgs = v118BgColors(W, el), min = 99;
+    bgs.forEach(function (b) { var r = v118Ratio(fg, b); if (r < min) min = r; });
+    return Math.round(min * 100) / 100;
+  }
+  function v118AA(W, el) {
+    var cs = W.getComputedStyle(el);
+    var px = parseFloat(cs.fontSize) || 14, fw = parseInt(cs.fontWeight, 10) || 400;
+    return (px >= 24 || (px >= 18.66 && fw >= 700)) ? 3.0 : 4.5;
+  }
+  function v118ContrastCk(tag, W, el, opts) {
+    opts = opts || {};
+    if (!el) { ck(tag + ': element present', false, 'missing'); return; }
+    var c = v118MinContrast(W, el), need = opts.need || v118AA(W, el);
+    ck(tag + ': contrast >= ' + need, c >= need, 'ratio=' + c + ' text=' + norm(el.textContent).slice(0, 26));
+    return c;
+  }
+
+  // ---------- clip / share stubs ----------
+  function v118ClipStub(W, fail) {
+    var stub = { copied: [] };
+    try {
+      Object.defineProperty(W.navigator, 'clipboard', { configurable: true, value: { writeText: function (t) { if (fail) return Promise.reject(new Error('denied')); stub.copied.push(t); return Promise.resolve(); } } });
+    } catch (e) {}
+    try { Object.defineProperty(W.navigator, 'share', { configurable: true, value: undefined }); } catch (e) {}
+    return stub;
+  }
+  function v118ShareStub(W, mode) {
+    var stub = { shared: [] };
+    try {
+      Object.defineProperty(W.navigator, 'share', {
+        configurable: true,
+        value: function (d) {
+          stub.shared.push(d);
+          if (mode === 'abort') return Promise.reject(Object.assign(new Error('abort'), { name: 'AbortError' }));
+          if (mode === 'reject') return Promise.reject(Object.assign(new Error('denied'), { name: 'NotAllowedError' }));
+          return Promise.resolve();
+        }
+      });
+    } catch (e) {}
+    return stub;
+  }
+  function v118Fire(W, el, type, init) {
+    try { el.dispatchEvent(new W.Event(type, Object.assign({ bubbles: true, cancelable: true }, init || {}))); } catch (e) {}
+  }
+  async function v118Switch(W, cat) { try { W.showCat(cat); } catch (e) {} await sleep(260); }
+
+
+  var v124LoadOnOnce = v118LoadOn;
+  v118LoadOn = async function (fr, src, w, h, lang, extra, keep) {
+    try { return await v124LoadOnOnce(fr, src, w, h, lang, extra, keep); }
+    catch (e) {
+      if (!/load timeout/.test(String(e && e.message))) throw e;
+      try { window.QA.data = window.QA.data || {}; window.QA.data.retries = (window.QA.data.retries || 0) + 1; } catch (e2) {}
+      await sleep(400);
+      return await v124LoadOnOnce(fr, src + '_r', w, h, lang, extra, keep);
+    }
+  };
+  async function v124SettleSheet(d) {
+    // v124 harness: rpBtn → shareReport → copyReportText → clipboard stub rejects → showReportFallback runs in a microtask,
+    // so #rpSheet does not exist yet right after click(). Wait for it to appear (open), then wait for the slide-up if it runs,
+    // and pin the card's resting state (inline animation:none) so a throttled/frozen sheetUpV78 (occluded tab) or a
+    // half-started animation is never measured at its 0% keyframe (translateY 42px → btnBottom 571) instead of rest (526.9).
+    try {
+      var sh = null, t0 = Date.now();
+      while (Date.now() - t0 < 800) {
+        sh = d.getElementById('rpSheet');
+        if (sh && sh.classList.contains('open')) break;
+        await sleep(20);
+      }
+      if (sh) {
+        var t1 = Date.now();
+        if (sh.getAnimations) {
+          while (Date.now() - t1 < 900) {
+            var running = sh.getAnimations({ subtree: true }).some(function (a) { var tm = a.effect && a.effect.getTiming ? a.effect.getTiming() : null; return a.playState === 'running' && tm && tm.iterations !== Infinity; });
+            if (!running) break;
+            await sleep(50);
+          }
+        }
+        var cards = sh.querySelectorAll('.sheet-card');
+        for (var ci = 0; ci < cards.length; ci++) cards[ci].style.animation = 'none';
+        void sh.offsetWidth;
+      }
+    } catch (e) {}
+    await sleep(60);
+  }
+  async function runLayout124() {
+    window.QA.data = {};
+    var LL = ['en', 'de', 'es', 'pt', 'fr', 'zh', 'ru', 'ja', 'hi', 'ko'];
+    var WID = [320, 390, 768, 1280];
+    var deShort = { home: 'Start', all: 'Alle', exercise: 'Beweg.', diet: 'Ernähr.', social: 'Sozial', cognitive: 'Kogn.', health: 'Ges.', games: 'Spiele' };
+    var deFull = { home: 'Start', all: 'Alle', exercise: 'Bewegung', diet: 'Ernährung', social: 'Soziales', cognitive: 'Kognition', health: 'Gesundheit', games: 'Spiele' };
+    for (var i = 0; i < LL.length; i++) {
+      var lg = LL[i];
+      for (var j = 0; j < WID.length; j++) {
+        var w = WID[j], h = w < 500 ? 780 : 900;
+        window.__qerr.length = 0;
+        var W = await v118Load(w, h, lg, v118SeedOpts(lg, {}));
+        var d = W.document;
+        var over = d.documentElement.scrollWidth - W.innerWidth;
+        ck('layout124 ' + lg + ' ' + w + ': no horizontal overflow (home)', over <= 1, 'over=' + over);
+        ck('layout124 ' + lg + ' ' + w + ': home visible', !!d.querySelector('.hero .ring') && norm(d.body.innerText).length > 100, '');
+        ck('layout124 ' + lg + ' ' + w + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+        if (lg === 'de') {
+          var tabs = Array.prototype.slice.call(d.querySelectorAll('.bottombar .tab'));
+          var labels = tabs.map(function (t) { return norm((t.querySelector('span:last-child') || {}).textContent || ''); });
+          var exp = w <= 640 ? deShort : deFull;
+          ck('layout124 de ' + w + ': bottom tab labels', tabs.length === 8 && tabs.every(function (t) { return labels[tabs.indexOf(t)] === exp[t.dataset.tab]; }), JSON.stringify(labels));
+        }
+        W.showCat('health'); await sleep(200);
+        var tc = d.getElementById('trendCard'); if (tc) { tc.open = true; await sleep(240); }
+        var bad = Array.prototype.slice.call(d.querySelectorAll('#trendCard .tr-metrics button')).filter(function (b) { return b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 2; }).map(function (b) { return norm(b.textContent) + ' sw=' + b.scrollWidth + ' cw=' + b.clientWidth; });
+        ck('layout124 ' + lg + ' ' + w + ': trend metric buttons fit', bad.length === 0, JSON.stringify(bad));
+        var over2 = d.documentElement.scrollWidth - W.innerWidth;
+        ck('layout124 ' + lg + ' ' + w + ': no horizontal overflow (health+trend)', over2 <= 1, 'over=' + over2);
+        var hm = d.getElementById('homeMore');
+        W.showCat('home'); await sleep(520);
+        if (hm && !hm.open) { hm.open = true; await sleep(420); }
+        var wst = d.getElementById('wstats');
+        if (wst) {
+          var cells = Array.prototype.slice.call(wst.children || []).filter(function (c) { var r = c.getBoundingClientRect(); return r.width > 0; });
+          var wbad = cells.filter(function (c) { return c.scrollWidth > c.clientWidth + 1; }).map(function (c) { return norm(c.textContent) + ' sw=' + c.scrollWidth + ' cw=' + c.clientWidth; });
+          var over3w = d.documentElement.scrollWidth - W.innerWidth;
+          ck('layout124 ' + lg + ' ' + w + ': wstats cells fit (5)', cells.length >= 5 && wbad.length === 0 && over3w <= 1, JSON.stringify(wbad) + ' cells=' + cells.length + ' over=' + over3w);
+        }
+      }
+      // triple stress at 320
+      window.__qerr.length = 0;
+      var W3 = await v118Load(320, 700, lg, v118SeedOpts(lg, { theme: 'dark', easy: true, fs: true, hc: true }));
+      var d3 = W3.document;
+      ck('triple124 ' + lg + ' 320: no horizontal overflow', d3.documentElement.scrollWidth - W3.innerWidth <= 1, 'over=' + (d3.documentElement.scrollWidth - W3.innerWidth));
+      ck('triple124 ' + lg + ' 320: easy+fs+dark+hc applied', d3.documentElement.classList.contains('easy-mode') && d3.documentElement.classList.contains('fs-large') && d3.documentElement.classList.contains('hc') && d3.documentElement.getAttribute('data-theme') === 'dark', d3.documentElement.className.slice(0, 50));
+      W3.showCat('health'); await sleep(200);
+      var tc3 = d3.getElementById('trendCard'); if (tc3) { tc3.open = true; await sleep(240); }
+      ck('triple124 ' + lg + ' 320: health+trend no overflow', d3.documentElement.scrollWidth - W3.innerWidth <= 1, 'over=' + (d3.documentElement.scrollWidth - W3.innerWidth));
+      ck('triple124 ' + lg + ' 320: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+    }
+    // rpSheet at 320×568 across all 10 languages
+    for (var k = 0; k < LL.length; k++) {
+      var lg2 = LL[k];
+      window.__qerr.length = 0;
+      var W4 = await v118Load(320, 568, lg2, v118SeedOpts(lg2, {}));
+      var d4 = W4.document;
+      v118ClipStub(W4, true);
+      W4.showCat('health'); await sleep(200);
+      var a4 = d4.getElementById('accHealthCare'); if (a4) { a4.open = true; await sleep(240); }
+      d4.getElementById('rpBtn').click(); await v124SettleSheet(d4);
+      var sh4 = d4.getElementById('rpSheet'), ta4 = d4.getElementById('rpText'), bt4 = d4.getElementById('rpCopy');
+      var fit4 = false, info4 = '';
+      if (sh4 && ta4 && bt4) {
+        var br4 = bt4.getBoundingClientRect(), tr4 = ta4.getBoundingClientRect();
+        fit4 = sh4.classList.contains('open') && br4.bottom <= W4.innerHeight + 0.5 && br4.top >= 0 && tr4.top >= 0 && Math.round(tr4.height) <= Math.ceil(568 * 0.5) + 1 && Math.round(tr4.height) >= 180 && ta4.value.length > 80 && d4.documentElement.scrollWidth - W4.innerWidth <= 1;
+        info4 = 'taH=' + Math.round(tr4.height) + ' scrollH=' + ta4.scrollHeight + ' clientH=' + ta4.clientHeight + ' btnBottom=' + Math.round(br4.bottom) + ' innerH=' + W4.innerHeight + ' over=' + (d4.documentElement.scrollWidth - W4.innerWidth);
+      }
+      ck('layout124 rpSheet ' + lg2 + ' 320x568: textarea <= 50vh (>=180 floor), copy button visible, no overflow', fit4, info4);
+      ck('layout124 rpSheet ' + lg2 + ' 320x568: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+    }
+    // triple 320×568 rpSheet (ko) — informational fit at zoomed easy+large
+    var W5 = await v118Load(320, 568, 'ko', v118SeedOpts('ko', { theme: 'dark', easy: true, fs: true, hc: true }));
+    var d5 = W5.document;
+    v118ClipStub(W5, true);
+    W5.showCat('health'); await sleep(220);
+    var a5 = d5.getElementById('accHealthCare'); if (a5) { a5.open = true; await sleep(240); }
+    d5.getElementById('rpBtn').click(); await v124SettleSheet(d5);
+    var bt5 = d5.getElementById('rpCopy'), sh5 = d5.getElementById('rpSheet'), ta5 = d5.getElementById('rpText');
+    var br5 = bt5 ? bt5.getBoundingClientRect() : null;
+    var over5 = d5.documentElement.scrollWidth - W5.innerWidth;
+    var card5 = sh5 ? sh5.querySelector('.sheet-card') : null;
+    var visibleOrScroll = false;
+    if (bt5 && sh5 && card5) { card5.scrollTop = card5.scrollHeight; await sleep(60); var br5b = bt5.getBoundingClientRect(); visibleOrScroll = br5b.bottom <= W5.innerHeight + 1 && br5b.top >= 0; }
+    ck('triple124 rpSheet ko 320x568: copy reachable (visible or after card scroll), no overflow', !!bt5 && over5 <= 1 && visibleOrScroll, 'over=' + over5 + ' btnBottom=' + (br5 ? Math.round(br5.bottom) : 'na') + ' innerH=' + W5.innerHeight + ' cardScroll=' + (card5 ? card5.scrollHeight + '/' + card5.clientHeight : 'na'));
+    ck('triple124 rpSheet ko 320x568: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+    var swTxt = '';
+    try { swTxt = await (await fetch('./sw.js?t=' + Date.now())).text(); } catch (e) {}
+    ck('layout124 sw.js served is v124', /const CACHE_NAME = 'mindgarden-v124';/.test(swTxt), (swTxt.match(/mindgarden-v\d+/) || [''])[0]);
+    finish('layout124');
+  }
+  window.runLayout124 = runLayout124;
+
+  // ============================================================ mode: sw124 (SW v124: navigation 3.5s AbortController timeout + cache fallback
+  //   · mock SW tests fast/hung/slow/offline/path-fallback/cold-cache · v123→v124 dict migration ?v=122→?v=124 · live fresh install)
+  async function runSw124() {
+    window.QA.data = {};
+    var swTxt = '';
+    try { swTxt = await (await fetch('./sw.js?t=' + Date.now())).text(); } catch (e) {}
+    ck('sw124: served sw.js is v124', /const CACHE_NAME = 'mindgarden-v124';/.test(swTxt), (swTxt.match(/mindgarden-v\d+/) || [''])[0]);
+    ck('sw124: NAV_TIMEOUT_MS = 3500 constant present', /const NAV_TIMEOUT_MS = 3500;/.test(swTxt), '');
+    ck('sw124: i18n migration target is ?v=124 (dicts changed: 4 backup-file keys)', /uu\.search = '\?v=124'/.test(swTxt) && swTxt.indexOf("'?v=122'") < 0, '');
+    ck('sw124: static — navigation uses AbortController + Promise.race + abort on timeout + fallback', swTxt.indexOf('new AbortController()') >= 0 && swTxt.indexOf('Promise.race([guarded, timeoutP])') >= 0 && swTxt.indexOf('ac.abort()') >= 0 && swTxt.indexOf('return fallback();') >= 0, '');
+
+    var ORIGIN = location.origin, BASE = ORIGIN + '/Clear/';
+    function recRes(body, ct) { return new Response(body, { status: 200, headers: { 'Content-Type': ct || 'text/plain' } }); }
+    function htmlRes(body) { return new Response(body, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }); }
+    function makeEnv(fetchImpl) {
+      var env = { map: {}, order: [], calls: [], inits: [] };
+      function abs(u) { return new URL(typeof u === 'string' ? u : u.url, BASE).href; }
+      function mk(name) {
+        if (!env.map[name]) env.map[name] = { data: {}, order: [] };
+        var st = env.map[name];
+        return {
+          match: async function (req, opts) {
+            var u = abs(req);
+            if (st.data[u]) return st.data[u];
+            // emulate Cache API ignoreSearch: true
+            if (opts && opts.ignoreSearch) {
+              var base = u.split('?')[0];
+              for (var k in st.data) { if (k.split('?')[0] === base) return st.data[k]; }
+            }
+            return undefined;
+          },
+          add: async function (u) { var url = abs(u); var res = await env.fetchImpl(url); if (!res || !res.ok) throw new Error('add fail'); st.data[url] = res; if (st.order.indexOf(url) < 0) st.order.push(url); env.order.push('add:' + url.split('/Clear/')[1]); return undefined; },
+          addAll: async function (list) { for (var i = 0; i < list.length; i++) { await this.add(list[i]); } return undefined; },
+          put: async function (req, res) { var url = abs(req); st.data[url] = res; if (st.order.indexOf(url) < 0) st.order.push(url); return undefined; },
+          keys: async function () { return st.order.map(function (u) { return { url: u }; }); }
+        };
+      }
+      env.fetchImpl = fetchImpl;
+      var handlers = {};
+      var selfObj = {
+        addEventListener: function (t, fn) { (handlers[t] = handlers[t] || []).push(fn); },
+        skipWaiting: function () { env.order.push('skipWaiting'); return Promise.resolve(); },
+        clients: { claim: function () { env.order.push('claim'); return Promise.resolve(); } },
+        location: { href: BASE + 'sw.js' }
+      };
+      var cachesObj = {
+        open: async function (n) { return mk(n); },
+        keys: async function () { return Object.keys(env.map); },
+        delete: async function (n) { var had = !!env.map[n]; delete env.map[n]; env.order.push('del:' + n); return had; },
+        match: async function (req, opts) {
+          var u = abs(req);
+          for (var k in env.map) {
+            if (env.map[k].data[u]) return env.map[k].data[u];
+            if (opts && opts.ignoreSearch) {
+              var base = u.split('?')[0];
+              for (var k2 in env.map[k].data) { if (k2.split('?')[0] === base) return env.map[k].data[k2]; }
+            }
+          }
+          return undefined;
+        }
+      };
+      var locObj = { origin: ORIGIN, href: BASE + 'qa-v124.html', pathname: '/Clear/qa-v124.html' };
+      var fn = new Function('self', 'caches', 'location', 'fetch', 'URL', 'AbortController', 'Response', 'setTimeout', 'clearTimeout', swTxt);
+      fn(selfObj, cachesObj, locObj, function (u, init) { var a = abs(u); env.calls.push(a); env.inits.push(init || null); return env.fetchImpl(a, init); }, URL, AbortController, Response, setTimeout, clearTimeout);
+      env.fire = async function (type, extra) {
+        var waits = [], resp = null, respSet = false;
+        var ev = Object.assign({
+          waitUntil: function (p) { waits.push(p); },
+          respondWith: function (p) { respSet = true; resp = p; }
+        }, extra || {});
+        (handlers[type] || []).forEach(function (h) { try { h(ev); } catch (e) {} });
+        await Promise.all(waits);
+        var r = null;
+        if (respSet && resp) { try { r = await resp; } catch (e) { r = null; } }
+        return { resp: r };
+      };
+      env.count = function (name) { return env.map[name] ? env.map[name].order.length : 0; };
+      env.has = function (name, path) { return !!(env.map[name] && env.map[name].data[BASE + path]); };
+      env.text = async function (name, path) { try { return await env.map[name].data[BASE + path].clone().text(); } catch (e) { return ''; } };
+      return env;
+    }
+    var realFetch = async function (u, init) { return fetch(u, { cache: 'no-store' }); };
+    var LANGS8 = ['zh', 'ja', 'ru', 'es', 'fr', 'de', 'pt', 'hi'];
+
+    function seedShell(env, cacheName) {
+      env.map[cacheName] = env.map[cacheName] || { data: {}, order: [] };
+      var st = env.map[cacheName];
+      function put(p, body, ct) { var u = BASE + p; st.data[u] = recRes(body, ct || 'text/html'); if (st.order.indexOf(u) < 0) st.order.push(u); }
+      put('index.html', '<html>cached index</html>');
+      put('about.html', '<html>cached about</html>');
+      put('privacy.html', '<html>cached privacy</html>');
+      put('', '<html>cached root</html>');
+      return st;
+    }
+    function navReq(u, mode) { return { url: u, method: 'GET', mode: mode || 'navigate' }; }
+    async function navResp(env, url, fetchImpl) {
+      env.fetchImpl = fetchImpl;
+      var t0 = Date.now();
+      var r = await env.fire('fetch', { request: navReq(url) });
+      return { res: r.resp, ms: Date.now() - t0 };
+    }
+
+    // ---------- 1) FAST ONLINE: fresh network HTML served (<3.5s) and cached into mindgarden-v124
+    var envF = makeEnv(realFetch);
+    var freshHit = false, freshSig = null;
+    var fastNet = async function (u, init) { freshSig = init && init.signal ? init.signal : null; return htmlRes('<html>fresh v124</html>'); };
+    var oF = await navResp(envF, BASE + 'index.html', fastNet);
+    await sleep(40);
+    var oFtxt = oF.res ? await oF.res.text() : '';
+    ck('sw124 fast online: fresh network HTML served (not cache)', oFtxt === '<html>fresh v124</html>' && !!oF.res && oF.res.ok, oFtxt.slice(0, 30));
+    ck('sw124 fast online: returned quickly (<1s) — no 3.5s wait on a healthy connection', oF.ms < 1000, 'ms=' + oF.ms);
+    ck('sw124 fast online: fetch received an AbortSignal that stays un-aborted', !!freshSig && freshSig.aborted === false, String(freshSig && freshSig.aborted));
+    ck('sw124 fast online: HTML response cached under mindgarden-v124', (await envF.text('mindgarden-v124', 'index.html')) === '<html>fresh v124</html>' && envF.count('mindgarden-v124') === 1, 'n=' + envF.count('mindgarden-v124'));
+    // v106/v111: query-string HTML served from network but NOT cached
+    var qNet = async function () { return htmlRes('<html>fresh query</html>'); };
+    var oQ = await navResp(envF, BASE + 'index.html?utm_source=x', qNet);
+    await sleep(40);
+    var oQtxt = oQ.res ? await oQ.res.text() : '';
+    ck('sw124 fast online: ?query navigation served fresh but not stored in cache (v106/v111)', oQtxt === '<html>fresh query</html>' && !envF.has('mindgarden-v124', 'index.html?utm_source=x') && envF.count('mindgarden-v124') === 1, 'n=' + envF.count('mindgarden-v124'));
+    // non-HTML ok response (captive portal) served but NOT cached (v111 O-11)
+    var oC = await navResp(envF, BASE + 'index.html', async function () { return recRes('portal', 'text/plain'); });
+    await sleep(40);
+    ck('sw124 fast online: non-HTML navigation response not cached (v111 O-11)', envF.count('mindgarden-v124') === 1, 'n=' + envF.count('mindgarden-v124'));
+
+    // ---------- 2) HUNG network (>3.5s, never resolves): cached index returned after ~3.5s, fetch aborted
+    var envH = makeEnv(realFetch);
+    seedShell(envH, 'mindgarden-v124');
+    var hungSig = null;
+    var oH = await navResp(envH, BASE + 'index.html', function (u, init) { hungSig = init && init.signal; return new Promise(function () {}); });
+    var oHtxt = oH.res ? await oH.res.text() : '';
+    window.QA.data.hungNavMs = oH.ms;
+    ck('sw124 hung >3.5s: cached index.html returned cleanly (no error)', oHtxt === '<html>cached index</html>' && !!oH.res && oH.res.ok, oHtxt.slice(0, 40));
+    ck('sw124 hung >3.5s: returned at ~3.5s (3.2s–4.6s), not hung forever', oH.ms >= 3200 && oH.ms <= 4600, 'ms=' + oH.ms);
+    ck('sw124 hung >3.5s: hung fetch was aborted via AbortController at the timeout', !!hungSig && hungSig.aborted === true, String(hungSig && hungSig.aborted));
+    ck('sw124 hung >3.5s: cached page untouched (hung navigation did not overwrite cache)', (await envH.text('mindgarden-v124', 'index.html')) === '<html>cached index</html>', '');
+
+    // ---------- 3) SLOW network (resolves at 4.2s > 3.5s): timeout wins → cache served; late response discarded (no cache overwrite)
+    var envS = makeEnv(realFetch);
+    seedShell(envS, 'mindgarden-v124');
+    var slowSig = null, lateResolved = false;
+    var slowNet = function (u, init) {
+      slowSig = init && init.signal;
+      return new Promise(function (resolve) { setTimeout(function () { lateResolved = true; resolve(htmlRes('<html>late fresh</html>')); }, 4200); });
+    };
+    var oS = await navResp(envS, BASE + 'index.html', slowNet);
+    var oStxt = oS.res ? await oS.res.text() : '';
+    ck('sw124 slow 4.2s: timeout at 3.5s wins → cached page served', oStxt === '<html>cached index</html>' && oS.ms >= 3200 && oS.ms <= 4600, 'ms=' + oS.ms + ' ' + oStxt.slice(0, 30));
+    ck('sw124 slow 4.2s: slow fetch aborted at timeout (signal.aborted)', !!slowSig && slowSig.aborted === true, String(slowSig && slowSig.aborted));
+    await sleep(900);
+    ck('sw124 slow 4.2s: late response never overwrites cache (still cached index)', lateResolved && (await envS.text('mindgarden-v124', 'index.html')) === '<html>cached index</html>', 'late=' + lateResolved);
+
+    // ---------- 4) OFFLINE (fetch rejects immediately): cached page served fast; about/privacy served from own cache
+    var envO = makeEnv(realFetch);
+    seedShell(envO, 'mindgarden-v124');
+    var offNet = function () { return Promise.reject(new TypeError('Failed to fetch (offline)')); };
+    var oO = await navResp(envO, BASE + 'about.html', offNet);
+    var oOtxt = oO.res ? await oO.res.text() : '';
+    ck('sw124 offline: about.html served from its own cache immediately (<1s)', oOtxt === '<html>cached about</html>' && oO.ms < 1000, 'ms=' + oO.ms + ' ' + oOtxt.slice(0, 30));
+    var oP = await navResp(envO, BASE + 'privacy.html', offNet);
+    var oPtxt = oP.res ? await oP.res.text() : '';
+    ck('sw124 offline: privacy.html served from its own cache', oPtxt === '<html>cached privacy</html>', oPtxt.slice(0, 30));
+    var oR = await navResp(envO, BASE, offNet);
+    var oRtxt = oR.res ? await oR.res.text() : '';
+    ck('sw124 offline: root /Clear/ served from cached ./ entry', oRtxt === '<html>cached root</html>', oRtxt.slice(0, 30));
+
+    // ---------- 5) PATH-AWARE FALLBACK: address not in cache (extension-less /Clear/about, /Clear/privacy, unknown) → matching cached shell
+    //              (hung network so the timeout path runs; cache holds index/about/privacy)
+    var envP = makeEnv(realFetch);
+    seedShell(envP, 'mindgarden-v124');
+    var never = function () { return new Promise(function () {}); };
+    var oAb = await navResp(envP, BASE + 'about', never);
+    var oAbtxt = oAb.res ? await oAb.res.text() : '';
+    ck('sw124 path fallback: /Clear/about (no .html, not cached) + hung network → cached about.html (not index)', oAbtxt === '<html>cached about</html>', oAbtxt.slice(0, 30));
+    var oPv = await navResp(envP, BASE + 'privacy', never);
+    var oPvtxt = oPv.res ? await oPv.res.text() : '';
+    ck('sw124 path fallback: /Clear/privacy (no .html) → cached privacy.html', oPvtxt === '<html>cached privacy</html>', oPvtxt.slice(0, 30));
+    var oUn = await navResp(envP, BASE + 'somewhere-else', never);
+    var oUntxt = oUn.res ? await oUn.res.text() : '';
+    ck('sw124 path fallback: unknown path → cached index.html', oUntxt === '<html>cached index</html>', oUntxt.slice(0, 30));
+    var oQh = await navResp(envP, BASE + 'index.html?utm_source=x', never);
+    var oQhtxt = oQh.res ? await oQh.res.text() : '';
+    ck('sw124 path fallback: hung navigation with ?query → cached index.html (ignoreSearch/path)', oQhtxt === '<html>cached index</html>', oQhtxt.slice(0, 30));
+    // offline + unknown path → path fallback works without waiting
+    var oOf = await navResp(envP, BASE + 'about', offNet);
+    var oOftxt = oOf.res ? await oOf.res.text() : '';
+    ck('sw124 path fallback: offline /Clear/about → cached about.html fast', oOftxt === '<html>cached about</html>' && oOf.ms < 1000, 'ms=' + oOf.ms);
+
+    // ---------- 6) COLD CACHE: nothing cached, network hung → after 3.5s Response.error() (no crash, no unhandled rejection)
+    var envC = makeEnv(realFetch);
+    window.__qerr.length = 0;
+    var unhandled = [];
+    var onUH = function (e) { unhandled.push(String((e.reason && e.reason.message) || e.reason || e)); };
+    window.addEventListener('unhandledrejection', onUH);
+    var oC1 = await navResp(envC, BASE + 'index.html', never);
+    window.QA.data.coldHungMs = oC1.ms;
+    ck('sw124 cold cache + hung: no crash — Response.error() after ~3.5s', !!oC1.res && oC1.res.type === 'error' && oC1.ms >= 3200 && oC1.ms <= 4600, 'type=' + (oC1.res && oC1.res.type) + ' ms=' + oC1.ms);
+    var oC2 = await navResp(envC, BASE + 'about.html', offNet);
+    ck('sw124 cold cache + offline: Response.error() fast (no throw)', !!oC2.res && oC2.res.type === 'error' && oC2.ms < 1000, 'type=' + (oC2.res && oC2.res.type) + ' ms=' + oC2.ms);
+    await sleep(120);
+    window.removeEventListener('unhandledrejection', onUH);
+    ck('sw124 cold cache: no unhandled rejections (aborted/network promises handled)', unhandled.length === 0, unhandled.slice(0, 2).join(' | '));
+
+    // ---------- 7) v123 → v124 ONLINE: 8 dicts re-keyed ?v=122 → ?v=124 with fresh content (new backup-file keys present)
+    function seedOld(env, cacheName, qv) {
+      env.map[cacheName] = { data: {}, order: [] };
+      LANGS8.forEach(function (l) {
+        var u = BASE + 'i18n/' + l + '.js?v=' + qv;
+        env.map[cacheName].data[u] = recRes('OLD-DICT-' + cacheName + '-' + l + '-v' + qv);
+        env.map[cacheName].order.push(u);
+      });
+      var iu = BASE + 'index.html';
+      env.map[cacheName].data[iu] = recRes('<html>old shell</html>');
+      env.map[cacheName].order.push(iu);
+    }
+    function seedUnrelated(env) {
+      env.map['other-app-cache'] = { data: {}, order: [] };
+      env.map['other-app-cache'].data['https://ohseungik47.github.io/Clear/other-app-cache/x'] = recRes('other');
+      env.map['other-app-cache'].order.push('https://ohseungik47.github.io/Clear/other-app-cache/x');
+      env.map['fonts-cache-google'] = { data: {}, order: [] };
+      env.map['fonts-cache-google'].data['https://fonts.gstatic.com/s/x.woff2'] = recRes('font');
+      env.map['fonts-cache-google'].order.push('https://fonts.gstatic.com/s/x.woff2');
+    }
+    function unrelatedKept(env) { return !!env.map['other-app-cache'] && !!env.map['fonts-cache-google']; }
+    async function freshCount(env, qv) {
+      var n = 0;
+      for (var i = 0; i < LANGS8.length; i++) {
+        var t = await env.text('mindgarden-v124', 'i18n/' + LANGS8[i] + '.js?v=' + qv);
+        if (t.indexOf('"정답!"') >= 0 && t.indexOf('"⬇️ 백업 파일로 저장"') >= 0 && t.indexOf('OLD-DICT') < 0) n++;
+      }
+      return n;
+    }
+
+    var env1 = makeEnv(realFetch);
+    seedOld(env1, 'mindgarden-v123', 122);
+    seedUnrelated(env1);
+    await env1.fire('install');
+    ck('sw124 v123→v124 online: install caches 11 required + 18 optional (29)', env1.count('mindgarden-v124') === 29, 'n=' + env1.count('mindgarden-v124'));
+    var t1 = Date.now();
+    await env1.fire('activate');
+    var el1 = Date.now() - t1;
+    var fresh1 = await freshCount(env1, 124);
+    ck('sw124 v123→v124 online: all 8 dicts migrated to ?v=124 with FRESH content (백업 파일 key present)', fresh1 === 8, 'fresh=' + fresh1);
+    ck('sw124 v123→v124 online: new cache = 29 shell + 8 dicts = 37', env1.count('mindgarden-v124') === 37, 'n=' + env1.count('mindgarden-v124'));
+    ck('sw124 v123→v124 online: old mindgarden-v123 deleted, unrelated caches kept', !env1.map['mindgarden-v123'] && unrelatedKept(env1) && el1 < 5000, 'ms=' + el1 + ' keys=' + Object.keys(env1.map).join(','));
+    env1.fetchImpl = async function () { throw new Error('network offline in fetch check'); };
+    var fRes = await env1.fire('fetch', { request: { url: BASE + 'i18n/de.js?v=124', method: 'GET', mode: 'cors' } });
+    var fTxt = fRes && fRes.resp ? await fRes.resp.text() : '';
+    ck('sw124: fetch handler serves i18n/de.js?v=124 from cache (fresh migrated dict, no network)', fTxt.indexOf('"⬇️ 백업 파일로 저장"') >= 0 && fTxt.indexOf('OLD-DICT') < 0, fTxt.slice(0, 40));
+
+    // ---------- 8) 8 languages cached in v123, all dict requests HUNG: shared 2.5s deadline → ~2.5s total, old dicts kept under ?v=124
+    var env4 = makeEnv(realFetch);
+    seedOld(env4, 'mindgarden-v123', 122);
+    seedUnrelated(env4);
+    await env4.fire('install');
+    env4.fetchImpl = function (u) { if (/\/i18n\//.test(u)) return new Promise(function () {}); return realFetch(u); };
+    var t4 = Date.now();
+    await env4.fire('activate');
+    var el4 = Date.now() - t4;
+    var hungKept4 = 0;
+    for (var i4 = 0; i4 < LANGS8.length; i4++) {
+      var t4x = await env4.text('mindgarden-v124', 'i18n/' + LANGS8[i4] + '.js?v=124');
+      if (t4x === 'OLD-DICT-mindgarden-v123-' + LANGS8[i4] + '-v122') hungKept4++;
+    }
+    window.QA.data.hung8 = { ms: el4, kept: hungKept4 };
+    ck('sw124 hung ×8: all 8 fall back to old cached dict under ?v=124, unrelated kept, old cache cleaned', hungKept4 === 8 && unrelatedKept(env4) && !env4.map['mindgarden-v123'] && env4.count('mindgarden-v124') === 37, 'kept=' + hungKept4 + ' n=' + env4.count('mindgarden-v124'));
+    ck('sw124 hung ×8: shared 2.5s deadline bounds the WHOLE migration (2.3s–4.6s)', el4 >= 2300 && el4 <= 4600, 'ms=' + el4);
+
+    // ---------- 9) single-language device (de only in v123): 30 entries, no stray dicts
+    var env5 = makeEnv(realFetch);
+    env5.map['mindgarden-v123'] = { data: {}, order: [] };
+    env5.map['mindgarden-v123'].data[BASE + 'i18n/de.js?v=122'] = recRes('OLD-DE-v122');
+    env5.map['mindgarden-v123'].order.push(BASE + 'i18n/de.js?v=122');
+    seedUnrelated(env5);
+    await env5.fire('install');
+    await env5.fire('activate');
+    var t5de = await env5.text('mindgarden-v124', 'i18n/de.js?v=124');
+    ck('sw124 single-language device: only cached de dict migrated to fresh ?v=124; no stray dicts added', t5de.indexOf('"⬇️ 백업 파일로 저장"') >= 0 && env5.count('mindgarden-v124') === 30 && unrelatedKept(env5) && !env5.map['mindgarden-v123'], 'n=' + env5.count('mindgarden-v124') + ' de=' + t5de.slice(0, 30));
+
+    // ---------- 10) live fresh install → mindgarden-v124 + de dict cached at ?v=124
+    window.__qerr.length = 0;
+    await v118SwReset();
+    try { var ks0 = await caches.keys(); for (var ki = 0; ki < ks0.length; ki++) if (ks0[ki].indexOf('mindgarden-') === 0) await caches.delete(ks0[ki]); } catch (e) {}
+    var WL = await v118Load(390, 844, 'de', baseLS('de', false, {}));
+    var regLive = null;
+    try { regLive = await navigator.serviceWorker.register('./sw.js?fresh124=' + Date.now()); } catch (e) {}
+    var cs = null, liveT = Date.now();
+    for (var wi = 0; wi < 50; wi++) {
+      await sleep(500);
+      cs = await v118CacheStats();
+      if (cs.name === 'mindgarden-v124' && cs.count >= 29 && navigator.serviceWorker.controller) break;
+    }
+    window.QA.data.cache = { name: cs.name, count: cs.count, i18n: cs.i18nList, ms: Date.now() - liveT };
+    var exCount = cs.items.filter(function (x) { return x.indexOf('assets/exercise/') >= 0; }).length;
+    ck('sw124 live: fresh install caches mindgarden-v124 (required+optional)', cs.name === 'mindgarden-v124' && cs.count >= 29, 'name=' + cs.name + ' count=' + cs.count + ' ms=' + (Date.now() - liveT));
+    ck('sw124 live: 16 exercise images + robots + sitemap precached; og-clear/ads not cached', exCount === 16 && cs.items.some(function (x) { return x.indexOf('robots.txt') >= 0; }) && cs.items.some(function (x) { return x.indexOf('sitemap.xml') >= 0; }) && !cs.items.some(function (x) { return x.indexOf('og-clear') >= 0 || x.indexOf('ads.txt') >= 0; }), 'exercise=' + exCount);
+    var deDict = await v118CacheGet('mindgarden-v124', 'i18n/de.js?v=124');
+    var deTxt = deDict ? await deDict.text() : '';
+    ck('sw124 live: de dict cached under ?v=124 with the new backup-file key', !!deDict && deTxt.indexOf('"⬇️ 백업 파일로 저장"') >= 0 && deTxt.indexOf('"정답!"') >= 0, deDict ? deTxt.length + ' B' : 'miss');
+    var deTr = WL.eval("L('⬇️ 백업 파일로 저장', '⬇️ Save backup file', '⬇️ 保存为备份文件') + '|' + L('정답!', 'Correct!', '答对了！')");
+    ck('sw124 live: de page loads the ?v=124 dict (Als Backup-Datei speichern|Richtig!)', deTr === 'Als Backup-Datei speichern|Richtig!', deTr);
+    ck('sw124 live: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    finish('sw124');
+  }
+  window.runSw124 = runSw124;
+
+  // ============================================================ mode: v124 helpers
+  async function v124ResetSw() {
+    try { var rs = await navigator.serviceWorker.getRegistrations(); for (var i = 0; i < rs.length; i++) { try { await rs[i].unregister(); } catch (e) {} } } catch (e) {}
+    try { var ks = await caches.keys(); for (var j = 0; j < ks.length; j++) if (ks[j].indexOf('mindgarden-') === 0) await caches.delete(ks[j]); } catch (e) {}
+    await sleep(200);
+  }
+  async function v124Load(w, h, lang, extra, keep) {
+    var W = await v118Load(w, h, lang, extra, keep);
+    await sleep(200);
+    try { var sb = W.document.getElementById('swLaterBtn'); if (sb) sb.click(); } catch (e) {}
+    return W;
+  }
+  // unwrap every @media block whose media text contains `kind` ('print' | 'prefers-reduced-motion') into a late <style>
+  function v124UnwrapMedia(W, kind) {
+    var d = W.document, sheets = d.styleSheets, out = [];
+    for (var i = 0; i < sheets.length; i++) {
+      var rules; try { rules = sheets[i].cssRules; } catch (e) { continue; }
+      for (var j = 0; j < rules.length; j++) {
+        var r = rules[j];
+        try {
+          if (r.type === 4 && r.media && r.media.mediaText && r.media.mediaText.indexOf(kind) >= 0) {
+            for (var k = 0; k < r.cssRules.length; k++) out.push(r.cssRules[k].cssText);
+          }
+        } catch (e2) {}
+      }
+    }
+    var st = d.createElement('style'); st.id = 'v124unwrapped_' + kind.replace(/[^a-z]/g, '');
+    st.textContent = out.join('\n');
+    d.head.appendChild(st);
+    void d.body.offsetWidth;
+    return out.length;
+  }
+  function v124PatchReduced(W, on) {
+    if (!W.__v124origMM) W.__v124origMM = W.matchMedia;
+    if (on) {
+      W.matchMedia = function (q) {
+        if (String(q).indexOf('prefers-reduced-motion') >= 0) return { matches: true, media: String(q), addEventListener: function () {}, removeEventListener: function () {}, addListener: function () {}, removeListener: function () {} };
+        return W.__v124origMM.call(W, q);
+      };
+    } else {
+      W.matchMedia = W.__v124origMM;
+    }
+  }
+  function v124AnimStill(W, el, pseudo) {
+    var cs = W.getComputedStyle(el, pseudo || null);
+    if (!pseudo) {
+      if (!cs.animationName || cs.animationName === 'none') return false;
+      var dur = parseFloat(cs.animationDuration) || 0;
+      return dur > 0.002 || cs.animationIterationCount !== '1';
+    }
+    return false;
+  }
+  // scan every element (and its ::before/::after that actually exist) for animations still running after reduced-motion CSS is applied
+  function v124RmScan(W) {
+    var d = W.document, moving = [], movingP = [], checked = 0, instant = 0, none = 0, pseudoSeen = 0;
+    var els = d.querySelectorAll('body *');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      var cs = W.getComputedStyle(el);
+      checked++;
+      if (cs.animationName && cs.animationName !== 'none') {
+        var dur = parseFloat(cs.animationDuration) || 0, cnt = cs.animationIterationCount;
+        if (dur > 0.002 || cnt !== '1') moving.push((el.id || (typeof el.className === 'string' ? el.className.split(/\s+/)[0] : '') || el.tagName) + ':' + cs.animationName + ':' + cs.animationDuration + 'x' + cnt);
+        else instant++;
+      } else none++;
+      for (var pi = 0; pi < 2; pi++) {
+        var ps = pi ? '::after' : '::before';
+        var pcs;
+        try { pcs = W.getComputedStyle(el, ps); } catch (e) { continue; }
+        if (!pcs || !pcs.content || pcs.content === 'none' || pcs.content === 'normal') continue;
+        pseudoSeen++;
+        if (pcs.animationName && pcs.animationName !== 'none') {
+          var pdur = parseFloat(pcs.animationDuration) || 0, pcnt = pcs.animationIterationCount;
+          if (pdur > 0.002 || pcnt !== '1') movingP.push((el.id || (typeof el.className === 'string' ? el.className.split(/\s+/)[0] : '') || el.tagName) + ps + ':' + pcs.animationName + ':' + pcs.animationDuration + 'x' + pcnt);
+          else instant++;
+        }
+      }
+    }
+    return { checked: checked, pseudoSeen: pseudoSeen, instant: instant, none: none, moving: moving.slice(0, 8), movingN: moving.length, movingP: movingP.slice(0, 8), movingPN: movingP.length };
+  }
+
+  // ============================================================ mode: rm124 (prefers-reduced-motion audit & upgrade)
+  async function runRm124() {
+    window.QA.data = {};
+    var W, d, i;
+    var rawIdx = await (await fetch('./index.html?raw=' + Date.now())).text();
+    var rawAbout = await (await fetch('./about.html?raw=' + Date.now())).text();
+    var rawPriv = await (await fetch('./privacy.html?raw=' + Date.now())).text();
+    await v124ResetSw();
+    window.__qerr.length = 0;
+
+    // ---------------- A. static: rules shipped
+    ck('rm124 static: global reduced-motion block excludes the 5 game timer bars (information, not decoration)', rawIdx.indexOf('*:not(#digitsRing):not(#stTimerBar):not(#wBar):not(#calcTimerBar):not(#nbTimerBar) { transition: none !important; animation: none !important; }') >= 0, '');
+    ck('rm124 static: pseudo-elements cover ::before/::after with instant end frame (.001ms, 1 iteration, no delay)', rawIdx.indexOf('*::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }') >= 0, '');
+    ck('rm124 static: html scroll-behavior auto !important under reduced motion', rawIdx.indexOf('    html { scroll-behavior: auto !important; }') >= 0, '');
+    ck('rm124 static: about.html has reduced-motion scroll-behavior rule', rawAbout.indexOf('@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }') >= 0, '');
+    ck('rm124 static: privacy.html has 0 animations / transitions / keyframes (nothing to disable)', !/(^|[^-\w])animation\s*:|(^|[^-\w])transition\s*:|@keyframes/.test(rawPriv), '');
+
+    // ---------------- B. normal motion state (baseline)
+    W = await v124Load(390, 844, 'ko', v118SeedOpts('ko', {}));
+    d = W.document;
+    var cs = function (el, p) { return el ? W.getComputedStyle(el)[p] : 'missing'; };
+    var crsGo = d.querySelector('#courseBody .crs-go');
+    ck('rm124 normal: baseline — html scroll-behavior smooth', W.getComputedStyle(d.documentElement).scrollBehavior === 'smooth', W.getComputedStyle(d.documentElement).scrollBehavior);
+    ck('rm124 normal: baseline — decorative ctaSheen runs on .crs-go::after', !!crsGo && W.getComputedStyle(crsGo, '::after').animationName === 'ctaSheen', crsGo ? W.getComputedStyle(crsGo, '::after').animationName : 'no crs-go');
+    ck('rm124 normal: baseline — reduceMotion() false, scrollBehavior() smooth', W.eval('reduceMotion()') === false && W.eval('scrollBehavior()') === 'smooth', String(W.eval('reduceMotion()')) + '/' + W.eval('scrollBehavior()'));
+    // count pseudo-element animations declared in the stylesheet (audit number)
+    var pseudoAnimRules = W.eval("(function(){ var n=0, names=[]; try { for (var i=0;i<document.styleSheets.length;i++){ var rs=document.styleSheets[i].cssRules; for (var j=0;j<rs.length;j++){ var r=rs[j]; if (r.type===1 && /::(before|after)/.test(r.selectorText||'') && r.style && r.style.animationName && r.style.animationName !== 'none'){ n++; if (names.length<12) names.push(r.style.animationName); } } } } catch(e){} return {n:n,names:names}; })()");
+    window.QA.data.pseudoAnimRules = pseudoAnimRules;
+
+    // ---------------- C. apply the real @media (prefers-reduced-motion: reduce) rules (unwrapped into a late stylesheet)
+    var nRm = v124UnwrapMedia(W, 'prefers-reduced-motion');
+    ck('rm124: reduced-motion rules found (>= 20 inner rules across 14 media blocks)', nRm >= 20, 'inner=' + nRm);
+    ck('rm124: html scroll-behavior becomes auto', W.getComputedStyle(d.documentElement).scrollBehavior === 'auto', W.getComputedStyle(d.documentElement).scrollBehavior);
+    ck('rm124: .crs-go::after ctaSheen disabled (decorative)', W.getComputedStyle(crsGo, '::after').animationName === 'none' || parseFloat(W.getComputedStyle(crsGo, '::after').animationDuration) <= 0.002, W.getComputedStyle(crsGo, '::after').animationName + ' ' + W.getComputedStyle(crsGo, '::after').animationDuration);
+    ck('rm124: element transitions off (.hub-card transition-duration 0s)', cs(d.querySelector('.hub-card'), 'transitionDuration') === '0s', cs(d.querySelector('.hub-card'), 'transitionDuration'));
+
+    // ---------------- D. timer bars (functional countdown) keep their transitions: direct exclusion test for all 5 + live game
+    var host = d.createElement('div'); host.id = 'v124tbarProbe'; host.style.cssText = 'position:fixed;left:-9999px;top:0'; d.body.appendChild(host);
+    var tbarIds = ['digitsRing', 'stTimerBar', 'wBar', 'calcTimerBar', 'nbTimerBar'];
+    var tbarOk = [], tbarBad = [];
+    tbarIds.forEach(function (id) {
+      var el = d.createElement(id === 'digitsRing' ? 'circle' : 'i');
+      el.id = id; el.style.transition = 'width 3000ms linear';
+      host.appendChild(el);
+      var td = W.getComputedStyle(el).transitionDuration;
+      if (td === '3s') tbarOk.push(id); else tbarBad.push(id + '=' + td);
+    });
+    var ctrl = d.createElement('i'); ctrl.style.transition = 'width 3000ms linear'; host.appendChild(ctrl);
+    ck('rm124: all 5 game timer bars keep their inline countdown transition under reduced motion', tbarOk.length === 5, 'ok=' + tbarOk.join(',') + ' bad=' + tbarBad.join(','));
+    ck('rm124: control element (no timer-bar id) has its transition removed', W.getComputedStyle(ctrl).transitionDuration === '0s', W.getComputedStyle(ctrl).transitionDuration);
+    host.remove();
+
+    // ---------------- E. pseudo-element state marks: instantly end-framed → still visible (not hidden by reducing motion)
+    var probe = d.createElement('div'); probe.id = 'v124rmProbe';
+    probe.style.cssText = 'position:fixed;left:-9999px;top:0;width:320px;pointer-events:none';
+    probe.innerHTML =
+      '<div class="crs-item"><button type="button" class="crs-go">Probe</button></div>' +
+      '<div class="res-card" style="position:relative"><i class="res-badge"></i></div>' +
+      '<div class="hub-prog"><div class="hub-prog-track"><i style="width:50%"></i></div></div>' +
+      '<div class="digit-row ok"></div>' +
+      '<div class="wcell sel"></div>' +
+      '<div class="trcell done" data-o="3"></div>' +
+      '<div class="mcard matched"><div class="mcard-front"></div></div>' +
+      '<div class="ring max"></div>' +
+      '<span class="badge">Probe</span>' +
+      '<div class="stage-banner" style="--sb: var(--cognitive)"><span class="sb-ico"></span><b>x</b></div>' +
+      '<span class="float-chip">x</span>' +
+      '<div class="res-bench"></div>' +
+      '<div class="shock-ring"></div>' +
+      '<div class="stroop-card"></div>' +
+      '<div class="calc-card"></div>' +
+      '<div class="diffcell correct"></div>' +
+      '<div class="pad lit"></div>' +
+      '<div class="numcell pop"></div>' +
+      '<div class="ready-count"></div>';
+    d.body.appendChild(probe);
+    void probe.offsetWidth;
+
+    // state marks remain visible
+    var prStyle = function (sel, ps) { var el = probe.querySelector(sel); return el ? W.getComputedStyle(el, ps) : null; };
+    var okMarks = [], badMarks = [];
+    [['.digit-row.ok', '::after', '✓'], ['.wcell.sel', '::after', '✓'], ['.trcell.done', '::after', '3'], ['.mcard.matched .mcard-front', '::before', '✓']].forEach(function (x) {
+      var s0 = prStyle(x[0], x[1]);
+      if (s0 && s0.content.indexOf(x[2]) >= 0 && s0.opacity === '1' && parseFloat(s0.animationDuration) <= 0.002 && s0.animationIterationCount === '1') okMarks.push(x[0]); else badMarks.push(x[0] + ':' + (s0 ? (s0.content + '/' + s0.opacity + '/' + s0.animationDuration + '/' + s0.animationIterationCount) : 'missing'));
+    });
+    ck('rm124: state checkmarks (digit-row ok · wcell sel · trcell done · matched card ✓) stay visible via instant end frame', okMarks.length === 4, 'ok=' + okMarks.length + ' bad=' + badMarks.join(' ; '));
+
+    // decorative pseudo sheens/rings: none still animating
+    var scanP = { moving: [], movingP: [], bad: [] };
+    ['.res-card', '.res-badge', '.hub-prog-track i', '.crs-go', '.badge', '.ring.max', '.shock-ring', '.stroop-card', '.calc-card', '.diffcell.correct', '.pad.lit', '.numcell.pop', '.mcard.matched', '.mcard.matched .mcard-front', '.ready-count', '.res-bench', '.stage-banner'].forEach(function (sel) {
+      var el = probe.querySelector(sel); if (!el) { scanP.bad.push('missing ' + sel); return; }
+      for (var pi = 0; pi < 2; pi++) {
+        var ps = pi ? '::after' : '::before';
+        var pcs = W.getComputedStyle(el, ps);
+        if (!pcs || !pcs.content || pcs.content === 'none' || pcs.content === 'normal') continue;
+        if (pcs.animationName && pcs.animationName !== 'none') {
+          var dur = parseFloat(pcs.animationDuration) || 0;
+          if (dur > 0.002 || pcs.animationIterationCount !== '1') scanP.bad.push(sel + ps + ':' + pcs.animationName + ':' + pcs.animationDuration + 'x' + pcs.animationIterationCount);
+        }
+      }
+      var ec = W.getComputedStyle(el);
+      if (ec.animationName && ec.animationName !== 'none') {
+        var ed = parseFloat(ec.animationDuration) || 0;
+        if (ed > 0.002 || ec.animationIterationCount !== '1') scanP.bad.push(sel + ':el:' + ec.animationName + ':' + ec.animationDuration + 'x' + ec.animationIterationCount);
+      }
+    });
+    ck('rm124: every decorative FX probe (res-card sheen, medalGlow, hub-prog sheen, badge sheen, ringHalo, shock-ring::after, stroop/calc sheen, ringOut, padRing, checkFade…) is stopped or instant', scanP.bad.length === 0, scanP.bad.slice(0, 6).join(' ; '));
+
+    // full DOM scan for anything still moving
+    var scan = v124RmScan(W);
+    window.QA.data.scan = { checked: scan.checked, pseudoSeen: scan.pseudoSeen, instant: scan.instant, none: scan.none, movingN: scan.movingN, movingPN: scan.movingPN };
+    ck('rm124: full DOM scan — no element or pseudo-element still animates (moving 0)', scan.movingN === 0 && scan.movingPN === 0, 'el=' + scan.moving.slice(0, 4).join(',') + ' | pseudo=' + scan.movingP.slice(0, 4).join(','));
+    probe.remove();
+    ck('rm124: full DOM scan covered ' + scan.checked + ' elements and ' + scan.pseudoSeen + ' pseudo-elements', scan.checked > 200 && scan.pseudoSeen > 20, 'checked=' + scan.checked + ' pseudoSeen=' + scan.pseudoSeen);
+
+    // ---------------- F. JS reduceMotion() flows stay 100% functional (matchMedia patched to reduced)
+    v124PatchReduced(W, true);
+    ck('rm124 JS: reduceMotion() true + scrollBehavior() auto when the OS asks for reduced motion', W.eval('reduceMotion()') === true && W.eval('scrollBehavior()') === 'auto', W.eval('reduceMotion()') + '/' + W.eval('scrollBehavior()'));
+    // FX helpers early-return
+    W.eval("confetti(); miniConfetti(document.body); floatChip(document.body, '+1'); sparkBurst(document.body, 8); rippleRing(document.body); shockRing(document.body);");
+    await sleep(120);
+    var fxEls = d.querySelectorAll('.cf, .float-chip, .spark, .ripple-ring, .shock-ring').length;
+    ck('rm124 JS: confetti / floatChip / sparkBurst / rippleRing / shockRing / miniConfetti create 0 FX nodes under reduced motion', fxEls === 0, 'fx=' + fxEls);
+    // pulsePop early-return
+    var pp = d.getElementById('todayDate');
+    W.eval("pulsePop(document.getElementById('todayDate'))");
+    ck('rm124 JS: pulsePop() no-ops under reduced motion (no .g-pop class)', !pp.classList.contains('g-pop'), pp.className);
+    // stageBanner: appears, visible, announced, auto-removed (no animation)
+    W.stageBanner('축소 모션 테스트', '부제');
+    await sleep(120);
+    var sb = d.querySelector('.stage-banner');
+    ck('rm124 JS: stageBanner shows visible banner (opacity 1, no animation) with role=status', !!sb && sb.getAttribute('role') === 'status' && W.getComputedStyle(sb).opacity === '1' && W.getComputedStyle(sb).animationName === 'none' && norm(sb.textContent).indexOf('축소 모션 테스트') >= 0, sb ? W.getComputedStyle(sb).opacity + '/' + W.getComputedStyle(sb).animationName : 'missing');
+    await sleep(1650);
+    ck('rm124 JS: stageBanner auto-removes after its timers (no leftover banner)', !d.querySelector('.stage-banner'), d.querySelectorAll('.stage-banner').length);
+    // #rpSheet flow with reduced motion (clipboard rejects → fallback sheet)
+    var clip = v118ClipStub(W, true);
+    W.showCat('health'); await sleep(240);
+    d.getElementById('rpBtn').click();
+    var shOk = await waitFor(function () { var sh = d.getElementById('rpSheet'); return sh && sh.classList.contains('open'); }, 1500, 40);
+    await sleep(120);
+    var rpSh = d.getElementById('rpSheet');
+    ck('rm124 JS: Doctor Summary #rpSheet opens under reduced motion (clipboard fallback)', !!rpSh && rpSh.classList.contains('open') && shOk, '');
+    var rpCard = rpSh ? rpSh.querySelector('.sheet-card') : null;
+    ck('rm124 JS: #rpSheet card visible at rest (opacity 1, no slide-up animation), textarea filled', !!rpCard && W.getComputedStyle(rpCard).opacity === '1' && W.getComputedStyle(rpCard).animationName === 'none' && (d.getElementById('rpText') || {}).value.length > 80, rpCard ? W.getComputedStyle(rpCard).opacity + '/' + W.getComputedStyle(rpCard).animationName : 'missing');
+    // closing skips the closing animation via shutSheet(reduce) → immediately not open
+    W.shutSheet(rpSh);
+    ck('rm124 JS: shutSheet closes instantly under reduced motion (no .closing class)', !rpSh.classList.contains('open') && !rpSh.classList.contains('closing'), rpSh.className);
+    W.showCat('home'); await sleep(180);
+
+    // ---------------- G. games stay playable under reduced motion + countdown bars still tick
+    W.openGames('stroop');
+    await waitFor(function () { return !!d.getElementById('stTimerBar'); }, 9000, 80);
+    var stBar = d.getElementById('stTimerBar');
+    ck('rm124 game stroop: #stTimerBar appears and keeps a running width transition (countdown visible)', !!stBar && parseFloat(W.getComputedStyle(stBar).transitionDuration) > 1 && W.getComputedStyle(stBar).transitionProperty.indexOf('width') >= 0, stBar ? W.getComputedStyle(stBar).transitionDuration + ' / ' + W.getComputedStyle(stBar).transitionProperty : 'no bar');
+    // play one stroop answer: click the button whose data-c matches the word ink color
+    var stInfo = W.eval("(function(){ try { var w = document.querySelector('#gameAlt .stroop-word'); var m = w ? w.style.color : ''; var btns = document.querySelectorAll('#gameAlt .swbtn'); var idx = -1; for (var i=0;i<btns.length;i++){ if (btns[i].style.getPropertyValue('--swc') && m && btns[i].style.getPropertyValue('--swc').length && w.style.color) {} } return { q: stQ, score: stScore, n: btns.length, wordColor: m, sw: Array.prototype.map.call(btns, function(b){ return b.dataset.c; }).join(',') }; } catch(e){ return {err:String(e)}; })()");
+    ck('rm124 game stroop: round rendered with 4 colour buttons under reduced motion', !!stInfo && stInfo.n === 4, JSON.stringify(stInfo).slice(0, 120));
+    if (stInfo && stInfo.n === 4) { var okBtn = d.querySelector('#gameAlt .swbtn[data-c="0"]'); if (okBtn) { okBtn.click(); await sleep(200); } }
+    ck('rm124 game stroop: clicking an answer advances the round (or shows result) without errors', window.__qerr.length === 0 && (W.eval('stQ') >= 1 || !!d.querySelector('#gameResult .res-card') || W.eval('stLives') < 3), 'q=' + W.eval('stQ') + ' lives=' + W.eval('stLives'));
+    W.closeGames(); await sleep(200);
+
+    // calc timer bar
+    W.openGames('calc');
+    await waitFor(function () { return !!d.getElementById('calcTimerBar'); }, 9000, 80);
+    var ctBar = d.getElementById('calcTimerBar');
+    ck('rm124 game calc: #calcTimerBar keeps a running width transition + role=progressbar', !!ctBar && parseFloat(W.getComputedStyle(ctBar).transitionDuration) > 1 && !!ctBar.closest('[role="progressbar"]'), ctBar ? W.getComputedStyle(ctBar).transitionDuration : 'no bar');
+    W.closeGames(); await sleep(200);
+
+    // digits ring (stroke transition)
+    W.openGames('digits');
+    await waitFor(function () { return !!d.getElementById('digitsRing'); }, 9000, 80);
+    await sleep(160);
+    var dgRing = d.getElementById('digitsRing');
+    ck('rm124 game digits: #digitsRing keeps its stroke-dashoffset countdown transition', !!dgRing && W.getComputedStyle(dgRing).transitionProperty.indexOf('stroke-dashoffset') >= 0 && parseFloat(W.getComputedStyle(dgRing).transitionDuration) > 0, dgRing ? W.getComputedStyle(dgRing).transitionProperty + ' ' + W.getComputedStyle(dgRing).transitionDuration : 'no ring');
+    W.closeGames(); await sleep(200);
+
+    // game flow still works end-to-end with reduced motion: seq correct → gameSrFb, wrong → result card
+    var srEl = d.getElementById('gameSrFb');
+    W.openGames('seq');
+    var seqReady = await waitFor(function () { var m = d.getElementById('seqMsg'); return d.querySelectorAll('#seqPads .pad').length === 4 && m && norm(m.textContent).indexOf('이제 같은 순서로') >= 0; }, 12000, 60);
+    ck('rm124 game seq: starts under reduced motion', !!seqReady, '');
+    if (seqReady) {
+      var seqArr = W.eval('seqArr');
+      var pads = d.querySelectorAll('#seqPads .pad');
+      pads[seqArr[0]].click(); await sleep(150);
+      ck('rm124 game seq: correct pad announces 정답! via #gameSrFb (sr feedback unaffected)', String(srEl.textContent).replace(/\u200B/g, '').trim() === '정답!', String(srEl.textContent));
+      var wrongPad = (seqArr[1] + 1) % 4; if (wrongPad === seqArr[1]) wrongPad = (seqArr[1] + 2) % 4;
+      pads[wrongPad].click(); await sleep(420);
+      ck('rm124 game seq: wrong pad → result card renders, no FX nodes spawned (confetti/chips skipped)', !!d.querySelector('#gameResult .res-card') && d.querySelectorAll('.cf, .float-chip, .spark, .ripple-ring, .shock-ring').length === 0, 'fx=' + d.querySelectorAll('.cf, .float-chip, .spark, .ripple-ring, .shock-ring').length);
+    }
+    W.closeGames(); await sleep(200);
+    v124PatchReduced(W, false);
+    ck('rm124: reduceMotion() back to false after unpatch, scrollBehavior() smooth', W.eval('reduceMotion()') === false && W.eval('scrollBehavior()') === 'smooth', W.eval('reduceMotion()') + '/' + W.eval('scrollBehavior()'));
+    ck('rm124: console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
+    finish('rm124');
+  }
+  window.runRm124 = runRm124;
+
+  // ============================================================ mode: print124 (main app @media print + Doctor Summary print)
+  async function runPrint124() {
+    window.QA.data = {};
+    var rawIdx = await (await fetch('./index.html?raw=' + Date.now())).text();
+    var rawAbout = await (await fetch('./about.html?raw=' + Date.now())).text();
+    var rawPriv = await (await fetch('./privacy.html?raw=' + Date.now())).text();
+    ck('print124 static: index.html has exactly one @media print block', (rawIdx.match(/@media print/g) || []).length === 1, (rawIdx.match(/@media print/g) || []).length);
+    ck('print124 static: about.html + privacy.html print blocks intact', rawAbout.indexOf('@media print') >= 0 && rawPriv.indexOf('@media print') >= 0 && rawAbout.indexOf('body * { color: #000000 !important; background: transparent !important;') >= 0 && rawPriv.indexOf('body * { color: #000000 !important; background: transparent !important;') >= 0, '');
+    ck('print124 static: about.html PubMed 25771249 ×10 still present', (rawAbout.match(/pubmed\.ncbi\.nlm\.nih\.gov\/25771249\//g) || []).length === 10, '');
+    await v124ResetSw();
+    window.__qerr.length = 0;
+    var W = await v124Load(390, 844, 'ko', v118SeedOpts('ko', {}));
+    var d = W.document;
+    var cs = function (el, p) { return el ? W.getComputedStyle(el)[p] : 'missing'; };
+    var nav = d.querySelector('.tabs.bottombar');
+    ck('print124 screen: bottom tab bar visible before print emulation', !!nav && cs(nav, 'display') !== 'none', cs(nav, 'display'));
+    ck('print124 screen: .wrap is grid on home (desktop?) / visible', cs(d.querySelector('.wrap'), 'display') !== 'none', cs(d.querySelector('.wrap'), 'display'));
+
+    // ---------------- apply the real @media print rules (unwrapped)
+    var nPr = v124UnwrapMedia(W, 'print');
+    ck('print124: @media print rules found & applied (unwrap)', nPr >= 12, 'inner=' + nPr);
+    ck('print124: body white paper + black ink', W.getComputedStyle(d.body).backgroundColor === 'rgb(255, 255, 255)' && W.getComputedStyle(d.body).color === 'rgb(0, 0, 0)', W.getComputedStyle(d.body).backgroundColor + ' / ' + W.getComputedStyle(d.body).color);
+    ck('print124: html white background too', W.getComputedStyle(d.documentElement).backgroundColor === 'rgb(255, 255, 255)', W.getComputedStyle(d.documentElement).backgroundColor);
+    ck('print124: bottom tab bar hidden (.tabs.bottombar)', cs(nav, 'display') === 'none', cs(nav, 'display'));
+    ck('print124: .wrap normal block, max-width none, no bottom nav padding', cs(d.querySelector('.wrap'), 'display') === 'block' && cs(d.querySelector('.wrap'), 'maxWidth') === 'none' && cs(d.querySelector('.wrap'), 'paddingBottom') === '0px', cs(d.querySelector('.wrap'), 'display') + '/' + cs(d.querySelector('.wrap'), 'maxWidth') + '/' + cs(d.querySelector('.wrap'), 'paddingBottom'));
+
+    // floating chrome / banners / FX are hidden
+    d.body.insertAdjacentHTML('beforeend', '<div class="stage-banner" id="v124pSb">x</div><span class="float-chip" id="v124pFc">x</span><div class="sw-update" id="v124pSw">x</div><div class="toast" id="v124pTs">x</div><i class="cf" id="v124pCf"></i><i class="spark" id="v124pSp"></i><i class="ripple-ring" id="v124pRr"></i><i class="shock-ring" id="v124pSr"></i>');
+    var hiddenIds = ['v124pSb', 'v124pFc', 'v124pSw', 'v124pTs', 'v124pCf', 'v124pSp', 'v124pRr', 'v124pSr'];
+    var notHidden = hiddenIds.filter(function (id) { return cs(d.getElementById(id), 'display') !== 'none'; });
+    ck('print124: stage-banner / float-chip / sw-update / toast / confetti / spark / ripple / shock-ring all hidden', notHidden.length === 0, notHidden.join(','));
+    hiddenIds.forEach(function (id) { var e = d.getElementById(id); if (e) e.remove(); });
+    var pill = d.getElementById('gComboPill');
+    ck('print124: combo pill #gComboPill hidden (or absent)', !pill || cs(pill, 'display') === 'none', pill ? cs(pill, 'display') : 'absent');
+    // nav tools in daynav hidden
+    var toolBtn = d.querySelector('.daynav .tool-btn'), dnBtn = d.querySelector('.daynav .dn');
+    ck('print124: daynav arrows + tool icons hidden', (!toolBtn || cs(toolBtn, 'display') === 'none') && (!dnBtn || cs(dnBtn, 'display') === 'none'), cs(toolBtn, 'display') + '/' + cs(dnBtn, 'display'));
+    // today date still printed
+    ck('print124: content stays visible (hero + today date + categories text present)', norm(d.getElementById('todayDate').textContent).length > 0 && cs(d.getElementById('todayDate'), 'display') !== 'none' && d.querySelectorAll('.category').length >= 5, norm(d.getElementById('todayDate').textContent));
+
+    // game screen overlay hidden even when opened
+    W.openGames('memory'); await sleep(260);
+    ck('print124: open game screen (.gscreen) hidden in print', cs(d.getElementById('gameScreen'), 'display') === 'none' && cs(d.getElementById('gameScreen'), 'visibility') !== 'hidden', cs(d.getElementById('gameScreen'), 'display'));
+    W.closeGames(); await sleep(160);
+
+    // open settings sheet → sheet overlay hidden, app content prints
+    W.openSettings(); await sleep(260);
+    ck('print124: open settings sheet is hidden in print (chrome), app content stays', cs(d.getElementById('settings'), 'display') === 'none' && cs(d.querySelector('.wrap'), 'display') === 'block', cs(d.getElementById('settings'), 'display') + '/' + cs(d.querySelector('.wrap'), 'display'));
+    W.closeSettings(); await sleep(160);
+
+    // ---------------- Doctor Summary print: only the summary sheet is printed
+    v118ClipStub(W, true);
+    W.showCat('health'); await sleep(260);
+    var rpBtn = d.getElementById('rpBtn');
+    ck('print124: Doctor Summary button present in health tab', !!rpBtn, '');
+    if (rpBtn) rpBtn.click();
+    await waitFor(function () { var sh = d.getElementById('rpSheet'); return sh && sh.classList.contains('open'); }, 1500, 40);
+    await sleep(140);
+    var sh = d.getElementById('rpSheet');
+    ck('print124 summary: #rpSheet opened via clipboard fallback', !!sh && sh.classList.contains('open'), '');
+    if (sh) {
+      ck('print124 summary: sheet prints as static white block (position static, white bg)', cs(sh, 'display') === 'block' && cs(sh, 'position') === 'static' && cs(sh, 'backgroundColor') === 'rgb(255, 255, 255)', cs(sh, 'display') + '/' + cs(sh, 'position') + '/' + cs(sh, 'backgroundColor'));
+      var card = sh.querySelector('.sheet-card');
+      ck('print124 summary: card white, full height, opaque, no animation', cs(card, 'backgroundColor') === 'rgb(255, 255, 255)' && cs(card, 'overflowY') === 'visible' && cs(card, 'maxHeight') === 'none' && cs(card, 'opacity') === '1' && cs(card, 'animationName') === 'none', cs(card, 'backgroundColor') + '/' + cs(card, 'overflowY') + '/' + cs(card, 'maxHeight') + '/' + cs(card, 'opacity') + '/' + cs(card, 'animationName'));
+      ck('print124 summary: app behind is hidden (body:has(#rpSheet.open) > .wrap)', cs(d.querySelector('.wrap'), 'display') === 'none', cs(d.querySelector('.wrap'), 'display'));
+      ck('print124 summary: #rpCopy + #rpHint hidden, title black', cs(d.getElementById('rpCopy'), 'display') === 'none' && cs(d.getElementById('rpHint'), 'display') === 'none' && cs(d.getElementById('rpTitle'), 'color') === 'rgb(0, 0, 0)', cs(d.getElementById('rpCopy'), 'display') + '/' + cs(d.getElementById('rpHint'), 'display') + '/' + cs(d.getElementById('rpTitle'), 'color'));
+      var ta = d.getElementById('rpText');
+      ck('print124 summary: #rpText borderless 13px, summary text present (30일 요약 + 수축기 혈압)', cs(ta, 'borderTopWidth') === '0px' && cs(ta, 'fontSize') === '13px' && ta.value.indexOf('[클리어 · 최근 30일 요약]') >= 0 && ta.value.indexOf('수축기 혈압') >= 0, cs(ta, 'borderTopWidth') + '/' + cs(ta, 'fontSize') + '/' + String(ta.value).slice(0, 30));
+      ck('print124 summary: text content black on the summary textarea', cs(ta, 'color') === 'rgb(0, 0, 0)', cs(ta, 'color'));
+      // close → app becomes visible again & sheet hidden
+      W.shutSheet(sh); await sleep(200);
+      ck('print124 summary: after closing, app content visible again and #rpSheet hidden (not open → display none)', cs(d.querySelector('.wrap'), 'display') !== 'none' && cs(sh, 'display') === 'none', cs(d.querySelector('.wrap'), 'display') + '/' + cs(sh, 'display'));
+    }
+    // brain checkup / risk cards: break-inside avoid
+    var bc = d.querySelector('.brain-card'), rx = d.querySelector('.rx-card');
+    ck('print124: health cards avoid page-break inside (.brain-card / .rx-card break-inside avoid)', (!bc || cs(bc, 'breakInside') === 'avoid') && (!rx || cs(rx, 'breakInside') === 'avoid'), cs(bc, 'breakInside') + '/' + cs(rx, 'breakInside'));
+    ck('print124: console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    finish('print124');
+  }
+  window.runPrint124 = runPrint124;
+
+  // ============================================================ mode: backup124 (dated .json export filename · file import · QuotaExceeded handling)
+  async function runBackup124() {
+    window.QA.data = {};
+    await v124ResetSw();
+    window.__qerr.length = 0;
+    var W = await v124Load(390, 844, 'ko', v118SeedOpts('ko', {}));
+    var d = W.document;
+    await sleep(120);
+
+    // ---------------- A. settings sheet: buttons + accessible file input
+    W.openSettings(); await sleep(260);
+    var dlBtn = d.getElementById('backupDlBtn');
+    ck('backup124: settings sheet has the "저장" backup-file download button', !!dlBtn && norm(dlBtn.textContent).indexOf('백업 파일로 저장') >= 0, dlBtn ? norm(dlBtn.textContent) : 'missing');
+    var fileBtn = d.querySelector('label.file-btn[for="backupFile"]'), fileInp = d.getElementById('backupFile');
+    ck('backup124: settings sheet has the labelled file import control (📂 백업 파일에서 불러오기)', !!fileBtn && norm(fileBtn.textContent).indexOf('백업 파일에서 불러오기') >= 0 && !!fileInp && fileInp.type === 'file' && /application\/json/.test(fileInp.accept), fileBtn ? norm(fileBtn.textContent) : 'missing');
+    ck('backup124: file input is hidden (sr-only) but keyboard/label reachable', fileInp && fileInp.classList.contains('sr-only') && !fileInp.hasAttribute('aria-hidden'), fileInp ? fileInp.className : '');
+    // layout: buttons fully inside the sheet card without overflow (ko 390)
+    var sheetCard = d.querySelector('#settings .sheet-card');
+    var inside = [dlBtn, fileBtn].every(function (b) { if (!b) return false; var r = b.getBoundingClientRect(), cr = sheetCard.getBoundingClientRect(); return r.width > 100 && r.left >= cr.left - 1 && r.right <= cr.right + 1 && r.height >= 44; });
+    ck('backup124: new buttons fit inside the sheet card and are ≥44px tall', inside, [dlBtn, fileBtn].map(function (b) { return b ? Math.round(b.getBoundingClientRect().width) + 'x' + Math.round(b.getBoundingClientRect().height) : 'missing'; }).join(' '));
+
+    // ---------------- B. filename hygiene
+    var now = new W.Date(), expDate = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    var expName = 'clear-backup-' + expDate + '.json';
+    var fn = W.backupFileName();
+    ck('backup124: backupFileName() = clear-backup-YYYY-MM-DD.json with today’s local date', fn === expName && /^clear-backup-\d{4}-\d{2}-\d{2}\.json$/.test(fn), fn);
+    // yesterday-view (dayOffset −2) must still use real today for the file name
+    W.eval('shiftDay(-2)'); await sleep(120);
+    var fn2 = W.backupFileName();
+    ck('backup124: file name uses real today even when viewing another day (dayOffset −2)', fn2 === expName, fn2);
+    W.eval('shiftDay(2)'); await sleep(120);
+
+    // ---------------- C. downloadBackup(): anchor download name + JSON blob content
+    var clicks = [];
+    W.eval("(function(){ window.__v124origClick = HTMLAnchorElement.prototype.click; window.__v124clicks = []; HTMLAnchorElement.prototype.click = function(){ window.__v124clicks.push({ download: this.download, href: this.href }); }; })()");
+    W.downloadBackup();
+    await sleep(120);
+    var cks = W.eval('window.__v124clicks') || [];
+    ck('backup124: downloadBackup() triggers exactly one anchor download named ' + expName, cks.length === 1 && cks[0].download === expName && String(cks[0].href).indexOf('blob:') === 0, JSON.stringify(cks).slice(0, 120));
+    var blobTxt = '';
+    try { var br = await W.fetch(cks[0].href); blobTxt = await br.text(); } catch (e) {}
+    var blobJ = null; try { blobJ = JSON.parse(blobTxt); } catch (e) {}
+    ck('backup124: downloaded blob is valid JSON with records + extras', !!blobJ && typeof blobJ === 'object' && !!blobJ._backup && !!blobJ._body && !!blobJ._brainHist && Object.keys(blobJ).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k); }).length === 12, blobTxt.length + ' chars');
+    ck('backup124: download message shown in the sheet', norm((d.getElementById('sheetMsg') || {}).textContent).indexOf('백업 파일을 저장했어요') >= 0, (d.getElementById('sheetMsg') || {}).textContent);
+    var copyRef = W.backupJsonText();
+    ck('backup124: downloaded JSON identical to copyBackup payload (backupJsonText)', blobTxt === copyRef, blobTxt.length + ' vs ' + copyRef.length);
+    W.eval("HTMLAnchorElement.prototype.click = window.__v124origClick;");
+
+    // ---------------- D. loadBackupFile(): file → restoreTxt → restoreBackup() round-trip
+    var origStoreRaw = W.localStorage.getItem('mindgarden_v1');
+    var fakeFile = new W.File([copyRef], expName, { type: 'application/json' });
+    W.loadBackupFile({ files: [fakeFile], value: 'C:\\fakepath\\' + expName });
+    await waitFor(function () { return (d.getElementById('restoreTxt') || {}).value === copyRef; }, 2500, 50);
+    ck('backup124: loadBackupFile() fills #restoreTxt with the chosen file content', d.getElementById('restoreTxt').value === copyRef, d.getElementById('restoreTxt').value.length);
+    ck('backup124: loaded message shown in the sheet', norm(d.getElementById('sheetMsg').textContent).indexOf('백업 파일을 불러왔어요') >= 0, d.getElementById('sheetMsg').textContent);
+    // clear store then restore → identical
+    W.eval('resetAll()'); await sleep(300);
+    d.getElementById('restoreTxt').value = copyRef;
+    W.confirm = function () { return true; };
+    W.restoreBackup(); await sleep(320);
+    var back = null; try { back = JSON.parse(W.localStorage.getItem('mindgarden_v1') || '{}'); } catch (e) {}
+    var expStore = JSON.parse(copyRef); delete expStore._backup;
+    ck('backup124: file → paste box → restoreBackup() restores the store byte-for-byte', JSON.stringify(back) === JSON.stringify(expStore), 'len=' + (W.localStorage.getItem('mindgarden_v1') || '').length);
+    // oversized file rejected cleanly
+    var beforeMsg = d.getElementById('sheetMsg').textContent;
+    W.loadBackupFile({ files: [{ size: 2000000, name: 'huge.json' }], value: 'x' });
+    await sleep(80);
+    ck('backup124: oversized file (>1.5MB) rejected with the existing invalid-backup message', norm(d.getElementById('sheetMsg').textContent).indexOf('백업 내용이 올바르지 않아요') >= 0, d.getElementById('sheetMsg').textContent);
+    var threwNull = '';
+    try { W.loadBackupFile(null); W.loadBackupFile({ files: [] }); } catch (e) { threwNull = e.message; }
+    ck('backup124: loadBackupFile(null / empty files) is a safe no-op', threwNull === '', threwNull);
+    W.closeSettings(); await sleep(140);
+
+    // ---------------- E. saveStore() QuotaExceededError resilience
+    window.__qerr.length = 0;
+    W.eval("(function(){ window.__v124toastN = 0; try { window.__v124mo = new MutationObserver(function(ms){ ms.forEach(function(m){ m.addedNodes.forEach(function(n){ if (n.nodeType===1 && n.classList && n.classList.contains('toast')) window.__v124toastN++; }); }); }); window.__v124mo.observe(document.body, { childList: true }); } catch(e){} })()");
+    var storeBefore = W.localStorage.getItem('mindgarden_v1');
+    var exBefore = (W.eval("JSON.stringify(store)") || '');
+    W.eval("(function(){ var P = window.Storage.prototype; window.__v124set = P.setItem; P.setItem = function(k, v){ if (k === 'mindgarden_v1') { throw new DOMException('quota', 'QuotaExceededError'); } return window.__v124set.call(this, k, v); }; })()");
+    var r1 = W.eval('saveStore()');
+    await sleep(120);
+    var toastTxt = Array.prototype.map.call(d.querySelectorAll('.toast'), function (t) { return norm(t.textContent); }).join('|');
+    var toastN1 = W.eval('window.__v124toastN');
+    ck('backup124 quota: saveStore() returns false and shows the storage toast', r1 === false && toastTxt.indexOf('기기에 저장하지 못했어요') >= 0, 'ret=' + r1 + ' toast=' + toastTxt.slice(0, 50));
+    ck('backup124 quota: toast is a polite status region (role=status aria-live=polite)', (function () { var t = d.querySelector('.toast'); return !!t && t.getAttribute('role') === 'status' && t.getAttribute('aria-live') === 'polite'; })(), '');
+    // a second failing save must not re-toast
+    W.eval("updateExercise(5)");
+    await sleep(100);
+    W.eval("saveStore()");
+    await sleep(100);
+    ck('backup124 quota: repeated failures show the toast only once (saveFailNotified latch)', W.eval('window.__v124toastN') === 1, 'toasts=' + W.eval('window.__v124toastN'));
+    ck('backup124 quota: in-memory store keeps the user’s edit while localStorage stays readable (unchanged old copy)', W.eval("JSON.stringify(store)") !== exBefore && W.localStorage.getItem('mindgarden_v1') === storeBefore, 'storeLen=' + W.eval("JSON.stringify(store)").length);
+    // storage freed → next save succeeds, latch resets, localStorage catches up
+    W.eval("window.Storage.prototype.setItem = window.__v124set;");
+    var r2 = W.eval('saveStore()');
+    await sleep(100);
+    var afterRaw = W.localStorage.getItem('mindgarden_v1') || '';
+    ck('backup124 quota: after space is freed the next save succeeds, flag resets, localStorage has the latest edit', r2 === true && W.eval('saveFailNotified') === false && afterRaw.indexOf('"exercise":') >= 0 && afterRaw.length > 500, 'ret=' + r2 + ' flag=' + W.eval('saveFailNotified'));
+    W.eval("try { if (window.__v124mo) window.__v124mo.disconnect(); } catch(e){}");
+    // expected console.error('저장 실패') from the simulated quota is filtered out
+    window.__qerr = window.__qerr.filter(function (x) { return x.indexOf('저장 실패') < 0; });
+    ck('backup124: no unexpected js errors/rejections', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    finish('backup124');
+  }
+  window.runBackup124 = runBackup124;
+
+  // ============================================================ mode: shot124 (clean screenshots)
+  async function runShot124() {
+    var go = qs.get('go') || 'settings';
+    var lang = qs.get('lang') || 'ko';
+    var scheme = qs.get('scheme') || 'light';
+    var theme = qs.get('theme') || 'light';
+    var w0 = parseInt(qs.get('w') || '390', 10), h0 = parseInt(qs.get('h') || '844', 10);
+    var W, d;
+    await v124ResetSw();
+    if (go === 'about' || go === 'privacy') {
+      var pth = './' + go + '.html';
+      var rawTxt = await (await fetch(pth + '?raw=' + Date.now())).text();
+      if (scheme === 'dark') {
+        await v124LoadDocSrc(f, rawTxt.replace(/@media \(prefers-color-scheme: dark\)/g, '@media all'), lang, w0, h0);
+      } else {
+        await v118LoadOn(f, pth + '?qa124=' + Date.now(), w0, h0, lang, null, false);
+      }
+      await sleep(700);
+    } else if (go === 'print') {
+      W = await v124Load(w0, h0, lang, v118SeedOpts(lang, { theme: theme }));
+      d = W.document; d.documentElement.style.scrollBehavior = 'auto';
+      v124UnwrapMedia(W, 'print');
+      v118ClipStub(W, true);
+      W.showCat('health'); await sleep(260);
+      var b = d.getElementById('rpBtn'); if (b) b.click();
+      await waitFor(function () { var sh = d.getElementById('rpSheet'); return sh && sh.classList.contains('open'); }, 2000, 50);
+      await sleep(250);
+    } else if (go === 'settings') {
+      W = await v124Load(w0, h0, lang, v118SeedOpts(lang, { theme: theme }));
+      d = W.document; d.documentElement.style.scrollBehavior = 'auto';
+      W.openSettings(); await sleep(400);
+      var card = d.querySelector('#settings .sheet-card');
+      var dl = d.getElementById('backupDlBtn');
+      if (card && dl) card.scrollTop = Math.max(0, dl.offsetTop - 260);
+      await sleep(300);
+    }
+    d = f.contentWindow.document;
+    document.title = 'SHOT124 ' + go + ' ' + scheme + ' ' + theme + ' ' + lang + ' ' + w0;
+    out.textContent = '';
+    window.QA.ready = true; window.__done = true;
+  }
+  window.runShot124 = runShot124;
+
+
+  // ============================================================ mode: docs124
+  //  A. privacy.html explicit light/dark palette (matching about.html) — AA contrast on every visible text element
+  //  B. about.html regression (light/dark/print) + PubMed 25771249
+  //  C. manifest / OG / canonical / robots / sitemap / og:image meta audit
+  function v124LeafTextEls(root) {
+    var out = [], all = root.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i], tag = el.tagName;
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'BR' || tag === 'svg' || tag === 'SVG' || tag === 'noscript') continue;
+      if (el.getAttribute('aria-hidden') === 'true') continue;
+      var hasText = false;
+      for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && /[0-9A-Za-z\u00C0-\u024F\u0400-\u04FF\u0900-\u097F\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF]/.test(n.textContent)) { hasText = true; break; }
+      if (!hasText) continue;
+      var r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      out.push(el);
+    }
+    return out;
+  }
+  function v124ContrastScan(W, root) {
+    var els = v124LeafTextEls(root), fails = [], n = 0;
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      var ratio = v118MinContrast(W, el), need = v118AA(W, el);
+      n++;
+      if (ratio < need - 0.01) fails.push(norm(el.textContent).slice(0, 20) + ' ' + ratio + '<' + need);
+    }
+    return { n: n, fails: fails };
+  }
+  function v124Rgb(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+  async function v124LoadDocSrc(W, html, lang, w, h) {
+    seed(lang, null, true);
+    f.style.width = w + 'px'; f.style.height = h + 'px';
+    await new Promise(function (res) { var t = setTimeout(res, 4000); f.onload = function () { clearTimeout(t); setTimeout(res, 420); }; f.srcdoc = html; });
+    return f.contentWindow;
+  }
+  async function v124FetchStatus(u) {
+    try { var r = await fetch(u, { cache: 'no-store' }); return r.status; } catch (e) { return -1; }
+  }
+  async function runDocs124() {
+    window.QA.data = {};
+    var W, d, i, j;
+    var HL = { en: 'en', zh: 'zh-CN', hi: 'hi', es: 'es', fr: 'fr', pt: 'pt', ru: 'ru', de: 'de', ja: 'ja', ko: 'ko' };
+    var raw = {};
+    raw.privacy = await (await fetch('./privacy.html?raw=' + Date.now())).text();
+    raw.about = await (await fetch('./about.html?raw=' + Date.now())).text();
+    raw.index = await (await fetch('./index.html?raw=' + Date.now())).text();
+    raw.manifest = await (await fetch('./manifest.json?raw=' + Date.now())).text();
+    raw.robots = await (await fetch('./robots.txt?raw=' + Date.now())).text();
+    raw.sitemap = await (await fetch('./sitemap.xml?raw=' + Date.now())).text();
+    raw.sw = await (await fetch('./sw.js?raw=' + Date.now())).text();
+
+    // ---------------- A1. privacy raw source ----------------
+    var pv = raw.privacy;
+    ck('docs124 privacy: explicit light :root palette vars', /:root\s*\{[^}]*--bg:\s*#F4F7F6;[^}]*--surface:\s*#FFFFFF;[^}]*--ink:\s*#14231F;[^}]*--muted:\s*#4D625C;[^}]*--line:\s*#DCE6E2;/.test(pv), '');
+    ck('docs124 privacy: explicit dark @media palette matching about.html', /@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{[^}]*--bg:\s*#0B1412;[^}]*--surface:\s*#111D19;[^}]*--ink:\s*#E7F1EE;[^}]*--muted:\s*#9BB3AC;[^}]*--line:\s*#223730;/.test(pv), '');
+    ck('docs124 privacy: body sets background + color from tokens (no UA CanvasText reliance)', /body\s*\{[^}]*background:\s*var\(--bg\);[^}]*color:\s*var\(--ink\);/.test(pv) && /html\s*\{\s*background:\s*var\(--bg\);\s*\}/.test(pv), '');
+    ck('docs124 privacy: dark link color uses --mint-bright', /@media \(prefers-color-scheme: dark\)\s*\{\s*a\s*\{\s*color:\s*var\(--mint-bright\);\s*\}\s*\}/.test(pv), '');
+    ck('docs124 privacy: dual theme-color meta (light pine / dark #0B1412)', pv.indexOf('<meta name="theme-color" media="(prefers-color-scheme: light)" content="#0F4C3A">') >= 0 && pv.indexOf('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1412">') >= 0, '');
+    ck('docs124 privacy: print block overrides palette (body * black, white paper)', /@media print[\s\S]{0,700}body \* \{ color: #000000 !important; background: transparent !important;/.test(pv), '');
+    ck('docs124 privacy: print hides lang-sw + back-links', /@media print[\s\S]{0,400}\.lang-sw, \.back-links \{ display: none !important; \}/.test(pv), '');
+    ck('docs124 privacy: 10 lang buttons + no external <a> links + internal ./ & ./about.html ×10', (pv.match(/<button type="button" data-l="[a-z]{2}"/g) || []).length === 10 && !/<a\s[^>]*href="https?:/.test(pv) && (pv.match(/href="\.\/"/g) || []).length === 10 && (pv.match(/href="\.\/about\.html"/g) || []).length === 10, '');
+    ck('docs124 privacy: canonical + og:url + og:image + twitter card intact', pv.indexOf('<link rel="canonical" href="https://ohseungik47.github.io/Clear/privacy.html">') >= 0 && pv.indexOf('<meta property="og:url" content="https://ohseungik47.github.io/Clear/privacy.html">') >= 0 && pv.indexOf('<meta property="og:image" content="https://ohseungik47.github.io/Clear/assets/og-clear.png">') >= 0 && pv.indexOf('<meta name="twitter:card" content="summary_large_image">') >= 0, '');
+    ck('docs124 privacy: color-scheme meta still light dark', pv.indexOf('<meta name="color-scheme" content="light dark">') >= 0, '');
+    ck('docs124 privacy: focus-visible outline defined for keyboard users', /a:focus-visible, button:focus-visible \{ outline: 2px solid var\(--mint\); outline-offset: 2px; \}/.test(pv), '');
+
+    // ---------------- A2. privacy light (10 langs × 390, ko/en 768) ----------------
+    f.removeAttribute('srcdoc');
+    var langs10 = ['ko', 'en', 'zh', 'ja', 'es', 'pt', 'fr', 'de', 'ru', 'hi'];
+    var lightPlan = [];
+    for (i = 0; i < langs10.length; i++) lightPlan.push([langs10[i], 390, 844]);
+    lightPlan.push(['ko', 768, 1024]); lightPlan.push(['en', 768, 1024]);
+    for (i = 0; i < lightPlan.length; i++) {
+      var lg = lightPlan[i][0], w0 = lightPlan[i][1], h0 = lightPlan[i][2];
+      var tag = 'docs124 privacy light ' + lg + ' ' + w0;
+      window.__qerr.length = 0;
+      W = await v118LoadOn(f, './privacy.html?qa124=' + Date.now(), w0, h0, lg, null, false);
+      await sleep(280);
+      d = W.document;
+      ck(tag + ': html lang', d.documentElement.lang === HL[lg], d.documentElement.lang);
+      var vis = Array.prototype.slice.call(d.querySelectorAll('section[id]')).filter(function (x) { return !x.hidden; });
+      ck(tag + ': exactly one language section visible = ' + lg, vis.length === 1 && vis[0].id === lg, vis.map(function (x) { return x.id; }).join(','));
+      var blk = vis[0] || d.body;
+      ck(tag + ': body bg = #F4F7F6, text = #14231F', v124Rgb(W.getComputedStyle(d.body).backgroundColor) === 'rgb(244, 247, 246)' && v124Rgb(W.getComputedStyle(d.body).color) === 'rgb(20, 35, 31)', W.getComputedStyle(d.body).backgroundColor + ' / ' + W.getComputedStyle(d.body).color);
+      ck(tag + ': no horizontal overflow', d.documentElement.scrollWidth - W.innerWidth <= 1, 'over=' + (d.documentElement.scrollWidth - W.innerWidth));
+      var scanL = v124ContrastScan(W, blk);
+      ck(tag + ': every visible text element AA (' + scanL.n + ' els)', scanL.n >= 10 && scanL.fails.length === 0, JSON.stringify(scanL.fails.slice(0, 5)));
+      var dt = blk.querySelector('.date');
+      ck(tag + ': .date is muted token, contrast >= 4.5', !!dt && v118MinContrast(W, dt) >= 4.5 && v124Rgb(W.getComputedStyle(dt).color) === 'rgb(77, 98, 92)', dt ? String(v118MinContrast(W, dt)) : 'missing');
+      var bls = Array.prototype.slice.call(blk.querySelectorAll('.back-links a'));
+      ck(tag + ': back-links a (pine) contrast >= 4.5', bls.length === 2 && bls.every(function (a) { return v118MinContrast(W, a) >= 4.5 && v124Rgb(W.getComputedStyle(a).color) === 'rgb(15, 76, 58)'; }), bls.map(function (a) { return v118MinContrast(W, a); }).join(','));
+      var lbtns = Array.prototype.slice.call(d.querySelectorAll('.lang-sw button'));
+      var small = lbtns.filter(function (b) { var r = b.getBoundingClientRect(); return r.height < 44 - 0.5 || r.width < 40; });
+      ck(tag + ': 10 lang buttons >= 44px, not clipped, one pressed', lbtns.length === 10 && small.length === 0 && lbtns.every(function (b) { return b.scrollWidth <= b.clientWidth + 1; }) && lbtns.filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; }).length === 1 && lbtns.filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; })[0].dataset.l === lg, 'small=' + small.length);
+      var pressedBtn = lbtns.filter(function (b) { return b.dataset.l === lg; })[0];
+      var normBtn = lbtns.filter(function (b) { return b.dataset.l !== lg; })[0];
+      ck(tag + ': lang button surface/ink tokens + pressed pine with AA text', !!pressedBtn && !!normBtn && v124Rgb(W.getComputedStyle(normBtn).backgroundColor) === 'rgb(255, 255, 255)' && v124Rgb(W.getComputedStyle(normBtn).color) === 'rgb(20, 35, 31)' && v124Rgb(W.getComputedStyle(pressedBtn).backgroundColor) === 'rgb(15, 76, 58)' && v118MinContrast(W, pressedBtn) >= 4.5, pressedBtn ? String(v118MinContrast(W, pressedBtn)) : 'missing');
+      if (lg === 'ko' || lg === 'en' || lg === 'hi') {
+        var otherBtn = lbtns.filter(function (b) { return b.dataset.l === (lg === 'en' ? 'de' : 'en'); })[0];
+        if (otherBtn) {
+          otherBtn.click(); await sleep(140);
+          var vis2 = Array.prototype.slice.call(d.querySelectorAll('section[id]')).filter(function (x) { return !x.hidden; });
+          ck(tag + ': clicking another language switches section + html lang + localStorage', vis2.length === 1 && vis2[0].id === otherBtn.dataset.l && d.documentElement.lang === HL[otherBtn.dataset.l] && W.localStorage.getItem('brainfit_lang') === otherBtn.dataset.l, vis2.map(function (x) { return x.id; }).join(','));
+        }
+      }
+      ck(tag + ': console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    }
+
+    // ---------------- A3. privacy dark (emulate prefers-color-scheme: dark -> @media all) ----------------
+    var darkPv = raw.privacy.replace(/@media \(prefers-color-scheme: dark\)/g, '@media all');
+    ck('docs124 privacy: dark @media block present for emulation', darkPv !== raw.privacy, '');
+    var darkPlan = [['ko', 390, 844], ['en', 390, 844], ['hi', 390, 844], ['zh', 768, 1024], ['ko', 768, 1024], ['de', 390, 844]];
+    for (i = 0; i < darkPlan.length; i++) {
+      var lgD = darkPlan[i][0], wD = darkPlan[i][1], hD = darkPlan[i][2];
+      var tagD = 'docs124 privacy dark ' + lgD + ' ' + wD;
+      window.__qerr.length = 0;
+      var WD = await v124LoadDocSrc(f, darkPv, lgD, wD, hD);
+      await sleep(200);
+      var dD = WD.document;
+      ck(tagD + ': body bg rgb(11,20,18) + ink rgb(231,241,238)', v124Rgb(WD.getComputedStyle(dD.body).backgroundColor) === 'rgb(11, 20, 18)' && v124Rgb(WD.getComputedStyle(dD.body).color) === 'rgb(231, 241, 238)', WD.getComputedStyle(dD.body).backgroundColor + ' / ' + WD.getComputedStyle(dD.body).color);
+      ck(tagD + ': html bg dark too', v124Rgb(WD.getComputedStyle(dD.documentElement).backgroundColor) === 'rgb(11, 20, 18)', WD.getComputedStyle(dD.documentElement).backgroundColor);
+      var visD = Array.prototype.slice.call(dD.querySelectorAll('section[id]')).filter(function (x) { return !x.hidden; });
+      ck(tagD + ': one visible section = ' + lgD, visD.length === 1 && visD[0].id === lgD, visD.map(function (x) { return x.id; }).join(','));
+      var blkD = visD[0] || dD.body;
+      var scanD = v124ContrastScan(WD, blkD);
+      ck(tagD + ': every visible text element AA (' + scanD.n + ' els)', scanD.n >= 10 && scanD.fails.length === 0, JSON.stringify(scanD.fails.slice(0, 6)));
+      var dtD = blkD.querySelector('.date');
+      ck(tagD + ': .date muted rgb(155,179,172) contrast >= 4.5', !!dtD && v124Rgb(WD.getComputedStyle(dtD).color) === 'rgb(155, 179, 172)' && v118MinContrast(WD, dtD) >= 4.5, dtD ? (v124Rgb(WD.getComputedStyle(dtD).color) + ' ' + v118MinContrast(WD, dtD)) : 'missing');
+      var blD = Array.prototype.slice.call(blkD.querySelectorAll('.back-links a'));
+      ck(tagD + ': back-links a mint-bright rgb(94,234,212) contrast >= 4.5', blD.length === 2 && blD.every(function (a) { return v124Rgb(WD.getComputedStyle(a).color) === 'rgb(94, 234, 212)' && v118MinContrast(WD, a) >= 4.5; }), blD.map(function (a) { return v124Rgb(WD.getComputedStyle(a).color) + ' ' + v118MinContrast(WD, a); }).join(' | '));
+      var bD = Array.prototype.slice.call(dD.querySelectorAll('.lang-sw button'));
+      var nD = bD.filter(function (b) { return b.dataset.l !== lgD; })[0], pD = bD.filter(function (b) { return b.dataset.l === lgD; })[0];
+      ck(tagD + ': lang buttons dark surface rgb(17,29,25) + ink, pressed pine AA', !!nD && !!pD && v124Rgb(WD.getComputedStyle(nD).backgroundColor) === 'rgb(17, 29, 25)' && v124Rgb(WD.getComputedStyle(nD).color) === 'rgb(231, 241, 238)' && v118MinContrast(WD, pD) >= 4.5, nD ? (v124Rgb(WD.getComputedStyle(nD).backgroundColor)) : 'missing');
+      ck(tagD + ': no horizontal overflow', dD.documentElement.scrollWidth - WD.innerWidth <= 1, 'over=' + (dD.documentElement.scrollWidth - WD.innerWidth));
+      ck(tagD + ': console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+    }
+
+    // ---------------- A4. privacy print ----------------
+    var printPv = raw.privacy.replace(/@media print/g, '@media all');
+    for (i = 0; i < 2; i++) {
+      var lgP = i === 0 ? 'ko' : 'en';
+      window.__qerr.length = 0;
+      var WP = await v124LoadDocSrc(f, printPv, lgP, 390, 844);
+      var dP = WP.document;
+      var bcs = WP.getComputedStyle(dP.body);
+      ck('docs124 privacy print ' + lgP + ': paper white, ink black', bcs.backgroundColor === 'rgb(255, 255, 255)' && bcs.color === 'rgb(0, 0, 0)', bcs.backgroundColor + ' / ' + bcs.color);
+      var h1P = dP.querySelector('section[id]:not([hidden]) h1');
+      ck('docs124 privacy print ' + lgP + ': h1 black even under dark palette vars', !!h1P && WP.getComputedStyle(h1P).color === 'rgb(0, 0, 0)', h1P ? WP.getComputedStyle(h1P).color : 'none');
+      ck('docs124 privacy print ' + lgP + ': lang switcher + back links hidden', WP.getComputedStyle(dP.querySelector('.lang-sw')).display === 'none' && (function () { var bl = dP.querySelector('section[id]:not([hidden]) .back-links'); return !!bl && WP.getComputedStyle(bl).display === 'none'; })(), '');
+      ck('docs124 privacy print ' + lgP + ': other 9 sections stay hidden, text still present', Array.prototype.slice.call(dP.querySelectorAll('section[id]')).filter(function (x) { return WP.getComputedStyle(x).display === 'none'; }).length === 9 && norm(dP.body.innerText).length > 400, '');
+      ck('docs124 privacy print ' + lgP + ': console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+    }
+
+    // ---------------- B. about.html regression ----------------
+    ck('docs124 about: PubMed 25771249 intact in all 10 languages', (raw.about.match(/pubmed\.ncbi\.nlm\.nih\.gov\/25771249\//g) || []).length === 10, (raw.about.match(/pubmed\.ncbi\.nlm\.nih\.gov\/25771249\//g) || []).length);
+    ck('docs124 about: still unchanged theme-color #0F4C3A, canonical, 10 lang buttons', raw.about.indexOf('<meta name="theme-color" content="#0F4C3A">') >= 0 && raw.about.indexOf('<link rel="canonical" href="https://ohseungik47.github.io/Clear/about.html">') >= 0 && (raw.about.match(/<button type="button" data-l="[a-z]{2}"/g) || []).length === 10, '');
+    f.removeAttribute('srcdoc'); // srcdoc attribute would win over src on the shared iframe
+    for (i = 0; i < 2; i++) {
+      var szi = i === 0 ? [390, 844] : [768, 1024];
+      window.__qerr.length = 0;
+      W = await v118LoadOn(f, './about.html?qa124=' + Date.now(), szi[0], szi[1], 'ko', null, false);
+      await sleep(300);
+      d = W.document;
+      var v2 = Array.prototype.slice.call(d.querySelectorAll('.lang-block')).filter(function (x) { return !x.hidden; })[0] || d.body;
+      var sc2 = v124ContrastScan(W, v2);
+      ck('docs124 about light ko ' + szi[0] + ': contrast AA on ' + sc2.n + ' text elements', sc2.fails.length === 0 && sc2.n > 20, JSON.stringify(sc2.fails.slice(0, 5)));
+      ck('docs124 about light ko ' + szi[0] + ': no overflow + console errors 0', d.documentElement.scrollWidth - W.innerWidth <= 1 && window.__qerr.length === 0, '');
+    }
+    var darkAb = raw.about.replace(/@media \(prefers-color-scheme: dark\)/g, '@media all');
+    window.__qerr.length = 0;
+    var WA = await v124LoadDocSrc(f, darkAb, 'ko', 390, 844);
+    var dA = WA.document;
+    var lblk = Array.prototype.slice.call(dA.querySelectorAll('.lang-block')).filter(function (x) { return !x.hidden; })[0] || dA.body;
+    var scA = v124ContrastScan(WA, lblk);
+    ck('docs124 about dark ko 390: body bg rgb(11,20,18) + contrast AA on ' + scA.n + ' elements', v124Rgb(WA.getComputedStyle(dA.body).backgroundColor) === 'rgb(11, 20, 18)' && scA.fails.length === 0, JSON.stringify(scA.fails.slice(0, 5)));
+    ck('docs124 about dark ko 390: console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+    window.__qerr.length = 0;
+    var WAP = await v124LoadDocSrc(f, raw.about.replace(/@media print/g, '@media all'), 'ko', 390, 844);
+    var bcsA = WAP.getComputedStyle(WAP.document.body);
+    ck('docs124 about print ko: paper white, ink black, switcher hidden', bcsA.backgroundColor === 'rgb(255, 255, 255)' && bcsA.color === 'rgb(0, 0, 0)' && WAP.getComputedStyle(WAP.document.querySelector('.lang-sw')).display === 'none', bcsA.backgroundColor + ' / ' + bcsA.color);
+
+    // ---------------- C. manifest / OG / canonical / robots / sitemap ----------------
+    var mf = null;
+    try { mf = JSON.parse(raw.manifest); } catch (e) {}
+    ck('docs124 manifest: parses as JSON', !!mf, '');
+    if (mf) {
+      ck('docs124 manifest: name/short_name/lang/dir', mf.name === '클리어 - 하루 5분 뇌 건강 습관' && mf.short_name === '클리어' && mf.lang === 'ko' && mf.dir === 'ltr', '');
+      ck('docs124 manifest: id/start_url/scope all /Clear/', mf.id === '/Clear/' && mf.start_url === '/Clear/' && mf.scope === '/Clear/', '');
+      ck('docs124 manifest: display standalone + orientation portrait', mf.display === 'standalone' && mf.orientation === 'portrait', '');
+      ck('docs124 manifest: theme_color + background_color #0F4C3A (brand pine)', mf.theme_color === '#0F4C3A' && mf.background_color === '#0F4C3A', '');
+      ck('docs124 manifest: icons include 192 + 512 with purpose any and maskable', (function () {
+        var ics = mf.icons || [];
+        var has = function (sz, pp) { return ics.some(function (x) { return x.sizes === sz && x.type === 'image/png' && (x.purpose || 'any').indexOf(pp) >= 0; }); };
+        return has('192x192', 'any') && has('512x512', 'any') && has('192x192', 'maskable') && has('512x512', 'maskable');
+      })(), '');
+      var badIcon = [];
+      for (i = 0; i < (mf.icons || []).length; i++) { var stI = await v124FetchStatus(mf.icons[i].src); if (stI !== 200) badIcon.push(mf.icons[i].src + '=' + stI); }
+      ck('docs124 manifest: every icon src reachable 200', badIcon.length === 0, badIcon.join(','));
+      var badShot = [];
+      for (i = 0; i < (mf.screenshots || []).length; i++) { var stS = await v124FetchStatus(mf.screenshots[i].src); if (stS !== 200) badShot.push(mf.screenshots[i].src + '=' + stS); }
+      ck('docs124 manifest: 3 screenshots declared and all reachable 200', (mf.screenshots || []).length === 3 && badShot.length === 0, badShot.join(','));
+      ck('docs124 manifest: shortcuts 3 (games/braincheck/exercise) with /Clear/# urls', (mf.shortcuts || []).length === 3 && mf.shortcuts.every(function (s) { return /^\/Clear\/#/.test(s.url) && s.icons && s.icons.length === 1; }) && mf.shortcuts[0].url === '/Clear/#games' && mf.shortcuts[1].url === '/Clear/#braincheck' && mf.shortcuts[2].url === '/Clear/#exercise', '');
+    }
+    ck('docs124 robots.txt: allow all + sitemap url', /User-agent: \*/.test(raw.robots) && /Allow: \//.test(raw.robots) && raw.robots.indexOf('Sitemap: https://ohseungik47.github.io/Clear/sitemap.xml') >= 0, '');
+    var smDoc = new DOMParser().parseFromString(raw.sitemap, 'application/xml');
+    var locs = Array.prototype.slice.call(smDoc.getElementsByTagName('loc')).map(function (x) { return x.textContent.trim(); });
+    ck('docs124 sitemap: valid XML with 3 urls (/, about, privacy)', smDoc.getElementsByTagName('parsererror').length === 0 && locs.length === 3 && locs[0] === 'https://ohseungik47.github.io/Clear/' && locs[1] === 'https://ohseungik47.github.io/Clear/about.html' && locs[2] === 'https://ohseungik47.github.io/Clear/privacy.html', locs.join(' | '));
+    var smUrls = Array.prototype.slice.call(smDoc.getElementsByTagName('url')).map(function (u) { return { loc: u.getElementsByTagName('loc')[0].textContent.trim(), mod: u.getElementsByTagName('lastmod')[0].textContent.trim() }; });
+    ck('docs124 sitemap: privacy lastmod refreshed to 2026-12-26', smUrls[2] && smUrls[2].mod === '2026-12-26', smUrls[2] ? smUrls[2].mod : '');
+    var badLoc = [];
+    for (i = 0; i < smUrls.length; i++) { var stL = await v124FetchStatus(smUrls[i].loc); if (stL !== 200) badLoc.push(smUrls[i].loc + '=' + stL); }
+    ck('docs124 sitemap: every <loc> returns 200 live', badLoc.length === 0, badLoc.join(','));
+    // index head meta
+    var ix = raw.index;
+    ck('docs124 index: canonical + og:url = site root', ix.indexOf('<link rel="canonical" href="https://ohseungik47.github.io/Clear/">') >= 0 && ix.indexOf('<meta property="og:url" content="https://ohseungik47.github.io/Clear/">') >= 0, '');
+    ck('docs124 index: og:image 1200x630 absolute + twitter summary_large_image', ix.indexOf('<meta property="og:image" content="https://ohseungik47.github.io/Clear/assets/og-clear.png">') >= 0 && ix.indexOf('<meta property="og:image:width" content="1200">') >= 0 && ix.indexOf('<meta property="og:image:height" content="630">') >= 0 && ix.indexOf('<meta name="twitter:card" content="summary_large_image">') >= 0 && ix.indexOf('<meta name="twitter:image" content="https://ohseungik47.github.io/Clear/assets/og-clear.png">') >= 0, '');
+    ck('docs124 index: og-clear.png reachable 200 (1200x630 real PNG)', (await v124FetchStatus('./assets/og-clear.png')) === 200, '');
+    ck('docs124 index: 2 theme-color metas (light #0F4C3A / dark #0B1114) with media', ix.indexOf('<meta name="theme-color" media="(prefers-color-scheme: light)" content="#0F4C3A">') >= 0 && ix.indexOf('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1114">') >= 0, '');
+    ck('docs124 index: JSON-LD present with 10 languages', ix.indexOf('"@type": "WebApplication"') >= 0 && ix.indexOf('"inLanguage": ["ko", "en", "zh", "hi", "es", "fr", "pt", "ru", "de", "ja"]') >= 0, '');
+    ck('docs124 index: manifest link + apple-touch-icon + icon-32', ix.indexOf('<link rel="manifest" href="./manifest.json">') >= 0 && ix.indexOf('<link rel="apple-touch-icon" href="./icon-180.png">') >= 0 && ix.indexOf('<link rel="icon" type="image/png" sizes="32x32" href="./icon-32.png">') >= 0, '');
+    ck('docs124 index: no ads code / adsbygoogle / fitAdSlot dead refs', ix.indexOf('adsbygoogle') < 0 && ix.indexOf('ads.txt') < 0 && ix.indexOf('fitAdSlot') < 0, '');
+    ck('docs124 index: __i18nV -> 124 and i18n loader uses it', ix.indexOf("window.__i18nV=function(x){return '124';};") >= 0 && ix.indexOf("var src='./i18n/'+l+'.js?v='+window.__i18nV(l);") >= 0, '');
+    ck('docs124 sw.js: CACHE_NAME mindgarden-v124 + i18n migration ?v=124', /const CACHE_NAME = 'mindgarden-v124';/.test(raw.sw) && /if \(mm\) \{ uu\.search = '\?v=124'; nu = uu\.href; \}/.test(raw.sw) && /uu\.search = '\?v=119'/.test(raw.sw) === false, '');
+    var reqM = raw.sw.match(/const REQUIRED_ASSETS = \[([\s\S]*?)\];/);
+    var optM = raw.sw.match(/const OPTIONAL_ASSETS = \[([\s\S]*?)\];/);
+    var reqA = reqM ? (reqM[1].match(/'(\.[^']*)'/g) || []) : [];
+    var optA = optM ? (optM[1].match(/'(\.[^']*)'/g) || []) : [];
+    var allA = reqA.concat(optA);
+    ck('docs124 sw.js: REQUIRED 11 + OPTIONAL 18 = 29 unique, no og-clear/ads/i18n precache', reqA.length === 11 && optA.length === 18 && new Set(allA).size === 29 && !allA.some(function (x) { return /og-clear|ads\.txt|i18n/.test(x); }), reqA.length + '+' + optA.length + '=' + new Set(allA).size);
+    ck('docs124 sw.js: activate i18n migration fetches the fresh dict first (old cached hit only as fallback)', raw.sw.indexOf('await nc.put(nu, fresh || hit);') >= 0 && raw.sw.indexOf("fetch(nu, { cache: 'no-store' })") >= 0, '');
+    ck('docs124 link targets: ./ , about, privacy all 200', (await v124FetchStatus('./')) === 200 && (await v124FetchStatus('./about.html')) === 200 && (await v124FetchStatus('./privacy.html')) === 200, '');
+    finish('docs124');
+  }
+  window.runDocs124 = runDocs124;
+
+
+  (async function () {
+    try {
+      if (mode === 'langfix') await runLangFix();
+      else if (mode === 'sw124') await runSw124();
+      else if (mode === 'rm124') await runRm124();
+      else if (mode === 'print124') await runPrint124();
+      else if (mode === 'backup124') await runBackup124();
+      else if (mode === 'layout124') await runLayout124();
+      else if (mode === 'docs124') await runDocs124();
+      else if (mode === 'shot124') await runShot124();
+      else if (mode === 'uxperf') await runUxPerf();
+      else if (mode === 'layout') await runLayout();
+      else if (mode === 'docs') await runDocs();
+      else if (mode === 'view') await runView();
+      else { ck('unknown mode ' + mode, false, ''); finish(mode); }
+    } catch (e) {
+      ck('harness exception', false, (e && e.message) || String(e));
+      log((e && e.stack) || '');
+      finish(mode);
+    }
+  })();
+})();
+</script>
+</body>
+</html>
