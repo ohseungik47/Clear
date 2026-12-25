@@ -1151,8 +1151,8 @@
     var stH2 = d.getElementById('stHint');
     ck('v121 aria: stroop timeout -> live hint text "시간 초과!"', !!stH2 && stH2.textContent === '시간 초과!' && stH2.getAttribute('aria-live') === 'polite', stH2 ? stH2.textContent : 'missing');
     ck('v121 guard: stroop timeout path consumed its guard (no ' + sg1 + 'ms timer pending after timeout)', !v121Has(W, sg1), v121TmInfo(W));
-    // next question should be rendered with a fresh guard again
-    await waitFor(function () { return d.querySelectorAll('#gameAlt .stbtns .swbtn').length === 4 && d.getElementById('stHint') && d.getElementById('stHint').textContent.indexOf('시간 초과') < 0; }, 3000, 50);
+    // next question should be rendered with a fresh guard again (wait for the new question DOM: no .bad button left)
+    await waitFor(function () { return d.querySelectorAll('#gameAlt .stbtns .swbtn').length === 4 && !d.querySelector('#gameAlt .swbtn.bad') && !d.querySelector('#gameAlt .swbtn.ok') && d.getElementById('stHint') && d.getElementById('stHint').textContent.indexOf('시간 초과') < 0; }, 3000, 50);
     await sleep(80);
     ck('v121 guard: next stroop question arms a fresh guard', v121Has(W, sg1), v121TmInfo(W));
     // answer the next question -> guard cancelled immediately
@@ -1166,7 +1166,7 @@
     await sleep(30);
     ck('v121 guard: answering stroop cancels the question guard immediately (' + sg1 + 'ms gone)', !v121Has(W, sg1), v121TmInfo(W));
     ck('v121 guard: stroop answer scored (+1)', W.eval('stScore') === stBefore + 1, stBefore + ' -> ' + W.eval('stScore'));
-    await waitFor(function () { return d.querySelectorAll('#gameAlt .stbtns .swbtn').length === 4 && d.getElementById('stHint') && d.getElementById('stHint').textContent.indexOf('시간 초과') < 0; }, 3000, 50);
+    await waitFor(function () { return d.querySelectorAll('#gameAlt .stbtns .swbtn').length === 4 && !d.querySelector('#gameAlt .swbtn.ok') && !d.querySelector('#gameAlt .swbtn.bad') && d.getElementById('stHint') && d.getElementById('stHint').textContent.indexOf('시간 초과') < 0; }, 3000, 50);
     await sleep(60);
     ck('v121 guard: fresh guard armed again on the following question', v121Has(W, sg1), v121TmInfo(W));
     // wrong answer cancels guard too
@@ -1385,7 +1385,7 @@
       ck('v121 i18n ' + lg + ': words 0-score note localized', got === NOTE[lg], 'got=' + got);
       if (lg !== 'ko' && lg !== 'en') {
         ck('v121 i18n ' + lg + ': __i18nV -> 121 + dict script requested with ?v=121', W.eval("window.__i18nV ? window.__i18nV('x') : ''") === '121' && !!d.querySelector('script[src*="i18n/' + lg + '.js?v=121"]'), 'version=' + W.eval("window.__i18nV ? window.__i18nV('x') : ''"));
-        ck('v121 i18n ' + lg + ': dict loaded', (function () { try { return typeof W.eval('I18N.' + lg) === 'object' && W.eval('I18N.' + lg)['한 개 이상 기억하면 친구에게 도전장을 보낼 수 있어요'] === NOTE[lg]; } catch (e) { return false; } })(), '');
+        ck('v121 i18n ' + lg + ': dict loaded (new key in ' + (lg === 'zh' ? 'ZH' : 'I18N.' + lg) + ')', (function () { try { var expr = lg === 'zh' ? 'ZH' : ('I18N.' + lg); return typeof W.eval(expr) === 'object' && W.eval(expr + '[' + JSON.stringify('한 개 이상 기억하면 친구에게 도전장을 보낼 수 있어요') + ']') === NOTE[lg]; } catch (e) { return false; } })(), '');
       }
       ck('v121 i18n ' + lg + ': console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
     }
