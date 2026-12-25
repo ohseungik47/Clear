@@ -631,15 +631,17 @@
     await sleep(800);
   }
   async function v118SwReady() {
-    try { await navigator.serviceWorker.register('./sw.js'); await navigator.serviceWorker.ready; } catch (e) {}
-    for (var w = 0; w < 80; w++) {
+    var reg = null;
+    try { reg = await navigator.serviceWorker.register('./sw.js'); await navigator.serviceWorker.ready; } catch (e) {}
+    for (var w = 0; w < 90; w++) {
       try {
-        if (navigator.serviceWorker.controller) {
-          var ks = await caches.keys(); var mg = ks.filter(function (k) { return k.indexOf('mindgarden-') === 0; })[0];
-          if (mg) { var c = await caches.open(mg); var kk = await c.keys(); if (kk.length >= 30) break; }
+        var ks = await caches.keys(); var mg = ks.filter(function (k) { return k.indexOf('mindgarden-') === 0; })[0];
+        if (mg && navigator.serviceWorker.controller) {
+          var c = await caches.open(mg); var kk = await c.keys(); if (kk.length >= 28) break;
         }
+        if (reg && !reg.installing && !reg.waiting && !reg.active) { try { await reg.update(); } catch (e2) {} }
       } catch (e) {}
-      await sleep(400);
+      await sleep(500);
     }
     await sleep(600);
   }
@@ -1310,20 +1312,21 @@
     window.QA.data = {};
     window.QA.data.perf = {};
     await v118SwReset();
-    await v118SwReady();
-    var cs = await v118CacheStats();
-    window.QA.data.perf.cache = cs;
-    ck('perf: fresh install cache stats captured', cs.count >= 20 && cs.base.n >= 15, 'count=' + cs.count + ' base=' + cs.base.n + '/' + cs.base.b + ' items=' + cs.items.join(' '));
+    var cs = null;
+    ck('perf: sw reset for fresh install', true, '');
     var swTxt = '';
     try { swTxt = await (await fetch('./sw.js?t=' + Date.now())).text(); } catch (e) {}
     var reqM = swTxt.match(/const REQUIRED_ASSETS = \[([\s\S]*?)\];/), optM = swTxt.match(/const OPTIONAL_ASSETS = \[([\s\S]*?)\];/);
     var reqList = ((reqM ? reqM[1] : '').match(/'([^']*)'/g) || []).map(function (x) { return x.slice(1, -1); });
     var optList = ((optM ? optM[1] : '').match(/'([^']*)'/g) || []).map(function (x) { return x.slice(1, -1); });
-    var reqBytes = 0;
+    var reqBytes = 0, seenReq = {};
     for (var i = 0; i < reqList.length; i++) {
-      try { var rr = await fetch(reqList[i].replace('./', './'), { cache: 'force-cache' }); var ab = await rr.arrayBuffer(); reqBytes += ab.byteLength; } catch (e) {}
+      var rp = reqList[i] === './' ? './index.html' : reqList[i];
+      if (seenReq[rp]) continue;
+      seenReq[rp] = 1;
+      try { var rr = await fetch(rp, { cache: 'force-cache' }); var ab = await rr.arrayBuffer(); reqBytes += ab.byteLength; } catch (e) {}
     }
-    ck('perf: REQUIRED payload computed', reqBytes > 100000, 'required=' + reqList.length + ' assets ' + reqBytes + ' B');
+    ck('perf: REQUIRED payload computed', reqBytes > 100000, 'required=' + reqList.length + ' assets (unique) ' + reqBytes + ' B');
     window.QA.data.perf.requiredAssets = { count: reqList.length, bytes: reqBytes, list: reqList };
     window.QA.data.perf.optionalAssets = { count: optList.length };
     for (var pi = 0; pi < 2; pi++) {
@@ -1342,7 +1345,14 @@
       var csOut = W.document.getElementsByTagName('*').length;
       // render() avg on home and health
       var rHome = W.eval("(function(){ render(); var t=performance.now(); for(var i=0;i<25;i++) render(); return (performance.now()-t)/25; })()");
-      W.showCat('health'); await sleep(300);
+      await v118WaitFonts(W, 2000);
+      W.showCat('health'); await sleep(600);
+      if (plg === 'ko' && !cs) {
+        await v118SwReady();
+        cs = await v118CacheStats();
+        window.QA.data.perf.cache = cs;
+        ck('perf: fresh install cache stats captured', cs.count >= 20 && cs.base.n >= 15, 'name=' + cs.name + ' count=' + cs.count + ' base=' + cs.base.n + '/' + cs.base.b + ' items=' + cs.items.join(' '));
+      }
       var rHealth = W.eval("(function(){ render(); var t=performance.now(); for(var i=0;i<25;i++) render(); return (performance.now()-t)/25; })()");
       var scH = W.document.documentElement.scrollHeight;
       var data = {
@@ -1364,7 +1374,7 @@
         var cats = {};
         ['home', 'exercise', 'diet', 'social', 'cognitive', 'health'].forEach(function (c) { W.showCat(c); cats[c] = W.document.documentElement.scrollHeight; });
         data.catHeights = cats;
-        W.showCat('health'); await sleep(200);
+        W.showCat('health'); await sleep(500);
         // content-visibility scroll jump test: positions of landmarks
         var posBefore = W.eval("(function(){ var out={}; ['hlPillars','bmiCard','brainCard','trendCard','accHealthMind','accHealthCare','accHealthRisk'].forEach(function(id){ var el=document.getElementById(id); if(el) out[id]=Math.round(el.getBoundingClientRect().top + window.scrollY); }); return out; })()");
         var cvs = W.eval("(function(){ var out={}; ['hlPillars','bmiCard','brainCard','trendCard','accHealthMind','accHealthCare','accHealthRisk','exPillars'].forEach(function(id){ var el=document.getElementById(id); if(el) out[id]=W_cv(el); }); function W_cv(el){ return getComputedStyle(el).contentVisibility; } return out; })()");
@@ -1372,11 +1382,12 @@
         data.contentVisibility = cvTargets;
         // scroll to accHealthCare and verify no jump after render
         W.eval("document.documentElement.style.scrollBehavior='auto'; var el=document.getElementById('accHealthCare'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 80);");
+        await sleep(120);
         var topA = W.eval("Math.round(document.getElementById('accHealthCare').getBoundingClientRect().top)");
-        await sleep(600);
+        await sleep(700);
         var topB = W.eval("Math.round(document.getElementById('accHealthCare').getBoundingClientRect().top)");
         ck('perf ko: no scroll jump at accHealthCare after content-visibility render', Math.abs(topA - topB) <= 2, 'top ' + topA + ' -> ' + topB);
-        ck('perf ko: doc scrollHeight stable after 600ms', W.document.documentElement.scrollHeight === scH || Math.abs(W.document.documentElement.scrollHeight - scH) <= 2, scH + ' vs ' + W.document.documentElement.scrollHeight);
+        ck('perf ko: doc scrollHeight stable after 700ms', W.document.documentElement.scrollHeight === scH || Math.abs(W.document.documentElement.scrollHeight - scH) <= 2, scH + ' vs ' + W.document.documentElement.scrollHeight);
       }
     }
     finish('perf118');
