@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Clear v117 QA Harness (temporary)</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; }
+  iframe#f { border: 0; display: block; width: 390px; height: 844px; background: #fff; }
+  iframe#d1, iframe#d2 { border: 0; width: 390px; height: 700px; display: block; }
+  #out { font: 12px/1.4 monospace; white-space: pre-wrap; padding: 8px; }
+  body.clean #out { display: none; }
+  body.clean #d1, body.clean #d2 { display: none; }
+</style>
+</head>
+<body>
+<iframe id="f" title="qa frame"></iframe>
+<pre id="out">running…</pre>
+<script>
+(function () {
+  var qs = new URLSearchParams(location.search);
+  var mode = qs.get('mode') || 'langfix';
+  if (qs.get('clean') === '1') document.body.classList.add('clean');
+  var f = document.getElementById('f'), out = document.getElementById('out');
+  var lines = [], fails = 0, passes = 0;
+  window.QA = { ready: false, result: null, status: '' };
+  function log(s) { lines.push(s); out.textContent = lines.join('\n'); }
+  function ck(name, cond, info) {
+    if (cond) { passes++; log('PASS ' + name + (info !== undefined && info !== '' ? ' [' + info + ']' : '')); }
+    else { fails++; log('FAIL ' + name + (info !== undefined && info !== '' ? ' [' + info + ']' : '')); }
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  async function waitFor(fn, timeout, step) {
+    var t0 = Date.now();
+    while (Date.now() - t0 < (timeout || 5000)) {
+      var v = false;
+      try { v = fn(); } catch (e) {}
+      if (v) return v;
+      await sleep(step || 40);
+    }
+    return false;
+  }
+  window.__qerr = [];
+  function hook() {
+    try {
+      var w = f.contentWindow; if (!w || w.__h) return; w.__h = 1;
+      w.addEventListener('error', function (ev) { window.__qerr.push('err:' + (ev.message || ev.type)); });
+      w.addEventListener('unhandledrejection', function (ev) { window.__qerr.push('rej:' + ((ev.reason && ev.reason.message) || ev.reason)); });
+      var oe = w.console.error; w.console.error = function () { window.__qerr.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 200)); oe.apply(w.console, arguments); };
+    } catch (e) {}
+  }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function keyFor(off) { var d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function seedStore(full) {
+    var st = {};
+    var SLEEP = [7.0, 7.9, 7.3, 6.8, null, 7.6, 7.4, 8.0, null, 6.5, 7.8, 7.5];
+    var MOOD  = [4, 5, 3, 4, 4, 0, 3, 5, 4, 2, 4, 3];
+    var DIET  = [['leafy', 'berries', 'tea', 'grains', 'fish'], ['leafy', 'veg', 'grains', 'oil', 'fish'], ['leafy', 'tea', 'grains'], ['veg', 'berries', 'nuts', 'seafood'], ['leafy', 'beans', 'poultry'], ['grains', 'fish'], ['berries', 'nuts', 'egg']];
+    for (var off = 11; off >= 0; off--) {
+      var k = keyFor(off);
+      var e = {
+        exercise: [20, 15, 0, 25, 10, 0, 0][off % 7],
+        exerciseTypes: off % 2 ? ['walk'] : ['strength'],
+        diet: DIET[off % DIET.length],
+        social: off % 3 === 0,
+        socialTypes: off % 3 === 0 ? ['family'] : [],
+        cognitive: ['reading', 'puzzle'],
+        health: ['sleep', 'bp', 'mood', 'breath'],
+        games: off % 4 === 0 ? ['memory'] : []
+      };
+      if (SLEEP[off] != null) e.sleepH = SLEEP[off];
+      if (MOOD[off]) e.mood = MOOD[off];
+      st[k] = e;
+    }
+    if (full) {
+      st._habits = [{ id: 'h1', t: '물 2잔 마시기' }, { id: 'h2', t: '아침 산책 10분' }];
+      st._goals = { aerobic: 180, socialDays: 4, diet: 6, cognitive: 3, health: 5 };
+      for (var o2 = 11; o2 >= 0; o2--) { st[keyFor(o2)].custom = o2 % 4 === 0 ? ['h1'] : []; }
+    }
+    return JSON.stringify(st);
+  }
+  function baseLS(lang, seed, opts) {
+    opts = opts || {};
+    var o = { brainfit_lang: lang, ttoryeot_lang: lang, mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: opts.theme || 'light', mindgarden_easy_mode: opts.easy ? '1' : '0' };
+    if (opts.fs) o.mindgarden_prefs = JSON.stringify({ fs: 1, hc: !!opts.hc });
+    if (seed) o.mindgarden_v1 = seedStore(seed === 'full');
+    return o;
+  }
+  function seed(lang, extra, clear) {
+    try { if (clear !== false) localStorage.clear(); } catch (e) {}
+    if (lang) { try { localStorage.setItem('brainfit_lang', lang); localStorage.setItem('ttoryeot_lang', lang); } catch (e) {} }
+    if (extra) Object.keys(extra).forEach(function (k) { if (extra[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, extra[k]); });
+  }
+  function load(w, h, lang, extra, clear) {
+    f.style.width = (w || 390) + 'px'; f.style.height = (h || 844) + 'px';
+    seed(lang, extra, clear);
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error('load timeout')); }, 25000);
+      f.onload = function () { clearTimeout(t); setTimeout(function () { hook(); res(f.contentWindow); }, 420); };
+      f.src = './index.html?qa117=' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    });
+  }
+  function finish(tag) {
+    var st = 'DONE ' + tag + ' pass=' + passes + ' fail=' + fails + ' qerr=' + window.__qerr.length + (window.__qerr.length ? ' :: ' + window.__qerr.slice(0, 4).join(' | ') : '');
+    try { document.title = st; } catch (e) {}
+    log(st);
+    window.QA.ready = true; window.QA.status = st; window.QA.result = { pass: passes, fail: fails, qerr: window.__qerr.slice(0, 8) };
+    window.__done = true;
+  }
+  function norm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+  function captureFillText(W) {
+    W.eval("(function(){ window.__ft = []; var p = CanvasRenderingContext2D.prototype; if (!p.__o) p.__o = p.fillText; p.fillText = function(t){ window.__ft.push(String(t)); return p.__o.apply(this, arguments); }; })()");
+  }
+
+  var L10 = ['ko', 'en', 'zh', 'ja', 'es', 'pt', 'fr', 'de', 'ru', 'hi'];
+  var SLEEP_UNIT = { ko: '시간', en: 'hr', zh: '小时', ja: '時間', es: 'h', pt: 'h', fr: 'h', de: 'Std.', ru: 'ч', hi: 'घंटे' };
+  var DIALOG = { ko: '대화상자', en: 'Dialog', zh: '对话框', ja: 'ダイアログ', es: 'Cuadro de diálogo', pt: 'Caixa de diálogo', fr: 'Boîte de dialogue', de: 'Dialog', ru: 'Диалог', hi: 'डायलॉग' };
+  var GLOBAL = { ko: '전 세계', en: 'Global', zh: '全球', ja: 'グローバル', es: 'Global', pt: 'Global', fr: 'Mondial', de: 'Global', ru: 'Глобальный', hi: 'वैश्विक' };
+
+  // ============================================================ mode: langfix (v114a)
+  async function runLangFix() {
+    // ---- 1) PT pt-BR CSS actually matches (A1) ----
+    var W = await load(390, 844, 'pt', baseLS('pt', 'full', {}));
+    var d = W.document;
+    ck('pt: lang attr is pt-BR', d.documentElement.lang === 'pt-BR', d.documentElement.lang);
+    ck('pt: html matches html[lang^="pt"]', d.documentElement.matches('html[lang^="pt"]') === true, '');
+    var tabFs = W.getComputedStyle(d.querySelector('.bottombar .tab span:last-child')).fontSize;
+    ck('pt-css: bottombar tab label 10px (was 11.5/13px)', tabFs === '10px', tabFs);
+    W.showCat('exercise'); await sleep(160);
+    var checkFs = W.getComputedStyle(d.querySelector('[data-cat="exercise"] .check-item')).fontSize;
+    ck('pt-css: .check-item 12.5px (rule active)', checkFs === '12.5px', checkFs);
+    var dietRule = W.eval("(function(){ try { for (var i=0;i<document.styleSheets.length;i++){ var rs=document.styleSheets[i].cssRules; for (var j=0;j<rs.length;j++){ var t=rs[j].selectorText||''; if (t.indexOf('html[lang^=\"pt\"] [data-cat=\"diet\"] .check-item')>=0 && parseFloat(rs[j].style.fontSize)===15) return true; } } } catch(e){} return false; })()");
+    ck('pt-css: [data-cat="diet"] .check-item 15px rule present', dietRule === true, '');
+    W.showCat('home'); await sleep(200);
+    var qcEl = d.querySelector('.qc b'), shEl = d.querySelector('.share');
+    var qcFs = qcEl ? W.getComputedStyle(qcEl).fontSize : 'missing';
+    var shFs = shEl ? W.getComputedStyle(shEl).fontSize : 'missing';
+    ck('pt-css: .qc b 13px (was 15px)', qcFs === '13px', qcFs);
+    ck('pt-css: .share 12px (was 12.5px)', shFs === '12px', shFs);
+    var h1Fs = W.getComputedStyle(d.querySelector('.hero .brand-lockup h1')).fontSize;
+    ck('pt-css: hero h1 clamp(22px,7vw,36px) → 27.3px @390', Math.abs(parseFloat(h1Fs) - 27.3) < 0.6, h1Fs);
+    var tdFs = W.getComputedStyle(d.querySelector('.daynav #todayDate')).fontSize;
+    ck('pt-css: #todayDate 14.5px', tdFs === '14.5px', tdFs);
+    ck('pt-css: body letter-spacing 0', W.getComputedStyle(d.body).letterSpacing === '0px' || W.getComputedStyle(d.body).letterSpacing === 'normal', W.getComputedStyle(d.body).letterSpacing);
+    // 320px ≤380 rule: 8px
+    W = await load(320, 700, 'pt', baseLS('pt', 'full', {}));
+    d = W.document;
+    var tabFs320 = W.getComputedStyle(d.querySelector('.bottombar .tab span:last-child')).fontSize;
+    ck('pt-css: 320px bottombar label 8px (≤380 rule active)', tabFs320 === '8px', tabFs320);
+    ck('pt-css: 320px no horizontal overflow', d.documentElement.scrollWidth <= W.innerWidth + 1, d.documentElement.scrollWidth + '>' + W.innerWidth);
+    ck('pt-css: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ---- 2) per-language: sleep unit, 대화상자 aria, Global tab, spot translation strings ----
+    var SPOT = {
+      en: [],
+      zh: [["L('삶은 고구마 + 요거트 + 블루베리', 'x')", '煮红薯 + 酸奶 + 蓝莓'], ["L('내 최고 기록', 'x')", '我的最高纪录']],
+      ja: [["L('걸으며 3씩 거꾸로 세기', 'x')", '歩きながら3ずつ減らして数える'], ["L('들이쉬세요 (1/6)', 'x')", '息を吸ってください（1/6）'], ["L('5분 따라하기', 'x')", '5分ガイド体操'], ["L('{n}단계', 'x')", '{n}ステップ'], ["L('점수가 낮아도 괜찮아요. 다시 하는 것 자체가 훈련이에요', 'x')", 'スコアが低くても大丈夫。またやること自体がトレーニングです']],
+      es: [["L('500ml 물병을 양손에 들고 팔꿈치를 몸 옆에 붙여요', 'x')", 'Sostén una botella de agua de 500 ml con ambas manos y mantén los codos pegados al cuerpo.']],
+      pt: [["L('언어', 'Language')", 'Idioma'], ["L('500ml 물병을 양손에 들고 팔꿈치를 몸 옆에 붙여요', 'x')", 'Segure uma garrafa de água de 500 ml com ambas as mãos e mantenha os cotovelos junto ao corpo.']],
+      fr: [["L('수면 시간', 'Sleep hours')", 'Heures de sommeil']],
+      de: [["L('💡 오늘은 ', 'x')", '💡 Wie wäre es heute mit '], ["L(' 어때요?', 'x')", '?'], ["L('굳은 곳을 풀어줘요', 'x')", 'Verspannte Stellen lockern'], ["L('외국어 단어 3개를 외우거나 짧은 문장을 말해보세요', 'x')", 'Lernen Sie 3 Vokabeln einer Fremdsprache oder sagen Sie einen kurzen Satz']],
+      ru: [["L('💡 오늘은 ', 'x')", '💡 Попробуйте сегодня: '], ["L(' 어때요?', 'x')", '.'], ["L('산책을 누군가와 함께하면 운동과 사회활동을 한 번에 챙길 수 있어요.', 'x')", 'Если вы идёте с кем-то на прогулку, вы можете одновременно заниматься спортом и социальной активностью.']],
+      hi: [["L('칸 3', 'x')", 'ख़ाना 3'], ["L('맞힌 칸', 'x')", 'सही ख़ाने'], ["L('12칸을 모두 이었어요!', 'x')", 'आपने सभी 12 ख़ाने जोड़ दिए!'], ["L('무릎은 발끝과 같은 방향으로, 의자가 미끄러지지 않게 벽에 붙이세요.', 'x')", 'घुटने पंजों की दिशा में रखें और कुर्सी को दीवार से लगाएँ ताकि वह फिसले न।']]
+    };
+    for (var i = 0; i < L10.length; i++) {
+      var lg = L10[i];
+      window.__qerr.length = 0;
+      W = await load(390, 844, lg, baseLS(lg, 'full', {}));
+      d = W.document;
+      ck(lg + ': frame lang ok', W.eval('lang') === lg, W.eval('lang'));
+      // sleep unit
+      var su = d.querySelector('#sleepCard .stepper-value span');
+      ck(lg + ': sleep unit = ' + SLEEP_UNIT[lg], !!su && norm(su.textContent) === SLEEP_UNIT[lg], su ? norm(su.textContent) : 'missing');
+      // dialog aria-label via heading-less temp sheet
+      W.eval("(function(){ var el = document.createElement('div'); el.className = 'sheet'; el.id = '__qaDialog'; el.innerHTML = '<div class=\"sheet-card\"><p>x</p></div>'; document.body.appendChild(el); el.classList.add('open'); })()");
+      await sleep(80);
+      var dlg = W.eval("(document.getElementById('__qaDialog') || {}).getAttribute ? document.getElementById('__qaDialog').getAttribute('aria-label') : null");
+      ck(lg + ': dialog aria-label = ' + DIALOG[lg], dlg === DIALOG[lg], String(dlg));
+      W.eval("(function(){ var el = document.getElementById('__qaDialog'); if (el) { el.classList.remove('open'); el.remove(); } try { if (window.__modalSyncInert) window.__modalSyncInert(); } catch (e) {} })()");
+      await sleep(60);
+      // global tab label
+      W.openLeaderboard(); await sleep(140);
+      var gt = d.getElementById('lbTabGlobal');
+      ck(lg + ': leaderboard Global tab = ' + GLOBAL[lg], !!gt && norm(gt.textContent) === GLOBAL[lg], gt ? norm(gt.textContent) : 'missing');
+      W.eval("try { closeLeaderboard(); } catch (e) { var ov = document.getElementById('lbModal'); if (ov) ov.classList.remove('open'); }");
+      await sleep(120);
+      // spot translations
+      (SPOT[lg] || []).forEach(function (pair) {
+        var got = W.eval(pair[0]);
+        ck(lg + ': ' + pair[0].slice(0, 34) + ' → expected', norm(got) === norm(pair[1]), norm(got).slice(0, 60));
+      });
+      // EN: EN-06 Once a week or more rendered in social pillars
+      if (lg === 'en') {
+        W.showCat('social'); await sleep(180);
+        var soTxt = norm((d.getElementById('soPillars') || {}).innerText || (d.body.innerText || ''));
+        ck('en: social shows Once a week or more (no 1+ time)', soTxt.indexOf('Once a week or more') >= 0 && soTxt.indexOf('1+ time') < 0, soTxt.slice(0, 80));
+        W.showCat('home'); await sleep(140);
+      }
+      // EN share card times unit (full store: cognitive 2)
+      if (lg === 'en') {
+        captureFillText(W);
+        W.makeCard();
+        var ft = JSON.parse(W.eval('JSON.stringify(window.__ft)'));
+        var line = ft.filter(function (x) { return /Cognitive/.test(x); })[0] || '';
+        ck('en: share card shows Cognitive 2 times', /Cognitive 2 times/.test(line), line.slice(-40));
+      }
+      ck(lg + ': no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    }
+
+    // ---- 3) singular 1-day: banner, share card, month summary, pattern insight (ES/PT/DE) ----
+    var SING = {
+      es: { banner: /1 día\b/, bannerBad: /1 días/, share: '🔥 1 día seguido', shareBad: '1 días', monthOk: null, monthBad: /1 días/, insight: '(1 día)', insightBad: '(1 días)' },
+      pt: { banner: /1 dia\b/, bannerBad: /1 dias/, share: '🔥 1 dia seguido', shareBad: '1 dias', monthOk: 'Maior sequência: 1 dia', monthBad: /1 dias/, insight: '(1 dia)', insightBad: '(1 dias)' },
+      de: { banner: /1 Tag\b/, bannerBad: /1 Tage/, share: '🔥 1 Tag hintereinander', shareBad: '1 Tage', monthOk: 'Längste Serie 1 Tag', monthBad: /(^|[^0-9])1 Tage/, insight: '(1 Tag)', insightBad: '(1 Tage)' }
+    };
+    for (var k = 0; k < 3; k++) {
+      var sl = ['es', 'pt', 'de'][k], cfg = SING[sl];
+      window.__qerr.length = 0;
+      var oneStore = {}; oneStore[keyFor(0)] = { exercise: 20, diet: [], social: false, cognitive: [], health: [] };
+      var LSone = baseLS(sl, false, {}); LSone.mindgarden_v1 = JSON.stringify(oneStore);
+      W = await load(390, 844, sl, LSone);
+      d = W.document;
+      var banner = norm(d.getElementById('streakText').innerText || d.getElementById('streakText').textContent);
+      ck(sl + ': 1-day streak banner singular', cfg.banner.test(banner) && !cfg.bannerBad.test(banner), banner);
+      captureFillText(W);
+      W.makeCard();
+      var ft2 = JSON.parse(W.eval('JSON.stringify(window.__ft)'));
+      var hitShare = ft2.filter(function (x) { return x.indexOf('🔥') >= 0; })[0] || '';
+      ck(sl + ': 1-day share card singular', norm(hitShare) === norm(cfg.share), hitShare);
+      W.openMonth(); await sleep(380);
+      var monthTxt = norm(d.getElementById('monthBody').innerText || d.getElementById('monthBody').textContent);
+      ck(sl + ': month summary not plural on 1 day', !cfg.monthBad.test(monthTxt), monthTxt.slice(0, 180));
+      if (cfg.monthOk) ck(sl + ': month summary singular text', monthTxt.indexOf(cfg.monthOk) >= 0, monthTxt.slice(-70));
+      W.closeMonth(); await sleep(200);
+      ck(sl + ': no errors (one-day)', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+      // pattern insight: 5 activity days, only 1 with social
+      var insStore = {};
+      for (var o = 4; o >= 1; o--) insStore[keyFor(o)] = { exercise: 0, diet: [], social: false, cognitive: [], health: [], mood: 3 };
+      insStore[keyFor(0)] = { exercise: 0, diet: [], social: true, socialTypes: ['family'], cognitive: [], health: [] };
+      var LSins = baseLS(sl, false, {}); LSins.mindgarden_v1 = JSON.stringify(insStore);
+      W = await load(390, 844, sl, LSins);
+      d = W.document;
+      var insTxt = norm((d.getElementById('insight') || {}).textContent || '');
+      ck(sl + ': pattern insight singular (1 > 0)', insTxt.indexOf(cfg.insight) >= 0 && insTxt.indexOf(cfg.insightBad) < 0, insTxt.slice(0, 140));
+    }
+
+    // ---- 4) EN share card cognitive 1 time (custom store) ----
+    var enOne = {}; enOne[keyFor(0)] = { exercise: 20, diet: [], social: true, cognitive: ['reading'], health: [] };
+    var LSe = baseLS('en', false, {}); LSe.mindgarden_v1 = JSON.stringify(enOne);
+    W = await load(390, 844, 'en', LSe);
+    captureFillText(W);
+    W.makeCard();
+    var ft3 = JSON.parse(W.eval('JSON.stringify(window.__ft)'));
+    var l3 = ft3.filter(function (x) { return /Cognitive/.test(x); })[0] || '';
+    ck('en: share card shows Cognitive 1 time', /Cognitive 1 time\b/.test(l3) && !/Cognitive 1 times/.test(l3), l3.slice(-46));
+    ck('en: no errors (one-day)', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    finish('langfix');
+  }
+
+  // ============================================================ mode: uxperf (v114b)
+  async function runUxPerf() {
+    var ex = baseLS('ko', 'full', {});
+    var W, d;
+
+    // ---- B1: quick ready cue on stages 2+ (8 games incl. speed) ----
+    W = await load(390, 844, 'ko', ex);
+    d = W.document;
+    async function cueCheck(name, setupFull, setupQuick, buttonSel) {
+      // full (stage 1)
+      W.eval(setupFull);
+      await sleep(60);
+      var rc1 = d.querySelector('.ready-count');
+      var fullHasNum = !!(rc1 && rc1.querySelector('.rc-num'));
+      var fullHasGo = !!(rc1 && rc1.querySelector('.rc-go'));
+      W.clearGameTimers(); W.eval("var ga=document.getElementById('gameAlt'); if(ga) ga.innerHTML='';");
+      await sleep(40);
+      // quick (stage 2+)
+      var t0 = Date.now();
+      W.eval(setupQuick);
+      await sleep(60);
+      var rc2 = d.querySelector('.ready-count');
+      var qQuick = !!(rc2 && rc2.querySelector('.rc-go'));
+      var qNum = !!(rc2 && rc2.querySelector('.rc-num'));
+      ck('B1 ' + name + ': stage1 full 3-2-1 (rc-num shown)', fullHasNum === true && fullHasGo === false, 'num=' + fullHasNum + ' go=' + fullHasGo);
+      ck('B1 ' + name + ': stage2 quick GO cue only', qQuick === true && qNum === false, 'quick=' + qQuick + ' num=' + qNum);
+      W.clearGameTimers(); W.eval("var ga=document.getElementById('gameAlt'); if(ga) ga.innerHTML='';");
+      await sleep(40);
+    }
+    await cueCheck('digits', "span = 3; startDigits();", "span = 4; startDigits();");
+    await cueCheck('stroop', "stStage = 1; stroopReady();", "stStage = 2; stroopReady();");
+    await cueCheck('seq', "seqArr = [0,0,0]; seqReady();", "seqArr = [0,0,0,0]; seqReady();");
+    await cueCheck('words', "startWords(1);", "startWords(2);");
+    await cueCheck('nback', "nbStage = 1; nbReady();", "nbStage = 2; nbReady();");
+    await cueCheck('pattern', "ptStage = 1; ptReady();", "ptStage = 2; ptReady();");
+    await cueCheck('speed', "spStage = 1; readyCountdown(document.getElementById('gameAlt'), L('스테이지','Stage','关卡') + ' 1', function(){}, spStage > 1);",
+                         "spStage = 2; readyCountdown(document.getElementById('gameAlt'), L('스테이지','Stage','关卡') + ' 2', function(){}, spStage > 1);");
+    // quick transition duration check (pattern stage 2 → GO done within ~0.8s)
+    var tq = Date.now();
+    W.eval("ptStage = 2; ptReady();");
+    var quickReturned = await waitFor(function () { return !!d.getElementById('ptGrid'); }, 1600, 25);
+    var qMs = Date.now() - tq;
+    ck('B1 pattern: stage2 quick cue completes fast (<1.4s, was ~4.5s)', quickReturned && qMs < 1400, 'ms=' + qMs);
+    W.clearGameTimers(); W.eval("var ga=document.getElementById('gameAlt'); if(ga) ga.innerHTML='';");
+    await sleep(60);
+    ck('B1: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ---- B2: renderTrend memo + gating; renderHero memo; renderBodyCard setHtml ----
+    W = await load(390, 844, 'ko', ex);
+    d = W.document;
+    W.showCat('health'); await sleep(260);
+    var tc = d.getElementById('trendCard');
+    tc.open = true; await sleep(420);
+    var svg1 = d.querySelector('#trendChart svg');
+    W.eval("window.__trMut = 0; window.__trMo = new MutationObserver(function(ms){ window.__trMut += ms.length; }); window.__trMo.observe(document.getElementById('trendChart'), { childList: true, subtree: true, characterData: true });");
+    ck('B2 trend: chart rendered when open', !!svg1, '');
+    var t0 = performance.now();
+    W.eval("for (var i = 0; i < 10; i++) render();");
+    var avgMs = (performance.now() - t0) / 10;
+    await sleep(80);
+    var trMut = Number(W.eval('window.__trMut'));
+    W.eval("window.__svgRef = document.querySelector('#trendChart svg');");
+    // compare again after another 10 renders with no change
+    W.eval("window.__trMut = 0; for (var i = 0; i < 10; i++) render();");
+    await sleep(80);
+    ck('B2 trend: 10x render() with no change → 0 chart mutations', Number(W.eval('window.__trMut')) === 0, 'mut=' + trMut + ' avg=' + avgMs.toFixed(1) + 'ms');
+    ck('B2 trend: svg node reused (memo skipped rebuild)', W.eval("document.querySelector('#trendChart svg') === window.__svgRef") === true, '');
+    ck('B2 trend: avg render() under 60ms', avgMs < 60, 'avg=' + avgMs.toFixed(1) + 'ms');
+    // data change while open → chart rebuilds
+    W.setSleep(8.5); await sleep(220);
+    ck('B2 trend: data change while open updates chart', W.eval("document.querySelector('#trendChart svg') === window.__svgRef") === false, '');
+    W.eval("window.__svgRef = document.querySelector('#trendChart svg');");
+    // hidden/closed gating: go home, change exercise → trend chart untouched
+    W.showCat('home'); await sleep(180);
+    W.eval("window.__trMut = 0; window.__svgRef = document.querySelector('#trendChart svg');");
+    W.setExercise(40); await sleep(180);
+    ck('B2 trend: hidden-tab edit does not rebuild trend chart', Number(W.eval('window.__trMut')) === 0 && W.eval("document.querySelector('#trendChart svg') === window.__svgRef") === true, 'mut=' + W.eval('window.__trMut'));
+    // closed card on visible health tab: close → edit → untouched; open → refresh
+    W.showCat('health'); await sleep(200);
+    tc = d.getElementById('trendCard'); tc.open = false; await sleep(200);
+    W.eval("window.__svgRef = document.querySelector('#trendChart svg');");
+    W.setSleep(6.5); await sleep(200);
+    ck('B2 trend: closed card edit does not rebuild trend chart', W.eval("document.querySelector('#trendChart svg') === window.__svgRef") === true, '');
+    tc.open = true; await sleep(320);
+    ck('B2 trend: reopening card picks up latest data', W.eval("document.querySelector('#trendChart svg') === window.__svgRef") === false, '');
+
+    // renderHero memo + CTA still works (fresh one-day store: only exercise done → CTA present)
+    var oneHero = {}; oneHero[keyFor(0)] = { exercise: 20, diet: [], social: false, cognitive: [], health: [] };
+    var LShero = baseLS('ko', false, {}); LShero.mindgarden_v1 = JSON.stringify(oneHero);
+    W = await load(390, 844, 'ko', LShero);
+    d = W.document;
+    W.showCat('home'); await sleep(240);
+    var hm = d.getElementById('heroMsg');
+    ck('B2 hero: CTA button rendered', !!(hm && hm.querySelector('.hero-go')), hm ? norm(hm.innerText).slice(0, 40) : 'none');
+    W.eval("window.__heroNode = document.getElementById('heroMsg').firstChild; window.__heroBtn = document.querySelector('#heroMsg .hero-go'); window.__heroMut = 0; window.__heroMo = new MutationObserver(function(ms){ window.__heroMut += ms.length; }); window.__heroMo.observe(document.getElementById('heroMsg'), { childList: true, subtree: true, characterData: true });");
+    W.eval("for (var i = 0; i < 10; i++) render();");
+    await sleep(80);
+    ck('B2 hero: 10x render() with no change → 0 heroMsg mutations', Number(W.eval('window.__heroMut')) === 0, 'mut=' + W.eval('window.__heroMut'));
+    ck('B2 hero: same heroMsg node kept', W.eval("document.getElementById('heroMsg').firstChild === window.__heroNode") === true, '');
+    // click the memoized CTA → navigates to first unfinished category
+    var btn = hm.querySelector('.hero-go');
+    if (btn) btn.click();
+    await sleep(180);
+    ck('B2 hero: memoized CTA button still navigates', W.eval("document.body.dataset.view") !== 'home', W.eval("document.body.dataset.view"));
+    W.eval("window.__heroMut = 0;");
+
+    // renderBodyCard setHtml: BMI result node memo
+    W.showCat('health'); await sleep(240);
+    var bmc = d.getElementById('bmiCard'); if (bmc) { bmc.open = true; await sleep(140); }
+    W.eval("(function(){ var h=document.getElementById('bmiH'); var w=document.getElementById('bmiW'); if(h){ h.value='170'; h.dispatchEvent(new Event('input',{bubbles:true})); } if(w){ w.value='65'; w.dispatchEvent(new Event('input',{bubbles:true})); } })()");
+    await sleep(200);
+    var bmiTxt = norm((d.getElementById('bmiResult') || {}).textContent || '');
+    ck('B2 bmi: result rendered from inputs', /kg\/m²/.test(bmiTxt), bmiTxt.slice(0, 60));
+    W.eval("window.__bmiNode = document.getElementById('bmiResult').firstChild; window.__bmiMut = 0; window.__bmiMo = new MutationObserver(function(ms){ window.__bmiMut += ms.length; }); window.__bmiMo.observe(document.getElementById('bmiResult'), { childList: true, subtree: true }); for (var i = 0; i < 5; i++) renderBodyResult();");
+    await sleep(80);
+    ck('B2 bmi: repeated renderBodyResult → 0 mutations', Number(W.eval('window.__bmiMut')) === 0 && W.eval("document.getElementById('bmiResult').firstChild === window.__bmiNode") === true, 'mut=' + W.eval('window.__bmiMut'));
+    ck('B2: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ---- B3: digits touch aria-describedby ----
+    W = await load(390, 844, 'ko', ex);
+    d = W.document;
+    W.eval("(function(){ var o = window.matchMedia.bind(window); window.matchMedia = function(q){ if (/pointer\\s*:\\s*coarse/i.test(q)) return { matches: true, media: q, addEventListener: function(){}, removeEventListener: function(){}, addListener: function(){}, removeListener: function(){} }; return o(q); }; })()");
+    W.openGames('digits');
+    var hasIn = await waitFor(function () { return !!d.getElementById('digitIn'); }, 16000, 50);
+    var di = d.getElementById('digitIn');
+    ck('B3 digits-touch: input appears', hasIn, '');
+    ck('B3 digits-touch: aria-describedby=digitPadHint', di && di.getAttribute('aria-describedby') === 'digitPadHint', di && di.getAttribute('aria-describedby'));
+    var hint = d.getElementById('digitPadHint');
+    ck('B3 digits-touch: hint element text', !!hint && norm(hint.textContent) === '화면 숫자 키패드로 입력하세요', hint ? norm(hint.textContent) : 'missing');
+    ck('B3 digits-touch: hint is sr-only (class + clipped 1px)', !!hint && hint.classList.contains('sr-only') && hint.getBoundingClientRect().width <= 1.5, hint ? String(hint.getBoundingClientRect().width) : '');
+    ck('B3 digits-touch: readonly kept', di && di.readOnly === true, di && String(di.readOnly));
+    W.closeGames(); await sleep(200);
+    // desktop: no describedby, no hint
+    W = await load(390, 844, 'ko', ex);
+    d = W.document;
+    W.openGames('digits');
+    await waitFor(function () { return !!d.getElementById('digitIn'); }, 16000, 50);
+    var di2 = d.getElementById('digitIn');
+    ck('B3 digits-desktop: no aria-describedby', di2 && !di2.hasAttribute('aria-describedby'), di2 && di2.getAttribute('aria-describedby'));
+    ck('B3 digits-desktop: no hint element', !d.getElementById('digitPadHint'), '');
+    ck('B3 digits-desktop: inputmode numeric + focus kept', di2 && di2.getAttribute('inputmode') === 'numeric' && d.activeElement === di2, di2 && di2.getAttribute('inputmode'));
+    W.closeGames(); await sleep(200);
+    ck('B3: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    // ---- B4: fetchTop 2-page backfill ----
+    W = await load(390, 844, 'ko', ex);
+    d = W.document;
+    W.eval("(function(){\n" +
+      "  window.__cap = [];\n" +
+      "  window.__scenario = 'A';\n" +
+      "  function mk(i, nick) { return { id: i, uid: 'u' + i, nickname: nick, game: 'calc', mode: 'default', score: 1000 - i, direction: 'high', lang: 'ko', created_at: '2026-12-25T00:00:00Z' }; }\n" +
+      "  var pageA1 = [], pageA2 = [], pageB = [], pageC1 = [], pageC2 = [];\n" +
+      "  for (var i = 0; i < 80; i++) pageA1.push(mk(i, 'Dup' + (i % 10)));\n" +
+      "  for (var i = 0; i < 80; i++) pageA2.push(mk(80 + i, 'New' + i));\n" +
+      "  for (var i = 0; i < 80; i++) pageB.push(mk(i, (i < 30 ? 'Dup' + (i % 5) : 'Solo' + i)));\n" +
+      "  for (var i = 0; i < 80; i++) pageC1.push(mk(i, 'Same' + (i % 4)));\n" +
+      "  for (var i = 0; i < 80; i++) pageC2.push(mk(80 + i, 'Same' + (i % 4)));\n" +
+      "  window.__origFetch = window.fetch;\n" +
+      "  window.fetch = function(u, o) {\n" +
+      "    var su = String(u); var rng = (o && o.headers && (o.headers.Range || o.headers.range)) || null;\n" +
+      "    window.__cap.push({ u: su, range: rng });\n" +
+      "    var sc = window.__scenario; var lim; var slice;\n" +
+      "    if (sc === 'A') { slice = rng ? pageA2 : pageA1; }\n" +
+      "    else if (sc === 'B') { slice = pageB; }\n" +
+      "    else if (sc === 'C') { slice = rng ? pageC2 : pageC1; }\n" +
+      "    else if (sc === 'D') { if (rng) return Promise.resolve({ ok: false, status: 500, headers: { get: function(){ return ''; } }, json: function(){ return Promise.resolve({}); } }); slice = pageA1; }\n" +
+      "    if (rng) { var m = /^(\\d+)-(\\d+)$/.exec(rng); if (m) { var from = Number(m[1]), to = Number(m[2]); lim = to - from + 1; if (lim !== 80) return Promise.resolve({ ok: true, status: 206, headers: { get: function(){ return ''; } }, json: function(){ return Promise.resolve(slice.slice(0, lim)); } }); } }\n" +
+      "    return Promise.resolve({ ok: true, status: 200, headers: { get: function(){ return ''; } }, json: function(){ return Promise.resolve(slice); } });\n" +
+      "  };\n" +
+      "  window.__run = function(sc){ return new Promise(function(res){ window.__scenario = sc; window.__cap = []; window.__res = null; fetchTop('calc', 'default', 50).then(function(r){ window.__res = JSON.stringify({ n: r.length, names: r.map(function(x){ return x.nickname; }), first: r.length ? r[0].nickname : null }); res(); }, function(e){ window.__res = 'ERR:' + e.message; res(); }); }); };\n" +
+      "})()");
+    // A: heavy duplicates on page 1 → single Range follow-up page 2
+    await W.eval("window.__run('A')");
+    var resA = JSON.parse(W.eval('window.__res') || '{}'), capA = JSON.parse(W.eval('JSON.stringify(window.__cap)'));
+    var lowA = (resA.names || []).map(function (x) { return String(x).toLowerCase(); });
+    ck('B4 A: two requests issued (first + one Range follow-up)', capA.length === 2, 'n=' + capA.length);
+    ck('B4 A: first request limit=80, no Range', /[?&]limit=80(&|$)/.test(capA[0] ? capA[0].u : '') && !capA[0].range, capA[0] ? capA[0].u.slice(-34) + ' rng=' + capA[0].range : 'none');
+    ck('B4 A: follow-up uses Range 80-159 without limit', capA[1] && capA[1].range === '80-159' && !/[?&]limit=/.test(capA[1].u), capA[1] ? 'rng=' + capA[1].range : 'none');
+    ck('B4 A: fills 50 distinct players across 2 pages', resA.n === 50 && new Set(lowA).size === 50, 'n=' + resA.n + ' distinct=' + new Set(lowA).size);
+    ck('B4 A: keeps first/highest row per nickname + adds page2', resA.first === 'Dup0' && (resA.names || []).indexOf('New0') >= 0, 'first=' + resA.first + ' hasNew0=' + (resA.names || []).indexOf('New0'));
+    // B: normal page 1 already has 50 distinct → no follow-up
+    await W.eval("window.__run('B')");
+    var resB = JSON.parse(W.eval('window.__res') || '{}'), capB = JSON.parse(W.eval('JSON.stringify(window.__cap)'));
+    ck('B4 B: no follow-up when first page suffices', capB.length === 1 && resB.n === 50, 'req=' + capB.length + ' n=' + resB.n);
+    // C: duplicates on both pages → at most 2 requests, returns partial distinct
+    await W.eval("window.__run('C')");
+    var resC = JSON.parse(W.eval('window.__res') || '{}'), capC = JSON.parse(W.eval('JSON.stringify(window.__cap)'));
+    ck('B4 C: max 1 follow-up even if still short', capC.length === 2 && resC.n === 4, 'req=' + capC.length + ' n=' + resC.n);
+    // D: follow-up fails → partial result, no rejection
+    await W.eval("window.__run('D')");
+    var resD = JSON.parse(W.eval('window.__res') || '{}'), capD = JSON.parse(W.eval('JSON.stringify(window.__cap)'));
+    ck('B4 D: follow-up error falls back to partial list', capD.length === 2 && resD.n === 10, 'req=' + capD.length + ' n=' + resD.n);
+    // normal success path unchanged (1 request limit=16 for lim=10 with distinct rows)
+    W.eval("window.__scenario = 'B'; window.__cap = []; window.__ft10 = null; fetchTop('calc', 'default', 10).then(function(r){ window.__ft10 = r.length; }, function(){ window.__ft10 = -1; });");
+    await waitFor(function () { return W.eval('window.__ft10') !== null; }, 3000, 30);
+    var cap10 = JSON.parse(W.eval('JSON.stringify(window.__cap)'));
+    ck('B4 lim=10: asks limit=16, returns 10 with 1 request', /[?&]limit=16(&|$)/.test(cap10[0] ? cap10[0].u : '') && W.eval('window.__ft10') === 10 && cap10.length === 1, 'req=' + cap10.length + ' n=' + W.eval('window.__ft10'));
+    W.eval('window.fetch = window.__origFetch');
+    ck('B4: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
+    finish('uxperf');
+  }
+
+  // ============================================================ mode: layout (320/390/768/1280 + triple stress)
+  async function runLayout() {
+    var LANGS = ['pt', 'de', 'es', 'ru', 'hi'];
+    var WID = [320, 390, 768, 1280];
+    for (var i = 0; i < LANGS.length; i++) {
+      var lg = LANGS[i];
+      for (var j = 0; j < WID.length; j++) {
+        var w = WID[j], h = w < 500 ? 780 : 900;
+        window.__qerr.length = 0;
+        var W = await load(w, h, lg, baseLS(lg, 'full', {}));
+        var d = W.document;
+        var over = d.documentElement.scrollWidth - W.innerWidth;
+        ck('layout ' + lg + ' ' + w + ': no horizontal overflow', over <= 1, 'scrollW=' + d.documentElement.scrollWidth + ' vw=' + W.innerWidth);
+        ck('layout ' + lg + ' ' + w + ': home visible', !!d.querySelector('.hero .ring') && norm(d.body.innerText).length > 100, '');
+        ck('layout ' + lg + ' ' + w + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+        W.showCat('health'); await sleep(160);
+        var over2 = d.documentElement.scrollWidth - W.innerWidth;
+        ck('layout ' + lg + ' ' + w + ': health tab no overflow', over2 <= 1, 'scrollW=' + d.documentElement.scrollWidth + ' vw=' + W.innerWidth);
+      }
+      // triple stress at 320 (easy + large + dark)
+      window.__qerr.length = 0;
+      var W3 = await load(320, 700, lg, baseLS(lg, 'full', { theme: 'dark', easy: true, fs: true, hc: true }));
+      var d3 = W3.document;
+      var over3 = d3.documentElement.scrollWidth - W3.innerWidth;
+      ck('triple ' + lg + ' 320: no horizontal overflow', over3 <= 1, 'scrollW=' + d3.documentElement.scrollWidth + ' vw=' + W3.innerWidth);
+      ck('triple ' + lg + ' 320: easy+fs+dark classes applied', d3.documentElement.classList.contains('easy-mode') && d3.documentElement.classList.contains('fs-large') && d3.documentElement.getAttribute('data-theme') === 'dark', d3.documentElement.className.slice(0, 60));
+      ck('triple ' + lg + ' 320: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+    }
+    // PT pt-BR computed tab label sizes across widths (sanity)
+    var WB = await load(768, 900, 'pt', baseLS('pt', 'full', {}));
+    var fs768 = WB.getComputedStyle(WB.document.querySelector('.bottombar .tab span:last-child')).fontSize;
+    ck('layout pt 768: bottombar label 10px (pt rule still applies)', fs768 === '10px', fs768);
+    // SW version served
+    var swTxt = '';
+    try { swTxt = await (await fetch('./sw.js?t=' + Date.now())).text(); } catch (e) {}
+    ck('sw.js served is v117', /const CACHE_NAME = 'mindgarden-v117';/.test(swTxt), (swTxt.match(/mindgarden-v\d+/) || [''])[0]);
+    finish('layout');
+  }
+
+  // ============================================================ mode: docs (about/privacy)
+  async function runDocs() {
+    async function loadDoc(id, url) {
+      var fr = document.getElementById(id);
+      if (!fr) { fr = document.createElement('iframe'); fr.id = id; document.body.appendChild(fr); }
+      fr.style.width = '390px'; fr.style.height = '720px';
+      await new Promise(function (res, rej) { var t = setTimeout(function () { rej(new Error('doc timeout')); }, 15000); fr.onload = function () { clearTimeout(t); setTimeout(res, 300); }; fr.src = url + '?qa=114_' + Date.now(); });
+      return fr.contentWindow;
+    }
+    var wa = await loadDoc('d1', './about.html');
+    var da = wa.document;
+    var enTxt = da.getElementById('en-evidence') ? da.getElementById('en-evidence').innerHTML : '';
+    var ruEl = da.getElementById('ru-privacy'); var ruSec = ruEl ? ruEl.closest('section') : null;
+    var ruTxt = ruSec ? ruSec.textContent : '';
+    var frTxt = da.getElementById('fr-evidence') ? da.getElementById('fr-evidence').textContent : '';
+    ck('about: EN programme→program', enTxt.indexOf('“multidomain” program combining') >= 0 && enTxt.indexOf('programme') < 0, '');
+    ck('about: FR programme kept (not touched)', frTxt.indexOf('programme') >= 0, '');
+    ck('about: RU case fix в разделе «Настройки»', ruTxt.indexOf('в разделе «Настройки» → «Анонимная статистика использования»') >= 0, '');
+    ck('about: PubMed 25771249 intact', da.body.innerHTML.indexOf('25771249') >= 0, '');
+    ck('about: 390 no horizontal overflow', da.documentElement.scrollWidth <= wa.innerWidth + 1, da.documentElement.scrollWidth + '>' + wa.innerWidth);
+
+    var wp = await loadDoc('d2', './privacy.html');
+    var dp = wp.document;
+    var enP = dp.getElementById('en') ? dp.getElementById('en').textContent : '';
+    var hiP = dp.getElementById('hi') ? dp.getElementById('hi').textContent : '';
+    ck('privacy: EN curly apostrophes', enP.indexOf('browser’s local storage') >= 0 && enP.indexOf('app’s or browser’s stored data') >= 0 && enP.indexOf("browser's") < 0 && enP.indexOf("app's") < 0, '');
+    ck('privacy: HI जाँच (not जांच)', hiP.indexOf('जाँच') >= 0 && hiP.indexOf('जांच') < 0, '');
+    ck('privacy: 390 no horizontal overflow', dp.documentElement.scrollWidth <= wp.innerWidth + 1, dp.documentElement.scrollWidth + '>' + wp.innerWidth);
+    ck('docs: no errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    finish('docs');
+  }
+
+  // ============================================================ mode: view (screenshots)
+  async function runView() {
+    var lang = qs.get('lang') || 'ko';
+    var seedMode = qs.get('seed') === '0' ? false : (qs.get('seed') || 'full');
+    var w0 = parseInt(qs.get('w') || '390', 10), h0 = parseInt(qs.get('h') || '844', 10);
+    var opts = { theme: qs.get('theme') || 'light', easy: qs.get('easy') === '1', fs: qs.get('fs') === '1', hc: qs.get('hc') === '1' };
+    var LS = baseLS(lang, seedMode, opts);
+    if (qs.get('one') === '1') {
+      var one = {}; one[keyFor(0)] = { exercise: 20, diet: ['leafy'], social: false, cognitive: [], health: [] };
+      LS = baseLS(lang, false, opts); LS.mindgarden_v1 = JSON.stringify(one);
+    }
+    var W = await load(w0, h0, lang, LS);
+    var d = W.document;
+    var go = qs.get('go') || 'home';
+    await sleep(240);
+    if (go === 'home') {
+      W.showCat('home'); await sleep(240);
+    } else if (go === 'health-sleep') {
+      W.showCat('health'); await sleep(300);
+      var acc = d.getElementById('accHealthMind'); if (acc) acc.open = true;
+      await sleep(260);
+      d.documentElement.style.scrollBehavior = 'auto';
+      var sc = d.getElementById('sleepCard'); if (sc) W.scrollTo(0, sc.getBoundingClientRect().top + W.scrollY - 90);
+      await sleep(220);
+    } else if (go === 'month') {
+      W.openMonth(); await sleep(420);
+    } else if (go === 'leaderboard') {
+      W.openLeaderboard(); await sleep(420);
+    } else if (go === 'digits-touch') {
+      W.eval("(function(){ var o = window.matchMedia.bind(window); window.matchMedia = function(q){ if (/pointer\\s*:\\s*coarse/i.test(q)) return { matches: true, media: q, addEventListener: function(){}, removeEventListener: function(){}, addListener: function(){}, removeListener: function(){} }; return o(q); }; })()");
+      W.openGames('digits');
+      await waitFor(function () { return !!d.getElementById('digitIn'); }, 16000, 60);
+      ['4', '8', '1'].forEach(function (k) { var b = d.querySelector('#digitPad button[data-k="' + k + '"]'); if (b) b.click(); });
+      await sleep(200);
+    } else if (go === 'pattern-quick') {
+      W.clearGameTimers();
+      W.eval("ptStage = 2; ptReady();");
+      await sleep(150);
+    }
+    if (qs.get('top') === '1') { try { d.documentElement.style.scrollBehavior = 'auto'; } catch (e) {} W.scrollTo(0, 0); await sleep(120); }
+    d.querySelectorAll('.toast').forEach(function (t) { t.remove(); });
+    log('VIEW lang=' + lang + ' go=' + go + ' view=' + d.body.dataset.view + ' theme=' + d.documentElement.getAttribute('data-theme'));
+    window.QA.ready = true; window.QA.status = 'VIEW ready';
+    return;
+  }
+
+
+  // ============================================================================
+  //  v117 inject: fonts per language · render gating · locale dates + clamp ·
+  //               i18n v117 offline/SW · layout (DE-10 short labels, ES-12 etc.)
+  // ============================================================================
+  var V117_M_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var V117_M_RU = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+  var V117_M_ES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  var V117_M_FR = ['janv','févr','mars','avr','mai','juin','juil','août','sept','oct','nov','déc'];
+  var V117_M_DE = ['Jan.','Feb.','März','Apr.','Mai','Jun.','Jul.','Aug.','Sep.','Okt.','Nov.','Dez.'];
+  var V117_M_PT = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  var V117_M_HI = ['जन','फ़र','मार्च','अप्रै','मई','जून','जुल','अग','सित','अक्टू','नव','दिस'];
+  var V117_COUNT = { zh: 1430, ja: 1811, ru: 1817, es: 1825, fr: 1823, de: 1827, pt: 1826, hi: 1813 };
+  var V117_NAME = { zh: 'ZH', ja: 'JA', ru: 'RU', es: 'ES', fr: 'FR', de: 'DE', pt: 'PT', hi: 'HI' };
+  var V117_TAG = { ko: '하루 5분 뇌 건강 습관', en: '5-Minute Daily Brain Health Habits', zh: '每天5分钟，脑健康习惯', ja: '1日5分の脳の健康習慣', ru: '5 минут в день для здоровья мозга', es: '5 minutos al día para tu salud cerebral', fr: '5 minutes par jour pour la santé cérébrale', de: 'Täglich 5 Minuten fürs Gehirn', pt: '5 minutos por dia para o cérebro', hi: 'रोज़ाना 5 मिनट की मस्तिष्क-स्वास्थ्य आदत' };
+  var V117_PREVIEW = { ko: '초깃값', en: 'x' };
+
+  function v117ExpShortDM(d, lang) {
+    var m = d.getMonth(), day = d.getDate();
+    if (lang === 'en') return V117_M_EN[m] + ' ' + day;
+    if (lang === 'ru') return day + ' ' + V117_M_RU[m];
+    if (lang === 'es') return day + ' ' + V117_M_ES[m];
+    if (lang === 'fr') return day + ' ' + V117_M_FR[m];
+    if (lang === 'de') return day + '. ' + V117_M_DE[m];
+    if (lang === 'pt') return day + ' ' + V117_M_PT[m];
+    if (lang === 'hi') return day + ' ' + V117_M_HI[m];
+    if (lang === 'zh' || lang === 'ja') return (m + 1) + '/' + day;
+    return (m + 1) + '.' + day;
+  }
+  function v117ExpHist(d, lang) {
+    var y = d.getFullYear(), m = d.getMonth(), day = d.getDate(), mm = ('0' + (m + 1)).slice(-2), dd = ('0' + day).slice(-2);
+    if (lang === 'en') return V117_M_EN[m] + ' ' + day + ', ' + y;
+    if (lang === 'ru') return day + ' ' + V117_M_RU[m] + ' ' + y;
+    if (lang === 'es') return day + ' ' + V117_M_ES[m] + ' ' + y;
+    if (lang === 'fr') return day + ' ' + V117_M_FR[m] + ' ' + y;
+    if (lang === 'de') return day + '. ' + V117_M_DE[m] + ' ' + y;
+    if (lang === 'pt') return day + ' ' + V117_M_PT[m] + ' ' + y;
+    if (lang === 'hi') return day + ' ' + V117_M_HI[m] + ' ' + y;
+    if (lang === 'zh' || lang === 'ja') return y + '/' + mm + '/' + dd;
+    return y + '.' + mm + '.' + dd;
+  }
+  function v117GfFams(href) {
+    var out = [];
+    try {
+      var q = href.split('?')[1] || '';
+      q.split('&').forEach(function (p) {
+        if (p.indexOf('family=') === 0) out.push(decodeURIComponent(p.slice(7).split(':')[0]).replace(/\+/g, ' '));
+      });
+    } catch (e) {}
+    return out;
+  }
+  function v117ExpectedFams(lang) {
+    var base = ['Manrope'];
+    if (lang === 'ko') base.push('Noto Sans KR');
+    else if (lang === 'ja') base.push('Noto Sans JP');
+    else if (lang === 'zh') base.push('Noto Sans SC');
+    else if (lang === 'hi') base.push('Noto Sans Devanagari');
+    return base;
+  }
+
+  // seed with body history + brain history for trend/BMI tests
+  function v117LS(lang, opts) {
+    opts = opts || {};
+    var o = baseLS(lang, 'full', opts);
+    var st = JSON.parse(o.mindgarden_v1);
+    st._body = [
+      { d: keyFor(2), h: 170, w: 72.4, bmi: 25.1, age: 47, std: 'asia' },
+      { d: keyFor(1), h: 170, w: 71.6, bmi: 24.8, age: 47, std: 'asia' },
+      { d: keyFor(0), h: 170, w: 70.9, bmi: 24.5, age: 47, std: 'asia' }
+    ];
+    st._brainHist = [];
+    var BS = [88, 90, 92, 91, 94, 93, 95, 96, 97, 100];
+    for (var i = 9; i >= 0; i--) st._brainHist.push({ d: keyFor(i), s: BS[9 - i] });
+    o.mindgarden_v1 = JSON.stringify(st);
+    return o;
+  }
+
+  async function v117SwReset() {
+    try { var rs = await navigator.serviceWorker.getRegistrations(); for (var i = 0; i < rs.length; i++) await rs[i].unregister(); } catch (e) {}
+    try { var ks = await caches.keys(); for (var j = 0; j < ks.length; j++) if (ks[j].indexOf('mindgarden-') === 0) await caches.delete(ks[j]); } catch (e) {}
+    await sleep(800);
+  }
+  async function v117SwReady() {
+    try { await navigator.serviceWorker.register('./sw.js'); await navigator.serviceWorker.ready; } catch (e) {}
+    for (var w = 0; w < 80; w++) {
+      try {
+        if (navigator.serviceWorker.controller) {
+          var ks = await caches.keys(); var mg = ks.filter(function (k) { return k.indexOf('mindgarden-') === 0; })[0];
+          if (mg) { var c = await caches.open(mg); var kk = await c.keys(); if (kk.length >= 30) break; }
+        }
+      } catch (e) {}
+      await sleep(400);
+    }
+    await sleep(600);
+  }
+  async function v117CacheStats() {
+    var names = [], out = { caches: names, name: '', count: 0, bytes: 0, base: { n: 0, b: 0 }, i18n: { n: 0, b: 0 }, fonts: { n: 0, b: 0 }, fontList: [], i18nList: [], controlled: false };
+    try { names = await caches.keys(); } catch (e) {}
+    out.caches = names;
+    out.name = names.filter(function (k) { return k.indexOf('mindgarden-') === 0; })[0] || '';
+    out.controlled = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+    if (!out.name) return out;
+    try {
+      var c = await caches.open(out.name); var keys = await c.keys();
+      for (var i = 0; i < keys.length; i++) {
+        var r = await c.match(keys[i]); var sz = r ? new Blob([await r.arrayBuffer()]).size : 0;
+        out.count++; out.bytes += sz;
+        var u = keys[i].url;
+        var kind = /\/i18n\//.test(u) ? 'i18n' : (/fonts\.(googleapis|gstatic)\.com/.test(u) ? 'fonts' : 'base');
+        out[kind].n++; out[kind].b += sz;
+        if (kind === 'fonts') out.fontList.push(u.replace(/^https:\/\//, '').slice(0, 100) + ' = ' + sz);
+        if (kind === 'i18n') out.i18nList.push(u.split('/Clear/')[1] + ' = ' + sz);
+      }
+    } catch (e) {}
+    return out;
+  }
+  function v117FontRes(W) {
+    try {
+      return (W.performance.getEntriesByType('resource') || []).filter(function (r) { return /fonts\.(googleapis|gstatic)\.com/.test(r.name); }).map(function (r) {
+        return { u: r.name.replace(/^https:\/\//, '').slice(0, 120), dec: r.decodedBodySize || 0, tr: r.transferSize || 0 };
+      });
+    } catch (e) { return []; }
+  }
+  function v117LoadOn(fr, src, w, h, lang, extra) {
+    fr.style.width = (w || 390) + 'px'; fr.style.height = (h || 844) + 'px';
+    seed(lang, extra, true);
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error('load timeout ' + src)); }, 30000);
+      fr.onload = function () { clearTimeout(t); setTimeout(function () { try { hook(); } catch (e) {} res(fr.contentWindow); }, 420); };
+      fr.src = src;
+    });
+  }
+  function v117Load(w, h, lang, extra) {
+    return v117LoadOn(f, './index.html?qa117=' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), w, h, lang, extra);
+  }
+  async function v117LoadHtml(html, lang, extra) {
+    seed(lang, extra, true);
+    var of = document.getElementById('v117SandboxF');
+    if (!of) {
+      of = document.createElement('iframe'); of.id = 'v117SandboxF';
+      of.style.width = '390px'; of.style.height = '844px'; of.style.border = '0';
+      document.body.appendChild(of);
+    }
+    var safe = html.replace('<head>', '<head><script>window.__perr=[];window.addEventListener("error",function(e){if(e&&e.message)window.__perr.push(String(e.message));});window.addEventListener("unhandledrejection",function(e){window.__perr.push("rej:"+String((e.reason&&e.reason.message)||e.reason));});<\/script>');
+    await new Promise(function (res) { of.onload = function () { setTimeout(res, 650); }; of.srcdoc = safe; });
+    return of.contentWindow;
+  }
+  async function v117CacheHas(name, suffix, ms) {
+    var t0 = Date.now();
+    while (Date.now() - t0 < (ms || 4000)) {
+      try {
+        var c = await caches.open(name); var keys = await c.keys();
+        if (keys.some(function (r) { return r.url.indexOf(suffix) >= 0; })) return true;
+      } catch (e) {}
+      await sleep(160);
+    }
+    return false;
+  }
+  async function v117CacheGet(name, suffix) {
+    try {
+      var c = await caches.open(name); var keys = await c.keys();
+      for (var i = 0; i < keys.length; i++) if (keys[i].url.indexOf(suffix) >= 0) return await c.match(keys[i]);
+    } catch (e) {}
+    return null;
+  }
+  async function v117WaitFonts(W, ms) {
+    var t0 = Date.now();
+    while (Date.now() - t0 < (ms || 3500)) {
+      try {
+        var st = Array.from(W.document.fonts).map(function (f) { return f.status; });
+        if (st.length && st.every(function (x) { return x === 'loaded' || x === 'error'; })) break;
+        if (W.__clearLoadFonts && W.document.getElementById('gfCss')) {
+          var ld = Array.from(W.document.fonts).filter(function (f) { return f.status === 'loaded'; });
+          if (ld.length >= 2) break;
+        }
+      } catch (e) {}
+      await sleep(150);
+    }
+    await sleep(250);
+  }
+  function v117LoadedFams(W) {
+    try {
+      var s = {};
+      Array.from(W.document.fonts).forEach(function (f) { if (f.status === 'loaded') s[f.family.replace(/^["']|["']$/g, '')] = 1; });
+      return Object.keys(s);
+    } catch (e) { return []; }
+  }
+  function v117Box(el) { var b = el.getBBox(); return { x: b.x, y: b.y, w: b.width, h: b.height, x2: b.x + b.width, y2: b.y + b.height }; }
+  function v117Overlap(a, b) { return !(a.x2 <= b.x + 0.6 || b.x2 <= a.x + 0.6 || a.y2 <= b.y + 0.6 || b.y2 <= a.y + 0.6); }
+
+  // ============================================================ mode: fonts (BEFORE/AFTER live cache & requests)
+  async function runFonts117() {
+    if (qs.get('reset') === '1') { await v117SwReset(); finish('fonts-reset'); return; }
+    window.QA.data = {};
+    await v117SwReady();
+    var s1 = await v117CacheStats();
+    ck('fonts fresh install: precache filled, no i18n/fonts cached yet', s1.count >= 30 && s1.i18n.n === 0 && s1.fonts.n === 0, JSON.stringify(s1).slice(0, 240));
+    var lang = qs.get('lang') || 'de';
+    var W = await v117Load(390, 844, lang, v117LS(lang, {}));
+    await sleep(2200);
+    await v117WaitFonts(W, 4000);
+    var s2 = await v117CacheStats();
+    var res = v117FontRes(W);
+    var href = '';
+    try { var gfx = W.document.getElementById('gfCss') || W.document.querySelector('link[rel="stylesheet"][href*="fonts.googleapis.com"]'); href = gfx ? gfx.href : ''; } catch (e) {}
+    var css = res.filter(function (r) { return r.u.indexOf('fonts.googleapis.com') >= 0; });
+    var gs = res.filter(function (r) { return r.u.indexOf('fonts.gstatic.com') >= 0; });
+    var fams = v117GfFams(href);
+    var loaded = v117LoadedFams(W);
+    var data = { lang: lang, gfHref: href, families: fams, loadedFamilies: loaded, cssRes: css, gstaticCount: gs.length, gstaticDec: gs.reduce(function (a, r) { return a + r.dec; }, 0), gstaticTr: gs.reduce(function (a, r) { return a + r.tr; }, 0), cacheAfter: s2, fresh: s1 };
+    window.QA.data.fonts = data;
+    ck('fonts ' + lang + ': gfCss link present & families match', fams.length > 0 && fams.join(',') === v117ExpectedFams(lang).join(','), JSON.stringify(fams));
+    ck('fonts ' + lang + ': decoded CSS size class', css.length === 1 && css[0].dec > 1000 && css[0].dec < (lang === 'ko' ? 420000 : lang === 'ja' ? 500000 : lang === 'zh' ? 500000 : lang === 'hi' ? 20000 : 9000), JSON.stringify(css));
+    ck('fonts ' + lang + ': loaded font families only expected', loaded.length > 0 && loaded.every(function (f) { return v117ExpectedFams(lang).indexOf(f) >= 0; }) && loaded.indexOf('Manrope') >= 0, JSON.stringify(loaded));
+    ck('fonts ' + lang + ': SW cache stored font CSS + files', s2.fonts.n >= 2 && s2.fonts.b > 5000, 'fonts ' + s2.fonts.n + ' / ' + s2.fonts.b + ' B');
+    ck('fonts ' + lang + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    finish('fonts');
+  }
+  window.runFonts117 = runFonts117;
+
+  async function runV117() {
+    window.QA.data = {};
+    await v117SwReset();
+    await v117SwReady();
+    var idxText = '';
+    try { idxText = await (await fetch('./index.html?qa117=idx_' + Date.now(), { cache: 'no-store' })).text(); } catch (e) {}
+    var swTxt = '';
+    try { swTxt = await (await fetch('./sw.js?t=' + Date.now())).text(); } catch (e) {}
+    ck('v117 served sw is v117', /const CACHE_NAME = 'mindgarden-v117';/.test(swTxt), (swTxt.match(/mindgarden-v\d+/) || [''])[0]);
+
+    // ---------- A. fonts per 10 languages (href families + css decoded size + loaded families)
+    var LANGS = ['ko', 'en', 'de', 'fr', 'es', 'pt', 'ru', 'ja', 'zh', 'hi'];
+    var fontSummary = {};
+    var seenCss = {};
+    for (var ai = 0; ai < LANGS.length; ai++) {
+      var al = LANGS[ai];
+      window.__qerr.length = 0;
+      var WA = await v117Load(390, 844, al, v117LS(al, {}));
+      await sleep(500);
+      await v117WaitFonts(WA, 4000);
+      var href = ''; try { href = WA.document.getElementById('gfCss').href; } catch (e) {}
+      var fams = v117GfFams(href);
+      var res = v117FontRes(WA);
+      var css = res.filter(function (r) { return r.u.indexOf('fonts.googleapis.com') >= 0; });
+      var loaded = v117LoadedFams(WA);
+      var links = WA.document.querySelectorAll('link[rel="stylesheet"][href*="fonts.googleapis.com"]').length;
+      var cssKey = css.length ? css[0].u : '';
+      var firstSeen = !seenCss[cssKey]; seenCss[cssKey] = 1;
+      var lim = (al === 'ko' ? 420000 : al === 'ja' ? 500000 : al === 'zh' ? 500000 : al === 'hi' ? 20000 : 9000);
+      var cssOk = css.length === 1 && (firstSeen ? (css[0].dec > 1000 && css[0].dec < lim) : (css[0].dec === 0 || css[0].dec < lim));
+      fontSummary[al] = { fams: fams, loaded: loaded, cssCount: css.length, cssDec: css.length ? css[0].dec : 0, links: links, firstSeen: firstSeen };
+      ck('v117 fonts ' + al + ': only needed families requested', fams.join(',') === v117ExpectedFams(al).join(','), JSON.stringify(fams));
+      ck('v117 fonts ' + al + ': single stylesheet link', links === 1, 'links=' + links);
+      ck('v117 fonts ' + al + ': CSS decoded size', cssOk, JSON.stringify(css) + ' first=' + firstSeen);
+      ck('v117 fonts ' + al + ': loaded faces subset of requested', loaded.length > 0 && loaded.every(function (f) { return v117ExpectedFams(al).indexOf(f) >= 0; }), JSON.stringify(loaded));
+      ck('v117 fonts ' + al + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    }
+    window.QA.data.fonts = fontSummary;
+
+    // ---------- B. locale dates: trend X-axis, clamp, BMI history (10 languages)
+    var dateSummary = {};
+    var now = new Date();
+    function dAgo(n) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate()); d.setDate(d.getDate() - n); return d; }
+    for (var bi = 0; bi < LANGS.length; bi++) {
+      var bl = LANGS[bi];
+      window.__qerr.length = 0;
+      var WB = await v117Load(390, 844, bl, v117LS(bl, {}));
+      WB.showCat('health'); await sleep(160);
+      var tc = WB.document.getElementById('trendCard');
+      if (tc) tc.open = true;
+      await sleep(300);
+      var chart = WB.document.getElementById('trendChart');
+      var svg = chart ? chart.querySelector('svg.tr-svg') : null;
+      var xl = svg ? Array.prototype.slice.call(svg.querySelectorAll('text.tr-axis')).filter(function (t) { return Math.abs(Number(t.getAttribute('y')) - 161) < 0.1; }) : [];
+      var xTexts = xl.map(function (t) { return t.textContent; });
+      var expX = [v117ExpShortDM(dAgo(6), bl), v117ExpShortDM(dAgo(3), bl), v117ExpShortDM(dAgo(0), bl)];
+      var valEl = svg ? svg.querySelector('text.tr-val') : null;
+      var dot = svg ? svg.querySelector('circle.tr-dot.last') : null;
+      var bbs = [], overlapAny = false, outOfBox = false;
+      if (svg && xl.length === 3 && valEl) {
+        var valBb = v117Box(valEl);
+        xl.forEach(function (t) { var b = v117Box(t); bbs.push(b); if (b.x < -0.5 || b.x2 > 320.5 || b.y < -0.5 || b.y2 > 168.5) outOfBox = true; if (v117Overlap(b, valBb)) overlapAny = true; });
+        if (v117Overlap(bbs[0], bbs[1]) || v117Overlap(bbs[1], bbs[2]) || v117Overlap(bbs[0], bbs[2])) overlapAny = true;
+      }
+      var valBb2 = valEl ? v117Box(valEl) : null;
+      var dotBb = null;
+      if (dot) { var cx = Number(dot.getAttribute('cx')), cy = Number(dot.getAttribute('cy')), rr = Number(dot.getAttribute('r')); dotBb = { x: cx - rr, y: cy - rr, x2: cx + rr, y2: cy + rr }; }
+      var valInBox = !!valBb2 && valBb2.x >= 0 && valBb2.x2 <= 317.6 && valBb2.y >= 0 && valBb2.y2 <= 168;
+      var valClearDot = !!(valBb2 && dotBb) && !v117Overlap(valBb2, dotBb);
+      var expVal = bl === 'de' || bl === 'es' || bl === 'pt' || bl === 'fr' || bl === 'ru' ? '7,0' : '7.0';
+      // BMI history
+      WB.eval('renderBodyHist();');
+      var bh = Array.prototype.slice.call(WB.document.querySelectorAll('#bmiHist .bhd')).map(function (e) { return norm(e.textContent); });
+      var expB = v117ExpHist(dAgo(0), bl);
+      // brain metric 100 label clamp
+      WB.eval("trendSetMetric('brain');"); await sleep(220);
+      var svgB = chart ? chart.querySelector('svg.tr-svg') : null;
+      var valB = svgB ? svgB.querySelector('text.tr-val') : null;
+      var valBbB = valB ? v117Box(valB) : null;
+      var valBText = valB ? valB.textContent : '';
+      var valBBoxOk = !!valBbB && valBbB.x >= 0 && valBbB.x2 <= 317.6 && valBbB.y >= 0 && valBbB.y2 <= 168;
+      WB.eval("trendSetMetric('sleep');"); await sleep(120);
+      var wOver = WB.document.documentElement.scrollWidth - WB.innerWidth;
+      dateSummary[bl] = { x: xTexts, expX: expX, val: valEl ? valEl.textContent : '', valBb: valBb2, valInBox: valInBox, valClearDot: valClearDot, bmi: bh, expB: expB, valB: valBText, valBBb: valBbB, valBBoxOk: valBBoxOk };
+      ck('v117 dates ' + bl + ': trend X-axis localized', xTexts.length === 3 && xTexts.join('|') === expX.join('|'), JSON.stringify(xTexts) + ' vs ' + JSON.stringify(expX));
+      ck('v117 dates ' + bl + ': X-axis labels inside box & no overlap', bbs.length === 3 && !outOfBox && !overlapAny, JSON.stringify(bbs.map(function (b) { return Math.round(b.x) + '-' + Math.round(b.x2); })));
+      ck('v117 dates ' + bl + ': last value label clamped inside & clear of dot', valInBox && valClearDot && valEl.textContent === expVal, JSON.stringify(valBb2) + ' dot=' + JSON.stringify(dotBb));
+      ck('v117 dates ' + bl + ': BMI history localized (' + expB + ')', bh.length === 3 && bh[0] === expB && bh.every(function (s) { return s.length > 0; }), JSON.stringify(bh));
+      ck('v117 dates ' + bl + ': brain 100 label clamp', valBText === '100' && valBBoxOk, valBText + ' ' + JSON.stringify(valBbB));
+      ck('v117 dates ' + bl + ': health tab no horizontal overflow', wOver <= 1, 'over=' + wOver);
+      ck('v117 dates ' + bl + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    }
+    window.QA.data.dates = dateSummary;
+
+    // ---------- C. render() gating (ko 390)
+    window.__qerr.length = 0;
+    var WC = await v117Load(390, 844, 'ko', v117LS('ko', {}));
+    WC.showCat('home'); await sleep(250);
+    WC.eval('render();'); await sleep(120);
+    WC.eval('render();'); await sleep(120);
+    WC.eval("window.__muts=[]; window.__mutCount=0; window.__mo=new MutationObserver(function(ms){ window.__mutCount += ms.length; window.__muts = window.__muts.concat(ms.map(function(m){ return (m.type + ':' + (m.target && m.target.id ? '#' + m.target.id : (m.target && m.target.nodeName) || '?')).slice(0, 40); })); }); window.__mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true });");
+    var t0 = performance.now();
+    WC.eval('for (var i = 0; i < 10; i++) render();');
+    var avgHome = (performance.now() - t0) / 10;
+    await sleep(180);
+    var mH = Number(WC.eval('window.__mutCount'));
+    WC.eval('window.__mo.disconnect(); window.__mo = null;');
+    ck('v117 gating home: 10x render() 0 DOM mutations', mH === 0, 'mut=' + mH + ' ' + JSON.stringify(WC.eval('window.__muts').slice(0, 5)));
+    WC.showCat('health'); await sleep(200);
+    WC.eval('render();'); await sleep(100);
+    WC.eval("window.__mutCount=0; window.__muts=[]; window.__mo=new MutationObserver(function(ms){ window.__mutCount += ms.length; window.__muts = window.__muts.concat(ms.map(function(m){ return (m.type + ':' + (m.target && m.target.id ? '#' + m.target.id : (m.target && m.target.nodeName) || '?')).slice(0, 40); })); }); window.__mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true });");
+    var t1 = performance.now();
+    WC.eval('for (var i = 0; i < 10; i++) render();');
+    var avgHealth = (performance.now() - t1) / 10;
+    await sleep(200);
+    var mHe = Number(WC.eval('window.__mutCount'));
+    WC.eval('window.__mo.disconnect(); window.__mo = null;');
+    ck('v117 gating health: 10x render() 0 DOM mutations', mHe === 0, 'mut=' + mHe + ' ' + JSON.stringify(WC.eval('window.__muts').slice(0, 5)));
+    // mutate today's data while on health → hero must stay stale until home flush
+    var pctBefore = Number(WC.eval('lastRingPct'));
+    var ringBefore = norm(WC.document.getElementById('ringPct').textContent);
+    var dietTabBefore = WC.document.querySelector('.tab[data-tab="diet"]').classList.contains('done');
+    WC.eval("(function(){ var e=getEntry(todayKey()); e.exercise=45; e.social=true; e.diet=[]; render(); })()");
+    await sleep(150);
+    var dirty1 = WC.eval('_heroDirty');
+    var pctAfterStale = Number(WC.eval('lastRingPct'));
+    var ringAfterStale = norm(WC.document.getElementById('ringPct').textContent);
+    var heroStale = (pctAfterStale === pctBefore && ringAfterStale === ringBefore);
+    var dietTabAfter = WC.document.querySelector('.tab[data-tab="diet"]').classList.contains('done');
+    var ccDiet = norm((WC.document.querySelector('[data-cat="diet"] h3 .cat-count') || {}).textContent || '');
+    ck('v117 gating: non-home render() skips hero (ring/pct stale)', heroStale && dirty1 === true, 'pct ' + pctBefore + '->' + pctAfterStale + ' dirty=' + dirty1);
+    ck('v117 gating: tab chrome still fresh while hero skipped (diet tab/count)', dietTabBefore === true && dietTabAfter === false && ccDiet === '0/6', 'tab ' + dietTabBefore + '->' + dietTabAfter + ' count=' + ccDiet);
+    WC.showCat('home'); await sleep(400);
+    var dirty2 = WC.eval('_heroDirty');
+    var pctFlush = Number(WC.eval('lastRingPct'));
+    var expPct = Number(WC.eval("(function(){ var e=getEntry(todayKey()); var exDay=Math.max(10,Math.round(goals.aerobic/5)); var parts=[Math.min(e.exercise/exDay,1),Math.min(e.diet.length/goals.diet,1),e.social?1:0,Math.min(e.cognitive.length/goals.cognitive,1),Math.min((e.health||[]).length/goals.health,1)]; return Math.round(parts.reduce(function(a,b){return a+b;},0)/parts.length*100); })()"));
+    ck('v117 gating: returning home flushes hero (dirty cleared, pct updated)', dirty2 === false && pctFlush === expPct && pctFlush !== pctBefore, 'pct ' + pctBefore + '->' + pctFlush + ' exp ' + expPct + ' dirty=' + dirty2);
+    await sleep(500);
+    var ringNow = norm(WC.document.getElementById('ringPct').textContent);
+    ck('v117 gating: ring text updated after flush', ringNow === String(expPct), ringNow + ' vs ' + expPct);
+    // health-only subrender flush: sleep change while home → sleepAvg stale until showCat('health')
+    var sleepBefore = norm(WC.document.getElementById('sleepAvg').textContent);
+    WC.eval("(function(){ getEntry(todayKey()).sleepH=10; render(); })()"); await sleep(120);
+    var sleepMid = norm(WC.document.getElementById('sleepAvg').textContent);
+    var dirtyH = WC.eval('_heroDirty');
+    WC.showCat('health'); await sleep(180);
+    var sleepAfter = norm(WC.document.getElementById('sleepAvg').textContent);
+    ck('v117 gating: health-only (sleepAvg) skipped on home then flushed on showCat(health)', sleepMid === sleepBefore && sleepAfter !== sleepBefore && dirtyH === false, 'before=' + sleepBefore.slice(0, 30) + ' mid=' + sleepMid.slice(0, 30) + ' after=' + sleepAfter.slice(0, 30));
+    // mood/checkups flushed on showCat('health')
+    var moodEl = WC.document.getElementById('moodAvg');
+    ck('v117 gating: mood card rendered on health show', !!moodEl && norm(moodEl.textContent).length > 0, moodEl ? norm(moodEl.textContent).slice(0, 30) : 'none');
+    // diet hint flush on showCat('diet')
+    WC.showCat('home'); await sleep(120);
+    var hintBefore = norm(WC.document.getElementById('dietHint').textContent);
+    WC.eval("(function(){ getEntry(todayKey()).diet=['leafy']; render(); })()"); await sleep(80);
+    WC.showCat('diet'); await sleep(150);
+    var hintAfter = norm(WC.document.getElementById('dietHint').textContent);
+    ck('v117 gating: dietHint refreshed on showCat(diet)', hintAfter.length > 0, hintAfter.slice(0, 40));
+    ck('v117 gating: ko no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+    window.QA.data.gating = { avgHome: avgHome, avgHealth: avgHealth, mutHome: mH, mutHealth: mHe, pctBefore: pctBefore, pctFlush: pctFlush, expPct: expPct, sleepBefore: sleepBefore, sleepAfter: sleepAfter, hintBefore: hintBefore, hintAfter: hintAfter };
+    ck('v117 gating perf report: avg render() home/health ms', avgHome < 80 && avgHealth < 80, avgHome.toFixed(1) + 'ms / ' + avgHealth.toFixed(1) + 'ms');
+
+    // ---------- D. gate preview switches font family without reload (fresh, no saved lang)
+    window.__qerr.length = 0;
+    var w = 390, h = 844;
+    f.style.width = w + 'px'; f.style.height = h + 'px';
+    seed(null, null, true);
+    // navigator language is en → gate selector picks en; preview(sel) → Manrope only
+    await new Promise(function (res) { f.onload = function () { setTimeout(function () { try { hook(); } catch (e) {} res(); }, 450); }; f.src = './index.html?qa117=gate_' + Date.now(); });
+    var WG = f.contentWindow;
+    await sleep(600);
+    var h1 = ''; try { h1 = WG.document.getElementById('gfCss').href; } catch (e) {}
+    var f1 = v117GfFams(h1);
+    var gateBtnDe = WG.document.querySelector('.lg-lang[data-l="de"]');
+    try { gateBtnDe.dispatchEvent(new Event('pointerenter')); } catch (e) {}
+    await sleep(250);
+    var h2 = ''; try { h2 = WG.document.getElementById('gfCss').href; } catch (e) {}
+    var f2 = v117GfFams(h2);
+    var gateBtnKo = WG.document.querySelector('.lg-lang[data-l="ko"]');
+    try { gateBtnKo.dispatchEvent(new Event('pointerenter')); } catch (e) {}
+    await sleep(250);
+    var h3 = ''; try { h3 = WG.document.getElementById('gfCss').href; } catch (e) {}
+    var f3 = v117GfFams(h3);
+    var gateBtnJa = WG.document.querySelector('.lg-lang[data-l="ja"]');
+    try { gateBtnJa.dispatchEvent(new Event('pointerenter')); } catch (e) {}
+    await sleep(250);
+    var h4 = ''; try { h4 = WG.document.getElementById('gfCss').href; } catch (e) {}
+    var f4 = v117GfFams(h4);
+    ck('v117 gate: preview font switches (en→Manrope, de→Manrope, ko→KR, ja→JP)', f1.join(',') === 'Manrope' && f2.join(',') === 'Manrope' && f3.join(',') === 'Manrope,Noto Sans KR' && f4.join(',') === 'Manrope,Noto Sans JP', JSON.stringify([f1, f2, f3, f4]));
+    window.QA.data.gate = { en: f1, de: f2, ko: f3, ja: f4 };
+
+    // ---------- E. i18n v117 cached URLs & offline reload for changed + unchanged dicts
+    // load all 8 dict languages once so runtime/message caching holds them
+    for (var ci = 0; ci < 8; ci++) {
+      var cl = ['de', 'fr', 'es', 'pt', 'zh', 'ja', 'ru', 'hi'][ci];
+      await v117Load(390, 500, cl, v117LS(cl, {}));
+      await v117CacheHas('mindgarden-v117', '/i18n/' + cl + '.js?v=' + ((cl === 'de' || cl === 'fr' || cl === 'es' || cl === 'pt' || cl === 'zh') ? '117' : '116'), 4000);
+    }
+    var cs = await v117CacheStats();
+    var wantUrls = ['de.js?v=117', 'fr.js?v=117', 'es.js?v=117', 'pt.js?v=117', 'zh.js?v=117', 'ja.js?v=116', 'ru.js?v=116', 'hi.js?v=116'];
+    var missing = wantUrls.filter(function (u) { return cs.i18nList.join('|').indexOf(u) < 0; });
+    var oldBad = cs.i18nList.filter(function (u) { return /^(de|fr|es|pt|zh)\.js\?v=116/.test(u); });
+    ck('v117 cache: 8 dicts cached at right versions (5×v117 + 3×v116)', missing.length === 0 && oldBad.length === 0, 'missing=' + JSON.stringify(missing) + ' old=' + JSON.stringify(oldBad) + ' list=' + cs.i18nList.join(' '));
+
+    // offline-like reload from cached index + cached dict bytes (changed language de & zh, unchanged ja)
+    for (var oi = 0; oi < 3; oi++) {
+      var ol = ['de', 'zh', 'ja'][oi];
+      var oName = V117_NAME[ol];
+      var ov = (ol === 'de' || ol === 'zh') ? '117' : '116';
+      var oRes = await v117CacheGet('mindgarden-v117', '/i18n/' + ol + '.js?v=' + ov);
+      var oJs = oRes ? await oRes.text() : '';
+      ck('v117 offline ' + ol + ': cached dict bytes available (?v=' + ov + ')', new Blob([oJs]).size > 80000, new Blob([oJs]).size);
+      var chRes = await v117CacheGet('mindgarden-v117', '/Clear/index.html');
+      var chTxt = chRes ? await chRes.text() : idxText;
+      var offHtml = chTxt.replace('<head>', '<head><script>' + oJs + '<\/script>')
+        .replace('window.__i18nV=function(x){return (x===\'de\'||x===\'fr\'||x===\'es\'||x===\'pt\'||x===\'zh\')?\'117\':\'116\';};', 'window.__i18nV=function(){return \'999\';};')
+        .replace("var src='./i18n/'+l+'.js?v='+window.__i18nV(l);", "var src='./i18n/offline-miss.js?v=999';");
+      offHtml = offHtml.replace('<head>', '<head><base href="' + location.href.replace(/[^/]*$/, '') + '">');
+      var WO = await v117LoadHtml(offHtml, ol, v117LS(ol, {}));
+      await sleep(200);
+      var od = WO.document;
+      var offTag = norm(od.querySelector('.tagline').textContent);
+      ck('v117 offline ' + ol + ': boots from cached dict (tagline updated)', offTag === V117_TAG[ol] && !(WO.__perr || []).length, offTag + ' | ' + (WO.__perr || []).join(';'));
+      ck('v117 offline ' + ol + ': dict count + L sample + home', Object.keys(WO.__CLEAR_I18N && WO.__CLEAR_I18N[oName] || {}).length === V117_COUNT[ol] && !!od.getElementById('todayDate') && !(WO.__perr || []).length, Object.keys(WO.__CLEAR_I18N && WO.__CLEAR_I18N[oName] || {}).length + ' | ' + (WO.__perr || []).slice(0, 2).join(';'));
+    }
+    // ES/DE/PT/FR saved tagline & audit wording live in app
+    var WEs = await v117Load(390, 844, 'es', v117LS('es', {}));
+    ck('v117 ES-13 tagline updated', norm(WEs.document.querySelector('.tagline').textContent) === '5 minutos al día para tu salud cerebral', norm(WEs.document.querySelector('.tagline').textContent));
+    ck('v117 ES-11 weekly stat label Media de dieta', /Media de dieta/.test(WEs.document.body.innerText), '');
+    WEs.showCat('health'); await sleep(160);
+    var tcEs = WEs.document.getElementById('trendCard'); if (tcEs) tcEs.open = true; await sleep(250);
+    ck('v117 ES-12 trend metric label', /Puntuación de salud cerebral/.test(WEs.document.getElementById('trendCard').innerText), (WEs.document.getElementById('trendCard').innerText || '').slice(0, 120));
+    WEs.eval('openLeaderboard();'); await sleep(350);
+    ck('v117 ES-14 leaderboard title Clasificación de Clear', /Clasificación de Clear/.test((WEs.document.getElementById('lbModal') || WEs.document.body).innerText), '');
+    var WFr = await v117Load(390, 844, 'fr', v117LS('fr', {}));
+    ck('v117 FR-05 goals note updated', /anneau de progression de l’accueil et à la progression de chaque onglet/.test(WFr.document.body.innerHTML), '');
+    var WDe = await v117Load(390, 844, 'de', v117LS('de', {}));
+    ck('v117 DE-30 Std. wording', /7–8,5 Std\. Schlaf/.test(WDe.document.body.innerHTML), '');
+    var WPt = await v117Load(390, 844, 'pt', v117LS('pt', {}));
+    ck('v117 PT-15 segurança wording', /Regras de segurança/.test(WPt.document.body.innerHTML), '');
+    var WZh = await v117Load(390, 844, 'zh', v117LS('zh', {}));
+    ck('v117 ZH-14 计算能力 via zh dict', WZh.eval("L('계산력','Calculation')") === '计算能力' && WZh.eval("L('처리 속도·계산력','Processing speed · Calculation')") === '处理速度·计算能力', String(WZh.eval("L('계산력','Calculation')")) + ' / ' + String(WZh.eval("L('처리 속도·계산력','x')")));
+
+    // ---------- F. SW mock: activate migrates 5 changed dicts to ?v=117, keeps 3 at ?v=116
+    try {
+      var BASE = 'https://example.test/Clear/';
+      var store = {};
+      function mkMap(name) { if (!store[name]) store[name] = new Map(); return store[name]; }
+      function mkCache(name) {
+        return {
+          match: async function (req, opts) {
+            var m = mkMap(name);
+            var u = typeof req === 'string' ? new URL(req, BASE).href : req.url;
+            if (m.has(u)) return m.get(u).clone();
+            if (opts && opts.ignoreSearch) { var base = u.split('?')[0]; for (var k of m.keys()) { if (k.split('?')[0] === base) return m.get(k).clone(); } }
+            return undefined;
+          },
+          put: async function (req, res) { var u = typeof req === 'string' ? new URL(req, BASE).href : req.url; mkMap(name).set(u, res); },
+          add: async function (req) { mkMap(name).set(new URL(req, BASE).href, new Response('x', { status: 200 })); },
+          addAll: async function (list) { for (var i = 0; i < list.length; i++) await this.add(list[i]); },
+          keys: async function () { return Array.from(mkMap(name).keys()).map(function (u) { return new Request(u); }); },
+          delete: async function (req) { var u = typeof req === 'string' ? new URL(req, BASE).href : req.url; return mkMap(name).delete(u); }
+        };
+      }
+      var cachesMock = {
+        open: async function (n) { return mkCache(n); },
+        keys: async function () { return Object.keys(store); },
+        delete: async function (n) { delete store[n]; return true; },
+        match: async function (req) { return undefined; }
+      };
+      var listeners = {};
+      var swSelf = {
+        location: { href: BASE + 'sw.js', origin: 'https://example.test' },
+        addEventListener: function (t, fn) { (listeners[t] = listeners[t] || []).push(fn); },
+        skipWaiting: async function () {}, clients: { claim: async function () { swSelf.__claimed = true; } }
+      };
+      var swFn = new Function('self', 'caches', 'location', 'URL', 'Request', 'Response', 'fetch', 'setTimeout', 'Promise', swSrc + '\n;return self;');
+      swFn(swSelf, cachesMock, swSelf.location, URL, Request, Response, fetch, setTimeout, Promise);
+      // prefill new cache required assets (from sw source)
+      var reqList = [];
+      var rm = swSrc.match(/const REQUIRED_ASSETS = \[([\s\S]*?)\];/);
+      (rm ? rm[1] : '').match(/'([^']*)'/g).forEach(function (q) { reqList.push(q.slice(1, -1)); });
+      var ncMap = mkMap('mindgarden-v117');
+      reqList.forEach(function (a) { ncMap.set(new URL(a, BASE).href, new Response('req:' + a, { status: 200 })); });
+      // old v116 cache: base + old dicts + unrelated cache
+      var ocMap = mkMap('mindgarden-v116');
+      ocMap.set(BASE + 'index.html', new Response('old-index', { status: 200 }));
+      ocMap.set(BASE + 'i18n/de.js?v=116', new Response('DICT_DE_V116_OLD_BODY', { status: 200 }));
+      ocMap.set(BASE + 'i18n/fr.js?v=116', new Response('DICT_FR', { status: 200 }));
+      ocMap.set(BASE + 'i18n/es.js?v=116', new Response('DICT_ES', { status: 200 }));
+      ocMap.set(BASE + 'i18n/pt.js?v=116', new Response('DICT_PT', { status: 200 }));
+      ocMap.set(BASE + 'i18n/zh.js?v=116', new Response('DICT_ZH', { status: 200 }));
+      ocMap.set(BASE + 'i18n/ja.js?v=116', new Response('DICT_JA', { status: 200 }));
+      ocMap.set(BASE + 'i18n/ru.js?v=116', new Response('DICT_RU', { status: 200 }));
+      ocMap.set(BASE + 'i18n/hi.js?v=116', new Response('DICT_HI', { status: 200 }));
+      mkMap('unrelated-app-cache').set('https://example.test/other/x', new Response('keep', { status: 200 }));
+      // fire activate
+      var waits = [];
+      (listeners.activate || []).forEach(function (fn) { fn({ waitUntil: function (p) { waits.push(p); } }); });
+      await Promise.all(waits);
+      var dels = async function (u) { var r = ncMap.get(u); return r ? await r.text() : null; };
+      var mig = {
+        de117: await dels(BASE + 'i18n/de.js?v=117'), de116: await dels(BASE + 'i18n/de.js?v=116'),
+        fr117: await dels(BASE + 'i18n/fr.js?v=117'), es117: await dels(BASE + 'i18n/es.js?v=117'),
+        pt117: await dels(BASE + 'i18n/pt.js?v=117'), zh117: await dels(BASE + 'i18n/zh.js?v=117'),
+        ja116: await dels(BASE + 'i18n/ja.js?v=116'), ru116: await dels(BASE + 'i18n/ru.js?v=116'), hi116: await dels(BASE + 'i18n/hi.js?v=116'),
+        oldDeleted: !store['mindgarden-v116'], otherKept: !!store['unrelated-app-cache'], claimed: !!swSelf.__claimed
+      };
+      ck('v117 sw mock: changed dicts migrated to ?v=117', mig.de117 === 'DICT_DE_V116_OLD_BODY' && mig.fr117 === 'DICT_FR' && mig.es117 === 'DICT_ES' && mig.pt117 === 'DICT_PT' && mig.zh117 === 'DICT_ZH' && !mig.de116, JSON.stringify(mig));
+      ck('v117 sw mock: unchanged dicts stay ?v=116 + old cache deleted + other cache kept + claim', mig.ja116 === 'DICT_JA' && mig.ru116 === 'DICT_RU' && mig.hi116 === 'DICT_HI' && mig.oldDeleted && mig.otherKept && mig.claimed, JSON.stringify(mig));
+      // message handler
+      var mwaits = [];
+      (listeners.message || []).forEach(function (fn) { fn({ data: { type: 'cache-locale', url: BASE + 'i18n/de.js?v=117' }, waitUntil: function (p) { mwaits.push(p); } }); });
+      await Promise.all(mwaits);
+      var mwaits2 = [];
+      (listeners.message || []).forEach(function (fn) { fn({ data: { type: 'cache-locale', url: 'https://evil.test/x/i18n/de.js' }, waitUntil: function (p) { mwaits2.push(p); } }); });
+      await Promise.all(mwaits2);
+      ck('v117 sw mock: message caches same-origin i18n and rejects cross-origin', ncMap.has(BASE + 'i18n/de.js?v=117') && !Object.keys(store).some(function (n) { return Array.from(store[n].keys()).some(function (u) { return u.indexOf('evil.test') >= 0; }); }), '');
+      window.QA.data.swMock = mig;
+    } catch (e) {
+      ck('v117 sw mock exception', false, (e && e.message) || String(e));
+    }
+
+    ck('v117 console errors = 0', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
+    finish('v117');
+  }
+  window.runV117 = runV117;
+
+  async function runLayout117() {
+    window.QA.data = {};
+    var LL = ['de', 'es', 'pt', 'fr', 'zh', 'ko'];
+    var WID = [320, 390, 768, 1280];
+    var deShort = { home: 'Start', exercise: 'Beweg.', diet: 'Ernähr.', social: 'Sozial', cognitive: 'Kogn.', health: 'Gesundh.', games: 'Spiele' };
+    var deFull = { home: 'Start', exercise: 'Bewegung', diet: 'Ernährung', social: 'Soziales', cognitive: 'Kognition', health: 'Gesundheit', games: 'Spiele' };
+    var sum = { labels: {}, over: [] };
+    for (var i = 0; i < LL.length; i++) {
+      var lg = LL[i];
+      for (var j = 0; j < WID.length; j++) {
+        var w = WID[j], h = w < 500 ? 780 : 900;
+        window.__qerr.length = 0;
+        var W = await v117Load(w, h, lg, v117LS(lg, {}));
+        var d = W.document;
+        var over = d.documentElement.scrollWidth - W.innerWidth;
+        ck('layout117 ' + lg + ' ' + w + ': no horizontal overflow', over <= 1, 'over=' + over);
+        ck('layout117 ' + lg + ' ' + w + ': home visible', !!d.querySelector('.hero .ring') && norm(d.body.innerText).length > 100, '');
+        ck('layout117 ' + lg + ' ' + w + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+        if (lg === 'de') {
+          var tabs = Array.prototype.slice.call(d.querySelectorAll('.bottombar .tab'));
+          var labels = tabs.map(function (t) { return norm((t.querySelector('span:last-child') || {}).textContent || ''); });
+          var exp = w <= 640 ? deShort : deFull;
+          var okLbl = tabs.length === 7 && tabs.every(function (t) { var k = t.dataset.tab; return labels[tabs.indexOf(t)] === exp[k]; });
+          sum.labels[w] = labels;
+          ck('layout117 de ' + w + ': bottom tab labels match ' + (w <= 640 ? 'short' : 'full'), okLbl, JSON.stringify(labels));
+          var clipped = [];
+          tabs.forEach(function (t) {
+            var sp = t.querySelector('span:last-child'); if (!sp) return;
+            var r = sp.getBoundingClientRect(), tr = t.getBoundingClientRect();
+            if (sp.scrollWidth > Math.ceil(r.width) + 1 || r.right > W.innerWidth + 0.5 || r.left < -0.5 || r.width > tr.width + 0.5) clipped.push(norm(sp.textContent) + ' sw=' + sp.scrollWidth + ' cw=' + Math.round(r.width) + ' R=' + Math.round(r.right));
+          });
+          ck('layout117 de ' + w + ': bottom tab labels not clipped/overflow', clipped.length === 0, JSON.stringify(clipped));
+        }
+        if (lg === 'es' && w <= 390) {
+          var tag = d.querySelector('.hero .tagline');
+          var tr2 = tag.getBoundingClientRect();
+          ck('layout117 es ' + w + ': tagline fits', tr2.right <= W.innerWidth + 0.5 && tr2.width > 50, 'right=' + Math.round(tr2.right));
+          W.showCat('health'); await sleep(150);
+          var tc = d.getElementById('trendCard'); if (tc) tc.open = true; await sleep(260);
+          var btns = Array.prototype.slice.call(d.querySelectorAll('#trendCard .tr-metrics button'));
+          var bad = btns.filter(function (b) { return b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 2; }).map(function (b) { return norm(b.textContent) + ' sw=' + b.scrollWidth + ' cw=' + b.clientWidth + ' sh=' + b.scrollHeight + ' ch=' + b.clientHeight; });
+          ck('layout117 es ' + w + ': trend metric buttons fit', btns.length === 4 && bad.length === 0, JSON.stringify(bad) + ' ' + JSON.stringify(btns.map(function (b) { return norm(b.textContent); })));
+          var over2 = d.documentElement.scrollWidth - W.innerWidth;
+          ck('layout117 es ' + w + ': health+trend no overflow', over2 <= 1, 'over=' + over2);
+        }
+      }
+      // triple stress at 320
+      window.__qerr.length = 0;
+      var W3 = await v117Load(320, 700, lg, v117LS(lg, { theme: 'dark', easy: true, fs: true, hc: true }));
+      var d3 = W3.document;
+      var over3 = d3.documentElement.scrollWidth - W3.innerWidth;
+      ck('triple117 ' + lg + ' 320: no horizontal overflow', over3 <= 1, 'over=' + over3);
+      ck('triple117 ' + lg + ' 320: easy+fs+dark applied', d3.documentElement.classList.contains('easy-mode') && d3.documentElement.classList.contains('fs-large') && d3.documentElement.getAttribute('data-theme') === 'dark', d3.documentElement.className.slice(0, 50));
+      ck('triple117 ' + lg + ' 320: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+      if (lg === 'de') {
+        var tabs3 = Array.prototype.slice.call(d3.querySelectorAll('.bottombar .tab'));
+        var clipped3 = [];
+        tabs3.forEach(function (t) { var sp = t.querySelector('span:last-child'); if (!sp) return; var r = sp.getBoundingClientRect(); if (sp.scrollWidth > Math.ceil(r.width) + 1 || r.right > W3.innerWidth + 0.5) clipped3.push(norm(sp.textContent) + ' sw=' + sp.scrollWidth + ' cw=' + Math.round(r.width)); });
+        ck('triple117 de 320: bottom labels not clipped', clipped3.length === 0, JSON.stringify(clipped3));
+      }
+    }
+    window.QA.data.layout = sum;
+    var swTxt = '';
+    try { swTxt = await (await fetch('./sw.js?t=' + Date.now())).text(); } catch (e) {}
+    ck('layout117 sw.js served is v117', /const CACHE_NAME = 'mindgarden-v117';/.test(swTxt), (swTxt.match(/mindgarden-v\d+/) || [''])[0]);
+    finish('layout117');
+  }
+  window.runLayout117 = runLayout117;
+
+  (async function () {
+    try {
+      if (mode === 'langfix') await runLangFix();
+      else if (mode === 'fonts') await runFonts117();
+      else if (mode === 'v117') await runV117();
+      else if (mode === 'layout117') await runLayout117();
+      else if (mode === 'uxperf') await runUxPerf();
+      else if (mode === 'layout') await runLayout();
+      else if (mode === 'docs') await runDocs();
+      else if (mode === 'view') await runView();
+      else { ck('unknown mode ' + mode, false, ''); finish(mode); }
+    } catch (e) {
+      ck('harness exception', false, (e && e.message) || String(e));
+      log((e && e.stack) || '');
+      finish(mode);
+    }
+  })();
+})();
+</script>
+</body>
+</html>
