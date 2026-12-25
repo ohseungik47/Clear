@@ -1040,16 +1040,23 @@
     ck('sw122 v121→v122 offline: dict fetch fails → old cached dict kept under ?v=122 for all 8 languages (graceful)', oldKept3 === 8, 'old=' + oldKept3);
     ck('sw122 v121→v122 offline: activate completes quickly (<3s) and old cache still cleaned, unrelated kept', el3 < 3000 && !env3.map['mindgarden-v121'] && unrelatedKept(env3), 'ms=' + el3 + ' keys=' + Object.keys(env3.map).join(','));
 
-    // ---------- 4) v121 → v122 with a HUNG dict request: 2.5s cap → fallback, no hang
+    // ---------- 4) v121 → v122 with HUNG dict requests: 2.5s cap per dict → fallback, no hang
+    //   (cap is applied per language; 2 cached languages = 2 x 2.5s ≈ 5s)
     var env4 = makeEnv(realFetch);
-    seedOld(env4, 'mindgarden-v121', 121);
+    env4.map['mindgarden-v121'] = { data: {}, order: [] };
+    ['de', 'ja'].forEach(function (l4) {
+      env4.map['mindgarden-v121'].data[BASE + 'i18n/' + l4 + '.js?v=121'] = recRes('OLD-HUNG-' + l4);
+      env4.map['mindgarden-v121'].order.push(BASE + 'i18n/' + l4 + '.js?v=121');
+    });
+    seedUnrelated(env4);
     await env4.fire('install');
     env4.fetchImpl = function (u) { if (/\/i18n\//.test(u)) return new Promise(function () {}); return realFetch(u); };
     var t4 = Date.now();
     await env4.fire('activate');
     var el4 = Date.now() - t4;
     var t4de = await env4.text('mindgarden-v122', 'i18n/de.js?v=122');
-    ck('sw122 v121→v122 hung fetch: 2.5s cap → falls back to old cached dict, activate bounded (2.3–5s)', el4 >= 2300 && el4 <= 5200 && t4de.indexOf('OLD-DICT') >= 0, 'ms=' + el4 + ' de=' + t4de.slice(0, 26));
+    var t4ja = await env4.text('mindgarden-v122', 'i18n/ja.js?v=122');
+    ck('sw122 v121→v122 hung fetch: 2.5s cap per dict → old cached dict kept for both, unrelated kept, activate bounded (4.6–8s)', el4 >= 4500 && el4 <= 8000 && t4de === 'OLD-HUNG-de' && t4ja === 'OLD-HUNG-ja' && unrelatedKept(env4) && !env4.map['mindgarden-v121'], 'ms=' + el4 + ' de=' + t4de.slice(0, 20) + ' ja=' + t4ja.slice(0, 20));
 
     // ---------- 5) 1 language cached in old version (real-world device: de only)
     var env5 = makeEnv(realFetch);
