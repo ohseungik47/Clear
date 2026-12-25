@@ -1706,12 +1706,13 @@
     ck('docs121 privacy: dual theme-color meta (light pine / dark #0B1412)', pv.indexOf('<meta name="theme-color" media="(prefers-color-scheme: light)" content="#0F4C3A">') >= 0 && pv.indexOf('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1412">') >= 0, '');
     ck('docs121 privacy: print block overrides palette (body * black, white paper)', /@media print[\s\S]{0,700}body \* \{ color: #000000 !important; background: transparent !important;/.test(pv), '');
     ck('docs121 privacy: print hides lang-sw + back-links', /@media print[\s\S]{0,400}\.lang-sw, \.back-links \{ display: none !important; \}/.test(pv), '');
-    ck('docs121 privacy: 10 lang buttons + no external links + internal ./ & ./about.html ×10', (pv.match(/<button type="button" data-l="[a-z]{2}"/g) || []).length === 10 && !/href="https?:/.test(pv) && (pv.match(/href="\.\/"/g) || []).length === 10 && (pv.match(/href="\.\/about\.html"/g) || []).length === 10, '');
+    ck('docs121 privacy: 10 lang buttons + no external <a> links + internal ./ & ./about.html ×10', (pv.match(/<button type="button" data-l="[a-z]{2}"/g) || []).length === 10 && !/<a\s[^>]*href="https?:/.test(pv) && (pv.match(/href="\.\/"/g) || []).length === 10 && (pv.match(/href="\.\/about\.html"/g) || []).length === 10, '');
     ck('docs121 privacy: canonical + og:url + og:image + twitter card intact', pv.indexOf('<link rel="canonical" href="https://ohseungik47.github.io/Clear/privacy.html">') >= 0 && pv.indexOf('<meta property="og:url" content="https://ohseungik47.github.io/Clear/privacy.html">') >= 0 && pv.indexOf('<meta property="og:image" content="https://ohseungik47.github.io/Clear/assets/og-clear.png">') >= 0 && pv.indexOf('<meta name="twitter:card" content="summary_large_image">') >= 0, '');
     ck('docs121 privacy: color-scheme meta still light dark', pv.indexOf('<meta name="color-scheme" content="light dark">') >= 0, '');
     ck('docs121 privacy: focus-visible outline defined for keyboard users', /a:focus-visible, button:focus-visible \{ outline: 2px solid var\(--mint\); outline-offset: 2px; \}/.test(pv), '');
 
     // ---------------- A2. privacy light (10 langs × 390, ko/en 768) ----------------
+    f.removeAttribute('srcdoc');
     var langs10 = ['ko', 'en', 'zh', 'ja', 'es', 'pt', 'fr', 'de', 'ru', 'hi'];
     var lightPlan = [];
     for (i = 0; i < langs10.length; i++) lightPlan.push([langs10[i], 390, 844]);
@@ -1800,6 +1801,7 @@
     // ---------------- B. about.html regression ----------------
     ck('docs121 about: PubMed 25771249 intact in all 10 languages', (raw.about.match(/pubmed\.ncbi\.nlm\.nih\.gov\/25771249\//g) || []).length === 10, (raw.about.match(/pubmed\.ncbi\.nlm\.nih\.gov\/25771249\//g) || []).length);
     ck('docs121 about: still unchanged theme-color #0F4C3A, canonical, 10 lang buttons', raw.about.indexOf('<meta name="theme-color" content="#0F4C3A">') >= 0 && raw.about.indexOf('<link rel="canonical" href="https://ohseungik47.github.io/Clear/about.html">') >= 0 && (raw.about.match(/<button type="button" data-l="[a-z]{2}"/g) || []).length === 10, '');
+    f.removeAttribute('srcdoc'); // srcdoc attribute would win over src on the shared iframe
     for (i = 0; i < 2; i++) {
       var szi = i === 0 ? [390, 844] : [768, 1024];
       window.__qerr.length = 0;
