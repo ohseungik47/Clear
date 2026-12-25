@@ -4395,7 +4395,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '119';};
+    window.__i18nV=function(x){return '121';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -4697,7 +4697,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       p.style.cssText = 'left:' + cx.toFixed(1) + 'px;top:' + cy.toFixed(1) + 'px;background:' + cs[i % cs.length] + ';color:' + cs[i % cs.length] +
         ';--dx:' + (Math.cos(a) * d).toFixed(0) + 'px;--dy:' + (Math.sin(a) * d - 40).toFixed(0) + 'px;--rot:' + ((Math.random() * 720 - 360) | 0) + 'deg;--dur:' + (0.95 + Math.random() * 0.5).toFixed(2) + 's;--d:' + (Math.random() * 0.06).toFixed(2) + 's;--w:' + (5 + Math.random() * 4).toFixed(1) + 'px;';
       document.body.appendChild(p);
-      setTimeout(() => p.remove(), 1800);
+      fxLater(() => p.remove(), 1800);
     }
   }
   function doubleConfetti() {
@@ -5936,6 +5936,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
   function gLater(fn, ms) { const id = setTimeout(() => { gameTimers = gameTimers.filter(x => x !== id); fn(); }, ms); gameTimers.push(id); return id; }
   function gEvery(fn, ms) { const id = setInterval(fn, ms); gameIntervals.push(id); return id; }
+  // v121: 축하 이펙트(컨페티·플로팅 칩·스파크·링) 제거 타이머도 추적해 게임을 닫거나 바꿀 때 바로 치워요
+  let fxTimers = [];
+  function fxLater(fn, ms) { const id = setTimeout(() => { fxTimers = fxTimers.filter(x => x !== id); fn(); }, ms); fxTimers.push(id); return id; }
+  function clearFx() {
+    fxTimers.forEach(clearTimeout); fxTimers = [];
+    document.querySelectorAll('.cf, .float-chip, .spark, .shock-ring, .ripple-ring').forEach(x => x.remove());
+  }
   function stopGClock() { if (gTimerId) { clearInterval(gTimerId); gTimerId = null; } }
   function startGClock() {
     stopGClock(); gClockStart = Date.now();
@@ -5947,6 +5954,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (schTimer) { clearInterval(schTimer); schTimer = null; }
     // v120: 게임을 닫거나 바꿀 때 떠 있던 스테이지 배너(body에 붙는 고정 레이어)도 함께 치워요 — 허브·홈 위에 잠깐 남던 잔상 제거
     document.querySelectorAll('.stage-banner').forEach(x => x.remove());
+    // v121: 결과 화면 직후 게임을 닫으면 컨페티·칩이 허브/홈 위에 ~3.6초 떠 있던 문제 — 이펙트 노드와 제거 타이머를 함께 정리
+    clearFx();
   }
   // ---- 3초 준비 카운트다운 (시간 제한·순간 표시 게임 시작/스테이지 전) ----
   function readyCountdown(box, hint, done, quick) {
@@ -6354,6 +6363,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     document.querySelector('#gameScreen .gs-title').innerHTML = icoEmoji(L('🧠 두뇌 게임', '🧠 Brain Games'));
     const gsHub = document.getElementById('gameScreen'); if (gsHub) gsHub.scrollTop = 0;
     renderHub();
+    // v121: 키보드·스크린리더 사용자도 허브로 돌아온 걸 알 수 있게 포커스를 허브에 둬요
+    try { if (!hub.hasAttribute('tabindex')) hub.setAttribute('tabindex', '-1'); hub.focus({ preventScroll: true }); } catch (e) {}
   }
   function showGameView() {
     const hub = document.getElementById('gamesHub'), view = document.getElementById('gameView');
@@ -6362,6 +6373,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     document.querySelector('#gameScreen .gs-back').textContent = L('← 게임 목록', '← All games');
     document.querySelector('#gameScreen .gs-title').innerHTML = icoEmoji(L('🎮 두뇌 게임', '🎮 Brain Games'));
     const gsV = document.getElementById('gameScreen'); if (gsV) gsV.scrollTop = 0;
+    // v121: 게임을 열면 포커스를 게임 영역으로 옮겨요 — 허브 카드가 숨겨지며 포커스가 body로 떨어지던 문제
+    try { if (!view.hasAttribute('tabindex')) view.setAttribute('tabindex', '-1'); view.focus({ preventScroll: true }); } catch (e) {}
   }
   function openGame(g) { showGameView(); setGame(g); }
   function gsBack() {
@@ -7905,7 +7918,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
           '<span class="g-chip">' + L('자리 수', 'Digits') + ' <b>' + len + '</b></span>' +
           '<span class="g-chip">' + L('최고', 'Best') + ' <b>' + (prevBest ? prevBest + L('자리', '') : '–') + '</b></span>' +
         '</div>' +
-        '<p class="alt-hint">' + L('방금 본 숫자를 입력하세요', 'Enter the number you just saw') + '</p>' +
+        '<p class="alt-hint" aria-live="polite">' + L('방금 본 숫자를 입력하세요', 'Enter the number you just saw') + '</p>' +
         '<div class="digit-row" id="digitRow"><input class="digit-input" id="digitIn" type="text" ' + (touchUi ? 'inputmode="none" readonly aria-describedby="digitPadHint" ' : 'inputmode="numeric" ') + 'autocomplete="off" maxlength="' + len + '" aria-label="' + L('숫자 입력', 'Enter the number') + '">' + (touchUi ? '<span id="digitPadHint" class="sr-only">' + L('화면 숫자 키패드로 입력하세요', 'Use the on-screen number keypad to enter the number', '请使用屏幕上的数字键盘输入') + '</span>' : '') + '</div>' +
         '<div class="digit-keypad" id="digitPad" role="group" aria-label="' + L('숫자 키패드', 'Number keypad', '数字键盘') + '">' +
           ['1','2','3','4','5','6','7','8','9'].map(k => '<button type="button" data-k="' + k + '">' + k + '</button>').join('') +
@@ -8085,16 +8098,18 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (c === w) c = (c + 1) % 4;
     const limit = stroopLimit(stStage);
     box.innerHTML = stroopHud() +
-      '<p class="alt-hint" id="stHint">' + L('글자의 <strong>색깔</strong>을 고르세요 (글자 뜻이 아니에요)', 'Pick the <strong>ink color</strong> of the word (not its meaning)') + ' · ' + (stQ + 1) + '/3</p>' +
+      '<p class="alt-hint" id="stHint" aria-live="polite">' + L('글자의 <strong>색깔</strong>을 고르세요 (글자 뜻이 아니에요)', 'Pick the <strong>ink color</strong> of the word (not its meaning)') + ' · ' + (stQ + 1) + '/3</p>' +
       '<div class="g-progress g-count" style="margin-top:-4px"><i id="stTimerBar" style="width:100%"></i></div>' +
       '<div class="stroop-card" style="--tintc:' + STC[c].c + '"><div class="stroop-word" style="color:' + STC[c].c + '">' + L(STC[w].ko, STC[w].en) + '</div></div>' +
       '<div class="stbtns">' + STC.map((x, i) => '<button type="button" class="game-btn swbtn" data-c="' + i + '" style="--swc:' + x.c + '"><span class="color-dot" style="background:' + x.c + '"></span>' + L(x.ko, x.en) + '</button>').join('') + '</div>';
     const tb = document.getElementById('stTimerBar');
     if (tb) requestAnimationFrame(() => { tb.style.transition = 'width ' + limit + 'ms linear'; tb.style.width = '0%'; });
-    let stLock = false;
+    let stLock = false, stGuard = 0;
     const finishQ = (ok, btn) => {
       if (stLock) return;
       stLock = true;
+      // v121: 답한 순간 문항 시간초과 가드를 취소해요 — 결과 화면에서 최대 ~4.6초 대기하던 타이머 제거
+      if (stGuard) { clearTimeout(stGuard); const gi = gameTimers.indexOf(stGuard); if (gi >= 0) gameTimers.splice(gi, 1); stGuard = 0; }
       if (ok) {
         stScore++; stStreak++;
         comboHit(); comboBeep(880, .09);
@@ -8127,7 +8142,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       b.classList.add('ripple');
       finishQ(i === c, b);
     }));
-    gLater(() => { if (!stLock) { const hint = document.getElementById('stHint'); if (hint) hint.textContent = L('시간 초과!', 'Time is up!', '时间到！'); finishQ(false, null); } }, limit + 30);
+    stGuard = gLater(() => { if (!stLock) { const hint = document.getElementById('stHint'); if (hint) hint.textContent = L('시간 초과!', 'Time is up!', '时间到！'); finishQ(false, null); } }, limit + 30);
   }
   function finishStroop() {
     stopGClock();
@@ -8176,7 +8191,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function seqPlay() {
     const box = document.getElementById('gameAlt');
     seqPos = 0; seqLock = true;
-    box.innerHTML = seqHud() + '<p class="alt-hint" id="seqMsg">' + L('불이 켜지는 순서를 잘 보세요 (' + seqArr.length + '단계)', 'Watch the order the lights flash (' + seqArr.length + ' steps)', '请看清亮灯顺序（' + seqArr.length + ' 步）') + '</p><div class="seq-grid" id="seqPads"></div>';
+    box.innerHTML = seqHud() + '<p class="alt-hint" id="seqMsg" aria-live="polite">' + L('불이 켜지는 순서를 잘 보세요 (' + seqArr.length + '단계)', 'Watch the order the lights flash (' + seqArr.length + ' steps)', '请看清亮灯顺序（' + seqArr.length + ' 步）') + '</p><div class="seq-grid" id="seqPads"></div>';
     const g = document.getElementById('seqPads');
     PADS.forEach((p, i) => {
       const b = document.createElement('button');
@@ -8349,6 +8364,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
           title: L('스테이지 ' + st + ' 도전! ' + n + '개 중 ' + hit + '개를 기억했어요', 'Reached Stage ' + st + ' — you remembered ' + hit + ' of ' + n + ' words', '挑战第' + st + '关：' + n + ' 个中记住了 ' + hit + ' 个'),
           stats: [[L('스테이지 ' + st, 'Stage ' + st, '关卡 ' + st), L('도전', 'Reached', '挑战')], [hit + '/' + n, L('맞힌 단어', 'Correct')], [L('스테이지 ' + bestStage, 'Stage ' + bestStage, '关卡 ' + bestStage), L('최고 기록', 'Best')]],
           record: isNew,
+          // v121: 0개를 기억하면 도전 점수(최소 1) 미만이라 도전장 버튼이 없어요 — 왜 없는지 조용히 안내해요
+          note: (priorWords + hit) < CH_META.words.min ? L('한 개 이상 기억하면 친구에게 도전장을 보낼 수 있어요', 'Remember at least one word to send a friend a challenge') : '',
           bench: benchZFor('words', { total: priorWords + hit }),
           challenge: { s: priorWords + hit }
         });
@@ -8411,7 +8428,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     }
     const optArr = shuffle(Array.from(optSet));
     box.innerHTML = calcHud() +
-      '<p class="alt-hint" id="calcHint">' + L('정답을 고르세요', 'Choose the answer') + ' · <b>' + calcTierName(calcStage) + '</b> · ' + (calcQ + 1) + '/3</p>' +
+      '<p class="alt-hint" id="calcHint" aria-live="polite">' + L('정답을 고르세요', 'Choose the answer') + ' · <b>' + calcTierName(calcStage) + '</b> · ' + (calcQ + 1) + '/3</p>' +
       '<div class="calc-timer" id="calcTimer">' +
         '<span class="calc-timer-pill" id="calcTimerPill">' + ciIcon('timer') + '<b id="calcTimerSec">' + fmtDec(limit / 1000, 1) + '</b><span>' + L('초', 's', '秒') + '</span></span>' +
         '<div class="calc-timer-bar" role="progressbar" aria-label="' + L('남은 시간', 'Time left', '剩余时间') + '" aria-valuemin="0" aria-valuemax="' + Math.round(limit / 100) + '" aria-valuenow="' + Math.round(limit / 100) + '"><i id="calcTimerBar"></i></div>' +
@@ -8423,7 +8440,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const tsec = document.getElementById('calcTimerSec');
     const tbar = tb ? tb.parentElement : null;
     const qStart = Date.now();
-    let cLock = false;
+    let cLock = false, cGuard = 0;
     if (tb) requestAnimationFrame(() => { if (!tb.isConnected || cLock) return; void tb.offsetWidth; tb.style.transition = 'width ' + limit + 'ms linear'; tb.style.width = '0%'; });
     const ctTick = gEvery(() => {
       if (cLock) return;
@@ -8437,6 +8454,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (cLock) return;
       cLock = true;
       stopCtTick();
+      // v121: 답한 순간 문항 시간초과 가드를 취소해요 — 결과 화면에서 최대 ~5초 대기하던 타이머 제거
+      if (cGuard) { clearTimeout(cGuard); const gi = gameTimers.indexOf(cGuard); if (gi >= 0) gameTimers.splice(gi, 1); cGuard = 0; }
       if (tb) { const left = timedOut ? 0 : Math.max(0, limit - (Date.now() - qStart)); tb.style.transition = 'none'; tb.style.width = (left / limit * 100) + '%'; }
       if (ok) {
         calcOk++; calcStreak++;
@@ -8461,7 +8480,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       gLater(() => nextCalc(), timedOut ? 720 : (ok ? 300 : 470));
     };
     box.querySelectorAll('.stbtns .calc-btn').forEach(b => b.addEventListener('click', () => finishQ(Number(b.dataset.v) === q.ans, b)));
-    gLater(() => {
+    cGuard = gLater(() => {
       if (cLock) return;
       const tx = L('시간 초과!', 'Time is up!', '时间到！');
       if (tsec) tsec.textContent = '0.0';
@@ -8544,7 +8563,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       return '<button type="button" class="sp-slot' + (p === spPos ? ' on' : '') + (spDist.includes(p) ? ' dist' : '') + '" style="left:' + sx + '%;top:' + sy + '%" data-p="' + p + '" disabled aria-label="' + L((p + 1) + '번 방향', 'Direction ' + (p + 1), '方向 ' + (p + 1)) + '"></button>';
     }).join('');
     box.innerHTML = speedHud() +
-      '<p class="alt-hint" id="spHint">' + L('잠깐! 가운데 모양과 바깥 점의 위치를 기억하세요', 'Heads up! Remember the center shape and the outer dot', '看准！记住中间的形状和外围圆点的位置') + ' · ' + spStage + '/' + SP_MAX + '</p>' +
+      '<p class="alt-hint" id="spHint" aria-live="polite">' + L('잠깐! 가운데 모양과 바깥 점의 위치를 기억하세요', 'Heads up! Remember the center shape and the outer dot', '看准！记住中间的形状和外围圆点的位置') + ' · ' + spStage + '/' + SP_MAX + '</p>' +
       '<div class="sp-stage" id="spStage">' +
         '<div class="sp-ring flash" id="spRing">' + wraps + '</div>' +
         '<div class="sp-center" id="spCenter">' + SP_SHAPES[spTarget].svg + '</div>' +
@@ -8668,7 +8687,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const box = document.getElementById('gameAlt');
     const total = trOrder.length;
     box.innerHTML = trailHud() +
-      '<p class="alt-hint">' + L('1 → 글자 → 2 → 글자 … 숫자와 글자를 번갈아 순서대로 누르세요', 'Tap 1 → letter → 2 → letter … alternating numbers and letters in order', '1 → 甲 → 2 → 乙…… 请按顺序交替点击数字和文字。') + ' · ' + st.label + '</p>' +
+      '<p class="alt-hint" aria-live="polite">' + L('1 → 글자 → 2 → 글자 … 숫자와 글자를 번갈아 순서대로 누르세요', 'Tap 1 → letter → 2 → letter … alternating numbers and letters in order', '1 → 甲 → 2 → 乙…… 请按顺序交替点击数字和文字。') + ' · ' + st.label + '</p>' +
       '<div class="num-grid tr-grid" id="trailGrid" style="grid-template-columns:repeat(' + st.cols + ',1fr)"></div>';
     const g = document.getElementById('trailGrid');
     shuffle(trOrder).forEach((t, i) => {
@@ -8928,7 +8947,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     ptTarget = idx.slice(); ptFound = []; ptInput = false; ptWrongAt = 0;
     const tok = ++ptTok;
     box.innerHTML = ptHud() +
-      '<p class="alt-hint" id="ptHint">' + L('잠깐 빛나는 칸을 기억하세요', 'Memorize the tiles that light up', '记住短暂亮起的格子') + ' · ' + st.size + '×' + st.size + '</p>' +
+      '<p class="alt-hint" id="ptHint" aria-live="polite">' + L('잠깐 빛나는 칸을 기억하세요', 'Memorize the tiles that light up', '记住短暂亮起的格子') + ' · ' + st.size + '×' + st.size + '</p>' +
       '<div class="pt-grid" id="ptGrid" style="grid-template-columns:repeat(' + st.size + ',1fr);max-width:' + (st.size * 92) + 'px">' +
       Array.from({ length: total }, (_, i) => '<button type="button" class="pt-tile" data-i="' + i + '" disabled aria-label="' + L('칸 ' + (i + 1), 'Tile ' + (i + 1), '格子 ' + (i + 1)) + '"></button>').join('') + '</div>';
     idx.forEach(i => { const t = box.querySelector('.pt-tile[data-i="' + i + '"]'); if (t) t.classList.add('lit'); });
@@ -9925,7 +9944,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     c.style.top = ((opts.anchorBottom ? r.bottom : r.top + r.height / 2) + (opts.dy || 0)).toFixed(1) + 'px';
     if (opts.delay) c.style.animationDelay = opts.delay + 'ms';
     document.body.appendChild(c);
-    setTimeout(() => c.remove(), 1250 + (opts.delay || 0));
+    fxLater(() => c.remove(), 1250 + (opts.delay || 0));
   }
   function comboChipFloat(el) {
     if (gCombo >= 2) floatChip(el, '', { html: ciIcon('fire') + ' ×' + gCombo, variant: 'hot', dy: -14, dx: 32, delay: 40, cls: 'combo' });
@@ -9941,7 +9960,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     ring.style.width = r.width.toFixed(1) + 'px'; ring.style.height = r.height.toFixed(1) + 'px';
     if (color) ring.style.setProperty('--rc', color);
     document.body.appendChild(ring);
-    setTimeout(() => ring.remove(), 1050);
+    fxLater(() => ring.remove(), 1050);
   }
   function clearChip(el, perfect) {
     floatChip(el, perfect ? L('퍼펙트!', 'PERFECT!', '完美！') : L('클리어!', 'CLEAR!', '通关！'), { variant: perfect ? 'gold' : 'mint', big: true, dy: -8, delay: 70 });
@@ -9966,7 +9985,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       s.style.setProperty('--c', cs[i % cs.length]);
       s.style.animationDelay = (Math.random() * .06).toFixed(2) + 's';
       document.body.appendChild(s);
-      setTimeout(() => s.remove(), 950);
+      fxLater(() => s.remove(), 950);
     }
   }
   function rippleRing(el, color) {
@@ -9980,7 +9999,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     ring.style.top = (r.top + r.height / 2).toFixed(1) + 'px';
     if (color) ring.style.setProperty('--rc', color);
     document.body.appendChild(ring);
-    setTimeout(() => ring.remove(), 780);
+    fxLater(() => ring.remove(), 780);
   }
   function celebrate(el, colors, count) { rippleRing(el, colors && colors[0]); sparkBurst(el, count || 16, colors); }
   function confetti(playChime) {
@@ -9994,7 +10013,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       p.className = 'cf ' + shapes[i % shapes.length];
       p.style.cssText = 'left:' + (Math.random() * 100).toFixed(1) + 'vw;background:' + c[i % c.length] + ';color:' + c[i % c.length] + ';--dx:' + (Math.random() * 200 - 100).toFixed(0) + 'px;--rot:' + ((Math.random() * 1000 - 500) | 0) + 'deg;--dur:' + (1.7 + Math.random() * 1.2).toFixed(2) + 's;--d:' + (Math.random() * .3).toFixed(2) + 's;--w:' + (6 + Math.random() * 5).toFixed(1) + 'px;';
       document.body.appendChild(p);
-      setTimeout(() => p.remove(), 3600);
+      fxLater(() => p.remove(), 3600);
     }
   }
   // ---- v63: 데스크톱 자기장 틸트 · 유리 광택 (hover 가능한 포인터에서만) ----
@@ -10280,7 +10299,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     easyMode = !!on;
     try { localStorage.setItem('mindgarden_easy_mode', easyMode ? '1' : '0'); } catch (e) {}
     applyFs();
-    setTimeout(() => { try { fitAdSlot(); } catch (e) {} }, 140);
     toast(easyMode ? L('쉬운 화면을 켰어요', 'Easy view turned on', '已开启简易视图') : L('쉬운 화면을 껐어요', 'Easy view turned off', '已关闭简易视图'));
     try { if (document.getElementById('trendCard')) renderTrend(); } catch (e) {}
   }
@@ -10298,7 +10316,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     fsIdx = i ? 1 : 0;
     applyFs(); savePrefs();
     toast(fsIdx ? L('글자 크기를 크게 바꿨어요', 'Text size set to Large', '已将字体设为大字') : L('글자 크기를 보통으로 바꿨어요', 'Text size set to Normal', '已将字体设为标准'));
-    setTimeout(() => { try { fitAdSlot(); } catch (e) {} }, 140);
   }
   function toggleFs() { setFs(fsIdx ? 0 : 1); }
   function toggleHc() { document.documentElement.classList.toggle('hc'); savePrefs(); const hb = document.getElementById('hcBtn'); if (hb) hb.setAttribute('aria-pressed', String(document.documentElement.classList.contains('hc'))); toast(document.documentElement.classList.contains('hc') ? L('고대비 보기를 켰어요', 'High contrast on', '已开启高对比度') : L('고대비 보기를 껐어요', 'High contrast off', '已关闭高对比度')); }
@@ -10652,18 +10669,25 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     setTheme(next);
     toast(next === 'dark' ? L('다크 모드로 바꿨어요', 'Switched to Dark mode', '已切换到深色模式') : L('라이트 모드로 바꿨어요', 'Switched to Light mode', '已切换到浅色模式'));
   }
+  // v121: 상태 표시줄(theme-color)을 실제 적용 중인 테마에 맞춰요 — 수동 다크/라이트 설정이 OS 설정과 다를 때도 일치
+  function syncThemeColor() {
+    const dark = effectiveTheme() === 'dark';
+    const c = dark ? '#0B1114' : '#0F4C3A';
+    document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', c));
+  }
   function applyTheme() {
     let t = 'auto';
     try { t = localStorage.getItem('mindgarden_theme') || 'auto'; } catch (e) {}
     if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
     document.querySelectorAll('[data-theme-btn]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeBtn === t)));
     renderThemeQuick();
+    syncThemeColor();
   }
   function setTheme(t) {
     try { localStorage.setItem('mindgarden_theme', t); } catch (e) {}
     applyTheme();
   }
-  try { const _tm = matchMedia('(prefers-color-scheme: dark)'); if (_tm.addEventListener) _tm.addEventListener('change', renderThemeQuick); } catch (e) {}
+  try { const _tm = matchMedia('(prefers-color-scheme: dark)'); if (_tm.addEventListener) _tm.addEventListener('change', () => { renderThemeQuick(); syncThemeColor(); }); } catch (e) {}
 
   function setExercise(v) {
     const e = getEntry(todayKey());

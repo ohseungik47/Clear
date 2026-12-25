@@ -25,31 +25,61 @@
 <meta name="twitter:description" content="클리어는 이름·연락처·위치 같은 개인정보를 수집하지 않아요. 기록은 기기에만 저장되고, 선택적 익명 사용 통계만 전송돼요.">
 <meta name="twitter:image" content="https://ohseungik47.github.io/Clear/assets/og-clear.png">
 <meta name="twitter:image:alt" content="클리어 — 하루 5분 뇌 건강 습관">
-<meta name="theme-color" content="#0F4C3A">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#0F4C3A">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1412">
 <link rel="icon" type="image/png" sizes="32x32" href="./icon-32.png">
 <style>
-  body { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Manrope', sans-serif; line-height: 1.75; font-size: 16.5px; }
-  h1 { font-size: 26px; margin: 0 0 4px; }
-  h2 { font-size: 18px; margin: 28px 0 6px; }
+  /* v121: about.html과 같은 팔레트로 배경·카드·글자·테두리 색을 명시해요 (브라우저 기본 CanvasText 의존 제거) */
+  :root {
+    --bg: #F4F7F6;
+    --surface: #FFFFFF;
+    --surface-2: #EEF4F2;
+    --ink: #14231F;
+    --muted: #4D625C;
+    --line: #DCE6E2;
+    --pine: #0F4C3A;
+    --mint: #14B8A6;
+    --mint-bright: #2DD4BF;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0B1412;
+      --surface: #111D19;
+      --surface-2: #16251F;
+      --ink: #E7F1EE;
+      --muted: #9BB3AC;
+      --line: #223730;
+      --pine: #0F4C3A;
+      --mint: #2DD4BF;
+      --mint-bright: #5EEAD4;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; background: var(--bg); color: var(--ink); font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Manrope', sans-serif; line-height: 1.75; font-size: 16.5px; }
+  h1 { font-size: 26px; margin: 0 0 4px; color: var(--ink); }
+  h2 { font-size: 18px; margin: 28px 0 6px; color: var(--ink); }
   p, li { margin: 6px 0; }
-  .date { color: #56635F; font-size: 14px; }
-  @media (prefers-color-scheme: dark) { .date { color: #A9BDB8; } }
+  .date { color: var(--muted); font-size: 14px; }
   .lang-sw { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 18px; max-width: 460px; }
-  .lang-sw button { min-height: 44px; }
-  .lang-sw button { border: 1px solid #ccc; background: transparent; color: inherit; border-radius: 14px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lang-sw button[aria-pressed="true"] { background: #2B3821; color: #F6F0E0; border-color: #2B3821; font-weight: 700; }
+  .lang-sw button { min-height: 44px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 14px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lang-sw button[aria-pressed="true"] { background: var(--pine); color: #F2FBF8; border-color: var(--pine); font-weight: 700; }
+  a { color: var(--pine); text-underline-offset: 3px; }
+  @media (prefers-color-scheme: dark) { a { color: var(--mint-bright); } }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
   section[hidden] { display: none; }
-  .back-links { margin-top: 34px; padding-top: 16px; border-top: 1px solid #ddd; font-size: 14px; }
-  .back-links a { color: #0F4C3A; text-underline-offset: 3px; }
-  @media (prefers-color-scheme: dark) { .back-links { border-top-color: #33443d; } .back-links a { color: #5EEAD4; } }
+  .back-links { margin-top: 34px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; }
+  .back-links a { color: var(--pine); text-underline-offset: 3px; }
+  @media (prefers-color-scheme: dark) { .back-links a { color: var(--mint-bright); } }
   @media (min-width: 600px) { .lang-sw { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 640px; } }
-  /* v113: 인쇄(print) — 흰 종이에 검은 글씨로 읽히게 해요. */
+  /* v113: 인쇄(print) — 흰 종이에 검은 글씨로 읽히게 해요. (v121: 다크 팔레트 변수도 종이에서 검정으로 덮어요) */
   @media print {
     html, body { background: #FFFFFF !important; color: #000000 !important; }
     body { max-width: none; padding: 0; }
+    body * { color: #000000 !important; background: transparent !important; box-shadow: none !important; text-shadow: none !important; }
     .lang-sw, .back-links { display: none !important; }
     .date { color: #333333 !important; }
-    a { color: #000000 !important; text-decoration: underline !important; }
+    a { text-decoration: underline !important; }
     h1, h2 { break-after: avoid; }
     section[hidden] { display: none !important; }
   }
