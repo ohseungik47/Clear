@@ -97,7 +97,7 @@
     await sleep(250);
 
     // C-4: Undo 날짜 키 유지
-    var u = E("(function(){ todayD = new Date('2026-12-24T12:00:00'); store['2026-12-24'] = {exercise:10,diet:[],social:false,cognitive:[]}; store['2026-12-25'] = {exercise:20,diet:['med'],social:false,cognitive:[]}; var s = snapshotEntry(); delete store['2026-12-24']; todayD = new Date('2026-12-25T12:00:00'); restoreEntry(s); return JSON.stringify({k:s.k, d24: store['2026-12-24'], d25: store['2026-12-25']}); })()");
+    var u = E("(function(){ todayD.setTime(new Date('2026-12-24T12:00:00').getTime()); store['2026-12-24'] = {exercise:10,diet:[],social:false,cognitive:[]}; store['2026-12-25'] = {exercise:20,diet:['med'],social:false,cognitive:[]}; var s = snapshotEntry(); delete store['2026-12-24']; todayD.setTime(new Date('2026-12-25T12:00:00').getTime()); restoreEntry(s); return JSON.stringify({k:s.k, d24: store['2026-12-24'], d25: store['2026-12-25']}); })()");
     var uj = JSON.parse(u);
     ck('C-4 snapshot key is original date', uj.k === '2026-12-24', uj.k);
     ck('C-4 undo restores original date entry', !!uj.d24 && uj.d24.exercise === 10, JSON.stringify(uj.d24));
