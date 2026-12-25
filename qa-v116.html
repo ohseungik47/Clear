@@ -1180,6 +1180,46 @@
     finish('v116');
   }
 
+
+  // ============================================================ mode: cachestat (clean fresh-install CacheStorage measure)
+  async function runCacheStat() {
+    try {
+      var regs = await navigator.serviceWorker.getRegistrations();
+      for (var i = 0; i < regs.length; i++) await regs[i].unregister();
+    } catch (e) {}
+    try { var ks = await caches.keys(); for (var k of ks) { if (k.indexOf('mindgarden-') === 0) await caches.delete(k); } } catch (e) {}
+    await sleep(500);
+    try { await navigator.serviceWorker.register('./sw.js'); await navigator.serviceWorker.ready; } catch (e) {}
+    await sleep(5600);
+    async function stats(tag) {
+      var names = await caches.keys();
+      var out = { tag: tag, caches: names, count: 0, bytes: 0 };
+      if (names.indexOf('mindgarden-v116') >= 0) {
+        var c = await caches.open('mindgarden-v116');
+        var keys = await c.keys();
+        var byKind = { base: { n: 0, b: 0 }, i18n: { n: 0, b: 0 }, fonts: { n: 0, b: 0 } };
+        for (var j = 0; j < keys.length; j++) {
+          var r = await c.match(keys[j]); var sz = r ? new Blob([await r.arrayBuffer()]).size : 0;
+          out.count++; out.bytes += sz;
+          var kind = /\/i18n\//.test(keys[j].url) ? 'i18n' : (/fonts\.(googleapis|gstatic)\.com/.test(keys[j].url) ? 'fonts' : 'base');
+          byKind[kind].n++; byKind[kind].b += sz;
+        }
+        out.byKind = byKind;
+      }
+      return out;
+    }
+    var s1 = await stats('fresh-install');
+    ck('cachestat fresh install: precache only (no i18n, no fonts)', s1.count >= 30 && s1.byKind && s1.byKind.i18n.n === 0 && s1.byKind.fonts.n === 0, JSON.stringify(s1));
+    await load(390, 844, 'de', baseLS('de', 'full', {}));
+    await sleep(1600);
+    var s2 = await stats('after-de-load');
+    ck('cachestat after de load: i18n/de.js cached once (runtime/message)', s2.byKind.i18n.n === 1 && s2.byKind.i18n.b === 213865, JSON.stringify(s2));
+    await sleep(3000);
+    var s3 = await stats('after-fonts');
+    ck('cachestat report', true, JSON.stringify({ fresh: s1, afterDe: s2, afterFonts: s3 }));
+    finish('cachestat');
+  }
+
   // ============================================================ mode: perf116 (render() zero-mutation + sizes)
   async function runPerf116() {
     var W = await load(390, 844, 'ko', baseLS('ko', 'full', {}));
@@ -1243,6 +1283,7 @@
       if (mode === 'langfix') await runLangFix();
       else if (mode === 'v116') await runV116();
       else if (mode === 'perf116') await runPerf116();
+      else if (mode === 'cachestat') await runCacheStat();
       else if (mode === 'uxperf') await runUxPerf();
       else if (mode === 'layout') await runLayout();
       else if (mode === 'docs') await runDocs();
