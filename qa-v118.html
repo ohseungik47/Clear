@@ -1363,14 +1363,15 @@
         // guide list: 16 long cards, content-visibility skips off-screen layout
         var ginfo = W.eval("(function(){ openGuide(); var l=document.getElementById('guideList'); var cs2=Array.from(l.querySelectorAll('.rk-card')).map(function(e){return getComputedStyle(e).contentVisibility;}).filter(function(x){return x==='auto';}).length; var out={cards:l.querySelectorAll('.rk-card').length, cvAuto:cs2, listH:Math.round(l.getBoundingClientRect().height), sheetOverflow:document.getElementById('guideSheet').querySelector('.sheet-card').scrollHeight}; return JSON.stringify(out); })()");
         window.QA.data.perf.guide = JSON.parse(ginfo || '{}');
-        ck('perf: guide list 16 cards all content-visibility auto', window.QA.data.perf.guide.cards === 16 && window.QA.data.perf.guide.cvAuto === 16, ginfo);
-        // content-visibility scroll jump inside guide sheet: jump directly to card #8, verify its top stays put
+        ck('perf: guide list 16 cards (content-visibility not shipped: jump measured)', window.QA.data.perf.guide.cards === 16, ginfo);
+        // guide scroll info (CV reverted; record natural shift for reference)
         W.eval("(function(){ var sc=document.getElementById('guideSheet').querySelector('.sheet-card'); var cards=document.querySelectorAll('#guideList .rk-card'); var c8=cards[8]; sc.scrollTop += (c8.getBoundingClientRect().top - sc.getBoundingClientRect().top - 20); window.__gTop0 = Math.round(c8.getBoundingClientRect().top); })()");
         await sleep(120);
         var g0 = W.eval('window.__gTop0'), g1 = W.eval("(function(){ var c8=document.querySelectorAll('#guideList .rk-card')[8]; return Math.round(c8.getBoundingClientRect().top); })()");
         await sleep(800);
         var g2 = W.eval("(function(){ var c8=document.querySelectorAll('#guideList .rk-card')[8]; return Math.round(c8.getBoundingClientRect().top); })()");
-        ck('perf: guide CV scroll -> card #8 top stable (no jump)', Math.abs(g1 - g2) <= 2, 'top ' + g0 + ' / ' + g1 + ' -> ' + g2);
+        window.QA.data.perf.guide.scrollShiftNoCv = g2 - g1;
+        ck('perf: guide card #8 top stable without CV (reference)', Math.abs(g1 - g2) <= 2, 'top ' + g0 + ' / ' + g1 + ' -> ' + g2);
         W.eval("(function(){ var c8=document.querySelectorAll('#guideList .rk-card')[8]; window.__gH = Math.round(c8.getBoundingClientRect().height); })()");
         window.QA.data.perf.guide.card8H = W.eval('window.__gH');
         ck('perf: guide card #8 rendered after scroll (height > 300)', window.QA.data.perf.guide.card8H > 300, 'h=' + window.QA.data.perf.guide.card8H);

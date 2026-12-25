@@ -4383,10 +4383,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     .tabs.bottombar, html.fs-large .bottombar, html.easy-mode .bottombar { padding-left: 0; padding-right: 0; }
     [data-cat="health"] > #hStat .ts-top { flex-wrap: wrap; row-gap: 4px; }
   }
-  /* v118: 운동 가이드의 긴 카드 목록(16장)은 화면 밖에서 레이아웃/페인트를 건너뛰어요.
-     auto + contain-intrinsic-size로 한 번 그려진 실제 높이를 기억해 스크롤 점프·높이 변화를 막아요.
-     (메인 탭의 .exg 필러 묶음은 실제 높이(130~250px)보다 추정값이 커 스크롤 높이가 흔들려서 적용하지 않아요 — 실측으로 제외) */
-  #guideList .rk-card { content-visibility: auto; contain-intrinsic-size: auto 520px; }
 </style>
 <script>
   /* v87: 언어 미선택(1단계)이거나 앱 소개 미완료(2단계)일 때 홈 화면이 잠깐 비치지 않도록 시작 화면만 먼저 보여줌 */
