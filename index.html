@@ -12047,10 +12047,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     }).join('');
     const lc = P[P.length - 1];
     const vTxt = trendAxis(metric, pts[pts.length - 1].v);
-    // v117: 마지막 값 라벨은 글자 끝을 viewBox 안(W-3)에 맞춰 자르지 않고, 점 위 10 units에 둬요(겹침 방지).
+    // v117: 마지막 값 라벨은 글자 끝을 viewBox 안(W-5, 획 테두리 여유)에 맞추고, 점 위 10 units에 둬요(겹침·상단 잘림 방지).
     const vw = vTxt.length * 7 + 3;
-    const vFit = lc[0] + 5 + vw <= W - 3;
-    const vLab = '<text class="tr-val" x="' + (vFit ? (lc[0] + 5) : (W - 3)).toFixed(1) + '" y="' + Math.max(12, lc[1] - 10).toFixed(1) + '" text-anchor="' + (vFit ? 'start' : 'end') + '">' + esc(vTxt) + '</text>';
+    const vFit = lc[0] + 5 + vw <= W - 5;
+    const vLab = '<text class="tr-val" x="' + (vFit ? (lc[0] + 5) : (W - 5)).toFixed(1) + '" y="' + Math.max(14, lc[1] - 10).toFixed(1) + '" text-anchor="' + (vFit ? 'start' : 'end') + '">' + esc(vTxt) + '</text>';
     const idxs = [0, Math.floor((n - 1) / 2), n - 1].filter((v, i, a) => a.indexOf(v) === i);
     const xLabs = idxs.map(i => {
       const dd = rows[i].d, lab = shortDayMonth(dd);

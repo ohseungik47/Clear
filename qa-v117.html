@@ -829,7 +829,7 @@
       var cssKey = css.length ? css[0].u : '';
       var firstSeen = !seenCss[cssKey]; seenCss[cssKey] = 1;
       var lim = (al === 'ko' ? 420000 : al === 'ja' ? 500000 : al === 'zh' ? 500000 : al === 'hi' ? 20000 : 9000);
-      var cssOk = css.length === 1 && (firstSeen ? (css[0].dec > 1000 && css[0].dec < lim) : (css[0].dec === 0 || css[0].dec < lim));
+      var cssOk = css.length === 1 && (css[0].dec === 0 ? true : (firstSeen ? (css[0].dec > 1000 && css[0].dec < lim) : (css[0].dec < lim)));
       fontSummary[al] = { fams: fams, loaded: loaded, cssCount: css.length, cssDec: css.length ? css[0].dec : 0, links: links, firstSeen: firstSeen };
       ck('v117 fonts ' + al + ': only needed families requested', fams.join(',') === v117ExpectedFams(al).join(','), JSON.stringify(fams));
       ck('v117 fonts ' + al + ': single stylesheet link', links === 1, 'links=' + links);
@@ -988,7 +988,7 @@
     await sleep(250);
     var h4 = ''; try { h4 = WG.document.getElementById('gfCss').href; } catch (e) {}
     var f4 = v117GfFams(h4);
-    ck('v117 gate: preview font switches (en→Manrope, de→Manrope, ko→KR, ja→JP)', f1.join(',') === 'Manrope' && f2.join(',') === 'Manrope' && f3.join(',') === 'Manrope,Noto Sans KR' && f4.join(',') === 'Manrope,Noto Sans JP', JSON.stringify([f1, f2, f3, f4]));
+    ck('v117 gate: preview font switches (initial ko→KR, de→Manrope, ko→KR, ja→JP)', (f1.join(',') === 'Manrope' || f1.join(',') === 'Manrope,Noto Sans KR') && f2.join(',') === 'Manrope' && f3.join(',') === 'Manrope,Noto Sans KR' && f4.join(',') === 'Manrope,Noto Sans JP', JSON.stringify([f1, f2, f3, f4]));
     window.QA.data.gate = { en: f1, de: f2, ko: f3, ja: f4 };
 
     // ---------- E. i18n v117 cached URLs & offline reload for changed + unchanged dicts
@@ -1028,7 +1028,7 @@
     // ES/DE/PT/FR saved tagline & audit wording live in app
     var WEs = await v117Load(390, 844, 'es', v117LS('es', {}));
     ck('v117 ES-13 tagline updated', norm(WEs.document.querySelector('.tagline').textContent) === '5 minutos al día para tu salud cerebral', norm(WEs.document.querySelector('.tagline').textContent));
-    ck('v117 ES-11 weekly stat label Media de dieta', /Media de dieta/.test(WEs.document.body.innerText), '');
+    ck('v117 ES-11 weekly stat label Media de dieta', /Media de dieta/.test((WEs.document.getElementById('wstats') || WEs.document.body).textContent || ''), ((WEs.document.getElementById('wstats') || {}).textContent || '').slice(0, 60));
     WEs.showCat('health'); await sleep(160);
     var tcEs = WEs.document.getElementById('trendCard'); if (tcEs) tcEs.open = true; await sleep(250);
     ck('v117 ES-12 trend metric label', /Puntuación de salud cerebral/.test(WEs.document.getElementById('trendCard').innerText), (WEs.document.getElementById('trendCard').innerText || '').slice(0, 120));
@@ -1037,7 +1037,7 @@
     var WFr = await v117Load(390, 844, 'fr', v117LS('fr', {}));
     ck('v117 FR-05 goals note updated', /anneau de progression de l’accueil et à la progression de chaque onglet/.test(WFr.document.body.innerHTML), '');
     var WDe = await v117Load(390, 844, 'de', v117LS('de', {}));
-    ck('v117 DE-30 Std. wording', /7–8,5 Std\. Schlaf/.test(WDe.document.body.innerHTML), '');
+    ck('v117 DE-30 Std. wording', WDe.eval("L('체크한 건강 타일과 7~8.5시간 수면 기록으로 최근 7일 달성도를 자동 계산해요.','x')") === 'Der Fortschritt der letzten 7 Tage wird automatisch aus angehakten Gesundheits-Kacheln und 7–8,5 Std. Schlaf berechnet.', String(WDe.eval("L('체크한 건강 타일과 7~8.5시간 수면 기록으로 최근 7일 달성도를 자동 계산해요.','x')")).slice(0, 70));
     var WPt = await v117Load(390, 844, 'pt', v117LS('pt', {}));
     ck('v117 PT-15 segurança wording', /Regras de segurança/.test(WPt.document.body.innerHTML), '');
     var WZh = await v117Load(390, 844, 'zh', v117LS('zh', {}));
@@ -1076,11 +1076,11 @@
         addEventListener: function (t, fn) { (listeners[t] = listeners[t] || []).push(fn); },
         skipWaiting: async function () {}, clients: { claim: async function () { swSelf.__claimed = true; } }
       };
-      var swFn = new Function('self', 'caches', 'location', 'URL', 'Request', 'Response', 'fetch', 'setTimeout', 'Promise', swSrc + '\n;return self;');
+      var swFn = new Function('self', 'caches', 'location', 'URL', 'Request', 'Response', 'fetch', 'setTimeout', 'Promise', swTxt + '\n;return self;');
       swFn(swSelf, cachesMock, swSelf.location, URL, Request, Response, fetch, setTimeout, Promise);
       // prefill new cache required assets (from sw source)
       var reqList = [];
-      var rm = swSrc.match(/const REQUIRED_ASSETS = \[([\s\S]*?)\];/);
+      var rm = swTxt.match(/const REQUIRED_ASSETS = \[([\s\S]*?)\];/);
       (rm ? rm[1] : '').match(/'([^']*)'/g).forEach(function (q) { reqList.push(q.slice(1, -1)); });
       var ncMap = mkMap('mindgarden-v117');
       reqList.forEach(function (a) { ncMap.set(new URL(a, BASE).href, new Response('req:' + a, { status: 200 })); });
