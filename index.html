@@ -498,8 +498,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .sheet-p { font-size: 14.5px; color: var(--ink-muted); margin: 6px 0 12px; }
   .sheet-btn { width: 100%; padding: 14px; border-radius: 14px; border: 0; background: var(--ink); color: var(--bg); font: inherit; font-size: 16px; cursor: pointer; margin-bottom: 12px; }
   #restoreTxt { width: 100%; min-height: 90px; margin: 0 0 12px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
-  /* v118: 진료 상담용 요약 수동 복사 시트 */
-  .rp-text { width: 100%; min-height: 220px; margin: 0 0 12px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.55; white-space: pre-wrap; resize: vertical; }
+  /* v118: 진료 상담용 요약 수동 복사 시트 · v119: 요약 11줄이 잘리지 않게 rows=12·min-height 260px, 320×568에서도 복사 버튼이 보이게 max-height 50vh */
+  .rp-text { width: 100%; min-height: 260px; max-height: 50vh; overflow-y: auto; margin: 0 0 12px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.55; white-space: pre-wrap; resize: vertical; }
   .sheet-link { display: block; margin: 8px 0; color: var(--ink-muted); font-size: 14.5px; }
   /* 하이퀄리티 마감 */
   * { -webkit-tap-highlight-color: transparent; }
@@ -4395,7 +4395,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '118';};
+    window.__i18nV=function(x){return '119';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -10183,7 +10183,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (d._backup !== undefined) delete d._backup;
       // v111: 날짜 키가 있었는데 전부 무효(예: 2026-02-31)라 유효 날짜가 0개면 기존 기록을 비우지 않도록 거부 (C-7)
       { const hadDates = Object.keys(raw).some(k => /^\d{4}-\d{2}-\d{2}$/.test(k)); const okDates = Object.keys(d).some(k => /^\d{4}-\d{2}-\d{2}$/.test(k)); if (hadDates && !okDates) throw new Error('bad_dates'); }
-      if (!confirm(L('현재 기록을 백업 내용으로 바꿀까요?', 'Replace your current records with this backup?'))) return;
+      // v119: 취소했을 때 이전 시도의 '복원했어요.' 안내가 그대로 남지 않도록 분명히 알려요
+      if (!confirm(L('현재 기록을 백업 내용으로 바꿀까요?', 'Replace your current records with this backup?'))) { msg.textContent = L('복원을 취소했어요. 기존 기록은 그대로예요.', 'Restore cancelled. Your current records are unchanged.', '已取消恢复。现有记录保持不变。'); return; }
       dayOffset = 0; pledgeState = null;
       storeCorrupt = false; saveFailNotified = false; _replaceNextSave = true; store = d; saveStore(); goals = normalizeGoals(store._goals); try { renderGoalSettings(); } catch (e2) {} render(); if (typeof renderBodyCard === 'function') renderBodyCard();
       if (extra && typeof extra === 'object') { try { applyBackupExtras(extra); } catch (e3) {} }
@@ -10285,6 +10286,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     fsIdx = p.fs >= 1 ? 1 : 0;
     try { easyMode = localStorage.getItem('mindgarden_easy_mode') === '1'; } catch (e) {}
     document.documentElement.classList.toggle('hc', !!p.hc);
+    { const hb = document.getElementById('hcBtn'); if (hb) hb.setAttribute('aria-pressed', String(document.documentElement.classList.contains('hc'))); }
     applyFs();
   }
   function savePrefs() { try { localStorage.setItem('mindgarden_prefs', JSON.stringify({ fs: fsIdx, hc: document.documentElement.classList.contains('hc') })); } catch (e) {} }
@@ -10295,11 +10297,11 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     setTimeout(() => { try { fitAdSlot(); } catch (e) {} }, 140);
   }
   function toggleFs() { setFs(fsIdx ? 0 : 1); }
-  function toggleHc() { document.documentElement.classList.toggle('hc'); savePrefs(); toast(document.documentElement.classList.contains('hc') ? L('고대비 보기를 켰어요', 'High contrast on', '已开启高对比度') : L('고대비 보기를 껐어요', 'High contrast off', '已关闭高对比度')); }
+  function toggleHc() { document.documentElement.classList.toggle('hc'); savePrefs(); const hb = document.getElementById('hcBtn'); if (hb) hb.setAttribute('aria-pressed', String(document.documentElement.classList.contains('hc'))); toast(document.documentElement.classList.contains('hc') ? L('고대비 보기를 켰어요', 'High contrast on', '已开启高对比度') : L('고대비 보기를 껐어요', 'High contrast off', '已关闭高对比度')); }
   function buildMore() {
     const dn = document.querySelector('.daynav');
     if (dn) dn.insertAdjacentHTML('beforeend', '<span class="top-tools"><button type="button" id="themeBtn" class="tool-btn theme-toggle" onclick="toggleThemeQuick()"></button><button type="button" id="fsBtn" class="tool-btn" onclick="toggleFs()"></button></span>');
-    document.querySelector('#settings .sheet-p').insertAdjacentHTML('afterend', '<button type="button" class="sheet-btn" onclick="toggleHc()">' + icoEmoji(L('🌓 고대비 보기 켜기/끄기', '🌓 Toggle high contrast', '🌓 高对比度显示 开/关')) + '</button>');
+    document.querySelector('#settings .sheet-p').insertAdjacentHTML('afterend', '<button type="button" class="sheet-btn" id="hcBtn" aria-pressed="false" onclick="toggleHc()">' + icoEmoji(L('🌓 고대비 보기 켜기/끄기', '🌓 Toggle high contrast', '🌓 高对比度显示 开/关')) + '</button>');
     document.getElementById('opt-health').insertAdjacentHTML('afterend',
       '<div class="hcard" id="dementiaCard"><b>' + icoEmoji(L('🏛️ 치매안심센터', '🏛️ Dementia Care Center')) + '</b><p>' + L('만 60세 이상이면 신분증만 가져가면 약 15분 문답식 선별검사를 무료로 받을 수 있어요. 걱정되는 증상이 있다면 미루지 마세요.', "Adults 60 and older can take a free 15-minute questionnaire screening at a Dementia Care Center with just an ID. If a symptom worries you, don’t put it off.") + '</p><a class="call-btn" href="tel:18999988" target="_top" rel="noopener noreferrer">' + icoEmoji(L('📞 치매상담콜센터 1899-9988', '📞 Dementia Helpline 1899-9988')) + '</a><small>' + L('매일 오전 7시~오후 10시 운영 · 지원 대상은 가까운 치매안심센터에 확인하세요.', 'Open daily 7 AM–10 PM · Check with your local Dementia Care Center for eligibility.') + '</small>' + (lang === 'ko' ? '' : '<small class="hcard-note">' + L('이 번호와 센터는 한국 기준이에요. 다른 나라에 있다면 거주 지역의 치매·알츠하이머 협회에 문의하세요.', 'This number and center are in Korea. Outside Korea, contact your local dementia or Alzheimer’s association.', '该电话与中心仅限韩国。在其他国家请咨询当地的痴呆/阿尔茨海默协会。') + '</small>') + '</div>' +
       '<div class="hcard" id="riskCard"><b>' + icoEmoji(L('🧭 내 위험요인 점검', '🧭 My Risk Check')) + '</b><p>' + L('해당되는 것만 체크하면 챙길 점을 알려드려요. 진단이 아니에요.', "Select only the items that apply to you to see which areas you may want to focus on. This is not a diagnosis.") + '</p><button type="button" class="sheet-btn" onclick="openRisk()">' + L('점검하기', 'Start check') + '</button></div>' +
@@ -10894,7 +10896,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (!sh) {
       sh = document.createElement('div'); sh.id = 'rpSheet'; sh.className = 'sheet';
       sh.innerHTML = '<div class="sheet-card"><h3 id="rpTitle"></h3><p class="sheet-p" id="rpHint"></p>' +
-        '<textarea id="rpText" class="rp-text" readonly rows="10"></textarea>' +
+        '<textarea id="rpText" class="rp-text" readonly rows="12"></textarea>' +
         '<button type="button" class="sheet-btn" id="rpCopy"></button></div>';
       document.body.appendChild(sh);
       sh.addEventListener('click', ev => { if (ev.target === sh) shutSheet(sh); });
