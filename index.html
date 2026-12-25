@@ -10907,12 +10907,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const ta = document.getElementById('rpText');
     ta.setAttribute('aria-label', title);
     ta.value = text;
-    try {
-      // v119: 줄바꿈으로 줄 수가 늘어도 요약 전체가 보이게 내용 높이에 맞추고, 화면 높이의 50%를 넘기지 않아요(320×568에서 복사 버튼이 화면 안에 남도록)
-      ta.style.height = 'auto';
-      const cap = Math.max(260, Math.floor((window.innerHeight || 700) * 0.5));
-      ta.style.height = Math.min(Math.max(ta.scrollHeight + 2, 260), cap) + 'px';
-    } catch (e) {}
     const btn = document.getElementById('rpCopy');
     btn.textContent = L('복사', 'Copy', '复制');
     btn.onclick = () => {
@@ -10923,6 +10917,20 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     };
     sh.classList.add('open');
     try { sh.classList.remove('closing'); } catch (e) {}
+    try {
+      // v119: 줄바꿈으로 줄이 늘어도 요약 전체가 보이게 내용 높이에 맞추고, 화면 높이의 50%를 넘기지 않아요.
+      //       카드(88vh)가 넘치면 그만큼 입력칸을 줄여 320×568에서도 복사 버튼이 화면 안에 남도록 해요.
+      ta.style.height = 'auto';
+      const cardEl = sh.querySelector('.sheet-card');
+      const cap = Math.max(260, Math.floor((window.innerHeight || 700) * 0.5));
+      ta.style.height = Math.min(Math.max(ta.scrollHeight + 2, 260), cap) + 'px';
+      if (cardEl && cardEl.scrollHeight > cardEl.clientHeight + 1) {
+        const over = cardEl.scrollHeight - cardEl.clientHeight;
+        const cur = ta.getBoundingClientRect().height || parseFloat(ta.style.height) || 260;
+        ta.style.minHeight = '180px';
+        ta.style.height = Math.max(180, Math.floor(cur - over - 2)) + 'px';
+      }
+    } catch (e) {}
   }
   function copyReportText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
