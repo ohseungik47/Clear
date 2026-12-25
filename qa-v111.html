@@ -133,16 +133,17 @@
     var r7j = JSON.parse(r7);
     ck('C-7 invalid-date-only backup rejected (store kept)', r7j.same === true && r7j.msg.indexOf('복원했어요') < 0, r7j.msg.slice(0, 40));
 
-    // C-8: 백업 복원이 기존 게임 최고 기록을 통째로 교체
-    localStorage.setItem('mindgarden_best_stroop', JSON.stringify({ s: 5 }));
-    localStorage.setItem('mindgarden_best_memory', JSON.stringify({ s: 9 }));
+    // C-8: 백업 복원이 기존 게임 최고 기록을 통째로 교체 (mindgarden_best_<레벨> = 메모리 최고, mindgarden_gb_<게임> = 게임별 최고)
+    localStorage.setItem('mindgarden_best_normal', JSON.stringify({ moves: 20, sec: 12 }));
+    localStorage.setItem('mindgarden_best_hard', JSON.stringify({ moves: 24, sec: 14 }));
     localStorage.setItem('mindgarden_gb_calc', JSON.stringify({ 1: 80 }));
-    var r8 = E("(function(){ applyBackupExtras({ best: { memory: { s: 7 } }, gb: { stroop: { 1: 70 } }, plays: {}, bench: {}, pledge: null }); return JSON.stringify({ stroopBest: localStorage.getItem('mindgarden_best_stroop'), memoryBest: localStorage.getItem('mindgarden_best_memory'), calcGb: localStorage.getItem('mindgarden_gb_calc'), stroopGb: localStorage.getItem('mindgarden_gb_stroop') }); })()");
+    localStorage.setItem('mindgarden_gb_stroop', JSON.stringify({ s: 5 }));
+    var r8 = E("(function(){ applyBackupExtras({ best: { easy: { moves: 16, sec: 10 } }, gb: { stroop: { 1: 70 } }, plays: {}, bench: {}, pledge: null }); return JSON.stringify({ normal: localStorage.getItem('mindgarden_best_normal'), hard: localStorage.getItem('mindgarden_best_hard'), easy: localStorage.getItem('mindgarden_best_easy'), calc: localStorage.getItem('mindgarden_gb_calc'), stroop: localStorage.getItem('mindgarden_gb_stroop') }); })()");
     var r8j = JSON.parse(r8);
-    ck('C-8 stale mindgarden_best_ key removed', r8j.stroopBest === null, String(r8j.stroopBest));
-    ck('C-8 backup best applied', r8j.memoryBest === JSON.stringify({ s: 7 }), String(r8j.memoryBest));
-    ck('C-8 stale mindgarden_gb_ key removed', r8j.calcGb === null, String(r8j.calcGb));
-    ck('C-8 backup gb applied', r8j.stroopGb !== null, String(r8j.stroopGb));
+    ck('C-8 stale mindgarden_best_ keys removed', r8j.normal === null && r8j.hard === null, String(r8j.normal) + '/' + String(r8j.hard));
+    ck('C-8 backup best applied', r8j.easy === JSON.stringify({ moves: 16, sec: 10 }), String(r8j.easy));
+    ck('C-8 stale mindgarden_gb_ key removed', r8j.calc === null, String(r8j.calc));
+    ck('C-8 backup gb applied', r8j.stroop === JSON.stringify({ 1: 70 }), String(r8j.stroop));
 
     // C-13: seen Set — constructor 닉네임 행 유지
     W = await load(390, 844, 'ko', ex);
