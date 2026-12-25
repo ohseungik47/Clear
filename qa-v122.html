@@ -1213,7 +1213,7 @@
     v122ClearLive(W);
     dOdd.click(); await sleep(140);
     ev = v122Events(W);
-    ck('v122 sr diff: odd tile → one "정답!" via #gameSrFb', v122SrEv(ev).length === 1 && v122SrEv(ev)[0].txt === '정답!' && ev.length === 1, v122EvStr(ev));
+    ck('v122 sr diff: odd tile → one "정답!" via #gameSrFb (stage-clear banner is the only other live event)', v122SrEv(ev).length === 1 && v122SrEv(ev)[0].txt === '정답!' && ev.filter(function (x) { return x.id !== 'gameSrFb' && x.id !== 'stage-banner'; }).length === 0, v122EvStr(ev));
 
     // ---- stroop: wrong → 틀렸어요 / correct → 정답! / timeout → existing #stHint only (no double)
     v122Go(W, 'stroop'); await waitFor(function () { return d.querySelectorAll('#gameAlt .stbtns .swbtn').length === 4; }, 9000, 60);
@@ -1270,7 +1270,7 @@
     v122ClearLive(W);
     pads[wrongPad].click(); await sleep(260);
     ev = v122Events(W);
-    ck('v122 sr seq: wrong pad → result card announces (#gameResult), no #gameSrFb duplicate', ev.length >= 1 && ev[0].id === 'gameResult' && v122SrEv(ev).length === 0 && !!d.querySelector('#gameResult .res-card'), v122EvStr(ev));
+    ck('v122 sr seq: wrong pad → result card announces (#gameResult), no #gameSrFb duplicate', ev.some(function (x) { return x.id === 'gameResult' && x.txt.indexOf('아쉬워요') >= 0; }) && v122SrEv(ev).length === 0 && !!d.querySelector('#gameResult .res-card'), v122EvStr(ev));
 
     // ---- words: pick + check → fail shows result only; all-correct stage clear → 정답! via #gameSrFb only
     v122Go(W, 'words'); await waitFor(function () { return d.querySelectorAll('.word-show span').length === 4; }, 5000, 50);
@@ -1279,7 +1279,7 @@
     v122ClearLive(W);
     d.getElementById('wOk').click(); await sleep(200);
     ev = v122Events(W);
-    ck('v122 sr words: wrong check → result card only (#gameResult), no #gameSrFb duplicate', ev.length >= 1 && ev[0].id === 'gameResult' && v122SrEv(ev).length === 0, v122EvStr(ev));
+    ck('v122 sr words: wrong check → result card only (#gameResult), no #gameSrFb duplicate', ev.some(function (x) { return x.id === 'gameResult' && x.txt.indexOf('도전!') >= 0; }) && v122SrEv(ev).length === 0, v122EvStr(ev));
     // stage 2? after a failed stage-1 check the game ends at result; restart and pass stage 1
     v122Go(W, 'words'); await waitFor(function () { return d.querySelectorAll('.word-show span').length === 4; }, 5000, 50);
     seenWords = Array.prototype.slice.call(d.querySelectorAll('.word-show span')).map(function (s) { return norm(s.textContent); });
@@ -1368,7 +1368,7 @@
     v122ClearLive(W);
     d.getElementById('digitOk').click(); await sleep(560);
     ev = v122Events(W);
-    ck('v122 sr digits: wrong number → result card only (#gameResult), no #gameSrFb duplicate', ev.length >= 1 && ev[0].id === 'gameResult' && v122SrEv(ev).length === 0, v122EvStr(ev));
+    ck('v122 sr digits: wrong number → result card only (#gameResult), no #gameSrFb duplicate', ev.some(function (x) { return x.id === 'gameResult' && x.txt.indexOf('도전!') >= 0; }) && v122SrEv(ev).length === 0, v122EvStr(ev));
     W.closeGames(); await sleep(220);
     ck('v122 sr: console errors 0 after all game feedback checks', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
 
