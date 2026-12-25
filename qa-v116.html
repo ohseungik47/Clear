@@ -1213,9 +1213,27 @@
     for (var i = 0; i < 8; i++) {
       var l = ['zh', 'ja', 'es', 'pt', 'fr', 'de', 'ru', 'hi'][i];
       var r = await fetch('./i18n/' + l + '.js?v=116&sz=' + i, { cache: 'no-store' });
-      i18nSizes[l] = (await r.text()).length;
+      i18nSizes[l] = new Blob([await r.text()]).size;
     }
     ck('perf116 8 i18n files served >80KB each', Object.keys(i18nSizes).every(function (k) { return i18nSizes[k] > 80000; }), JSON.stringify(i18nSizes));
+    // live CacheStorage stats (measured after this run's language loads)
+    try {
+      var ckNames = await caches.keys();
+      var stats = { caches: ckNames, cache: 'mindgarden-v116', count: 0, bytes: 0, i18nCount: 0, i18nBytes: 0, fontCount: 0, fontBytes: 0, baseBytes: 0 };
+      if (ckNames.indexOf('mindgarden-v116') >= 0) {
+        var cc = await caches.open('mindgarden-v116');
+        var ks = await cc.keys();
+        for (var ki = 0; ki < ks.length; ki++) {
+          var resp = await cc.match(ks[ki]);
+          var sz = resp ? new Blob([await resp.arrayBuffer()]).size : 0;
+          stats.count++; stats.bytes += sz;
+          if (/\/i18n\//.test(ks[ki].url)) { stats.i18nCount++; stats.i18nBytes += sz; }
+          else if (/fonts\.(googleapis|gstatic)\.com/.test(ks[ki].url)) { stats.fontCount++; stats.fontBytes += sz; }
+          else stats.baseBytes += sz;
+        }
+      }
+      ck('perf116 live CacheStorage stats', stats.count > 0, JSON.stringify(stats));
+    } catch (e) { ck('perf116 cache stats', false, e.message); }
     ck('perf116 no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
     finish('perf116');
   }
