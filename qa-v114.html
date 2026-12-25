@@ -514,7 +514,8 @@
     var wa = await loadDoc('d1', './about.html');
     var da = wa.document;
     var enTxt = da.getElementById('en-evidence') ? da.getElementById('en-evidence').innerHTML : '';
-    var ruTxt = da.getElementById('ru-privacy') ? da.getElementById('ru-privacy').textContent : '';
+    var ruEl = da.getElementById('ru-privacy'); var ruSec = ruEl ? ruEl.closest('section') : null;
+    var ruTxt = ruSec ? ruSec.textContent : '';
     var frTxt = da.getElementById('fr-evidence') ? da.getElementById('fr-evidence').textContent : '';
     ck('about: EN programme→program', enTxt.indexOf('“multidomain” program combining') >= 0 && enTxt.indexOf('programme') < 0, '');
     ck('about: FR programme kept (not touched)', frTxt.indexOf('programme') >= 0, '');
