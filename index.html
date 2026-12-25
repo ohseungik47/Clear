@@ -7637,7 +7637,7 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
         '</div>' +
         '<div class="plg-custom"><input type="text" class="plg-in" id="plgInput" maxlength="40" placeholder="' + esc(L('직접 쓰기 (예: 물 2잔 마시기)', 'Write your own (e.g., drink 2 glasses of water)', '自己写（例：喝两杯水）')) + '" aria-label="' + L('나만의 약속', 'My own promise', '我的约定') + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault();savePledgeCustom();}">' +
         '<button type="button" class="plg-add" id="plgAdd" onclick="savePledgeCustom()">' + L('약속하기', 'Promise it', '定下约定') + '</button></div>');
-      if (card) card.classList.remove('done');
+      if (card && card.classList.contains('done')) card.classList.remove('done');
       return;
     }
     const done = !!pledgeState.done;
@@ -10707,10 +10707,10 @@ if(document.readyState==="complete")go();else window.addEventListener("load",go)
     const s = timerStart();
     // v106: 지난 날짜를 보는 중에도 운동 타이머는 항상 '오늘' 기록에 더해져요 — 버튼에 그 사실을 함께 표시
     const todayHint = dayOffset !== 0 ? ' · ' + L('오늘 기록에 저장', 'saves to today’s record', '保存到今天的记录') : '';
-    if (!s) { setText(b, L('⏱ 운동 타이머 시작', '⏱ Start exercise timer') + todayHint); b.classList.remove('on'); return; }
+    if (!s) { setText(b, L('⏱ 운동 타이머 시작', '⏱ Start exercise timer') + todayHint); if (b.classList.contains('on')) b.classList.remove('on'); return; }
     const sec = Math.floor((Date.now() - s) / 1000);
     setText(b, L('⏹ 운동 중 ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') + ' · 눌러서 끝내기', '⏹ Exercising ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') + ' · tap to stop', '⏹ 运动中 ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') + ' · 点击结束') + todayHint);
-    b.classList.add('on');
+    if (!b.classList.contains('on')) b.classList.add('on');
   }
   function speak(text) {
     if (!('speechSynthesis' in window)) { toast(L('이 기기는 읽어주기를 지원하지 않아요', "This device doesn’t support read-aloud")); return; }
