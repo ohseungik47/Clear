@@ -171,6 +171,17 @@
   }
   footer a.primary { background: var(--pine); border-color: var(--pine); color: #F2FBF8; }
   footer small { display: block; opacity: 1; }
+  /* v113: 인쇄(print) — 다크 모드 설정과 관계없이 흰 종이에 검은 글씨로 읽히게 해요. */
+  @media print {
+    html, body { background: #FFFFFF !important; color: #000000 !important; }
+    body * { color: #000000 !important; background: transparent !important; box-shadow: none !important; text-shadow: none !important; }
+    .wrap { max-width: none; padding: 0; }
+    .lang-sw, .cta { display: none !important; }
+    .hero, section.card, .notice { border: 1px solid #999999 !important; break-inside: avoid; }
+    .hero::after { display: none !important; }
+    a { text-decoration: underline !important; }
+    footer a { border: 0 !important; padding: 0 !important; min-height: 0 !important; }
+  }
 </style>
 </head>
 <body>

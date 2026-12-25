@@ -43,6 +43,16 @@
   .back-links a { color: #0F4C3A; text-underline-offset: 3px; }
   @media (prefers-color-scheme: dark) { .back-links { border-top-color: #33443d; } .back-links a { color: #5EEAD4; } }
   @media (min-width: 600px) { .lang-sw { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 640px; } }
+  /* v113: 인쇄(print) — 흰 종이에 검은 글씨로 읽히게 해요. */
+  @media print {
+    html, body { background: #FFFFFF !important; color: #000000 !important; }
+    body { max-width: none; padding: 0; }
+    .lang-sw, .back-links { display: none !important; }
+    .date { color: #333333 !important; }
+    a { color: #000000 !important; text-decoration: underline !important; }
+    h1, h2 { break-after: avoid; }
+    section[hidden] { display: none !important; }
+  }
 </style>
 </head>
 <body>
