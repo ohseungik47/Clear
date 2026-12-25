@@ -1183,17 +1183,26 @@
 
   // ============================================================ mode: cachestat (clean fresh-install CacheStorage measure)
   async function runCacheStat() {
-    try {
-      var regs = await navigator.serviceWorker.getRegistrations();
-      for (var i = 0; i < regs.length; i++) await regs[i].unregister();
-    } catch (e) {}
-    try { var ks = await caches.keys(); for (var k of ks) { if (k.indexOf('mindgarden-') === 0) await caches.delete(k); } } catch (e) {}
-    await sleep(500);
+    if (qs.get('reset') === '1') {
+      try {
+        var regs = await navigator.serviceWorker.getRegistrations();
+        for (var i = 0; i < regs.length; i++) await regs[i].unregister();
+      } catch (e) {}
+      try { var ks = await caches.keys(); for (var k of ks) { if (k.indexOf('mindgarden-') === 0) await caches.delete(k); } } catch (e) {}
+      await sleep(800);
+      finish('cachestat-reset');
+      return;
+    }
+    // fresh page (no controller): register sw → wait active → wait precache filled
     try { await navigator.serviceWorker.register('./sw.js'); await navigator.serviceWorker.ready; } catch (e) {}
-    await sleep(5600);
+    for (var w = 0; w < 60; w++) {
+      try { var cc0 = await caches.open('mindgarden-v116'); var k0 = await cc0.keys(); if (k0.length >= 30) break; } catch (e) {}
+      await sleep(500);
+    }
+    await sleep(600);
     async function stats(tag) {
       var names = await caches.keys();
-      var out = { tag: tag, caches: names, count: 0, bytes: 0 };
+      var out = { tag: tag, caches: names, count: 0, bytes: 0, controlled: !!(navigator.serviceWorker && navigator.serviceWorker.controller) };
       if (names.indexOf('mindgarden-v116') >= 0) {
         var c = await caches.open('mindgarden-v116');
         var keys = await c.keys();
@@ -1209,7 +1218,7 @@
       return out;
     }
     var s1 = await stats('fresh-install');
-    ck('cachestat fresh install: precache only (no i18n, no fonts)', s1.count >= 30 && s1.byKind && s1.byKind.i18n.n === 0 && s1.byKind.fonts.n === 0, JSON.stringify(s1));
+    ck('cachestat fresh install: precache only (>=30 assets, no i18n, no fonts)', s1.count >= 30 && s1.byKind && s1.byKind.i18n.n === 0 && s1.byKind.fonts.n === 0, JSON.stringify(s1));
     await load(390, 844, 'de', baseLS('de', 'full', {}));
     await sleep(1600);
     var s2 = await stats('after-de-load');
