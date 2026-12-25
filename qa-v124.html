@@ -1150,12 +1150,14 @@
       env.map['fonts-cache-google'].order.push('https://fonts.gstatic.com/s/x.woff2');
     }
     function unrelatedKept(env) { return !!env.map['other-app-cache'] && !!env.map['fonts-cache-google']; }
-    async function freshCount(env, qv) {
-      var n = 0;
+    async function freshCount(qv, env) {
+      var n = 0, okL = [], badL = [];
       for (var i = 0; i < LANGS8.length; i++) {
         var t = await env.text('mindgarden-v124', 'i18n/' + LANGS8[i] + '.js?v=' + qv);
-        if (t.indexOf('"정답!"') >= 0 && t.indexOf('"⬇️ 백업 파일로 저장"') >= 0 && t.indexOf('OLD-DICT') < 0) n++;
+        if (t.indexOf('"정답!"') >= 0 && t.indexOf('"⬇️ 백업 파일로 저장"') >= 0 && t.indexOf('OLD-DICT') < 0) { n++; okL.push(LANGS8[i]); }
+        else badL.push(LANGS8[i] + ':' + t.length);
       }
+      window.QA.data.freshNames = { ok: okL, bad: badL };
       return n;
     }
 
@@ -1167,8 +1169,8 @@
     var t1 = Date.now();
     await env1.fire('activate');
     var el1 = Date.now() - t1;
-    var fresh1 = await freshCount(env1, 124);
-    ck('sw124 v123→v124 online: all 8 dicts migrated to ?v=124 with FRESH content (백업 파일 key present)', fresh1 === 8, 'fresh=' + fresh1);
+    var fresh1 = await freshCount(124, env1);
+    ck('sw124 v123→v124 online: all 8 dicts migrated to ?v=124 with FRESH content (백업 파일 key present)', fresh1 === 8, 'fresh=' + fresh1 + ' ms=' + el1 + ' ' + JSON.stringify(window.QA.data.freshNames || []));
     ck('sw124 v123→v124 online: new cache = 29 shell + 8 dicts = 37', env1.count('mindgarden-v124') === 37, 'n=' + env1.count('mindgarden-v124'));
     ck('sw124 v123→v124 online: old mindgarden-v123 deleted, unrelated caches kept', !env1.map['mindgarden-v123'] && unrelatedKept(env1) && el1 < 5000, 'ms=' + el1 + ' keys=' + Object.keys(env1.map).join(','));
     env1.fetchImpl = async function () { throw new Error('network offline in fetch check'); };
@@ -1226,7 +1228,7 @@
     var deTxt = deDict ? await deDict.text() : '';
     ck('sw124 live: de dict cached under ?v=124 with the new backup-file key', !!deDict && deTxt.indexOf('"⬇️ 백업 파일로 저장"') >= 0 && deTxt.indexOf('"정답!"') >= 0, deDict ? deTxt.length + ' B' : 'miss');
     var deTr = WL.eval("L('⬇️ 백업 파일로 저장', '⬇️ Save backup file', '⬇️ 保存为备份文件') + '|' + L('정답!', 'Correct!', '答对了！')");
-    ck('sw124 live: de page loads the ?v=124 dict (Als Backup-Datei speichern|Richtig!)', deTr === 'Als Backup-Datei speichern|Richtig!', deTr);
+    ck('sw124 live: de page loads the ?v=124 dict (⬇️ Als Backup-Datei speichern|Richtig!)', deTr === '⬇️ Als Backup-Datei speichern|Richtig!', deTr);
     ck('sw124 live: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
     finish('sw124');
   }
@@ -1347,7 +1349,7 @@
     ck('rm124: reduced-motion rules found (>= 20 inner rules across 14 media blocks)', nRm >= 20, 'inner=' + nRm);
     ck('rm124: html scroll-behavior becomes auto', W.getComputedStyle(d.documentElement).scrollBehavior === 'auto', W.getComputedStyle(d.documentElement).scrollBehavior);
     ck('rm124: .crs-go::after ctaSheen disabled (decorative)', W.getComputedStyle(crsGo, '::after').animationName === 'none' || parseFloat(W.getComputedStyle(crsGo, '::after').animationDuration) <= 0.002, W.getComputedStyle(crsGo, '::after').animationName + ' ' + W.getComputedStyle(crsGo, '::after').animationDuration);
-    ck('rm124: element transitions off (.hub-card transition-duration 0s)', cs(d.querySelector('.hub-card'), 'transitionDuration') === '0s', cs(d.querySelector('.hub-card'), 'transitionDuration'));
+    ck('rm124: element transitions off (.qc quick card transition-duration 0s)', cs(d.querySelector('.qc'), 'transitionDuration') === '0s', cs(d.querySelector('.qc'), 'transitionDuration'));
 
     // ---------------- D. timer bars (functional countdown) keep their transitions: direct exclusion test for all 5 + live game
     var host = d.createElement('div'); host.id = 'v124tbarProbe'; host.style.cssText = 'position:fixed;left:-9999px;top:0'; d.body.appendChild(host);
@@ -1465,18 +1467,25 @@
     // ---------------- G. games stay playable under reduced motion + countdown bars still tick
     W.openGames('stroop');
     await waitFor(function () { return !!d.getElementById('stTimerBar'); }, 9000, 80);
+    await sleep(220);
     var stBar = d.getElementById('stTimerBar');
-    ck('rm124 game stroop: #stTimerBar appears and keeps a running width transition (countdown visible)', !!stBar && parseFloat(W.getComputedStyle(stBar).transitionDuration) > 1 && W.getComputedStyle(stBar).transitionProperty.indexOf('width') >= 0, stBar ? W.getComputedStyle(stBar).transitionDuration + ' / ' + W.getComputedStyle(stBar).transitionProperty : 'no bar');
-    // play one stroop answer: click the button whose data-c matches the word ink color
-    var stInfo = W.eval("(function(){ try { var w = document.querySelector('#gameAlt .stroop-word'); var m = w ? w.style.color : ''; var btns = document.querySelectorAll('#gameAlt .swbtn'); var idx = -1; for (var i=0;i<btns.length;i++){ if (btns[i].style.getPropertyValue('--swc') && m && btns[i].style.getPropertyValue('--swc').length && w.style.color) {} } return { q: stQ, score: stScore, n: btns.length, wordColor: m, sw: Array.prototype.map.call(btns, function(b){ return b.dataset.c; }).join(',') }; } catch(e){ return {err:String(e)}; })()");
-    ck('rm124 game stroop: round rendered with 4 colour buttons under reduced motion', !!stInfo && stInfo.n === 4, JSON.stringify(stInfo).slice(0, 120));
-    if (stInfo && stInfo.n === 4) { var okBtn = d.querySelector('#gameAlt .swbtn[data-c="0"]'); if (okBtn) { okBtn.click(); await sleep(200); } }
-    ck('rm124 game stroop: clicking an answer advances the round (or shows result) without errors', window.__qerr.length === 0 && (W.eval('stQ') >= 1 || !!d.querySelector('#gameResult .res-card') || W.eval('stLives') < 3), 'q=' + W.eval('stQ') + ' lives=' + W.eval('stLives'));
+    ck('rm124 game stroop: #stTimerBar appears and keeps a running width transition (countdown visible)', !!stBar && parseFloat(W.getComputedStyle(stBar).transitionDuration) > 1 && W.getComputedStyle(stBar).transitionProperty.indexOf('width') >= 0, stBar ? (W.getComputedStyle(stBar).transitionDuration + ' / ' + W.getComputedStyle(stBar).transitionProperty + ' / inline=' + stBar.style.transition) : 'no bar');
+    // play one stroop answer: click the colour button whose --swc matches the word's ink colour
+    var wordEl = d.querySelector('#gameAlt .stroop-word');
+    var swBtns = d.querySelectorAll('#gameAlt .swbtn');
+    var wc = wordEl ? wordEl.style.color : '';
+    var target = null;
+    for (var bi = 0; bi < swBtns.length; bi++) { if (wc && swBtns[bi].style.getPropertyValue('--swc') === wc) target = swBtns[bi]; }
+    ck('rm124 game stroop: round rendered with 4 colour buttons + matching ink-colour button under reduced motion', swBtns.length === 4 && !!target && !!wordEl, 'btns=' + swBtns.length + ' wc=' + wc + ' target=' + (target ? target.dataset.c : 'none'));
+    var stQ0 = W.eval('stQ'), stL0 = W.eval('stLives');
+    if (target) { target.click(); await sleep(260); }
+    ck('rm124 game stroop: clicking the correct colour advances the round (score/q up or result shown) without errors', window.__qerr.length === 0 && (W.eval('stQ') > stQ0 || !!d.querySelector('#gameResult .res-card') || W.eval('stLives') < stL0), 'q0=' + stQ0 + ' q=' + W.eval('stQ') + ' lives=' + W.eval('stLives'));
     W.closeGames(); await sleep(200);
 
     // calc timer bar
     W.openGames('calc');
     await waitFor(function () { return !!d.getElementById('calcTimerBar'); }, 9000, 80);
+    await sleep(220);
     var ctBar = d.getElementById('calcTimerBar');
     ck('rm124 game calc: #calcTimerBar keeps a running width transition + role=progressbar', !!ctBar && parseFloat(W.getComputedStyle(ctBar).transitionDuration) > 1 && !!ctBar.closest('[role="progressbar"]'), ctBar ? W.getComputedStyle(ctBar).transitionDuration : 'no bar');
     W.closeGames(); await sleep(200);
