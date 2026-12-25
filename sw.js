@@ -1,6 +1,6 @@
-// v117: 언어별 웹폰트 패밀리(+Manrope)·숨김 탭 렌더 게이팅·로케일 날짜·감사 마이너 + 사전 5개(de fr es pt zh) v117 이관 | // v116: i18n 사전 분리(런타임 캐시 waitUntil·활성 언어 캐시 메시지·구 캐시 i18n 이관) | v115: 소수점 로케일(fmtDec)·마이너 언어 마감·render() 무변경 0 Mutation | // v114: 언어 메이저·공통 버그 수정 + UX/성능 | v112: 버전 갱신(캐시 셸 동일) | v111: Supabase GET(순위표) 캐시 제외(폰트 호스트만 외부 캐시)·캐시 정리 범위(mindgarden-*)·선택 자산 대기 상한·HTML 응답만 캐시 | v110: 삼중 모드·펼친 접기·의사요소 대비 보정, 온보딩 이미지 지연 로딩 | v109: 접근성(대비·터치·포커스 트랩)·게임 엣지·새 버전 안내
+// v118: 사전 8개 ?v=118 이관·og-clear.png 프리캐시 제외(첫 설치 가벼움)·흐름 점검(습관·진료요약·점검) | // v117: 언어별 웹폰트 패밀리(+Manrope)·숨김 탭 렌더 게이팅·로케일 날짜·감사 마이너 + 사전 5개(de fr es pt zh) v117 이관 | // v116: i18n 사전 분리(런타임 캐시 waitUntil·활성 언어 캐시 메시지·구 캐시 i18n 이관) | v115: 소수점 로케일(fmtDec)·마이너 언어 마감·render() 무변경 0 Mutation | // v114: 언어 메이저·공통 버그 수정 + UX/성능 | v112: 버전 갱신(캐시 셸 동일) | v111: Supabase GET(순위표) 캐시 제외(폰트 호스트만 외부 캐시)·캐시 정리 범위(mindgarden-*)·선택 자산 대기 상한·HTML 응답만 캐시 | v110: 삼중 모드·펼친 접기·의사요소 대비 보정, 온보딩 이미지 지연 로딩 | v109: 접근성(대비·터치·포커스 트랩)·게임 엣지·새 버전 안내
 //      페이지 이동은 네트워크 우선(오프라인이면 캐시), 정적 자산은 캐시 우선으로 비행기 모드에서도 동작
-const CACHE_NAME = 'mindgarden-v117';
+const CACHE_NAME = 'mindgarden-v118';
 // 필수 앱 셸: 하나라도 캐시에 들어오지 못하면 설치를 실패시켜 기존 정상 캐시와 구 워커를 그대로 둬요.
 const REQUIRED_ASSETS = [
   './',
@@ -13,8 +13,8 @@ const REQUIRED_ASSETS = [
   './icon-180.png',
   './icon-192.png',
   './icon-256.png',
-  './icon-512.png',
-  './assets/og-clear.png'
+  './icon-512.png'
+  // v118: og-clear.png(235KB)는 SNS 미리보기용이라 앱 셸 프리캐시에서 빼요 (첫 설치 가벼움)
 ];
 // 선택 자산(운동 일러스트 등): 실패해도 설치는 계속하되, 가능한 것은 모두 캐시해요.
 const OPTIONAL_ASSETS = [
@@ -83,12 +83,12 @@ self.addEventListener('activate', (event) => {
             if (/\/i18n\/[a-z]{2}\.js$/.test(pth)) {
               const hit = await oc.match(r);
               if (hit) {
-                // v117: 사전이 바뀐 언어(de·fr·es·pt·zh)는 새 쿼리(?v=117)로 옮겨 담아요 — 오프라인에서도 새 사전 유지
+                // v118: 사전 8개 모두 바뀌어 새 쿼리(?v=118)로 옮겨 담아요 — 오프라인에서도 새 사전 유지
                 let nu = r.url;
                 try {
                   const uu = new URL(r.url);
                   const mm = uu.pathname.match(/\/i18n\/([a-z]{2})\.js$/);
-                  if (mm && /^(de|fr|es|pt|zh)$/.test(mm[1])) { uu.search = '?v=117'; nu = uu.href; }
+                  if (mm) { uu.search = '?v=118'; nu = uu.href; }
                 } catch (e2) {}
                 await nc.put(nu, hit);
               }

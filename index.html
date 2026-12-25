@@ -498,6 +498,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .sheet-p { font-size: 14.5px; color: var(--ink-muted); margin: 6px 0 12px; }
   .sheet-btn { width: 100%; padding: 14px; border-radius: 14px; border: 0; background: var(--ink); color: var(--bg); font: inherit; font-size: 16px; cursor: pointer; margin-bottom: 12px; }
   #restoreTxt { width: 100%; min-height: 90px; margin: 0 0 12px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
+  /* v118: 진료 상담용 요약 수동 복사 시트 */
+  .rp-text { width: 100%; min-height: 220px; margin: 0 0 12px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.55; white-space: pre-wrap; resize: vertical; }
   .sheet-link { display: block; margin: 8px 0; color: var(--ink-muted); font-size: 14.5px; }
   /* 하이퀄리티 마감 */
   * { -webkit-tap-highlight-color: transparent; }
@@ -4381,6 +4383,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     .tabs.bottombar, html.fs-large .bottombar, html.easy-mode .bottombar { padding-left: 0; padding-right: 0; }
     [data-cat="health"] > #hStat .ts-top { flex-wrap: wrap; row-gap: 4px; }
   }
+  /* v118: 긴 목록(운동 가이드 카드·필러 기록 타일 묶음)을 화면 밖에서는 레이아웃/페인트에서 건너뛰어요.
+     auto + contain-intrinsic-size로 한 번 그려진 실제 높이를 기억해 스크롤 점프를 막아요. */
+  #guideList .rk-card { content-visibility: auto; contain-intrinsic-size: auto 520px; }
+  .ex-groups > .exg { content-visibility: auto; contain-intrinsic-size: auto 300px; }
 </style>
 <script>
   /* v87: 언어 미선택(1단계)이거나 앱 소개 미완료(2단계)일 때 홈 화면이 잠깐 비치지 않도록 시작 화면만 먼저 보여줌 */
@@ -4393,7 +4399,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return (x==='de'||x==='fr'||x==='es'||x==='pt'||x==='zh')?'117':'116';};
+    window.__i18nV=function(x){return '118';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -4517,7 +4523,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
             <button type="button" class="gpick" data-game="calc" aria-pressed="false" onclick="setGame('calc')" data-en="Quick Math" data-zh="快速心算">빠른 암산</button>
             <button type="button" class="gpick" data-game="speed" aria-pressed="false" onclick="setGame('speed')" data-en="Speed Spot" data-zh="周边视野·处理速度">주변 시야·처리속도</button>
             <button type="button" class="gpick" data-game="trail" aria-pressed="false" onclick="setGame('trail')" data-en="Trail Switch" data-zh="交替连线">번갈아 잇기</button>
-            <button type="button" class="gpick" data-game="nback" aria-pressed="false" onclick="setGame('nback')" data-en="N-Back" data-zh="N-back">N-백 기억</button>
+            <button type="button" class="gpick" data-game="nback" aria-pressed="false" onclick="setGame('nback')" data-en="N-Back" data-zh="N-back记忆">N-백 기억</button>
             <button type="button" class="gpick" data-game="pattern" aria-pressed="false" onclick="setGame('pattern')" data-en="Pattern Memory" data-zh="图案记忆">패턴 기억</button>
           </div>
           <p class="alt-hint" id="gameFocus" style="margin:0 0 10px" data-en="🎯 Training Areas: Visual Memory &amp; Focus" data-zh="🎯 训练领域：视觉记忆·专注">🎯 훈련 영역: 시각 기억·집중</p>
@@ -4749,6 +4755,12 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     return en !== undefined ? en : ko;
   }
   function ruPlural(n, one, few, many) { const a = Math.abs(n) % 100, b = a % 10; return (a > 10 && a < 20) ? many : b === 1 ? one : (b >= 2 && b <= 4) ? few : many; }
+  // v118: 포르투갈어 '1 unidade' 단수 보정 (게임 결과 정답 수 표시용)
+  function cntUnit(n) {
+    const k = Number(n) || 0;
+    if (lang === 'pt') return k === 1 ? ' unidade' : ' unidades';
+    return L('개', '', '个');
+  }
   // v108: 단위 복수형을 10개 언어 공통으로 처리해요 (1 day/días/Tag/dia/дн., 1 session/vez, 1 time/vez/раз 등)
   function unitWord(n, kind) {
     const k = Number(n) || 0, one = k === 1;
@@ -5898,7 +5910,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     calc: { ko: '빠른 암산', en: 'Quick Math', descKo: '스테이지별 덧셈·뺄셈, 곱셈·나눗셈, 빠른 혼합 문제에 도전해요', descEn: 'Climb stages: addition and subtraction, then multiplication and division, then fast mixed problems', descZh: '逐关提升：加减法、乘除法与快速混合题', diff: 3, tagKo: '계산력', tagEn: 'Mental math', color: 'exercise' },
     speed: { ko: '주변 시야·처리속도', en: 'Speed Spot', descKo: '25개 스테이지, 점점 빨라지는 순간 표시를 기억해요', descEn: '25 stages: remember the flashes as they get faster', descZh: '25个关卡，闪现越来越快至0.22秒，并出现干扰标记', diff: 3, tagKo: '처리속도', tagEn: 'Processing speed', color: 'exercise' },
     trail: { ko: '번갈아 잇기', en: 'Trail Switch', descKo: '3개 스테이지(4×3→4×4→5×4)에서 숫자와 글자를 번갈아 눌러요', descEn: '3 stages (4×3 → 4×4 → 5×4): alternate numbers and letters', descZh: '3个关卡（4×3→4×4→5×4）：数字和文字交替点击', diff: 3, tagKo: '전환·유연성', tagEn: 'Switching & flexibility', color: 'diet' },
-    nback: { ko: 'N-백 기억', en: 'N-Back', zh: 'N-back', descKo: '3×3 칸에 빛나는 자리가 N칸 전과 같은지 판단해요 — 1백→3백, 5개 스테이지', descEn: 'A 3×3 grid: decide if the lit spot matches N steps back — 1-back to 3-back, 5 stages', descZh: '3×3格子：判断亮起的位置与N步前是否相同——1-back到3-back，共5关', diff: 3, tagKo: '작업 기억', tagEn: 'Working memory', tagZh: '工作记忆', color: 'cognitive' },
+    nback: { ko: 'N-백 기억', en: 'N-Back', zh: 'N-back记忆', descKo: '3×3 칸에 빛나는 자리가 N칸 전과 같은지 판단해요 — 1백→3백, 5개 스테이지', descEn: 'A 3×3 grid: decide if the lit spot matches N steps back — 1-back to 3-back, 5 stages', descZh: '3×3格子：判断亮起的位置与N步前是否相同——1-back到3-back，共5关', diff: 3, tagKo: '작업 기억', tagEn: 'Working memory', tagZh: '工作记忆', color: 'cognitive' },
     pattern: { ko: '패턴 기억', en: 'Pattern Memory', zh: '图案记忆', descKo: '잠깐 빛나는 칸을 기억해 그대로 다시 눌러요 — 3×3→5×5, 10개 스테이지', descEn: 'Memorize the tiles that briefly light up and tap them back — 3×3 → 5×5, 10 stages', descZh: '记住短暂亮起的格子并原样点回——3×3→5×5，共10关', diff: 3, tagKo: '시공간 기억', tagEn: 'Visual-spatial memory', tagZh: '视空间记忆', color: 'social' }
   };
   const FOCUS = {
@@ -6509,7 +6521,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     { id: 'tandem', p: 'balance', ko: '일자 걷기', en: 'Tandem walking', zh: '直线行走' },
     { id: 'stretch', p: 'balance', ko: '어깨·목·허벅지 스트레칭', en: 'Shoulder, neck & leg stretch', zh: '肩颈·大腿拉伸' },
     { id: 'mobility', p: 'balance', ko: '고관절·발목 가동성', en: 'Hip & ankle mobility', zh: '髋·踝灵活性' },
-    { id: 'dual-count', p: 'dual', ko: '걸으며 3씩 거꾸로 세기', en: 'Count down by 3s while walking', zh: '边走边倒数3' },
+    { id: 'dual-count', p: 'dual', ko: '걸으며 3씩 거꾸로 세기', en: 'Count down by 3s while walking', zh: '边走边每次减3倒数' },
     { id: 'dual-name', p: 'dual', ko: '걸으며 낱말 말하기', en: 'Name animals or cities while walking', zh: '边走边说词语' },
     { id: 'dual-rhythm', p: 'dual', ko: '손뼉·무릎·발 구르기', en: 'Clap–knee–stomp rhythm', zh: '拍手·拍膝·跺脚' }
   ];
@@ -6648,9 +6660,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     { id: 'groups', ic: ciIcon('group'), ko: '모임·동호회', en: 'Groups & Clubs', zh: '聚会·社团',
       n: { ko: '모임·동호회', en: 'Groups & Clubs', zh: '聚会·社团', ja: '集まり・クラブ', ru: 'Группы и клубы', es: 'Grupos y clubes', fr: 'Groupes et clubs', de: 'Gruppen & Vereine', pt: 'Grupos e clubes', hi: 'समूह और क्लब' },
       f: { ko: '모임', en: 'Groups', zh: '社团', ja: '集まり', ru: 'Группы', es: 'Grupos', fr: 'Groupes', de: 'Gruppen', pt: 'Grupos', hi: 'समूह' } },
-    { id: 'give', ic: ciIcon('give'), ko: '함께 활동·나눔', en: 'Shared & Giving', zh: '共同活动·奉献',
-      n: { ko: '함께 활동·나눔', en: 'Shared & Giving', zh: '共同活动·奉献', ja: '共同活動・分かち合い', ru: 'Вместе и помощь', es: 'Actividad y ayuda', fr: 'Activité et entraide', de: 'Gemeinsam & Helfen', pt: 'Atividade e ajuda', hi: 'साथ-साथ और दान' },
-      f: { ko: '나눔', en: 'Giving', zh: '奉献', ja: '分かち合い', ru: 'Помощь', es: 'Ayuda', fr: 'Entraide', de: 'Helfen', pt: 'Ajuda', hi: 'मदद' } },
+    { id: 'give', ic: ciIcon('give'), ko: '함께 활동·나눔', en: 'Shared & Giving', zh: '共同活动·分享',
+      n: { ko: '함께 활동·나눔', en: 'Shared & Giving', zh: '共同活动·分享', ja: '共同活動・分かち合い', ru: 'Вместе и помощь', es: 'Actividad y ayuda', fr: 'Activité et entraide', de: 'Gemeinsam & Helfen', pt: 'Atividade e ajuda', hi: 'साथ-साथ और दान' },
+      f: { ko: '나눔', en: 'Giving', zh: '分享', ja: '分かち合い', ru: 'Помощь', es: 'Ayuda', fr: 'Entraide', de: 'Helfen', pt: 'Ajuda', hi: 'मदद' } },
     { id: 'care', ic: ciIcon('heart'), ko: '정서 연결·외로움 돌봄', en: 'Emotional Care', zh: '情感联结·关照孤独',
       n: { ko: '정서 연결·외로움 돌봄', en: 'Emotional Care', zh: '情感联结·关照孤独', ja: '心のつながり・孤独ケア', ru: 'Эмоциональная связь', es: 'Cuidado emocional', fr: 'Lien émotionnel', de: 'Emotionale Nähe', pt: 'Cuidado emocional', hi: 'भावनात्मक जुड़ाव' },
       f: { ko: '정서', en: 'Care', zh: '情感', ja: 'こころ', ru: 'Чувства', es: 'Emoción', fr: 'Émotion', de: 'Gefühle', pt: 'Emoção', hi: 'भावना' } }
@@ -8128,7 +8140,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (bestStage > prevStage) setBestRec('stroop', Object.assign({}, prev, { stage: bestStage, score: stScore, sec: sec }));
     showResult({
       title: stStage >= 10 ? L('집중력이 대단해요! 스테이지 ' + stStage + ' 도전!', 'Amazing focus! Reached Stage ' + stStage + '!', '专注力惊人！挑战到第' + stStage + '关！') : L('스테이지 ' + stStage + '까지 도전했어요!', 'Reached Stage ' + stStage + '!', '挑战到第' + stStage + '关！'),
-      stats: [[L('스테이지 ' + bestStage, 'Stage ' + bestStage, '关卡 ' + bestStage), L('최고 기록', 'Best')], [stScore + L('개', '', '个'), L('정답', 'Correct')], [fmtDec(sec, 1) + L('초', 's'), L('시간', 'Time')]],
+      stats: [[L('스테이지 ' + bestStage, 'Stage ' + bestStage, '关卡 ' + bestStage), L('최고 기록', 'Best')], [stScore + cntUnit(stScore), L('정답', 'Correct')], [fmtDec(sec, 1) + L('초', 's'), L('시간', 'Time')]],
       record: bestStage > stBestBefore && stBestBefore > 0,
       firstRecord: bestStage > stBestBefore && !stBestBefore,
       bench: benchZFor('stroop', { stage: stStage }),
@@ -8475,7 +8487,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (bestStage > prevStage) setBestRec('calc', Object.assign({}, prev, { stage: bestStage, score: calcOk, sec: sec }));
     showResult({
       title: calcStage >= 10 ? L('암산 실력이 좋아요! 스테이지 ' + calcStage + ' 도전!', 'Great mental math! Reached Stage ' + calcStage + '!', '心算真棒！挑战到第' + calcStage + '关！') : L('스테이지 ' + calcStage + '까지 도전했어요!', 'Reached Stage ' + calcStage + '!', '挑战到第' + calcStage + '关！'),
-      stats: [[L('스테이지 ' + bestStage, 'Stage ' + bestStage, '关卡 ' + bestStage), L('최고 기록', 'Best')], [calcOk + L('개', '', '个'), L('정답', 'Correct')], [fmtDec(sec, 1) + L('초', 's'), L('시간', 'Time')]],
+      stats: [[L('스테이지 ' + bestStage, 'Stage ' + bestStage, '关卡 ' + bestStage), L('최고 기록', 'Best')], [calcOk + cntUnit(calcOk), L('정답', 'Correct')], [fmtDec(sec, 1) + L('초', 's'), L('시간', 'Time')]],
       record: bestStage > calcBestBefore && calcBestBefore > 0,
       firstRecord: bestStage > calcBestBefore && !calcBestBefore,
       bench: benchZFor('calc', { stage: calcStage }),
@@ -8609,7 +8621,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       title: allClear ? L('25스테이지 모두 클리어! 주변 시야가 선명해요!', 'All 25 stages cleared! Sharp peripheral vision!', '25关全部通过！周边视野很敏锐！')
         : spStage >= 15 ? L('스테이지 ' + spStage + '까지 도전! 주변 시야가 선명해요!', 'Reached Stage ' + spStage + '! Sharp peripheral vision!', '挑战到第' + spStage + '关！周边视野很敏锐！')
         : L('스테이지 ' + spStage + '까지 도전했어요!', 'Reached Stage ' + spStage + '!', '挑战到第' + spStage + '关！'),
-      stats: [[L('스테이지 ' + bestStage + '/25', 'Stage ' + bestStage + '/25', '关卡 ' + bestStage + '/25'), L('최고 기록', 'Best')], [spCorrect + L('개', '', '个'), L('정답', 'Correct')], [fmtDec(sec, 1) + L('초', 's'), L('시간', 'Time')]],
+      stats: [[L('스테이지 ' + bestStage + '/25', 'Stage ' + bestStage + '/25', '关卡 ' + bestStage + '/25'), L('최고 기록', 'Best')], [spCorrect + cntUnit(spCorrect), L('정답', 'Correct')], [fmtDec(sec, 1) + L('초', 's'), L('시간', 'Time')]],
       record: bestStage > spBestBefore && spBestBefore > 0,
       firstRecord: bestStage > spBestBefore && !spBestBefore,
       note: spFlashFor(Math.max(1, bestStage)) <= 300 ? L('아주 빠른 표시 속도까지 구분했어요!', 'You distinguished targets even at very fast flashes!', '极快的闪现速度也能分辨！') : '',
@@ -8866,7 +8878,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     setBestRec('nback', Object.assign({}, prev, { stage: bestStage, hits: Math.max(prev.hits || 0, nbHits), sec: sec }));
     showResult({
       title: clearedAll ? L('5개 스테이지 모두 완료!', 'All 5 stages complete!', '5个关卡全部完成！') : L('스테이지 ' + reached + '까지 도전했어요!', 'Reached Stage ' + reached + '!', '挑战到第' + reached + '关！'),
-      stats: [[L('스테이지 ' + bestStage + '/5', 'Stage ' + bestStage + '/5', '关卡 ' + bestStage + '/5'), L('최고 기록', 'Best', '最高纪录')], [nbHits + '/' + nbTotal + L('개', '', '个'), L('정답', 'Correct', '正确')], [fmtDec(sec, 1) + L('초', 's', '秒'), L('걸린 시간', 'Your time', '用时')]],
+      stats: [[L('스테이지 ' + bestStage + '/5', 'Stage ' + bestStage + '/5', '关卡 ' + bestStage + '/5'), L('최고 기록', 'Best', '最高纪录')], [nbHits + '/' + nbTotal + cntUnit(nbTotal), L('정답', 'Correct', '正确')], [fmtDec(sec, 1) + L('초', 's', '秒'), L('걸린 시간', 'Your time', '用时')]],
       record: bestStage > nbBestBefore && nbBestBefore > 0,
       firstRecord: bestStage > nbBestBefore && !nbBestBefore,
       bench: benchZFor('nback', { stage: bestStage }),
@@ -8987,7 +8999,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     setBestRec('pattern', Object.assign({}, prev, { stage: bestStage, sec: sec }));
     showResult({
       title: clearedAll ? L('10개 스테이지 모두 완료!', 'All 10 stages complete!', '10个关卡全部完成！') : L('스테이지 ' + reached + '까지 도전했어요!', 'Reached Stage ' + reached + '!', '挑战到第' + reached + '关！'),
-      stats: [[L('스테이지 ' + bestStage + '/10', 'Stage ' + bestStage + '/10', '关卡 ' + bestStage + '/10'), L('최고 기록', 'Best', '最高纪录')], [ptHits + L('개', '', '个'), L('맞힌 칸', 'Tiles matched', '点对格子')], [fmtDec(sec, 1) + L('초', 's', '秒'), L('걸린 시간', 'Your time', '用时')]],
+      stats: [[L('스테이지 ' + bestStage + '/10', 'Stage ' + bestStage + '/10', '关卡 ' + bestStage + '/10'), L('최고 기록', 'Best', '最高纪录')], [ptHits + cntUnit(ptHits), L('맞힌 칸', 'Tiles matched', '点对格子')], [fmtDec(sec, 1) + L('초', 's', '秒'), L('걸린 시간', 'Your time', '用时')]],
       record: bestStage > ptBestBefore && ptBestBefore > 0,
       firstRecord: bestStage > ptBestBefore && !ptBestBefore,
       bench: benchZFor('pattern', { stage: reached }),
@@ -10554,29 +10566,50 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     box.addEventListener('change', ev => {
       const id = ev.target.dataset.h;
       if (!id) return;
+      // v118: 체크 즉시 달성도·처방 미션을 다시 그리고, 다른 타일처럼 실행취소를 제공해요
+      const snap = snapshotEntry();
       const e = getEntry(todayKey());
       e.custom = e.custom || [];
       const i = e.custom.indexOf(id);
       if (i >= 0) e.custom.splice(i, 1); else e.custom.push(id);
-      saveStore();
+      saveStore(); render();
+      toast(e.custom.includes(id) ? L('기록했어요', 'Logged', '已记录') : L('기록을 지웠어요', 'Removed', '已删除记录'), { undo: () => restoreEntry(snap) });
     });
     box.addEventListener('click', ev => {
       const id = ev.target.dataset.x;
       if (!id) return;
       ev.preventDefault();
-      if (!confirm(L('이 습관을 삭제할까요?', 'Delete this habit?'))) return;
-      store._habits = (store._habits || []).filter(x => x.id !== id);
-      saveStore(); renderHabits();
+      deleteHabit(id);
     });
+    // v118: Enter 키로도 추가 (약속 입력과 같은 동작)
+    const hi = document.getElementById('habitIn');
+    if (hi) hi.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); addHabit(); } });
+  }
+  function deleteHabit(id) {
+    const hs = store._habits || [];
+    if (!hs.some(x => x.id === id)) return;
+    const prevHabits = hs.map(x => ({ id: x.id, t: x.t }));
+    const tk = todayKey();
+    const prevToday = (store[tk] && Array.isArray(store[tk].custom)) ? store[tk].custom.slice() : null;
+    if (prevToday && prevToday.includes(id)) store[tk].custom = prevToday.filter(x => x !== id);
+    store._habits = hs.filter(x => x.id !== id);
+    saveStore(); render();
+    // v118: 차단형 confirm 대신 실행취소 토스트 (4.2초 안에 되돌리기)
+    toast(L('습관을 삭제했어요', 'Habit deleted', '已删除习惯'), { undo: () => {
+      store._habits = prevHabits;
+      if (prevToday) { const e2 = getEntry(tk); e2.custom = prevToday; }
+      saveStore(); render();
+    } });
   }
   function addHabit() {
-    const inp = document.getElementById('habitIn'), t = inp.value.trim();
+    const inp = document.getElementById('habitIn'), t = inp.value.replace(/\s+/g, ' ').trim();
     if (!t) return;
     const hs = store._habits = store._habits || [];
     if (hs.length >= 8) { toast(L('습관은 8개까지 추가할 수 있어요', 'You can add up to 8 habits')); return; }
-    hs.push({ id: Date.now().toString(36), t: t.slice(0, 20) });
+    // v118: 이모지(서로게이트 쌍)가 잘리지 않도록 코드 포인트 기준 20자로 잘라요
+    hs.push({ id: Date.now().toString(36), t: Array.from(t).slice(0, 20).join('') });
     inp.value = '';
-    saveStore(); renderHabits();
+    saveStore(); render();
   }
   function renderHabits() {
     const box = document.getElementById('habitList');
@@ -10720,7 +10753,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     document.querySelector('[data-cat="exercise"] .quick').insertAdjacentHTML('afterend', '<button type="button" class="tm" id="tmBtn"></button>');
     document.getElementById('tmBtn').onclick = toggleTimer;
     buildGuide();
-    setInterval(renderTimer, 1000);
+    setInterval(() => { if (!document.hidden) renderTimer(); }, 1000); // v118: 숨김 탭에서 초당 렌더 낭비 방지
     renderTimer();
   }
   function toggleTimer() {
@@ -10792,28 +10825,37 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     document.querySelector('[data-cat="health"]').insertAdjacentHTML('beforeend', '<button type="button" class="risk-btn" id="rpBtn" style="width:100%;margin-top:14px">' + L('📋 진료 상담용 요약 공유하기', '📋 Share a Summary for Your Doctor’s Appointment') + '</button>');
     document.getElementById('rpBtn').onclick = shareReport;
   }
-  function shareReport() {
+  function reportSummaryText() {
     todayKey();
     const days = [];
     for (let i = 0; i < 30; i++) { const d = new Date(todayD); d.setDate(d.getDate() - i); days.push(store[dateKey(d)]); }
     const sum = f => days.reduce((a, x) => a + (x ? f(x) : 0), 0);
-    const none = L('기록 없음', 'No record');
+    const none = L('기록 없음', 'No record', '暂无记录');
     const avg = a => a.length ? fmtDec(a.reduce((x, y) => x + y, 0) / a.length, 1) : none;
     const sl = days.filter(x => x && x.sleepH).map(x => x.sleepH), mo = days.filter(x => x && x.mood).map(x => x.mood);
     const c = store._checkups || {};
-    const chk = CHECKUPS.filter(x => c[x[0]]).map(x => x[2].split(' (')[0] + ' ' + c[x[0]]).join(', ') || none;
+    // v118: 검진 날짜를 언어별 표기로, 괄호 설명은 전각 괄호까지 잘라 이름만 보여줘요
+    const chk = CHECKUPS.filter(x => c[x[0]]).map(x => String(x[2]).split(/ \(|（/)[0] + ' ' + histDateLabel(c[x[0]])).join(', ') || none;
     const loggedDays = days.filter(x => x && hasActivity(x)).length;
     const wkEx = Math.round(sum(x => x.exercise || 0) / 30 * 7);
     const slAvg = sl.length ? avg(sl) : none, moAvg = mo.length ? avg(mo) : none;
     const socDays = sum(x => x.social ? 1 : 0), cogTimes = sum(x => (x.cognitive || []).length);
-    const text = (lang === 'en'
+    // v118: 진료에 함께 보여줄 뇌 건강 점수 · 최근 BMI · 수축기 혈압 (기록이 있을 때만)
+    const extra = [];
+    const bv = brainEval();
+    if (bv.checked) extra.push(L('뇌 건강 점수', 'Brain health score', '大脑健康评分') + ': ' + bv.score + '/100 (' + bv.grade[1] + ')' + (bv.date ? ' · ' + histDateLabel(bv.date) : ''));
+    try {
+      const lb = bodyHistory().slice().sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0))[0];
+      if (lb) extra.push('BMI ' + fmtDec(lb.bmi, 1) + ' (' + [L('저체중', 'Underweight', '体重过轻'), L('정상', 'Normal', '正常'), L('과체중', 'Overweight', '超重'), L('비만 범위', 'Obesity range', '肥胖范围')][bmiCat(lb.bmi, lb.std || 'kr')] + ')' + (isFinite(Number(lb.sbp)) ? ' · ' + L('수축기 혈압', 'Systolic BP', '收缩压') + ' ' + Math.round(Number(lb.sbp)) + ' mmHg' : '') + ' · ' + histDateLabel(lb.d));
+    } catch (e) {}
+    const base = (lang === 'en'
       ? ['[Clear · Last 30 days summary]', 'Days logged: ' + loggedDays,
           'Weekly exercise: avg ' + wkEx + ' min', 'Average sleep: ' + (sl.length ? slAvg + ' hr' : none), 'Average mood: ' + (mo.length ? moAvg + ' / 5' : none),
           'Social activity: ' + socDays + ' ' + unitWord(socDays, 'dayFull'), 'Cognitive activity: ' + cogTimes + ' ' + unitWord(cogTimes, 'time'), 'Checkup records: ' + chk]
       : lang === 'zh'
-      ? ['[清朗 · 近30天摘要]', '记录天数: ' + loggedDays + '天',
-          '每周运动: 平均 ' + wkEx + '分钟', '平均睡眠: ' + (sl.length ? slAvg + '小时' : none), '平均心情: ' + (mo.length ? moAvg + ' / 5' : none),
-          '社交活动: ' + socDays + '天', '认知活动: ' + cogTimes + '次', '体检记录: ' + chk]
+      ? ['[清朗 · 近30天摘要]', '记录天数：' + loggedDays + '天',
+          '每周运动：平均 ' + wkEx + '分钟', '平均睡眠：' + (sl.length ? slAvg + '小时' : none), '平均心情：' + (mo.length ? moAvg + ' / 5' : none),
+          '社交活动：' + socDays + '天', '认知活动：' + cogTimes + '次', '体检记录：' + chk]
       : lang === 'ja'
       ? ['[Clear · 直近30日のまとめ]', '記録した日: ' + loggedDays + '日',
           '週の運動: 平均 ' + wkEx + '分', '平均睡眠: ' + (sl.length ? slAvg + '時間' : none), '平均気分: ' + (mo.length ? moAvg + ' / 5' : none),
@@ -10840,14 +10882,58 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
           'Atividade social: ' + socDays + ' ' + unitWord(socDays, 'dayFull'), 'Atividade cognitiva: ' + cogTimes + ' ' + unitWord(cogTimes, 'time'), 'Exames: ' + chk]
       : lang === 'hi'
       ? ['[Clear · पिछले 30 दिनों का सारांश]', 'दर्ज किए गए दिन: ' + loggedDays,
-          'साप्ताहिक व्यायाम: औसत ' + wkEx + ' मि.', 'औसत नींद: ' + (sl.length ? slAvg + ' घंटे' : none), 'औसत मनोदशा: ' + (mo.length ? moAvg + ' / 5' : none),
+          'साप्ताहिक व्यायाम: औसत ' + wkEx + ' मिनट', 'औसत नींद: ' + (sl.length ? slAvg + ' घंटे' : none), 'औसत मनोदशा: ' + (mo.length ? moAvg + ' / 5' : none),
           'सामाजिक गतिविधि: ' + socDays + ' दिन', 'संज्ञानात्मक गतिविधि: ' + cogTimes + ' बार', 'जाँच रिकॉर्ड: ' + chk]
       : ['[클리어 · 최근 30일 요약]', '기록한 날: ' + loggedDays + '일',
           '주당 운동: 평균 ' + wkEx + '분', '평균 수면: ' + (sl.length ? slAvg + '시간' : none), '평균 기분: ' + (mo.length ? moAvg + ' / 5' : none),
           '사회활동: ' + socDays + '일', '인지활동: ' + cogTimes + '회', '검진 기록: ' + chk]
-    ).join('\n');
-    if (navigator.share) navigator.share({ title: L('클리어 요약', 'Clear Summary', '清朗摘要'), text: text }).catch(() => {});
-    else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast(L('요약을 복사했어요. 진료 때 보여주세요', 'Summary copied. Show it at your appointment')), () => toast(L('복사할 수 없어요. 직접 선택해 복사해 주세요', "Couldn’t copy. Please select and copy it manually.")));
+    ).slice();
+    extra.forEach(x => base.push(x));
+    return base.join('\n');
+  }
+  function reportCopyToast() { toast(L('요약을 복사했어요. 진료 때 보여주세요', 'Summary copied. Show it at your appointment', '已复制摘要。就诊时请出示')); }
+  function showReportFallback(text) {
+    // v118: 클립보드가 막힌 환경에서도 직접 긁어 복사할 수 있게 요약 시트를 띄워요
+    let sh = document.getElementById('rpSheet');
+    if (!sh) {
+      sh = document.createElement('div'); sh.id = 'rpSheet'; sh.className = 'sheet';
+      sh.innerHTML = '<div class="sheet-card"><h3 id="rpTitle"></h3><p class="sheet-p" id="rpHint"></p>' +
+        '<textarea id="rpText" class="rp-text" readonly rows="10"></textarea>' +
+        '<button type="button" class="sheet-btn" id="rpCopy"></button></div>';
+      document.body.appendChild(sh);
+      sh.addEventListener('click', ev => { if (ev.target === sh) shutSheet(sh); });
+    }
+    const title = L('클리어 요약', 'Clear Summary', '清朗摘要');
+    document.getElementById('rpTitle').textContent = title;
+    document.getElementById('rpHint').textContent = L('아래 칸의 내용을 직접 복사해 보관하세요.', 'Copy the text in the box below and keep it safe.');
+    const ta = document.getElementById('rpText');
+    ta.setAttribute('aria-label', title);
+    ta.value = text;
+    const btn = document.getElementById('rpCopy');
+    btn.textContent = L('복사', 'Copy', '复制');
+    btn.onclick = () => {
+      try { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+      const manual = () => { let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} if (ok) reportCopyToast(); else toast(L('복사할 수 없어요. 직접 선택해 복사해 주세요', 'Couldn\u2019t copy. Please select and copy it manually.', '无法复制，请手动选择后复制')); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(reportCopyToast, manual);
+      else manual();
+    };
+    sh.classList.add('open');
+    try { sh.classList.remove('closing'); } catch (e) {}
+  }
+  function copyReportText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(reportCopyToast, () => showReportFallback(text));
+    } else showReportFallback(text);
+  }
+  function shareReport() {
+    const text = reportSummaryText();
+    if (navigator.share) {
+      navigator.share({ title: L('클리어 요약', 'Clear Summary', '清朗摘要'), text: text }).catch(err => {
+        // v118: 사용자가 공유를 취소(AbortError)한 경우는 조용히, 그 밖의 실패는 복사/수동 복사로 이어가요
+        if (err && err.name === 'AbortError') return;
+        copyReportText(text);
+      });
+    } else copyReportText(text);
   }
   function achData() {
     const xs = Object.keys(store).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).map(k => store[k] || {});
@@ -12464,7 +12550,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function chFmtScore(g, s) {
     const n = Number(s);
     switch (g) {
-      case 'memory': return L('{n}수', '{n} moves', '{n}步').replace('{n}', () => String(n));
+      case 'memory': return (lang === 'pt' && n === 1) ? L('1수') : L('{n}수', '{n} moves', '{n}步').replace('{n}', () => String(n));
       case 'touch':
       case 'trail': return L('{n}초', '{n}s', '{n}秒').replace('{n}', () => fmtDec(n, 1));
       case 'digits': return L('{n}자리', '{n} digits', '{n}位').replace('{n}', () => String(n));
@@ -12476,7 +12562,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function chGoalText(g, s) {
     const n = Number(s);
     switch (g) {
-      case 'memory': return L('{n}수 이하', '{n} moves or fewer', '{n}步以内').replace('{n}', () => String(n));
+      case 'memory': return (lang === 'pt' && n === 1) ? L('1수 이하') : L('{n}수 이하', '{n} moves or fewer', '{n}步以内').replace('{n}', () => String(n));
       case 'touch':
       case 'trail': return L('{n}초 이하', '{n}s or faster', '{n}秒以内').replace('{n}', () => fmtDec(n, 1));
       case 'digits': return L('{n}자리 이상', '{n}+ digits', '{n}位以上').replace('{n}', () => String(n));

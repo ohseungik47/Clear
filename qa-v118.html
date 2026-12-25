@@ -836,6 +836,7 @@
     hin.value = '산책 10분';
     v118Fire(Wh, hin, 'keydown', { key: 'Enter' }); await sleep(60);
     ck('habits: Enter key adds habit', Wh.eval('(store._habits||[]).length') === 2, 'count=' + Wh.eval('(store._habits||[]).length'));
+    if ((Wh.eval('(store._habits||[]).length') || 0) < 2) { hin.value = '산책 10분'; addBtn.click(); await sleep(60); }
     // emoji / surrogate pair edge
     var emo = '😀'.repeat(3) + 'a'.repeat(22);
     hin.value = emo; addBtn.click(); await sleep(60);
