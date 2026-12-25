@@ -1868,7 +1868,13 @@
     ck('docs121 index: no ads code / adsbygoogle / fitAdSlot dead refs', ix.indexOf('adsbygoogle') < 0 && ix.indexOf('ads.txt') < 0 && ix.indexOf('fitAdSlot') < 0, '');
     ck('docs121 index: __i18nV -> 121 and i18n loader uses it', ix.indexOf("window.__i18nV=function(x){return '121';};") >= 0 && ix.indexOf("var src='./i18n/'+l+'.js?v='+window.__i18nV(l);") >= 0, '');
     ck('docs121 sw.js: CACHE_NAME mindgarden-v121 + i18n migration ?v=121', /const CACHE_NAME = 'mindgarden-v121';/.test(raw.sw) && /if \(mm\) \{ uu\.search = '\?v=121'; nu = uu\.href; \}/.test(raw.sw) && /uu\.search = '\?v=119'/.test(raw.sw) === false, '');
-    ck('docs121 sw.js: REQUIRED 11 + OPTIONAL 18 unchanged (29), no og-clear/ads/i18n precache', /const REQUIRED_ASSETS = \[[\s\S]{0,1400}\];/.test(raw.sw) && raw.sw.indexOf('og-clear') < 0 && raw.sw.indexOf('ads.txt') < 0, '');
+    var reqM = raw.sw.match(/const REQUIRED_ASSETS = \[([\s\S]*?)\];/);
+    var optM = raw.sw.match(/const OPTIONAL_ASSETS = \[([\s\S]*?)\];/);
+    var reqA = reqM ? (reqM[1].match(/'(\.[^']*)'/g) || []) : [];
+    var optA = optM ? (optM[1].match(/'(\.[^']*)'/g) || []) : [];
+    var allA = reqA.concat(optA);
+    ck('docs121 sw.js: REQUIRED 11 + OPTIONAL 18 = 29 unique, no og-clear/ads/i18n precache', reqA.length === 11 && optA.length === 18 && new Set(allA).size === 29 && !allA.some(function (x) { return /og-clear|ads\.txt|i18n/.test(x); }), reqA.length + '+' + optA.length + '=' + new Set(allA).size);
+    ck('docs121 sw.js: activate i18n migration fetches the fresh dict first (old cached hit only as fallback)', raw.sw.indexOf('await nc.put(nu, fresh || hit);') >= 0 && raw.sw.indexOf("fetch(nu, { cache: 'no-store' })") >= 0, '');
     ck('docs121 link targets: ./ , about, privacy all 200', (await v121FetchStatus('./')) === 200 && (await v121FetchStatus('./about.html')) === 200 && (await v121FetchStatus('./privacy.html')) === 200, '');
     finish('docs121');
   }
