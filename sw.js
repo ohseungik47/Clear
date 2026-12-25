@@ -158,7 +158,7 @@ self.addEventListener('fetch', (event) => {
   // 3) 외부 정적 자원(웹폰트)만 캐시 우선으로 처리해요.
   //    v111: Supabase API 같은 다른 교차 출처 GET 응답까지 캐시해 순위표가 기기에서 갱신되지 않던 문제 수정 —
   //    폰트 호스트가 아닌 외부 요청은 event.respondWith를 호출하지 않아 브라우저가 네트워크로 직접 보내요. (BOTH-1)
-  if (/^https:\/\/fonts\.(googleapis|gstatic)\.com$/i.test(url.hostname)) {
+  if (/^fonts\.(googleapis|gstatic)\.com$/i.test(url.hostname)) { // v116: hostname에는 스킴이 없어 v111정규식이 절대 매칭되지 않던 것 수정
     event.respondWith(
       caches.match(req).then((cached) => {
         if (cached) return cached;
