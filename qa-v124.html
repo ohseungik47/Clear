@@ -1473,9 +1473,16 @@
     // play one stroop answer: click the colour button whose --swc matches the word's ink colour
     var wordEl = d.querySelector('#gameAlt .stroop-word');
     var swBtns = d.querySelectorAll('#gameAlt .swbtn');
-    var wc = wordEl ? wordEl.style.color : '';
+    var wc = wordEl ? W.getComputedStyle(wordEl).color : '';
+    function v124HexToRgb(h) {
+      h = String(h || '').trim();
+      var m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(h);
+      if (!m) return '';
+      var x = m[1]; if (x.length === 3) x = x[0] + x[0] + x[1] + x[1] + x[2] + x[2];
+      return 'rgb(' + parseInt(x.slice(0, 2), 16) + ', ' + parseInt(x.slice(2, 4), 16) + ', ' + parseInt(x.slice(4, 6), 16) + ')';
+    }
     var target = null;
-    for (var bi = 0; bi < swBtns.length; bi++) { if (wc && swBtns[bi].style.getPropertyValue('--swc') === wc) target = swBtns[bi]; }
+    for (var bi = 0; bi < swBtns.length; bi++) { if (wc && v124HexToRgb(swBtns[bi].style.getPropertyValue('--swc')) === wc) target = swBtns[bi]; }
     ck('rm124 game stroop: round rendered with 4 colour buttons + matching ink-colour button under reduced motion', swBtns.length === 4 && !!target && !!wordEl, 'btns=' + swBtns.length + ' wc=' + wc + ' target=' + (target ? target.dataset.c : 'none'));
     var stQ0 = W.eval('stQ'), stL0 = W.eval('stLives');
     if (target) { target.click(); await sleep(260); }
