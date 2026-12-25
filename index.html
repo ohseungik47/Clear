@@ -4400,9 +4400,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     .tabs.bottombar, html.fs-large .bottombar, html.easy-mode .bottombar { padding-left: 0; padding-right: 0; }
     [data-cat="health"] > #hStat .ts-top { flex-wrap: wrap; row-gap: 4px; }
   }
+  /* v125: 진료 요약 인쇄 전용 꼬리말 — 화면에서는 숨기고 인쇄에서만 보여요 */
+  .rp-foot { display: none; }
   /* v124: 인쇄(print) — 흰 종이에 검은 글씨. 하단 탭 바·플로팅 배너·이펙트·게임/도전장/순위표 오버레이를 숨기고,
      진료 상담용 요약(#rpSheet)이 열려 있으면 요약만 깔끔하게 찍히게 해요. */
   @media print {
+    /* v125: A4 종이에 여유 있는 여백(위아래 16mm · 좌우 14mm) */
+    @page { margin: 16mm 14mm; }
     html, body { background: #FFFFFF !important; color: #000000 !important; }
     .wrap { max-width: none !important; padding: 0 !important; display: block !important; }
     .tabs.bottombar, .toast, .stage-banner, .float-chip, #gComboPill, .sw-update, .cf, .spark, .ripple-ring, .shock-ring,
@@ -4416,7 +4420,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     #rpSheet.open .sheet-card { display: block !important; max-width: none !important; max-height: none !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: #FFFFFF !important; color: #000000 !important; transform: none !important; opacity: 1 !important; animation: none !important; }
     #rpSheet.open .sheet-card * { color: #000000 !important; background: transparent !important; box-shadow: none !important; text-shadow: none !important; }
     #rpSheet.open #rpHint, #rpSheet.open #rpCopy { display: none !important; }
-    #rpSheet.open #rpText { height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important; border: 0 !important; padding: 0 !important; resize: none !important; font-size: 13px; line-height: 1.6; }
+    /* v125: 진료 요약 인쇄 타이포 — 제목 20px 아래 실선, 본문 13.5px·줄 간격 1.7, 맨 아래에 출처 꼬리말 */
+    #rpSheet.open #rpTitle { font-size: 20px !important; line-height: 1.25 !important; letter-spacing: -0.01em !important; margin: 0 0 12px !important; padding: 0 0 8px !important; border-bottom: 1.5px solid #000000 !important; }
+    #rpSheet.open #rpText { height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important; border: 0 !important; padding: 0 !important; resize: none !important; font-size: 13.5px !important; line-height: 1.7 !important; letter-spacing: 0 !important; }
+    #rpSheet.open .rp-foot { display: block !important; margin: 16px 0 0 !important; padding: 7px 0 0 !important; border-top: 1px solid #000000 !important; font-size: 10px !important; line-height: 1.5 !important; letter-spacing: 0 !important; }
     .category, .hcard, .exp-card, .tabstat, .rx-card, .brain-card, .bc-rx, .rk-card { break-inside: avoid; }
   }
   /* v124: 백업 파일 불러오기 라벨 버튼(파일 선택 input 은 sr-only) */
@@ -11030,7 +11037,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       sh = document.createElement('div'); sh.id = 'rpSheet'; sh.className = 'sheet';
       sh.innerHTML = '<div class="sheet-card"><h3 id="rpTitle"></h3><p class="sheet-p" id="rpHint"></p>' +
         '<textarea id="rpText" class="rp-text" readonly rows="12"></textarea>' +
-        '<button type="button" class="sheet-btn" id="rpCopy"></button></div>';
+        '<button type="button" class="sheet-btn" id="rpCopy"></button>' +
+        '<p class="rp-foot" id="rpFoot" aria-hidden="true">Clear · https://ohseungik47.github.io/Clear/</p></div>';
       document.body.appendChild(sh);
       sh.addEventListener('click', ev => { if (ev.target === sh) shutSheet(sh); });
     }
