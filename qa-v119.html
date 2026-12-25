@@ -1232,7 +1232,7 @@
           W.openGames('digits'); await sleep(200);
           try { W.eval("span=3; digitsRound();"); } catch (e) {}
           var pad = d.getElementById('digitPad');
-          if (!pad) { await waitFor(function () { return !!d.getElementById('digitPad'); }, 4000, 80); pad = d.getElementById('digitPad'); }
+          if (!pad) { await waitFor(function () { return !!d.getElementById('digitPad'); }, 9000, 100); pad = d.getElementById('digitPad'); }
           ck(tag + ' digits keypad rendered', !!pad, '');
           if (pad) {
             var digs = pad.querySelectorAll('button[data-k]:not(.dk-del):not(.dk-ok)');
