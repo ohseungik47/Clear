@@ -3572,6 +3572,12 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .crs-go:hover { border-color: var(--pc); transform: translateY(-1px); }
   .crs-go:active { transform: scale(.95); }
   .crs-foot { margin: 10px 2px 0; font-size: 11.5px; line-height: 1.5; color: var(--ink-muted); }
+  /* v122: 좁은 화면(≤430px) 큰 글자·쉬운 화면에서 긴 버튼 라벨(ru·hi·de…)이 코스 항목의 글자 칸을 0으로 밀어내지 않게 — 자리가 모자라면 버튼을 다음 줄 오른쪽으로 내려요 */
+  @media (max-width: 430px) {
+    html.fs-large .crs-item, html.easy-mode .crs-item { flex-wrap: wrap; row-gap: 8px; }
+    html.fs-large .crs-txt, html.easy-mode .crs-txt { flex: 1 1 96px; }
+    html.fs-large .crs-item .crs-go, html.easy-mode .crs-item .crs-go { margin-left: auto; }
+  }
 
   /* 오늘 하루, 나와의 약속 */
   .plg {

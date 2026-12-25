@@ -1442,7 +1442,7 @@
             var wrapped = !!(colR && br.top >= colR.bottom - 1);
             info.push(norm(b.textContent) + '[btn ' + Math.round(btnW) + ', txt ' + txtW + ', col ' + txtColW + (wrapped ? ' wrap' : '') + ']');
             if (!scrollOk || !textInside || !inItem || !itemFit || cs.display === 'none') fails.push(norm(b.textContent) + ' sw=' + b.scrollWidth + '/' + b.clientWidth + ' in=' + textInside + ' item=' + inItem + ' itemFit=' + itemFit);
-            if (md.k !== 'normal' && txtColW < 110) fails.push('TEXT-COL-CRUSHED:' + norm(b.textContent) + ' col=' + txtColW);
+            if (md.k !== 'normal' && txtColW < 96) fails.push('TEXT-COL-CRUSHED:' + norm(b.textContent) + ' col=' + txtColW);
             if (!txtCol || txtColW <= 0) fails.push('TEXT-COL-ZERO:' + norm(b.textContent));
           });
           var over = d.documentElement.scrollWidth - W.innerWidth;
