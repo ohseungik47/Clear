@@ -324,11 +324,35 @@
     finish('intro10');
   }
 
+  // ============================================================ mode: shot (스크린샷용 정지 화면)
+  async function runShot() {
+    var go = qs.get('go') || 'onboard';
+    if (go === 'onboard') {
+      await load(390, 844, 'ko', { mindgarden_stats_optout: '1' });
+      await sleep(500);
+      log('SHOT onboard ok');
+      finish('shot-onboard');
+      return;
+    }
+    var W = await load(390, 844, 'ko', { mindgarden_intro: '1', mindgarden_stats_optout: '1' });
+    await sleep(300);
+    var D = f.contentDocument;
+    if (go === 'breath') {
+      W.eval("(function(){ window.__origST = window.setTimeout; window.setTimeout = function(fn, ms){ return window.__origST(fn, Math.min(ms || 0, 4)); }; openBreath(); return 1; })()");
+      await sleep(500);
+      W.eval("window.setTimeout = window.__origST; closeBreath(); showCat('health'); var d = document.getElementById('accHealthMind'); if (d) d.open = true; var op = document.getElementById('opt-health'); if (op) window.scrollTo(0, op.getBoundingClientRect().top + window.scrollY - 120); return 1;");
+      await sleep(400);
+      log('SHOT breath ok today=' + D.getElementById('hToday').textContent);
+    }
+    finish('shot-' + go);
+  }
+
   (async function main() {
     try {
       if (mode === 'fixes') await runFixes();
       else if (mode === 'fresh') await runFresh();
       else if (mode === 'intro10') await runIntro10();
+      else if (mode === 'shot') await runShot();
       else { log('unknown mode ' + mode); window.__done = true; }
     } catch (e) {
       log('ERROR ' + (e && e.stack || e));

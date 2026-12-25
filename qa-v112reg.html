@@ -1502,7 +1502,7 @@
           if (/\{n\}|\{0\}|undefined|\bNaN\b|\[object/.test(txt)) bad.push(label + ':placeholder:' + (txt.match(/.{0,15}(\{n\}|\{0\}|undefined|\bNaN\b|\[object).{0,15}/) || [''])[0].replace(/\s+/g, ' '));
           if (L !== 'ko') { const m = (txt.replace(/한국어/g, '').match(/[\uAC00-\uD7A3]+/g) || []); if (m.length) bad.push(label + ':korean:' + m.slice(0, 5).join(',')); }
         };
-        ck(L + ':html-lang', d.documentElement.lang === (L === 'zh' ? 'zh-CN' : L), d.documentElement.lang);
+        ck(L + ':html-lang', d.documentElement.lang === (L === 'zh' ? 'zh-CN' : L === 'pt' ? 'pt-BR' : L), d.documentElement.lang);
         ck(L + ':home-cards', !!(d.getElementById('rxCard') && d.querySelector('#radarCard svg') && d.querySelectorAll('#courseCard .crs-item').length >= 1 && d.getElementById('pledgeCard') && d.getElementById('weekCard')), '');
         ck(L + ':home-trend-streak', !!(d.getElementById('streakText') && d.getElementById('streakText').textContent.trim()), (d.getElementById('streakText') || {}).textContent);
         scan('home', d.querySelector('.wrap').innerText.slice(0, 9000));
