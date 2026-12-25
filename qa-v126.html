@@ -1250,24 +1250,39 @@
   // v126 harness: keep the v126 SW + cache alive between modes and serve index.html from the SW cache
   // (navigate → 3.5s network timeout → cached shell) so slow/flickering remote links can't time out the 1.29MB frame loads.
   async function v126EnsureSw() {
-    var have = false;
+    var cachedIndex = false, hasReg = false;
     try {
       var ks = await caches.keys();
-      if (ks.indexOf('mindgarden-v126') >= 0 && navigator.serviceWorker && navigator.serviceWorker.controller) {
+      if (ks.indexOf('mindgarden-v126') >= 0) {
         var cc = await caches.open('mindgarden-v126'); var kk = await cc.keys();
-        have = kk.some(function (r) { return /\/Clear\/index\.html$/.test(r.url) && r.url.indexOf('?') < 0; });
+        cachedIndex = kk.some(function (r) { return /\/Clear\/index\.html$/.test(r.url) && r.url.indexOf('?') < 0; });
       }
+      var regs = await navigator.serviceWorker.getRegistrations();
+      hasReg = regs.length > 0 && !!(navigator.serviceWorker && navigator.serviceWorker.controller);
     } catch (e) {}
-    if (have) return true;
+    if (cachedIndex && hasReg) return true;
+    if (hasReg && !cachedIndex) {
+      // active worker but no cache (partial/stale state from an earlier interrupted run): unregister, clear, reload for a clean install
+      if (!window.__v126reloading) {
+        try { window.__v126reloading = 1; } catch (e1) {}
+        try { var rs0 = await navigator.serviceWorker.getRegistrations(); for (var r0 = 0; r0 < rs0.length; r0++) await rs0[r0].unregister(); } catch (e2) {}
+        try { var ks0 = await caches.keys(); for (var k0 = 0; k0 < ks0.length; k0++) if (ks0[k0].indexOf('mindgarden-') === 0) await caches.delete(ks0[k0]); } catch (e3) {}
+        location.reload();
+        return new Promise(function () {});
+      }
+    }
     try {
-      if (!navigator.serviceWorker.controller) { try { await navigator.serviceWorker.register('./sw.js'); } catch (e2) {} }
+      if (!navigator.serviceWorker.controller) { try { await navigator.serviceWorker.register('./sw.js'); } catch (e4) {} }
       await navigator.serviceWorker.ready;
-    } catch (e3) {}
-    for (var i = 0; i < 480; i++) {
+    } catch (e5) {}
+    for (var i = 0; i < 600; i++) {
       try {
-        var c = await caches.open('mindgarden-v126'); var k = await c.keys();
-        if (k.some(function (r) { return /\/Clear\/index\.html$/.test(r.url) && r.url.indexOf('?') < 0; }) && navigator.serviceWorker.controller) return true;
-      } catch (e4) {}
+        var kk2 = await caches.keys();
+        if (kk2.indexOf('mindgarden-v126') >= 0 && navigator.serviceWorker.controller) {
+          var c = await caches.open('mindgarden-v126'); var k = await c.keys();
+          if (k.some(function (r) { return /\/Clear\/index\.html$/.test(r.url) && r.url.indexOf('?') < 0; })) return true;
+        }
+      } catch (e6) {}
       await sleep(500);
     }
     return false;
