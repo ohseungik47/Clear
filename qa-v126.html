@@ -1323,7 +1323,7 @@
     try {
       await new Promise(function (res) { f.onload = function () { res(); }; f.src = 'about:blank'; });
       var od = f.contentDocument;
-      var h2 = html.replace('<head>', '<head><base href="' + location.origin + '/Clear/">' + (dictTxt ? '<script>' + dictTxt + '</script>' : ''));
+      var h2 = html.replace('<head>', '<head><base href="' + location.origin + '/Clear/">' + (dictTxt ? '<script>' + dictTxt + '<\/script>' : ''));
       // dict is inlined above (about:blank frames are not SW-controlled, so an external dict <script> would hit the network)
       h2 = h2.replace("document.write('<script src=\"'+src+'\"><\\/script>');", "if(!(window.__CLEAR_I18N&&window.__CLEAR_I18N[(\{zh:'ZH',ja:'JA',es:'ES',pt:'PT',fr:'FR',de:'DE',ru:'RU',hi:'HI'\})[l]]))document.write('<script src=\"'+src+'\"><\\/script>');");
       od.open();
