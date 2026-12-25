@@ -1705,7 +1705,8 @@
       W.openSettings(); await sleep(420);
       var card = d.querySelector('#settings .sheet-card');
       var dl = d.getElementById('backupDlBtn');
-      if (card && dl) card.scrollTop = Math.max(0, dl.offsetTop - 240);
+      var how = qs.get('scroll') || 'dl';
+      if (card && dl) card.scrollTop = how === 'bottom' ? card.scrollHeight : (how === 'file' ? Math.max(0, (d.querySelector('#settings label.file-btn') || dl).offsetTop - 300) : Math.max(0, dl.offsetTop - 240));
       await sleep(350);
     }
     document.title = 'SHOT125 ' + go + ' ' + theme + ' ' + lang + ' ' + w0;
