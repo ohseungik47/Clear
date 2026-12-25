@@ -805,16 +805,19 @@
   };
   async function v123SettleSheet(d) {
     // v123 harness: wait for the rpSheet slide-up to settle before measuring (was a fixed sleep(340) racing the .34s animation)
+    //  · if the animation is frozen (occluded tab: CSS animations throttled, timers still run) jump it to its end frame so the
+    //    resting layout is measured instead of the 0% keyframe (translateY 42px → btnBottom 571)
     try {
       var sh = d.getElementById('rpSheet');
       if (sh && sh.getAnimations) {
         var t0 = Date.now();
-        while (Date.now() - t0 < 2500) {
+        while (Date.now() - t0 < 1500) {
           var anims = sh.getAnimations({ subtree: true });
           var running = anims.some(function (a) { var tm = a.effect && a.effect.getTiming ? a.effect.getTiming() : null; return a.playState === 'running' && tm && tm.iterations !== Infinity; });
           if (!running) break;
-          await sleep(40);
+          await sleep(60);
         }
+        sh.getAnimations({ subtree: true }).forEach(function (a) { try { if (a.playState === 'running') a.finish(); } catch (e) {} });
       }
     } catch (e) {}
     await sleep(80);
