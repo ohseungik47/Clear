@@ -1146,7 +1146,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .digit-keypad button:active { transform: scale(.94); }
   .digit-keypad button.kp-pop { animation: kpPop .22s cubic-bezier(.34,1.56,.64,1); }
   .digit-keypad .dk-del { color: var(--ink-muted); font-size: 18px; }
-  .digit-keypad .dk-ok { background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 84%, #fff), var(--accent)); color: #fff; border-color: var(--accent); font-weight: 800; }
+  .digit-keypad .dk-ok { background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 84%, #fff), var(--accent)); color: var(--on-accent); border-color: var(--accent); font-weight: 800; }
   @keyframes kpPop { 0% { transform: scale(1); } 45% { transform: scale(.91); } 100% { transform: scale(1); } }
 
   /* 색깔 맞추기 자극 카드 + 스와치 버튼 */
@@ -1568,7 +1568,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .gscreen .trcell { border-radius: 20px; }
   .gscreen .pad { border-radius: 26px; }
   .gscreen .digit-keypad button { border-radius: 18px; background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 96%, #fff), color-mix(in srgb, var(--surface) 84%, var(--bg))); }
-  .gscreen .digit-keypad button.dk-ok { background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 84%, #fff), var(--accent)); border-color: var(--accent); color: #fff; box-shadow: 0 8px 16px -10px var(--accent), inset 0 1px 0 rgba(255,255,255,.28); }
+  .gscreen .digit-keypad button.dk-ok { background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 84%, #fff), var(--accent)); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 8px 16px -10px var(--accent), inset 0 1px 0 rgba(255,255,255,.28); }
   .gscreen .swbtn, .gscreen .stbtns .game-btn.calc-btn { border-radius: 18px; }
   .gscreen .sp-shape-btn { border-radius: 22px; }
   .gscreen .alt-hint { font-size: 15px; color: var(--ink-muted); }
