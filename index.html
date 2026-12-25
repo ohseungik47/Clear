@@ -4407,6 +4407,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     .wrap { max-width: none !important; padding: 0 !important; display: block !important; }
     .tabs.bottombar, .toast, .stage-banner, .float-chip, #gComboPill, .sw-update, .cf, .spark, .ripple-ring, .shock-ring,
     .gscreen, .ch-ov, .lb-modal, .intro, .lang-gate, .daynav .dn, .daynav .tool-btn, .x-close { display: none !important; }
+    /* v124: 배경 장식 레이어(오로라·동심원·필름 그레인)는 종이에 찍지 않아요 */
+    body::before, body::after, html::before { display: none !important; }
     .sheet { display: none !important; }
     body:has(#rpSheet.open) > .wrap,
     body:has(#rpSheet.open) > .tabs.bottombar { display: none !important; }
