@@ -1,6 +1,6 @@
-// v122: 게임 접근성 이름(#gamesHub/#gameView)·스크린리더 정답/오답 라이브 리전(#gameSrFb, 새 사전 키 2개) → 사전 8개 ?v=122 이관 + __i18nV '122' | // v121: 사전 8개 ?v=121 이관(구 캐시의 옛 사전을 복사하지 않고 네트워크 새 사전 우선·실패 시에만 옛 응답 폴백) + __i18nV '121' | // v120: 캐시 v120 갱신(사전 변경 없음 — de '대화상자' 키는 v119에 이미 존재, __i18nV '119' 유지) | // v119: activate에서 install 3.5초 제한에 걸려 빠진 선택 자산을 8초 상한으로 조용히 이어받기·사전 8개 ?v=119 이관 | // v118: 사전 8개 ?v=118 이관·og-clear.png 프리캐시 제외(첫 설치 가벼움)·흐름 점검(습관·진료요약·점검) | // v117: 언어별 웹폰트 패밀리(+Manrope)·숨김 탭 렌더 게이팅·로케일 날짜·감사 마이너 + 사전 5개(de fr es pt zh) v117 이관 | // v116: i18n 사전 분리(런타임 캐시 waitUntil·활성 언어 캐시 메시지·구 캐시 i18n 이관) | v115: 소수점 로케일(fmtDec)·마이너 언어 마감·render() 무변경 0 Mutation | // v114: 언어 메이저·공통 버그 수정 + UX/성능 | v112: 버전 갱신(캐시 셸 동일) | v111: Supabase GET(순위표) 캐시 제외(폰트 호스트만 외부 캐시)·캐시 정리 범위(mindgarden-*)·선택 자산 대기 상한·HTML 응답만 캐시 | v110: 삼중 모드·펼친 접기·의사요소 대비 보정, 온보딩 이미지 지연 로딩 | v109: 접근성(대비·터치·포커스 트랩)·게임 엣지·새 버전 안내
+// v123: 결과 카드 .res-bench 중첩 role="status" 제거 · activate 사전 이관 Promise.all 병렬(공유 2.5초 상한) · ≤360px 일반 모드 .crs-item 줄바꿈 | // v122: 게임 접근성 이름(#gamesHub/#gameView)·스크린리더 정답/오답 라이브 리전(#gameSrFb, 새 사전 키 2개) → 사전 8개 ?v=122 이관 + __i18nV '122' | // v121: 사전 8개 ?v=121 이관(구 캐시의 옛 사전을 복사하지 않고 네트워크 새 사전 우선·실패 시에만 옛 응답 폴백) + __i18nV '121' | // v120: 캐시 v120 갱신(사전 변경 없음 — de '대화상자' 키는 v119에 이미 존재, __i18nV '119' 유지) | // v119: activate에서 install 3.5초 제한에 걸려 빠진 선택 자산을 8초 상한으로 조용히 이어받기·사전 8개 ?v=119 이관 | // v118: 사전 8개 ?v=118 이관·og-clear.png 프리캐시 제외(첫 설치 가벼움)·흐름 점검(습관·진료요약·점검) | // v117: 언어별 웹폰트 패밀리(+Manrope)·숨김 탭 렌더 게이팅·로케일 날짜·감사 마이너 + 사전 5개(de fr es pt zh) v117 이관 | // v116: i18n 사전 분리(런타임 캐시 waitUntil·활성 언어 캐시 메시지·구 캐시 i18n 이관) | v115: 소수점 로케일(fmtDec)·마이너 언어 마감·render() 무변경 0 Mutation | // v114: 언어 메이저·공통 버그 수정 + UX/성능 | v112: 버전 갱신(캐시 셸 동일) | v111: Supabase GET(순위표) 캐시 제외(폰트 호스트만 외부 캐시)·캐시 정리 범위(mindgarden-*)·선택 자산 대기 상한·HTML 응답만 캐시 | v110: 삼중 모드·펼친 접기·의사요소 대비 보정, 온보딩 이미지 지연 로딩 | v109: 접근성(대비·터치·포커스 트랩)·게임 엣지·새 버전 안내
 //      페이지 이동은 네트워크 우선(오프라인이면 캐시), 정적 자산은 캐시 우선으로 비행기 모드에서도 동작
-const CACHE_NAME = 'mindgarden-v122';
+const CACHE_NAME = 'mindgarden-v123';
 // 필수 앱 셸: 하나라도 캐시에 들어오지 못하면 설치를 실패시켜 기존 정상 캐시와 구 워커를 그대로 둬요.
 const REQUIRED_ASSETS = [
   './',
@@ -74,16 +74,23 @@ self.addEventListener('activate', (event) => {
       // v116: 사전 분리 — 구 캐시에 이미 받아 둔 i18n/*.js 는 새 캐시로 이관(버전 업 직후 오프라인에서도 사용 언어 유지)
       try {
         const nc = await caches.open(CACHE_NAME);
+        // v123: 사전 이관을 Promise.all로 병렬화 — 캐시된 언어가 여럿이어도 2.5초 상한(공유 deadline)이 전체에 한 번만 걸려요
+        //       (v121~v122는 언어마다 2.5초씩 순차라 8개 언어면 최대 20초까지 활성화가 늦어졌어요)
+        const deadline = new Promise((resolve) => setTimeout(() => resolve(null), 2500));
+        const jobs = [];
         for (const k of olds) {
           const oc = await caches.open(k);
           const reqs = await oc.keys();
           for (const r of reqs) {
             let pth = '';
             try { pth = new URL(r.url).pathname; } catch (e) { pth = ''; }
-            if (/\/i18n\/[a-z]{2}\.js$/.test(pth)) {
-              const hit = await oc.match(r);
-              if (hit) {
+            if (!/\/i18n\/[a-z]{2}\.js$/.test(pth)) continue;
+            jobs.push((async () => {
+              try {
+                const hit = await oc.match(r);
+                if (!hit) return;
                 // v122: 사전 8개 모두 새 키 2개가 추가돼 새 쿼리(?v=122)로 옮겨 담아요 — 오프라인에서도 새 사전 유지 (v119에서 시작)
+                // v123: 사전은 바뀌지 않아(__i18nV '122' 유지) 이관 대상 주소도 ?v=122 그대로예요
                 let nu = r.url;
                 try {
                   const uu = new URL(r.url);
@@ -91,20 +98,18 @@ self.addEventListener('activate', (event) => {
                   if (mm) { uu.search = '?v=122'; nu = uu.href; }
                 } catch (e2) {}
                 // v121: 구 캐시의 옛 사전 내용을 새 주소에 그대로 복사하면(캐시 우선) 새 키가 빠진 옛 사전이 계속 서빙돼요
-                //       → 새 주소로 네트워크에서 새 사전을 먼저 받아 담고, 오프라인·실패 시에만 옛 응답을 대신 담아요 (2.5초 상한)
+                //       → 새 주소로 네트워크에서 새 사전을 먼저 받아 담고, 오프라인·실패 시에만 옛 응답을 대신 담아요
                 let fresh = null;
                 try {
-                  fresh = await Promise.race([
-                    fetch(nu, { cache: 'no-store' }),
-                    new Promise((resolve) => setTimeout(() => resolve(null), 2500))
-                  ]);
+                  fresh = await Promise.race([fetch(nu, { cache: 'no-store' }), deadline]);
                   if (!fresh || !fresh.ok) fresh = null;
                 } catch (e3) { fresh = null; }
                 await nc.put(nu, fresh || hit);
-              }
-            }
+              } catch (e4) {}
+            })());
           }
         }
+        await Promise.all(jobs);
       } catch (e) {}
       await Promise.all(olds.map((k) => caches.delete(k)));
     }

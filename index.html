@@ -3578,6 +3578,12 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html.fs-large .crs-txt, html.easy-mode .crs-txt { flex: 1 1 96px; }
     html.fs-large .crs-item .crs-go, html.easy-mode .crs-item .crs-go { margin-left: auto; }
   }
+  /* v123: 360px 이하 일반 모드에서도 자리가 모자라면 버튼을 다음 줄 오른쪽으로 내려 코스 글자 칸을 지켜요 (ru 320 normal 48px→복구) */
+  @media (max-width: 360px) {
+    .crs-item { flex-wrap: wrap; row-gap: 8px; }
+    .crs-txt { flex: 1 1 96px; }
+    .crs-item .crs-go { margin-left: auto; }
+  }
 
   /* 오늘 하루, 나와의 약속 */
   .plg {
@@ -6284,7 +6290,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '<div class="res-title">' + opts.title + (opts.record ? ' <span class="res-new">' + ciIcon('sparkle') + L('새 기록', 'New best') + '</span>' : '') + '</div>' +
       chVsHtml +
       '<div class="res-stats">' + opts.stats.map(s => '<div class="res-stat"><b>' + s[0] + '</b><small>' + s[1] + '</small></div>').join('') + '</div>' +
-      '<div class="res-bench' + (hi ? ' rb-hot' : '') + '" role="status">' +
+      // v123: #gameResult(aria-live) 안에 겹쳐 있던 res-bench의 role=status 속성을 뺐어요 — 결과 카드가 스크린리더에서 두 번 읽히지 않게
+      '<div class="res-bench' + (hi ? ' rb-hot' : '') + '">' +
         '<span class="rb-chip rb-pct">' + benchLang().pct + '<b>' + pct + ((lang === 'fr' || lang === 'de') ? ' %' : '%') + '</b></span>' +
         '<span class="rb-div" aria-hidden="true"></span>' +
         '<span class="rb-chip rb-age">' + ciIcon('brain') + ' ' + ageTxt + '</span>' +
