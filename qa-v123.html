@@ -793,6 +793,16 @@
   async function v118Switch(W, cat) { try { W.showCat(cat); } catch (e) {} await sleep(260); }
 
 
+  var v123LoadOnOnce = v118LoadOn;
+  v118LoadOn = async function (fr, src, w, h, lang, extra, keep) {
+    try { return await v123LoadOnOnce(fr, src, w, h, lang, extra, keep); }
+    catch (e) {
+      if (!/load timeout/.test(String(e && e.message))) throw e;
+      try { window.QA.data = window.QA.data || {}; window.QA.data.retries = (window.QA.data.retries || 0) + 1; } catch (e2) {}
+      await sleep(400);
+      return await v123LoadOnOnce(fr, src + '_r', w, h, lang, extra, keep);
+    }
+  };
   async function v123SettleSheet(d) {
     // v123 harness: wait for the rpSheet slide-up to settle before measuring (was a fixed sleep(340) racing the .34s animation)
     try {
