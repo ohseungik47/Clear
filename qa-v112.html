@@ -85,6 +85,22 @@
     ck('hasActivity: undefined safe', ha[8] === false, String(ha[8]));
     ck('streak 0 before logging', Number(E('computeStreak()')) === 0, String(E('computeStreak()')));
 
+    // 1b) v112.1: 인앱 리마인더 '기록하기' → 홈 탭 (숨은 'all' 탭 대신 하이라이트가 보이는 홈으로)
+    var r79 = JSON.parse(E("(function(){ localStorage.setItem('mindgarden_reminder_v79', JSON.stringify({ time: '00:00', days: 'daily', on: true, inapp: true })); loadRem(); renderReminder79(); var el = document.getElementById('remind79'); var b = el ? el.querySelector('.gr-go') : null; return JSON.stringify({ show: !!el && !el.hidden, on: b ? (b.getAttribute('onclick') || '') : 'none', txt: b ? b.textContent : '' }); })()"));
+    ck('reminder79: shows when nothing logged and time passed', r79.show === true, JSON.stringify(r79).slice(0, 80));
+    ck('reminder79: log-now button goes to home tab (visible highlight)', /goCat\('home'\)/.test(String(r79.on)), String(r79.on));
+    E("(function(){ localStorage.removeItem('mindgarden_reminder_v79'); loadRem(); renderReminder79(); return 1; })()");
+
+    // 1c) v112.1: 운동 타이머 장시간 방치 상한 (300분)
+    var t1 = JSON.parse(E("(function(){ localStorage.setItem('mindgarden_timer', String(Date.now() - 45 * 60000)); toggleTimer(); return JSON.stringify({ ex: getEntry(todayKey()).exercise, left: localStorage.getItem('mindgarden_timer'), toast: (document.querySelector('.toast') || {}).innerText || '' }); })()"));
+    ck('timer: 45-min session logged to today', t1.ex === 45 && t1.left === null, JSON.stringify(t1).slice(0, 90));
+    var t2 = JSON.parse(E("(function(){ localStorage.setItem('mindgarden_timer', String(Date.now() - 10 * 3600 * 1000)); toggleTimer(); return JSON.stringify({ ex: getEntry(todayKey()).exercise, left: localStorage.getItem('mindgarden_timer'), toast: (document.querySelector('.toast') || {}).innerText || '' }); })()"));
+    ck('timer: 10h-left-running session caps at 300 min (45+300=345)', t2.ex === 345 && t2.left === null, JSON.stringify(t2).slice(0, 90));
+    ck('timer: capped toast explains the 300-minute max', /300분까지만/.test(String(t2.toast)), String(t2.toast).slice(0, 60));
+    E("(function(){ store = {}; _replaceNextSave = true; saveStore(); lastPct = -1; render(); return 1; })()");
+    await sleep(120);
+    ck('store reset back to empty after timer tests', Number(E('computeStreak()')) === 0 && Number(E('getEntry(todayKey()).exercise')) === 0, String(E('getEntry(todayKey()).exercise')));
+
     // 2) 1분 호흡 완료 → health 'breath' 자동 체크 + 화면(오늘 달성도·연속·체크박스) 즉시 갱신
     E("(function(){ window.__origST = window.setTimeout; window.setTimeout = function(fn, ms){ return window.__origST(fn, Math.min(ms || 0, 4)); }; openBreath(); return 1; })()");
     await sleep(500);
