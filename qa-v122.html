@@ -1476,8 +1476,10 @@
           var d = W.document;
           var tag = 'audit122 ' + lg + ' ' + th + ' ' + w;
           ck(tag + ': theme applied', d.documentElement.getAttribute('data-theme') === th, String(d.documentElement.getAttribute('data-theme')));
-          var bodyBg = W.getComputedStyle(d.body).backgroundColor, bodyL = lum(bodyBg);
-          ck(tag + ': body background matches theme (' + th + ')', th === 'dark' ? (bodyL >= 0 && bodyL < 0.25) : (bodyL > 0.75), bodyBg + ' L=' + bodyL.toFixed(2));
+          var bgCands = [W.getComputedStyle(d.body).backgroundColor, W.getComputedStyle(d.documentElement).backgroundColor];
+          var bodyBg = 'none', bodyL = -1;
+          for (var bi = 0; bi < bgCands.length; bi++) { var bm = String(bgCands[bi]).match(/rgba?\(([^)]+)\)/); if (!bm) continue; var bp = bm[1].split(/[,\s\/]+/).map(parseFloat); var ba = bp.length > 3 ? bp[3] : 1; if (ba < 0.5) continue; bodyBg = bgCands[bi]; bodyL = (0.2126 * bp[0] + 0.7152 * bp[1] + 0.0722 * bp[2]) / 255; break; }
+          ck(tag + ': page background matches theme (' + th + ')', th === 'dark' ? (bodyL >= 0 && bodyL < 0.25) : (bodyL > 0.75), bodyBg + ' L=' + bodyL.toFixed(2));
           // HOME
           ck(tag + ' home: visible + no overflow', !!d.querySelector('.hero .ring') && norm(d.getElementById('todayDate').textContent).length > 0 && d.documentElement.scrollWidth - W.innerWidth <= 1, 'over=' + (d.documentElement.scrollWidth - W.innerWidth));
           ck(tag + ' home: 3 course buttons + radar render', d.querySelectorAll('#courseBody .crs-go').length === 3 && !!d.querySelector('#radarCard svg'), d.querySelectorAll('#courseBody .crs-go').length);
