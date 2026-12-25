@@ -1583,6 +1583,12 @@
     await sleep(250);
     v120Instrument(W);
     function nodes() { return d.getElementsByTagName('*').length; }
+    // node count excluding the two containers that are re-dealt with random SVG art every round (memory cards · gameAlt grid)
+    function nodesX() {
+      var n = nodes();
+      ['memoryGrid', 'gameAlt'].forEach(function (id) { var el = d.getElementById(id); if (el) n -= el.getElementsByTagName('*').length; });
+      return n;
+    }
     var baseIv = v120IvCount(W);
 
     // ---- sheets 10× each ----
@@ -1614,12 +1620,12 @@
     }
     W.openGames('memory'); await sleep(260); v120Key(W, 'Escape'); await sleep(60); v120Key(W, 'Escape'); await sleep(140);
     await sleep(500);
-    var baseNodes = nodes();
+    var baseNodes = nodesX();
     window.QA.data.baseNodes = baseNodes;
 
     for (i = 0; i < sheetNames.length; i++) {
       var sn = sheetNames[i], n1 = 0, n10 = 0, errCount = 0, okOpen = 0, okClose = 0;
-      var tolS = sn === 'leaderboard' ? 10 : 2;
+      var tolS = sn === 'leaderboard' ? 6 : 2;
       for (j = 0; j < 10; j++) {
         window.__qerr.length = 0;
         openers[sn]();
@@ -1629,13 +1635,13 @@
         await sleep(sn === 'leaderboard' ? 520 : 380);
         if (!isOpen(sn)) okClose++;
         if (window.__qerr.length) { errCount++; ck('leak120 sheet ' + sn + ' #' + (j + 1) + ': console errors 0', false, window.__qerr.slice(0, 2).join(' | ')); }
-        if (j === 0) n1 = nodes();
-        if (j === 9) n10 = nodes();
+        if (j === 0) n1 = nodesX();
+        if (j === 9) n10 = nodesX();
       }
       await sleep(500);
       ck('leak120 sheet ' + sn + ': opens 10/10 and Escape closes 10/10', okOpen === 10 && okClose === 10, 'open=' + okOpen + ' close=' + okClose);
       ck('leak120 sheet ' + sn + ': DOM nodes stable between 1st and 10th cycle', Math.abs(n10 - n1) <= tolS, 'n1=' + n1 + ' n10=' + n10);
-      ck('leak120 sheet ' + sn + ': nodes back to steady-state baseline after 10 cycles', Math.abs(nodes() - baseNodes) <= tolS, 'now=' + nodes() + ' base=' + baseNodes);
+      ck('leak120 sheet ' + sn + ': nodes back to steady-state baseline after 10 cycles', Math.abs(nodesX() - baseNodes) <= tolS, 'now=' + nodesX() + ' base=' + baseNodes);
       ck('leak120 sheet ' + sn + ': no intervals leaked', v120IvCount(W) === baseIv && errCount === 0, 'iv=' + v120IvCount(W) + ' errs=' + errCount);
     }
 
@@ -1644,7 +1650,7 @@
     var gameNode = {};
     for (i = 0; i < G12.length; i++) {
       var g = G12[i], m1 = 0, m10 = 0, tLeak = 0, ivLeak = 0, gErr = 0, notClosed = 0;
-      var tolG = g === 'diff' ? 8 : (g === 'memory' ? 4 : 2); // diff glyph pairs have different SVG node counts per random round
+      var tolG = 2; // random SVG art in memoryGrid/gameAlt is excluded by nodesX()
       for (j = 0; j < 10; j++) {
         window.__qerr.length = 0;
         W.openGames(g);
@@ -1656,8 +1662,8 @@
         if (v120IvCount(W) > baseIv) ivLeak++;
         if (d.querySelectorAll('.stage-banner').length) tLeak++;
         if (window.__qerr.length) { gErr++; ck('leak120 game ' + g + ' #' + (j + 1) + ': console errors 0', false, window.__qerr.slice(0, 2).join(' | ')); }
-        if (j === 0) m1 = nodes();
-        if (j === 9) m10 = nodes();
+        if (j === 0) m1 = nodesX();
+        if (j === 9) m10 = nodesX();
       }
       gameNode[g] = m10;
       await sleep(400);
@@ -1668,7 +1674,7 @@
       ck('leak120 game ' + g + ': console errors 0', gErr === 0, 'errs=' + gErr);
     }
     await sleep(600);
-    ck('leak120: DOM nodes after all 120 game cycles equal the last game cycle count', Math.abs(nodes() - gameNode['pattern']) <= 4, 'now=' + nodes() + ' pattern=' + gameNode['pattern']);
+    ck('leak120: DOM nodes after all 120 game cycles equal the last game cycle count', Math.abs(nodesX() - gameNode['pattern']) <= 2, 'now=' + nodesX() + ' pattern=' + gameNode['pattern']);
     ck('leak120: wrapped intervals 0 after all cycles', v120IvCount(W) === baseIv, 'iv=' + v120IvCount(W));
 
     // ---- stacked handler check ----
