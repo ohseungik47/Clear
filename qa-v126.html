@@ -1288,6 +1288,18 @@
     return false;
   }
   try { window.QA.data = window.QA.data || {}; } catch (e) {}
+  // v126 harness: load the app shell from the SW cache by fetching cached index.html and writing it into the frame with
+  // <base href> (same technique as the offline regression test). Navigate-mode frame loads on the slow/flaky remote link
+  // sometimes received headers within 3.5s and then stalled mid-body for minutes; the cached HTML never stalls.
+  var v126Html = null;
+  async function v126GetCachedIndex() {
+    if (v126Html) return v126Html;
+    try {
+      var r = await fetch('./index.html');
+      if (r && r.ok) { var t = await r.text(); if (t && t.length > 500000) v126Html = t; }
+    } catch (e) {}
+    return v126Html || '';
+  }
   var v126OrigLoad = v118Load;
   v118Load = async function (w, h, lang, extra, keep) {
     var cached = false;
@@ -1298,24 +1310,24 @@
         cached = kk.some(function (r) { return /\/Clear\/index\.html$/.test(r.url) && r.url.indexOf('?') < 0; });
       }
     } catch (e) {}
-    if (!cached) return v126OrigLoad(w, h, lang, extra, keep);
+    var html = cached ? await v126GetCachedIndex() : '';
+    if (!html) return v126OrigLoad(w, h, lang, extra, keep);
     f.style.width = (w || 390) + 'px'; f.style.height = (h || 844) + 'px';
     if (!keep) seed(lang, extra, true);
-    var W = null;
-    for (var at = 0; at < 2 && !W; at++) {
-      try {
-        W = await new Promise(function (res, rej) {
-          var t = setTimeout(function () { rej(new Error('load timeout cached index try' + at)); }, 60000);
-          f.onload = function () { clearTimeout(t); setTimeout(function () { try { hook(); } catch (e2) {} res(f.contentWindow); }, 420); };
-          f.src = './index.html?cached126=' + Date.now() + '_' + at + '_' + Math.random().toString(36).slice(2, 6);
-        });
-      } catch (e7) { W = null; }
-    }
-    if (!W) throw new Error('load timeout cached index (2 tries)');
-    await sleep(200);
-    try { var sb = W.document.getElementById('swLaterBtn'); if (sb) sb.click(); } catch (e) {}
-    try { window.QA.data = window.QA.data || {}; window.QA.data.cachedLoads = (window.QA.data.cachedLoads || 0) + 1; } catch (e3) {}
-    return W;
+    try {
+      await new Promise(function (res) { f.onload = function () { res(); }; f.src = 'about:blank'; });
+      var od = f.contentDocument;
+      od.open();
+      od.write(html.replace('<head>', '<head><base href="' + location.origin + '/Clear/">'));
+      od.close();
+    } catch (e8) { return v126OrigLoad(w, h, lang, extra, keep); }
+    var ok = await waitFor(function () { try { return !!(od.querySelector('.bottombar') || od.querySelector('#todayDate') || od.querySelector('.hero .ring')); } catch (e9) { return false; } }, 9000, 100);
+    await sleep(450);
+    try { hook(); } catch (e10) {}
+    try { var sb = f.contentWindow.document.getElementById('swLaterBtn'); if (sb) sb.click(); } catch (e11) {}
+    try { window.QA.data = window.QA.data || {}; window.QA.data.cachedLoads = (window.QA.data.cachedLoads || 0) + 1; } catch (e12) {}
+    if (!ok) return v126OrigLoad(w, h, lang, extra, keep);
+    return f.contentWindow;
   };
   // per-line text rects of an element's own text nodes (skips svg icons)
   function v126TextLines(W, el) {
