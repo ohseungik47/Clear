@@ -1895,11 +1895,15 @@
         var W320 = await v127LoadDocSrc(f, D320[d3i][1], D320L[d3j], 320, 568);
         await sleep(120);
         var d320 = W320.document;
-        var blk320 = Array.prototype.slice.call(d320.querySelectorAll('.lang-block')).filter(function (x) { return !x.hidden; })[0];
+        var isAbout320 = D320[d3i][0] === 'about';
+        var blk320 = isAbout320
+          ? Array.prototype.slice.call(d320.querySelectorAll('.lang-block')).filter(function (x) { return !x.hidden; })[0]
+          : Array.prototype.slice.call(d320.querySelectorAll('section[id]')).filter(function (x) { return !x.hidden; })[0];
+        var blkLang320 = blk320 ? (isAbout320 ? blk320.lang : blk320.id) : '';
         var ov320 = d320.documentElement.scrollWidth - W320.innerWidth;
         var btn320 = d320.querySelector('.lang-sw button');
-        var fits320 = !!blk320 && blk320.lang === D320L[d3j] && norm(blk320.innerText).length > 200 && ov320 <= 1 && !!btn320 && btn320.getBoundingClientRect().width >= 100;
-        ck('docs127 ' + D320[d3i][0] + ' 320 ' + D320L[d3j] + ': no horizontal overflow, localized block visible, lang buttons usable, console 0', fits320 && window.__qerr.length === 0, 'over=' + ov320 + ' lang=' + (blk320 && blk320.lang) + ' textLen=' + (blk320 ? norm(blk320.innerText).length : 0));
+        var fits320 = !!blk320 && blkLang320 === D320L[d3j] && norm(blk320.innerText).length > 200 && ov320 <= 1 && !!btn320 && btn320.getBoundingClientRect().width >= 100;
+        ck('docs127 ' + D320[d3i][0] + ' 320 ' + D320L[d3j] + ': no horizontal overflow, localized block visible, lang buttons usable, console 0', fits320 && window.__qerr.length === 0, 'over=' + ov320 + ' lang=' + blkLang320 + ' textLen=' + (blk320 ? norm(blk320.innerText).length : 0) + ' btnW=' + (btn320 ? Math.round(btn320.getBoundingClientRect().width) : 'na'));
       }
     }
     finish('docs127');
