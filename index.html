@@ -9622,7 +9622,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     }
     beep(212, .12, 0);
     if (navigator.vibrate) { try { navigator.vibrate(18); } catch (e) {} }
-    const hud = document.querySelector('#gameAlt .g-hud'); if (hud) hud.outerHTML = nbHud();
+    // v135: nbHud()에는 진행 막대(.g-progress)까지 들어 있어서, .g-hud만 바꿔치기하면 진행 막대가 하나 더 생겨 레이아웃이 15px 밀렸어요(320×568 삼중에서 답 버튼이 접힘) → HUD 부분만 잘라서 교체
+    const hud = document.querySelector('#gameAlt .g-hud');
+    if (hud) { const hhN = nbHud(), cutN = hhN.indexOf('<div class="g-progress">'); hud.outerHTML = cutN >= 0 ? hhN.slice(0, cutN) : hhN; }
     nbTrial++;
     if (nbLives <= 0) { gLater(() => finishNBack(false), 640); return; }
     gLater(() => { if (document.getElementById('nbTimerBar')) nbNextTrial(); }, 720);

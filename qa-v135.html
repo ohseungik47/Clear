@@ -1964,8 +1964,20 @@
     var w4gsOk = Object.keys(w4gsub).length === 15 && Object.keys(w4gsub).every(function (k) { return w4gsub[k] === true; });
     ck('audit135 W4b 390×844: the parenthetical research note (.gf-sub) is still visible for the 5 sourced games (diff · speed · trail · nback · pattern) in ko·en·de — only the tiny triple view hides it', w4gsOk, JSON.stringify(w4gsub));
     ck('audit135 W4 (info) #gameFocus line count per game at 320×568 삼중: ' + JSON.stringify(w5focus), true, '');
+    // ---- W6: nback miss must NOT duplicate the progress bar (v135 fix) — DE 320×568 삼중에서 오답 후에도 답 버튼이 568 안에
+    var W6 = await fresh(W135_TRIPLE, 320, 568, 'de');
+    var d6 = W6.document;
+    W6.eval("lbIsConfigured = function () { return false; }; readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; openGames('nback');");
+    await waitFor(function () { return !!d6.getElementById('nbYes'); }, 6000, 60);
+    await sleep(200);
+    var w6a = JSON.parse(W6.eval("(function(){ function R(sel){ var e=document.querySelector(sel); if(!e) return null; var r=e.getBoundingClientRect(); return [Math.round(r.top*10)/10, Math.round(r.bottom*10)/10]; } return JSON.stringify({ prog: document.querySelectorAll('#gameAlt .g-progress').length, yes: R('#nbYes'), match: nbCurMatch, lives: nbLives }); })()"));
+    var w6okTap = W6.eval("(function(){ var m = nbCurMatch; var b = document.getElementById(m ? 'nbNo' : 'nbYes'); if (!b) return false; b.click(); return true; })()");
+    await sleep(600);
+    var w6b = JSON.parse(W6.eval("(function(){ function R(sel){ var e=document.querySelector(sel); if(!e) return null; var r=e.getBoundingClientRect(); return [Math.round(r.top*10)/10, Math.round(r.bottom*10)/10]; } var h = document.querySelector('#gameAlt .g-hud'); return JSON.stringify({ prog: document.querySelectorAll('#gameAlt .g-progress').length, yes: R('#nbYes'), no: R('#nbNo'), lives: nbLives, hud: h ? h.textContent.replace(/\s+/g,' ').trim().slice(0, 90) : '', vh: innerHeight }); })()"));
+    ck('audit135 W6 nback (de, 320×568 삼중): a wrong answer swaps only the HUD — still ONE .g-progress bar (was duplicated inside nbHud() outerHTML → +15px) and both answer buttons stay inside 568 after the miss', w6okTap === true && w6a.prog === 1 && w6b.lives === 2 && w6b.prog === 1 && w6b.yes[1] <= w6b.vh + 0.5 && w6b.no[1] <= w6b.vh + 0.5, 'before=' + JSON.stringify(w6a) + ' after=' + JSON.stringify(w6b));
+    W6.eval("clearGameTimers();"); W6.closeGames(); await sleep(50);
     window.__qerr.length = 0;
-    ck('audit135: no console errors across the v135 section (W1–W5)', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
+    ck('audit135: no console errors across the v135 section (W1–W6)', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
 
     window.runW135 = runW135;
   }
