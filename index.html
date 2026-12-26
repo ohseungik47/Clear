@@ -4775,9 +4775,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     /* v135: 단어 칸 — 독일어 'Regenschirm'·포르투갈어 'guarda-chuva' 같은 긴 낱말이 칸 안에서 잘리지 않게 글자를 조금 줄이고 하이픈 줄바꿈(칸 높이 44px 이상 유지) → 확인 버튼도 첫 화면 안에 */
     html.easy-mode .gscreen .wcell, html.fs-large .gscreen .wcell { font-size: 16px !important; padding: 10px 6px !important; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; line-height: 1.15; }
     /* v135: 짝 맞추기 16칸 그리드 — 칸 간격을 조금 줄여 마지막 줄이 568px 안에 (칸 크기는 44px 이상) */
-    html.easy-mode .gscreen .memory-grid, html.fs-large .gscreen .memory-grid { gap: 7px; }
+    html.easy-mode .gscreen .memory-grid, html.fs-large .gscreen .memory-grid { gap: 7px; max-width: 230px; }
     /* v135: 색깔 맞추기 답 버튼(2×2) 좌우 여백을 줄여 'Yellow' 같은 긴 영어 색 이름도 버튼 안에 여유롭게 */
     html.easy-mode .gscreen .stbtns.cols2 .game-btn, html.fs-large .gscreen .stbtns.cols2 .game-btn { padding: 12px 6px; }
+    html.easy-mode .gscreen .stbtns.cols2 .game-btn.swbtn, html.fs-large .gscreen .stbtns.cols2 .game-btn.swbtn { padding: 12px 6px !important; gap: 6px; }
     /* v135: 주변 시야·처리속도 — 표시 시간 칩(.g-flash)은 삼중에서 생략(모양이 사라지는 것으로 바로 보임)해 HUD를 두 줄로,
        모양 답 버튼은 60px(터치 67px)·간격 축소 → 답 버튼 3개가 첫 화면 568px 안에 (링 25vh는 위치 고르기 칸 간격 때문에 그대로) */
     html.easy-mode .gscreen .g-hud .g-flash, html.fs-large .gscreen .g-hud .g-flash { display: none; }
