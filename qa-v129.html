@@ -1619,7 +1619,7 @@
     ck('audit129 A stroop: control — after the leaderboard closes, 1 answers again (1 click, button marked, guarded only while covered)', ckGet() === base0 + 1 && markedAfter === 1, 'clicks=' + (ckGet() - base0) + ' marked=' + markedAfter);
     key('m'); var sfx1 = sfx();
     ck('audit129 A stroop: control — m toggles sound once the overlay is gone (native shortcut still alive)', sfx1 !== sfx0, sfx0 + '→' + sfx1);
-    key('m'); // toggle back
+    key('m'); sfx1 = sfx(); // toggle back — sfx1 now matches the state the next checks start from
 
     // A2 calc
     W.eval("openGames('calc')");
@@ -1659,8 +1659,9 @@
     ck('audit129 A speed: leaderboard open → 1~3 do not pick a shape', ckGet() === base3 && mutSp === 0, 'clicks=' + (ckGet() - base3) + ' changed=' + mutSp);
     W.eval('closeLeaderboard()'); await sleep(240);
     key('1');
-    var mutSp2 = Array.prototype.slice.call(d.querySelectorAll('#spAnswer .sp-shape-btn')).filter(function (b) { return b.disabled || b.classList.contains('ok') || b.classList.contains('bad'); }).length;
-    ck('audit129 A speed: control — 1 answers after closing (1 click, buttons locked)', ckGet() === base3 + 1 && mutSp2 > 0, 'clicks=' + (ckGet() - base3) + ' changed=' + mutSp2);
+    // picking a shape swaps the 3 shape buttons for the .sp-step prompt and opens the ring (.pick) for the direction pick
+    var spStep = !!d.querySelector('#spAnswer .sp-step'), spPick = d.getElementById('spRing').classList.contains('pick');
+    ck('audit129 A speed: control — 1 answers after closing (1 click, shape prompt replaced by .sp-step + ring opens for direction)', ckGet() === base3 + 1 && spStep && spPick, 'clicks=' + (ckGet() - base3) + ' step=' + spStep + ' pick=' + spPick);
 
     // A5 words
     W.eval("openGames('words')");
@@ -1676,8 +1677,9 @@
     var evCell = key('Enter', cell);
     ck('audit129 A words: v127 — Enter on a focused word button is not hijacked to 확인 (not prevented, 0 clicks)', evCell.defaultPrevented === false && ckGet() === base4 && !d.getElementById('wOk').disabled, 'prevented=' + evCell.defaultPrevented + ' clicks=' + (ckGet() - base4));
     d.body.focus();
+    var wOkBefore = d.getElementById('wOk');
     key('Enter');
-    ck('audit129 A words: control — Enter on body presses 확인 after closing (1 click, wOk disabled)', ckGet() === base4 + 1 && d.getElementById('wOk').disabled === true, 'clicks=' + (ckGet() - base4) + ' disabled=' + d.getElementById('wOk').disabled);
+    ck('audit129 A words: control — Enter on body presses 확인 after closing (1 click, wOk disabled or replaced by the next screen)', ckGet() === base4 + 1 && (!!wOkBefore && (wOkBefore.disabled === true || !wOkBefore.isConnected)), 'clicks=' + (ckGet() - base4) + ' disabled=' + (wOkBefore ? wOkBefore.disabled : 'gone') + ' connected=' + (wOkBefore ? wOkBefore.isConnected : false));
 
     // A6 sheet above the game screen (settings sheet opened while a game runs)
     W.eval("openGames('stroop')");
