@@ -3348,7 +3348,7 @@
     function freshOk(id, s) {
       switch (id) {
         case 'memory': return s.cards === 16 && s.matched === 0 && s.moves === 0;
-        case 'touch': return s.stage === 1 && s.cells === 12 && s.next === 1 && s.clk === true;
+        case 'touch': return s.stage === 1 && s.cells === 12 && s.next === 1 && s.schClk === true;
         case 'digits': return s.span === 3 && s.altLen > 20;
         case 'diff': return s.stage === 1 && s.lives === 3 && s.wrong === 0 && s.cells === 4 && s.ruled === 0 && s.clk === true;
         case 'stroop': return s.stage === 1 && s.lives === 3 && s.score === 0 && s.ready === true;
@@ -3368,7 +3368,7 @@
       + "cells: curGame === 'touch' ? document.querySelectorAll('#schGrid .numcell').length : curGame === 'diff' ? document.querySelectorAll('#diffGrid .diffcell').length : curGame === 'trail' ? document.querySelectorAll('#trailGrid .trcell').length : curGame === 'memory' ? document.querySelectorAll('#memoryGrid .mcard').length : 0, "
       + "next: curGame === 'touch' ? schNext : -1, span: curGame === 'digits' ? span : -1, altLen: document.getElementById('gameAlt').innerHTML.length, "
       + "lives: curGame === 'diff' ? diffLives : curGame === 'stroop' ? stLives : curGame === 'calc' ? calcLives : curGame === 'speed' ? spLives : curGame === 'nback' ? nbLives : curGame === 'pattern' ? ptLives : -1, "
-      + "wrong: curGame === 'diff' ? diffWrong : -1, ruled: document.querySelectorAll('#diffGrid .diffcell.ruled').length, clk: gTimerId !== null, done: document.querySelectorAll('#trailGrid .trcell.done').length, step: curGame === 'trail' ? trStep : -1, "
+      + "wrong: curGame === 'diff' ? diffWrong : -1, ruled: document.querySelectorAll('#diffGrid .diffcell.ruled').length, clk: gTimerId !== null, schClk: schTimer !== null, done: document.querySelectorAll('#trailGrid .trcell.done').length, step: curGame === 'trail' ? trStep : -1, "
       + "score: curGame === 'stroop' ? stScore : -1, ok: curGame === 'calc' ? calcOk : -1, correct: curGame === 'speed' ? spCorrect : -1, hits: curGame === 'nback' ? nbHits : curGame === 'pattern' ? ptHits : -1, len: curGame === 'seq' ? seqArr.length : -1, "
       + "ready: !!document.querySelector('#gameAlt .ready-count') || !!document.querySelector('#seqPads') || !!document.querySelector('#nbGrid') || !!document.querySelector('#ptGrid') || !!document.querySelector('.word-show'), expr: !!document.querySelector('#gameAlt .calc-expr') })";
 
