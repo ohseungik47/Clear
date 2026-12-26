@@ -432,7 +432,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .chk-head .ico { font-size: 28px; }
   .chk .why { flex: none; margin: 4px 0 8px 38px; font-size: 13.5px; color: var(--ink-muted); }
   .chk-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: 38px; }
-  .chk input[type="date"] { font: inherit; font-size: 15px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+  .chk input[type="date"] { font: inherit; font-size: 16px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
   .chk-status { font-size: 14px; color: var(--ink-muted); }
   .chk-late { color: var(--social); font-weight: 700; }
   /* 프리미엄 히어로 + 링 + 배지 */
@@ -497,9 +497,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .sheet-card h3 { font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Pretendard', sans-serif; font-size: 22px; margin: 0 0 6px; }
   .sheet-p { font-size: 14.5px; color: var(--ink-muted); margin: 6px 0 12px; }
   .sheet-btn { width: 100%; padding: 14px; border-radius: 14px; border: 0; background: var(--ink); color: var(--bg); font: inherit; font-size: 16px; cursor: pointer; margin-bottom: 12px; text-align: center; }
-  #restoreTxt { width: 100%; min-height: 90px; margin: 0 0 12px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
+  #restoreTxt { width: 100%; min-height: 90px; margin: 0 0 12px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; } /* v127: iOS 자동 확대 방지(16px) */
   /* v118: 진료 상담용 요약 수동 복사 시트 · v119: 요약 11줄이 잘리지 않게 rows=12·min-height 260px, 320×568에서도 복사 버튼이 보이게 max-height 50vh */
-  .rp-text { width: 100%; min-height: 260px; max-height: 50vh; overflow-y: auto; margin: 0 0 12px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.55; white-space: pre-wrap; resize: vertical; }
+  .rp-text { width: 100%; min-height: 260px; max-height: 50vh; overflow-y: auto; margin: 0 0 12px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; line-height: 1.55; white-space: pre-wrap; resize: vertical; } /* v127: iOS 자동 확대 방지(16px) */
   .sheet-link { display: block; margin: 8px 0; color: var(--ink-muted); font-size: 14.5px; }
   /* 하이퀄리티 마감 */
   * { -webkit-tap-highlight-color: transparent; }
@@ -559,7 +559,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .moods { display: flex; gap: 8px; margin: 10px 0; }
   .moods button { flex: 1; padding: 8px 0; font-size: 26px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); cursor: pointer; }
   .moods button[aria-pressed="true"] { border-color: var(--health); background: color-mix(in srgb, var(--health) 18%, var(--bg)); transform: scale(1.06); }
-  #noteIn { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; }
+  #noteIn { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; } /* v127: iOS 자동 확대 방지(16px) */
   .wgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 0 0 14px; }
   .wcell { aspect-ratio: auto; padding: 14px 4px; font-size: 18px; }
   .wcell.sel { background: var(--accent); color: var(--bg); border-color: var(--accent); }
@@ -569,7 +569,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .hb span { flex: 1; }
   .hx { border: 0; background: none; color: var(--ink-muted); font-size: 16px; padding: 4px 8px; cursor: pointer; }
   .hadd { display: flex; gap: 8px; margin-top: 8px; }
-  .hadd input { flex: 1; min-width: 0; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; }
+  .hadd input { flex: 1; min-width: 0; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; } /* v127: iOS 자동 확대 방지(16px) */
   .hadd button { padding: 0 16px; border: 0; border-radius: 12px; background: var(--health); color: var(--bg); font: inherit; font-weight: 700; cursor: pointer; }
   .tr { display: grid; grid-template-columns: 52px 1fr 42px; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
   .tr i { display: block; height: 10px; border-radius: 5px; background: var(--exercise); }
@@ -2900,7 +2900,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .lb-nick-btn:active { transform: scale(.95); }
   .lb-nickedit { flex: none; display: flex; gap: 6px; margin: 0 18px 7px; }
   .lb-nickedit[hidden] { display: none; }
-  .lb-nickedit input { flex: 1 1 auto; min-width: 0; min-height: 42px; padding: 8px 12px; border-radius: 13px; border: 1px solid color-mix(in srgb, var(--mint) 45%, var(--line)); background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; }
+  .lb-nickedit input { flex: 1 1 auto; min-width: 0; min-height: 42px; padding: 8px 12px; border-radius: 13px; border: 1px solid color-mix(in srgb, var(--mint) 45%, var(--line)); background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; font-weight: 700; } /* v127: iOS 자동 확대 방지(16px) */
   .lb-nickedit input::placeholder { color: var(--ink-muted); font-weight: 600; font-size: 13px; }
   .lb-nick-save, .lb-nick-cancel { flex: none; min-height: 42px; padding: 8px 12px; border-radius: 13px; font: inherit; font-size: 12.5px; font-weight: 800; white-space: nowrap; cursor: pointer; }
   .lb-nick-save { border: 0; background: linear-gradient(155deg, #5EEAD4, #14B8A6); color: #06251C; }
@@ -3410,7 +3410,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .bmi-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
   .bmi-f { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 11.5px; font-weight: 700; color: var(--ink-muted); }
   .bmi-f i { font-style: normal; font-weight: 600; opacity: .8; }
-  .bmi-f input { width: 100%; min-width: 0; box-sizing: border-box; padding: 9px 10px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .bmi-f input { width: 100%; min-width: 0; box-sizing: border-box; padding: 9px 10px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; } /* v127: iOS 자동 확대 방지(16px) */
   .bmi-f input:focus { outline: 2px solid var(--health); outline-offset: 1px; border-color: var(--health); }
   .bmi-f-wide { grid-column: 1 / -1; }
   .bmi-result { padding: 12px 12px 10px; border-radius: 16px; background: color-mix(in srgb, var(--health) 6%, var(--surface)); border: 1px solid var(--line); margin-bottom: 10px; }
@@ -3610,7 +3610,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .plg-pick:hover { border-color: #C9971F; background: color-mix(in srgb, #F2C14E 16%, var(--surface)); transform: translateY(-1px); }
   .plg-pick:active { transform: scale(.95); }
   .plg-custom { display: flex; gap: 8px; margin-top: 10px; }
-  .plg-in { flex: 1; min-width: 0; min-height: 42px; padding: 9px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; }
+  .plg-in { flex: 1; min-width: 0; min-height: 42px; padding: 9px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; } /* v127: iOS 자동 확대 방지(16px) */
   .plg-in::placeholder { color: var(--ink-muted); opacity: .9; }
   .plg-add { flex: none; min-height: 42px; padding: 8px 14px; border-radius: 14px; border: 0; background: var(--ink); color: var(--bg); font: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer; white-space: nowrap; transition: transform .2s var(--spring); }
   .plg-add:active { transform: scale(.95); }
@@ -4440,7 +4440,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '124';};
+    window.__i18nV=function(x){return '127';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -9140,7 +9140,11 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         if (shapes.length && k >= '1' && k <= '3') { const b = shapes[Number(k) - 1]; if (b && !b.disabled) { b.click(); e.preventDefault(); } }
         else { const slots = document.querySelectorAll('#spRing.pick .sp-slot'); if (slots.length && k >= '1' && k <= '8') { const b = slots[Number(k) - 1]; if (b && !b.disabled) { b.click(); e.preventDefault(); } } }
       } else if (curGame === 'words') {
-        if (k === 'Enter') { const b = document.getElementById('wOk'); if (b) { b.click(); e.preventDefault(); } }
+        // v127: 단어 버튼 등에 포커스가 있을 때 Enter는 그 컨트롤의 기본 동작(단어 선택·확인)으로 둬요 —
+        //       예전에는 단어에 Tab으로 포커스한 뒤 Enter를 누르면 단어 대신 '확인'이 눌려 바로 오답 처리됐어요.
+        if (k === 'Enter' && !(e.target && e.target.closest && e.target.closest('button, a, summary, [role="button"], input, select, textarea'))) {
+          const b = document.getElementById('wOk'); if (b) { b.click(); e.preventDefault(); }
+        }
       }
     });
   }
@@ -10367,8 +10371,17 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function shareWeek() {
     const s = Array.from(document.querySelectorAll('.ws')).map(w => w.querySelector('small').textContent + ' ' + w.querySelector('b').textContent).join(' · ');
     const text = L('이번 주 클리어 기록 🎯\n', "My week with Clear 🎯\n") + s;
-    if (navigator.share) navigator.share({ title: L('클리어', 'Clear'), text: text }).catch(() => {});
-    else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast(L('기록을 복사했어요', 'Record copied')), () => toast(L('복사할 수 없어요. 직접 선택해 복사해 주세요', "Couldn’t copy. Please select and copy it manually.")));
+    // v127: 공유 취소(AbortError)만 조용히 넘기고, 공유가 안 되는 환경·실패는 복사로 이어가요 (진료 요약 공유와 같은 방식)
+    const copyWeek = () => {
+      const done = ok => toast(ok ? L('기록을 복사했어요', 'Record copied') : L('복사할 수 없어요. 직접 선택해 복사해 주세요', "Couldn’t copy. Please select and copy it manually."));
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => done(true), () => fallbackCopy(text, done));
+      else fallbackCopy(text, done);
+    };
+    if (navigator.share) {
+      try {
+        navigator.share({ title: L('클리어', 'Clear'), text: text }).catch(err => { if (err && err.name === 'AbortError') return; copyWeek(); });
+      } catch (e) { copyWeek(); }
+    } else copyWeek();
   }
 
   // ---- 치매안심센터 · 큰 글씨 · 위험요인 점검 · 수면 일기 · 호흡 ----
@@ -10618,7 +10631,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     [L('종아리 스트레칭', 'Calf stretch'), 30, L('벽을 밀며 뒤꿈치를 바닥에 붙여요', 'Push the wall and keep your heel on the floor')],
     [L('심호흡 마무리', 'Deep breathing to finish'), 45, L('코로 깊게 들이쉬고 길게 내쉬어요', 'Inhale deeply through your nose, then exhale slowly.')]
   ];
-  let routT = null;
+  let routT = null, routPaused = false, routIdx = 0, routEndAt = 0, routLeftMs = 0;
   function buildChallenge() {
     document.querySelector('.tip').insertAdjacentHTML('afterend', '<div class="chal" id="chalCard"><b>' + icoEmoji(L('🏆 이번 주 챌린지', "🏆 This Week’s Challenge")) + '</b><span id="chalTxt"></span><div class="cbar"><i id="chalFill"></i></div><small id="chalNum"></small></div>');
     document.querySelector('.quick').insertAdjacentHTML('afterend', '<button type="button" class="routine-btn" onclick="openRoutine()">' + L('▶ 5분 따라하기 (집에서 하는 운동)', '▶ 5-Minute Follow-Along (home workout)') + '</button>');
@@ -10653,26 +10666,56 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     document.getElementById('routSheet').classList.add('open');
     runRoutine();
   }
-  function closeRoutine() { clearInterval(routT); routT = null; shutSheet(document.getElementById('routSheet')); }
+  function closeRoutine() { clearInterval(routT); routT = null; routPaused = false; shutSheet(document.getElementById('routSheet')); }
+  // v127: 5분 따라하기 타이머를 Date.now() 기준으로 바꿨어요 — 화면이 꺼지거나 다른 앱을 보는 동안 브라우저가 setInterval을 늦춰도
+  //       돌아왔을 때 실제 남은 시간과 맞아요(예전에는 매 틱 1초씩 빼서 타이머가 밀린 만큼 운동이 늦게 끝났어요).
+  //       또 일시정지/계속하기 버튼으로 설명을 읽거나 숨을 고르는 동안 시간을 멈출 수 있어요.
+  function routDraw() {
+    const set = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+    set('routStep', (routIdx + 1) + ' / ' + ROUTINE.length);
+    set('routName', ROUTINE[routIdx][0]);
+    set('routCount', String(Math.max(1, Math.ceil(routLeftMs / 1000))));
+    set('routDesc', ROUTINE[routIdx][2]);
+    const pb = document.getElementById('routPauseBtn');
+    if (pb) {
+      pb.textContent = routPaused ? L('▶ 계속하기', '▶ Resume', '▶ 继续') : L('⏸ 일시정지', '⏸ Pause', '⏸ 暂停');
+      pb.setAttribute('aria-pressed', routPaused ? 'true' : 'false');
+    }
+  }
   function runRoutine() {
-    clearInterval(routT);
-    let i = 0, left = ROUTINE[0][1];
-    const draw = () => { document.getElementById('routBody').innerHTML = '<p class="alt-hint">' + (i + 1) + ' / ' + ROUTINE.length + '</p><div class="rname">' + ROUTINE[i][0] + '</div><div class="rcount">' + left + '</div><p class="sheet-p">' + ROUTINE[i][2] + '</p>'; };
-    draw();
-    routT = setInterval(() => {
-      left--;
-      if (left <= 0) {
-        i++;
-        if (i >= ROUTINE.length) {
-          clearInterval(routT);
-          document.getElementById('routBody').innerHTML = '<div class="rname">' + L('수고했어요 🎉', 'Well done 🎉') + '</div><p class="sheet-p">' + L('운동 5분이 기록됐어요.', '5 minutes of exercise logged.') + '</p>';
-          updateExercise(5);
-          return;
-        }
-        left = ROUTINE[i][1];
-      }
-      draw();
-    }, 1000);
+    clearInterval(routT); routT = null;
+    routIdx = 0; routPaused = false;
+    routLeftMs = ROUTINE[0][1] * 1000; routEndAt = Date.now() + routLeftMs;
+    document.getElementById('routBody').innerHTML =
+      '<p class="alt-hint" id="routStep"></p><div class="rname" id="routName"></div><div class="rcount" id="routCount"></div>' +
+      '<p class="sheet-p" id="routDesc"></p>' +
+      '<button type="button" class="sheet-btn" id="routPauseBtn" onclick="toggleRoutinePause()" aria-pressed="false"></button>';
+    routDraw();
+    routT = setInterval(routTick, 250);
+  }
+  function routTick() {
+    if (routPaused) return;
+    const now = Date.now();
+    while (routIdx < ROUTINE.length && routEndAt - now <= 0) {
+      routIdx++;
+      if (routIdx >= ROUTINE.length) { finishRoutine(); return; }
+      // 이전 동작이 늦게 끝난 만큼 다음 동작의 끝 시각에 그대로 이어 붙여요(절대 시각 기준이라 전체 5분이 유지돼요)
+      routEndAt += ROUTINE[routIdx][1] * 1000;
+    }
+    routLeftMs = Math.max(0, routEndAt - now);
+    routDraw();
+  }
+  function finishRoutine() {
+    clearInterval(routT); routT = null; routPaused = false;
+    document.getElementById('routBody').innerHTML = '<div class="rname">' + L('수고했어요 🎉', 'Well done 🎉') + '</div><p class="sheet-p">' + L('운동 5분이 기록됐어요.', '5 minutes of exercise logged.') + '</p>';
+    updateExercise(5);
+  }
+  function toggleRoutinePause() {
+    if (routIdx >= ROUTINE.length) return;
+    routPaused = !routPaused;
+    if (routPaused) routLeftMs = Math.max(0, routEndAt - Date.now());
+    else routEndAt = Date.now() + routLeftMs;
+    routDraw();
   }
 
   // ---- 나만의 습관 · 검진 알림 · 4주 추세 · 화면 모드 ----
@@ -12097,13 +12140,24 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       // v116: 모달이 열려 있는 동안 보류한 새 버전 안내 바는 모달이 닫히면 표시해요
       if (!top && window.__swUpdatePending && !document.getElementById('swUpdate')) { window.__swUpdatePending = false; try { showSwUpdate(); } catch (e) {} }
     };
+    // v127: 포커스를 모달 안으로 되돌릴 때 — 마지막으로 머문 요소가 숨겨졌으면(예: 닉네임 편집을 닫은 뒤) 보이지 않는 요소에 focus()를 시도한 채
+    //       끝내지 않고, 첫 번째 포커스 가능 요소로 이어가요(그러지 않으면 Tab이 body에 머물러 모달 안 이동이 막혔어요).
+    const focusInto = (top) => {
+      const back = LAST_IN.get(top);
+      if (back && back.isConnected && top.contains(back)) {
+        try { back.focus({ preventScroll: true }); } catch (er) {}
+        if (document.activeElement === back) return;
+      }
+      const list = focs(top);
+      try { (list[0] || top).focus({ preventScroll: true }); } catch (er) {}
+    };
     document.addEventListener('keydown', e => {
       if (e.key !== 'Tab') return;
       const top = topOpen(); if (!top) return;
       const list = focs(top);
       if (!list.length) { e.preventDefault(); try { top.focus(); } catch (er) {} return; }
       const ae = document.activeElement;
-      if (!top.contains(ae)) { e.preventDefault(); try { (LAST_IN.get(top) || list[0]).focus({ preventScroll: true }); } catch (er) {} return; }
+      if (!top.contains(ae)) { e.preventDefault(); focusInto(top); return; }
       const idx = list.indexOf(ae);
       if (e.shiftKey) {
         if (idx <= 0) { e.preventDefault(); try { list[list.length - 1].focus({ preventScroll: true }); } catch (er) {} }
@@ -12114,10 +12168,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     document.addEventListener('focusin', e => {
       const top = topOpen(); if (!top) return;
       if (top.contains(e.target)) { if (e.target !== top) LAST_IN.set(top, e.target); return; }
-      const back = LAST_IN.get(top);
-      if (back && back.isConnected && top.contains(back)) { try { back.focus({ preventScroll: true }); return; } catch (er) {} }
-      const list = focs(top);
-      try { (list[0] || top).focus({ preventScroll: true }); } catch (er) {}
+      focusInto(top);
     }, true);
     const onOpen = el => {
       decorate(el);
@@ -13477,6 +13528,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function closeNickEdit() {
     LB_STATE.nickEdit = false;
     const box = document.getElementById('lbNickEdit'); if (box) box.hidden = true;
+    // v127: 저장·취소로 편집칸이 닫히면 포커스가 body로 떨어져 순위표 안 Tab 이동이 막혔어요 — 편집을 연 버튼으로 돌려줘요 (Esc 경로와 동일)
+    try {
+      const ae = document.activeElement;
+      if (!ae || ae === document.body || (box && box.contains(ae))) {
+        const nb = document.getElementById('lbNickBtn'); if (nb) nb.focus({ preventScroll: true });
+      }
+    } catch (e) {}
   }
   function saveNickEdit() {
     const inp = document.getElementById('lbNickInput');
