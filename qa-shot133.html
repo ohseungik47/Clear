@@ -173,7 +173,7 @@
       }
       await sleep(30);
       // freeze the milestone pop + floating chip + sparks mid-flight for the screenshot
-      W.eval("(function(){ try { fxTimers.forEach(clearTimeout); fxTimers = []; } catch (e) {} try { document.getAnimations().forEach(function (a) { try { a.pause(); a.currentTime = 360; } catch (e2) {} }); } catch (e3) {} })()");
+      W.eval("(function(){ try { fxTimers.forEach(clearTimeout); fxTimers = []; } catch (e) {} try { document.getAnimations().forEach(function (a) { try { a.pause(); a.currentTime = parseInt(qs.get('ct') || '360', 10); } catch (e2) {} }); } catch (e3) {} })()");
       await sleep(120);
     } else if (go === 'result') {
       W.eval("openGames(" + JSON.stringify(g) + ");"); await sleep(520);
