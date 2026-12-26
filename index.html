@@ -493,7 +493,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   @keyframes cfall { to { transform: translate(var(--dx), 105vh) rotate(540deg); } }
   .sheet { display: none; position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.5); align-items: flex-end; justify-content: center; }
   .sheet.open { display: flex; }
-  .sheet-card { width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto; background: var(--bg); border-radius: 24px 24px 0 0; padding: 22px 20px calc(24px + env(safe-area-inset-bottom, 0px)); }
+  /* v129: 시트 카드 위쪽 여백은 스티키 헤더(.sheet-head)의 안쪽 여백이 맡아요 — 헤더가 카드 맨 위(스크롤포트 top:0)에서 바로 붙어요 */
+  .sheet-card { --sc-pt: 22px; --sc-px: 20px; width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto; background: var(--bg); border-radius: 24px 24px 0 0; padding: 0 var(--sc-px) calc(24px + env(safe-area-inset-bottom, 0px)); }
   .sheet-card h3 { font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Pretendard', sans-serif; font-size: 22px; margin: 0 0 6px; }
   .sheet-p { font-size: 14.5px; color: var(--ink-muted); margin: 6px 0 12px; }
   .sheet-btn { width: 100%; padding: 14px; border-radius: 14px; border: 0; background: var(--ink); color: var(--bg); font: inherit; font-size: 16px; cursor: pointer; margin-bottom: 12px; text-align: center; }
@@ -627,6 +628,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .hero-go { padding: 9px 16px; font-size: 14.5px; }
   .x-close { position: sticky; top: 0; float: right; z-index: 5; width: 40px; height: 40px; margin: -8px -8px 0 10px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--ink); font: inherit; font-size: 17px; line-height: 1; cursor: pointer; box-shadow: 0 6px 16px -8px rgba(0,0,0,.4); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   .gs-bar .x-close { position: static; float: none; margin: 0 0 0 auto; flex: none; }
+  /* v129: 시트 제목(h3)과 닫기 버튼을 하나의 스티키 헤더(.sheet-head)로 묶어요 — 스크롤해도 제목·닫기가 불투명한 상단 띠에 머물러
+     본문 글자가 떠 있는 닫기 버튼 밑을 지나가며 겹치지 않아요 (320px 큰 글자·긴 제목에서 발견된 v128 겹침 수정) */
+  .sheet-head { position: sticky; top: 0; z-index: 7; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 calc(var(--sc-px, 20px) * -1) 8px; padding: var(--sc-pt, 22px) 12px 10px var(--sc-px, 20px); background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 42%, var(--bg)) 0%, var(--bg) 100%); }
+  .sheet-head > h3 { flex: 1 1 auto; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+  .sheet-head > .x-close { position: static; float: none; flex: none; order: 2; margin: 0; }
+  @media (max-width: 360px) {
+    .sheet-head { padding-top: 12px; padding-bottom: 8px; }
+  }
   /* 2026 트렌드 마감: 산세리프 + 큼직한 라운드 + 떠 있는 필 네비 */
   body { letter-spacing: -0.012em; font-weight: 400; }
   h1, h2, h3, .daynav, .gs-title, .sheet-card h3, .intro-card h2, .rk-card h4 { font-weight: 800; letter-spacing: -0.03em; }
@@ -879,7 +888,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
     /* 모달 시트: 데스크톱에서는 중앙 다이얼로그 */
     .sheet { align-items: center; padding: 24px; }
-    .sheet-card { max-width: 640px; border-radius: 28px; max-height: 86vh; padding: 28px 28px calc(28px + env(safe-area-inset-bottom, 0px)); }
+    .sheet-card { --sc-pt: 28px; --sc-px: 28px; max-width: 640px; border-radius: 28px; max-height: 86vh; padding: 28px 28px calc(28px + env(safe-area-inset-bottom, 0px)); }
     .sheet-card h3 { font-size: 24px; }
     .sheet-btn { font-size: 16.5px; }
     .rk-h { font-size: 15px; }
@@ -1319,7 +1328,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   /* --- 글자 크기(보통/크게): UI 전체를 비율에 맞춰 확대 --- */
   html.fs-large body { zoom: 1.12; }
   html.fs-large .bottombar { width: min(calc(100% - 16px), 560px); }
-  html.fs-large .sheet-card { padding-left: 24px; padding-right: 24px; }
+  html.fs-large .sheet-card { --sc-px: 24px; padding-left: 24px; padding-right: 24px; }
 
   /* --- 카드 입체감·테두리 정돈 --- */
   .week, .category, .tip, .chal, .insight, .qc, .hcard, .rk-card { box-shadow: var(--shadow-card); }
@@ -3950,7 +3959,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .tabs.bottombar { -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); }
   .gs-bar { -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3); }
   .sheet { background: rgba(4, 12, 10, .52); }
-  .sheet-card { background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 42%, var(--bg)), var(--bg) 160px); box-shadow: 0 -18px 46px -22px rgba(0, 0, 0, .55); }
+  /* v129: 카드 배경은 단색, 위쪽 광택(그라데이션)은 스티키 헤더(.sheet-head)가 맡아요 — 스크롤 중 헤더 띠가 본문을 덮어도 이음새가 없어요 */
+  .sheet-card { background: var(--bg); box-shadow: 0 -18px 46px -22px rgba(0, 0, 0, .55); }
   .x-close { -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); }
 
   /* ---------- 5) 시트 스프링 오픈/클로즈 · 아코디언 부드러운 펼침 ---------- */
@@ -4433,6 +4443,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     #rpSheet.open { display: block !important; position: static !important; inset: auto !important; padding: 0 !important; background: #FFFFFF !important; }
     #rpSheet.open .sheet-card { display: block !important; max-width: none !important; max-height: none !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: #FFFFFF !important; color: #000000 !important; transform: none !important; opacity: 1 !important; animation: none !important; }
     #rpSheet.open .sheet-card * { color: #000000 !important; background: transparent !important; box-shadow: none !important; text-shadow: none !important; }
+    /* v129: 인쇄에서는 스티키 헤더(.sheet-head)를 풀어 제목(#rpTitle)이 종이 맨 위에 한 번만 찍히게 해요 */
+    #rpSheet.open .sheet-head { position: static !important; display: block !important; margin: 0 !important; padding: 0 !important; background: transparent !important; }
     #rpSheet.open #rpHint, #rpSheet.open #rpCopy { display: none !important; }
     /* v125: 진료 요약 인쇄 타이포 — 제목 20px 아래 실선, 본문 13.5px·줄 간격 1.7, 맨 아래에 출처 꼬리말 */
     #rpSheet.open #rpTitle { font-size: 20px !important; line-height: 1.25 !important; letter-spacing: -0.01em !important; margin: 0 0 12px !important; padding: 0 0 8px !important; border-bottom: 1.5px solid #000000 !important; }
@@ -9135,6 +9147,11 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       }
       const gs = document.getElementById('gameScreen');
       if (!gs || !gs.classList.contains('open')) return;
+      // v129: 게임 화면 위에 다른 대화상자(순위표 #lbModal·시트 .sheet 등)나 도전장 배너·언어/온보딩 게이트(.ch-ov/.intro)가 떠 있으면
+      //       게임 단축키(1~4·m·Enter)를 무시해요 — 가려진 아래 게임의 답이 바뀌지 않게.
+      if (document.querySelector('.ch-ov, .intro')) return;
+      const topOv = Array.from(document.querySelectorAll('.sheet.open, .gscreen.open, .lb-modal.open')).filter(x => !x.classList.contains('closing'));
+      if (!topOv.length || topOv[topOv.length - 1] !== gs) return;
       const tag = (e.target && e.target.tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -11136,6 +11153,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '<button type="button" class="sheet-btn" id="rpCopy"></button>' +
         '<p class="rp-foot" id="rpFoot" aria-hidden="true">Clear · https://ohseungik47.github.io/Clear/</p></div>';
       document.body.appendChild(sh);
+      // v129: 높이 계산 전에 스티키 헤더(.sheet-head)를 먼저 붙여 실제 레이아웃으로 재요 (아래 textarea 높이 보정이 헤더 높이까지 반영)
+      try { addXButtons(); } catch (e) {}
       sh.addEventListener('click', ev => { if (ev.target === sh) shutSheet(sh); });
     }
     const title = L('클리어 요약', 'Clear Summary', '清朗摘要');
@@ -12261,8 +12280,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function addXButtons() {
     const mk = fn => { const x = document.createElement('button'); x.type = 'button'; x.className = 'x-close'; x.setAttribute('aria-label', L('닫기', 'Close')); x.textContent = '✕'; x.onclick = fn; return x; };
     document.querySelectorAll('.sheet-card').forEach(card => {
-      if (card.querySelector(':scope > .x-close')) return;
-      card.insertBefore(mk(() => closeSheetNode(card.closest('.sheet'))), card.firstChild);
+      // v129: 닫기 버튼을 제목(h3)과 함께 스티키 헤더(.sheet-head)로 묶어요 — 스크롤 중 본문이 떠 있는 버튼 밑을 지나가며 겹치지 않게
+      if (card.querySelector(':scope > .sheet-head')) return;
+      const head = document.createElement('div');
+      head.className = 'sheet-head';
+      const h = card.querySelector(':scope > h3');
+      if (h) { card.insertBefore(head, h); head.appendChild(h); } else card.insertBefore(head, card.firstChild);
+      head.appendChild(mk(() => closeSheetNode(card.closest('.sheet'))));
     });
     const bar = document.querySelector('#gameScreen .gs-bar');
     if (bar && !bar.querySelector('.x-close')) bar.appendChild(mk(() => closeGames()));
@@ -13643,16 +13667,58 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       const on = LB_STATE.mode === l;
       return '<button type="button" class="lb-level' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-m="' + l + '" onclick="lbSelectMode(\'' + l + '\')">' + esc(chDiffLabel(l)) + '</button>';
     }).join('') : '';
-    renderLbBody();
-    renderLbFooter();
+    lbRerender(() => { renderLbBody(); renderLbFooter(); });
     if (LB_STATE.tab === 'global' && lbIsConfigured()) lbRefreshGlobal();
+  }
+
+  // v129: 순위표 비동기 재렌더(lbRefreshGlobal · '지금 등록' 성공 뒤 · '다시 시도' 등)가 포커스된 버튼을 통째로 바꿔 포커스가 body로 떨어지던 문제 —
+  //       다시 그리기 전에 포커스 요소를 기억해 두고, 같은 동작의 새 버튼으로 돌려줘요. 같은 버튼이 사라졌으면 바닥 동작 버튼 → 활성 탭 → 닫기 버튼 순으로
+  //       모달 안에 남겨요(이미 모달 안 다른 곳에 포커스가 있으면 건드리지 않음 · 닫힌 모달이면 아무것도 안 함).
+  function lbFocusSnap() {
+    const ov = document.getElementById('lbModal');
+    const ae = document.activeElement;
+    if (!ov || !ov.classList.contains('open') || !ae || ae === ov || !ov.contains(ae)) return null;
+    return {
+      id: ae.id || '',
+      key: (ae.getAttribute && ae.getAttribute('onclick')) || '',
+      zone: (ae.closest && ae.closest('#lbMyRank')) ? 'foot' : ((ae.closest && ae.closest('#lbBody')) ? 'body' : ''),
+      tab: (ae.dataset && ae.dataset.lbtab) || '',
+      game: (ae.dataset && ae.dataset.g) || '',
+      mode: (ae.dataset && ae.dataset.m) || ''
+    };
+  }
+  function lbFocusRestore(snap) {
+    if (!snap) return;
+    const ov = document.getElementById('lbModal');
+    if (!ov || !ov.classList.contains('open')) return;
+    const ae = document.activeElement;
+    if (ae && ae !== document.body && ov.contains(ae)) return;
+    let el = null;
+    if (snap.id) el = document.getElementById(snap.id);
+    if (!el && snap.tab) el = ov.querySelector('.lb-tab[data-lbtab="' + snap.tab + '"]');
+    if (!el && snap.game) el = ov.querySelector('.lb-pill[data-g="' + snap.game + '"]');
+    if (!el && snap.mode) el = ov.querySelector('.lb-level[data-m="' + snap.mode + '"]');
+    if (!el && snap.key) {
+      const scope = snap.zone === 'foot' ? '#lbMyRank ' : (snap.zone === 'body' ? '#lbBody ' : '');
+      const btns = ov.querySelectorAll(scope + 'button[onclick]');
+      for (let i = 0; i < btns.length; i++) { if (btns[i].getAttribute('onclick') === snap.key) { el = btns[i]; break; } }
+      if (!el && snap.zone === 'foot') el = ov.querySelector('#lbMyRank .lb-btn:not([disabled])');
+    }
+    if (!el) el = ov.querySelector('.lb-tab.on') || document.getElementById('lbClose');
+    if (!el || el.disabled || el.getClientRects().length === 0) el = document.getElementById('lbClose') || ov;
+    try { el.focus({ preventScroll: true }); } catch (e) {}
+  }
+  function lbRerender(fn) {
+    const snap = lbFocusSnap();
+    fn();
+    lbFocusRestore(snap);
   }
 
   function lbRefreshGlobal() {
     const seq = ++lbReqSeq;
     const g = LB_STATE.game, m = lbCurMode();
     LB_STATE.loading = true; LB_STATE.error = ''; LB_STATE.rows = []; LB_STATE.myRank = null;
-    renderLbBody(); renderLbFooter();
+    lbRerender(() => { renderLbBody(); renderLbFooter(); });
     fetchTop(g, m, 50).then(rows => {
       if (seq !== lbReqSeq) return;
       // v111: 닉네임이 constructor·toString·__proto__ 등이어도 상속 속성에 걸려 빠지지 않도록 Set 사용 (C-13)
@@ -13663,18 +13729,18 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         seen.add(key); list.push(r);
       });
       LB_STATE.rows = list; LB_STATE.loading = false;
-      renderLbBody(); renderLbFooter();
+      lbRerender(() => { renderLbBody(); renderLbFooter(); });
       const best = lbBestForCh(g, m);
       if (best && lbIsSubmitted(g, m, best.s)) {
         return fetchMyRank(g, m, best.s, getClientId()).then(rk => {
           if (seq !== lbReqSeq) return;
-          LB_STATE.myRank = rk; renderLbFooter();
+          LB_STATE.myRank = rk; lbRerender(renderLbFooter);
         }).catch(() => {});
       }
     }).catch(err => {
       if (seq !== lbReqSeq) return;
       LB_STATE.loading = false; LB_STATE.error = String((err && err.message) || 'error');
-      renderLbBody(); renderLbFooter();
+      lbRerender(() => { renderLbBody(); renderLbFooter(); });
     });
   }
 
