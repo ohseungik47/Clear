@@ -2944,7 +2944,7 @@
     function v134Inter(a, b) { return a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5; }
     // per-line text + clean-break check: a wrap is clean when the original string has whitespace between the two
     // lines or the line ends on a hyphen (hyphenation); mid-word cuts (overflow-wrap: anywhere) are flagged dirty.
-    function v134LineInfo(W, el) {
+    function v134WrapInfo(W, el) {
       var out = { lines: [], dirty: [] }, tw = W.document.createTreeWalker(el, 4, null, false), node;
       while ((node = tw.nextNode())) {
         var s = String(node.nodeValue || '');
@@ -3207,7 +3207,7 @@
       var lines = txt ? v134TextLines(W, txt) : [];
       var padR = parseFloat(W.getComputedStyle(bench).paddingRight) || 0;
       var padL = parseFloat(W.getComputedStyle(bench).paddingLeft) || 0;
-      var li = v134LineInfo(W, txt || age);
+      var li = v134WrapInfo(W, txt || age);
       return {
         age: norm(age.textContent), txt: norm(txt ? txt.textContent : ''), hasTxt: !!txt,
         ageOver: age.scrollWidth - age.clientWidth, benchOver: bench.scrollWidth - bench.clientWidth,
@@ -3315,7 +3315,7 @@
       var sp = d.querySelector('#hubSpot');
       if (sp) {
         var sr = R(sp), icoS = sp.querySelector('.hs-ico'), nameS = sp.querySelector('.hs-name'), kick = sp.querySelector('.hs-kicker'), go = sp.querySelector('.hs-go'), sub = sp.querySelector('.hs-sub');
-        var nli = nameS ? v134LineInfo(W, nameS) : { lines: [], dirty: [] };
+        var nli = nameS ? v134WrapInfo(W, nameS) : { lines: [], dirty: [] };
         var nameLines = nli.lines;
         out.spot = {
           over: sp.scrollWidth - sp.clientWidth,
