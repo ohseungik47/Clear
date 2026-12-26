@@ -1444,7 +1444,7 @@
   function v128Secs(t) { var m = /^(\d{2}):(\d{2})$/.exec(String(t == null ? '' : t).trim()); return m ? Number(m[1]) * 60 + Number(m[2]) : NaN; }
   function v128Rgb(s) {
     s = String(s || '');
-    var m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?\)/.exec(s);
+    var m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s\/]+([\d.]+))?\)/.exec(s);
     if (m) return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] === undefined ? 1 : Number(m[4]) };
     m = /color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)/.exec(s);
     if (m) return { r: Number(m[1]) * 255, g: Number(m[2]) * 255, b: Number(m[3]) * 255, a: m[4] === undefined ? 1 : Number(m[4]) };
@@ -1629,12 +1629,14 @@
       var Wf = await v128LoadNoFont(390, 844, fl, v118SeedOpts(fl, { theme: 'light', fs: true }));
       await sleep(550);
       var gf = v128CrsGo(Wf);
+      var noGf = !Wf.document.getElementById('gfCss');
+      if (!noGf) foutBad.push(fl + ':webfont-stylesheet-present');
       var badf = gf.filter(function (g) { return g.sw > g.cw + 1 || g.right > g.vw + 1 || g.cw < 30; });
       if (badf.length) foutBad.push(fl + ':' + JSON.stringify(badf));
       foutRec.push(fl + '=' + gf.map(function (g) { return g.cw + '/' + g.sw; }).join(','));
       window.__qerr.length = 0;
-      ck('audit128 FOUT crs-go 390 large ' + fl + ': every course CTA fits its label without clipping in fallback fonts (' + gf.length + ' buttons)',
-        gf.length === 3 && badf.length === 0 && window.__qerr.length === 0, JSON.stringify(gf.map(function (g) { return g.t + ' ' + g.cw + '/' + g.sw; })));
+      ck('audit128 FOUT crs-go 390 large ' + fl + ': every course CTA fits its label without clipping in fallback fonts (' + gf.length + ' buttons, webfont CSS never attached)',
+        gf.length === 3 && badf.length === 0 && noGf && window.__qerr.length === 0, 'gfCss=' + !noGf + ' ' + JSON.stringify(gf.map(function (g) { return g.t + ' ' + g.cw + '/' + g.sw; })));
     }
     window.QA.data.crsGoFout = foutRec;
     var foutBad2 = [], foutRec2 = [];
@@ -1934,6 +1936,8 @@
   //   rejects the network fetch) for the /Clear/ scope. The page must come from the cache fallback and boot into the
   //   challenge banner (decode → accept/skip → URL cleaned), both with the root "./" entry cached (ignoreSearch hit) and
   //   with it removed (scoped navShellFor fallback → ./index.html). Ends by restoring the real ./sw.js.
+  //   Note: the app shell itself calls navigator.serviceWorker.register('./sw.js') on load, which flips the registration
+  //   back to the real worker whenever an iframe loads; ensureQa() re-installs the offline-sim worker before each E2E.
   function cf128B64u(s) {
     var b = new TextEncoder().encode(s), bin = '';
     for (var i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]);
@@ -1954,11 +1958,10 @@
       setTimeout(function () { fin(false); }, 20000);
     });
   }
-  async function cf128Close(r) { try { if (r && r.ifr && r.ifr.parentNode) r.ifr.parentNode.removeChild(r.ifr); } catch (e) {} await sleep(120); }
+  async function cf128Close(r) { try { if (r && r.ifr && r.ifr.parentNode) r.ifr.parentNode.removeChild(r.ifr); } catch (e) {} await sleep(150); }
 
   async function runChflow128() {
     window.QA.data = {};
-    var ORIGIN = location.origin;
     // 0) real v128 worker + cache first
     var setupOk = await v128EnsureSw();
     var ctrl0 = (navigator.serviceWorker.controller || {}).scriptURL || '';
@@ -1966,12 +1969,15 @@
     // seed a clean returning user (ko, intro done, no records)
     seed('ko', { mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: 'light', mindgarden_easy_mode: '0' }, true);
 
-    // 1) register the offline-sim QA worker (navigation network rejected; static/external handlers identical to sw.js)
-    var regQa = null, regErr = '';
-    try { regQa = await navigator.serviceWorker.register('./qa-v128-sw.js', { scope: './' }); } catch (e) { regErr = String(e); }
-    ck('chflow128 setup: offline-sim worker qa-v128-sw.js registered for the /Clear/ scope', !!regQa, regErr);
-    var ctrlQa = await waitFor(function () { return navigator.serviceWorker.controller && /qa-v128-sw\.js$/.test(navigator.serviceWorker.controller.scriptURL); }, 30000, 250);
-    ck('chflow128 setup: qa-v128-sw.js (navigation network disabled) is now the controller — every ?ch= navigation below can only succeed through the cache fallback', !!ctrlQa, (navigator.serviceWorker.controller || {}).scriptURL || 'none');
+    async function ensureQa() {
+      try { await navigator.serviceWorker.register('./qa-v128-sw.js', { scope: './' }); } catch (e) {}
+      var ok = await waitFor(function () { return navigator.serviceWorker.controller && /qa-v128-sw\.js$/.test(navigator.serviceWorker.controller.scriptURL); }, 30000, 250);
+      await sleep(1200); // let any stale install (the real sw.js kicked off by the app shell's register() call) settle
+      return ok && /qa-v128-sw\.js$/.test((navigator.serviceWorker.controller || {}).scriptURL || '');
+    }
+
+    var qa1 = await ensureQa();
+    ck('chflow128 setup: offline-sim worker qa-v128-sw.js (navigation network disabled) controls the /Clear/ scope — every ?ch= navigation below can only succeed through the cache fallback', !!qa1, (navigator.serviceWorker.controller || {}).scriptURL || 'none');
 
     var cache = await caches.open('mindgarden-v128');
     var tokA = cf128B64u(JSON.stringify({ v: 1, g: 'memory', s: 14, dir: 'low', d: 'normal', t: 22.5, n: '테스터', b: 50 }));
@@ -1981,18 +1987,19 @@
     var rootHit = await cache.match('./');
     var idxHit = await cache.match('./index.html');
     if (!rootHit && idxHit) { await cache.put('./', idxHit.clone()); rootHit = await cache.match('./'); }
-    ck('chflow128 A setup: cache has both ./ and ./index.html entries (server preview: ?ch= on the root path)', !!rootHit && !!idxHit, '');
+    ck('chflow128 A setup: cache has both ./ and ./index.html entries (preview serves ?ch= on the root path)', !!rootHit && !!idxHit, '');
+    var ctrlA = (navigator.serviceWorker.controller || {}).scriptURL || '';
     var A = await cf128Open('./?ch=' + tokA);
     var WA = A.ifr.contentWindow, DA = A.ifr.contentDocument;
     var banA = await waitFor(function () { try { return !!(DA && DA.getElementById('challengeBanner') && DA.getElementById('chTitle')); } catch (e) { return false; } }, 10000, 120);
     var titleA = banA ? DA.getElementById('chTitle').textContent : '';
     var gameA = banA ? DA.querySelector('.ch-game-txt').textContent : '';
-    ck('chflow128 A: offline /Clear/?ch=… (root cached) boots from the cache fallback and shows the challenge banner for 테스터 · 짝 맞추기 · 보통 (goal 14수 이하)',
-      !!banA && /테스터/.test(titleA) && /도전장/.test(titleA) && /짝 맞추기/.test(gameA) && /보통/.test(gameA) && /14수 이하/.test(DA.querySelector('.ch-target-v').textContent || ''),
-      titleA + ' | ' + gameA + ' | ' + (banA ? DA.querySelector('.ch-target-v').textContent : ''));
-    ck('chflow128 A: served through the offline SW at the queried URL (/Clear/?ch=…) with the v128 app shell (i18n v128)',
-      !!WA && WA.location.pathname === '/Clear/' && /[?&]ch=/.test(WA.location.search) && WA.eval("(window.__i18nV ? window.__i18nV() : '')") === '128' && !!WA.document.getElementById('todayDate'),
-      (WA && (WA.location.pathname + WA.location.search)).slice(0, 50));
+    ck('chflow128 A: navigation served by the offline-sim worker (qa-v128-sw.js controller at launch): offline /Clear/?ch=… boots from the cache fallback and shows 테스터 · 짝 맞추기 · 보통 (goal 14수 이하)',
+      /qa-v128-sw\.js$/.test(ctrlA) && !!banA && /테스터/.test(titleA) && /도전장/.test(titleA) && /짝 맞추기/.test(gameA) && /보통/.test(gameA) && /14수 이하/.test(DA.querySelector('.ch-target-v').textContent || ''),
+      'ctrl=' + ctrlA.split('/').pop() + ' | ' + titleA + ' | ' + gameA + ' | ' + (banA ? DA.querySelector('.ch-target-v').textContent : ''));
+    ck('chflow128 A: served at the queried URL (/Clear/?ch=…) with the v128 app shell (cached index.html carrying __i18nV 128) and the home screen running',
+      !!WA && WA.location.pathname === '/Clear/' && /[?&]ch=/.test(WA.location.search) && DA.documentElement.innerHTML.indexOf("return '128';") >= 0 && !!WA.document.getElementById('todayDate'),
+      (WA && (WA.location.pathname + WA.location.search)).slice(0, 44));
     ck('chflow128 A: banner offers 도전하기 → / 나중에 할게요 and starts focus on #chGo', !!banA && DA.getElementById('chGo').textContent.indexOf('도전하기') === 0 && DA.getElementById('chSkip').textContent.length > 0 && DA.activeElement === DA.getElementById('chGo'), banA ? DA.getElementById('chGo').textContent + ' / ' + DA.getElementById('chSkip').textContent : '');
     if (banA) DA.getElementById('chGo').click();
     await sleep(520);
@@ -2005,34 +2012,41 @@
     await cf128Close(A);
 
     // ---------- B. root "./" entry removed → scoped navShellFor fallback (./index.html shell)
-    await cache.delete('./');
-    var rootGone = !(await cache.match('./'));
+    // (the app shell inside the iframe calls register('./sw.js') on load → flip the registration back to the offline-sim worker first)
+    await sleep(1500);
+    var qa2 = await ensureQa();
+    ck('chflow128 B setup: offline-sim worker controlling again after the app shell\'s own sw.register(\'./sw.js\') call', !!qa2, (navigator.serviceWorker.controller || {}).scriptURL || 'none');
+    var delOk = false;
+    try { delOk = await cache.delete('./'); } catch (e) {}
+    var goneNow = !(await cache.match('./'));
     var idxStill = !!(await cache.match('./index.html'));
-    ck('chflow128 B setup: ./ entry removed from CacheStorage while ./index.html stays (forces the navShellFor scoped fallback → ./index.html)', rootGone && idxStill, 'root=' + !rootGone + ' idx=' + idxStill);
+    ck('chflow128 B setup: ./ entry deleted from CacheStorage while ./index.html stays (forces the navShellFor scoped fallback → ./index.html)', delOk === true && goneNow && idxStill, 'del=' + delOk + ' gone=' + goneNow + ' idx=' + idxStill);
+    var ctrlB = (navigator.serviceWorker.controller || {}).scriptURL || '';
     var B = await cf128Open('./?ch=' + tokB);
     var WB = B.ifr.contentWindow, DB = B.ifr.contentDocument;
     var banB = await waitFor(function () { try { return !!(DB && DB.getElementById('challengeBanner') && DB.getElementById('chTitle')); } catch (e) { return false; } }, 10000, 120);
     var titleB = banB ? DB.getElementById('chTitle').textContent : '';
     var gameB = banB ? DB.querySelector('.ch-game-txt').textContent : '';
-    ck('chflow128 B: with ./ gone, offline /Clear/?ch=… still boots via the scoped SW fallback (cached index.html shell) and shows 지수 · 단어 기억 banner',
-      !!banB && /지수/.test(titleB) && /도전장/.test(titleB) && /단어 기억/.test(gameB) && WB.location.pathname === '/Clear/' && !(await cache.match('./')),
-      titleB + ' | ' + gameB + ' | path=' + (WB ? WB.location.pathname : ''));
+    ck('chflow128 B: with ./ gone and the offline-sim worker controlling, /Clear/?ch=… still boots via the scoped SW fallback (cached index.html shell) and shows 지수 · 단어 기억 banner',
+      /qa-v128-sw\.js$/.test(ctrlB) && goneNow && !!banB && /지수/.test(titleB) && /도전장/.test(titleB) && /단어 기억/.test(gameB) && WB.location.pathname === '/Clear/',
+      'ctrl=' + ctrlB.split('/').pop() + ' gone=' + goneNow + ' | ' + titleB + ' | ' + gameB + ' | path=' + (WB ? WB.location.pathname : ''));
     if (banB) DB.getElementById('chSkip').click();
     await sleep(420);
     ck('chflow128 B: 나중에 할게요 dismisses the banner, cleans ?ch= and leaves the home screen running (todayDate + no banner)',
       !DB.getElementById('challengeBanner') && !/[?&]ch=/.test(WB.location.search) && !!DB.getElementById('todayDate') && !!DB.getElementById('todayDate').textContent,
       'search=' + WB.location.search + ' date=' + (DB.getElementById('todayDate') ? DB.getElementById('todayDate').textContent : ''));
     await cf128Close(B);
-    var idxBack = await cache.match('./index.html');
-    if (idxBack) await cache.put('./', idxBack.clone());
-    ck('chflow128 B: cache ./ entry restored from the index shell copy after the test', !!(await cache.match('./')), '');
+    if (!(await cache.match('./'))) { var idxBack = await cache.match('./index.html'); if (idxBack) await cache.put('./', idxBack.clone()); }
+    ck('chflow128 B: cache ./ entry restored after the test', !!(await cache.match('./')), '');
 
     // ---------- C. unknown path must NOT be served the index shell while offline (scoped fallback)
+    await sleep(1200);
+    var qa3 = await ensureQa();
     var C = await cf128Open('./nonexistent.html');
-    await sleep(900);
+    await sleep(1200);
     var DC = null; try { DC = C.ifr.contentDocument; } catch (e) {}
     var masq = !!(DC && (DC.getElementById('todayDate') || DC.getElementById('challengeBanner')));
-    ck('chflow128 C: offline navigation to an unknown path ./nonexistent.html is NOT answered with the index shell (Response.error → no app runs)', !masq, 'doc=' + (DC ? (DC.title || (DC.documentElement && DC.documentElement.tagName) || 'empty') : 'null'));
+    ck('chflow128 C: with the offline-sim worker controlling, navigation to an unknown path ./nonexistent.html is NOT answered with the index shell (Response.error → no app runs)', !!qa3 && /qa-v128-sw\.js$/.test((navigator.serviceWorker.controller || {}).scriptURL || '') && !masq, 'doc=' + (DC ? (DC.title || 'untitled') : 'null'));
     await cf128Close(C);
 
     // ---------- cleanup: restore the real ./sw.js registration
@@ -2041,7 +2055,7 @@
     try { await navigator.serviceWorker.register('./sw.js', { scope: './' }); } catch (e) {}
     try { await navigator.serviceWorker.ready; } catch (e) {}
     var backCtrl = await waitFor(function () { return navigator.serviceWorker.controller && /\/sw\.js$/.test(navigator.serviceWorker.controller.scriptURL) && !/qa-v128/.test(navigator.serviceWorker.controller.scriptURL); }, 45000, 300);
-    ck('chflow128 cleanup: real ./sw.js is registered again and controls the page (cache mindgarden-v128 + index.html intact)',
+    ck('chflow128 cleanup: real ./sw.js is registered again and controls the page (cache mindgarden-v128 + index.html + ./ intact)',
       !!backCtrl && !!(await cache.match('./index.html')) && !!(await cache.match('./')), (navigator.serviceWorker.controller || {}).scriptURL || 'none');
 
     ck('chflow128: no console errors from the harness frames', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
