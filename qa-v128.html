@@ -1442,7 +1442,7 @@
   //   (v128: 5-min follow-along remaining total time (MM:SS) + next movement preview — normal/paused/final/320/10 langs,
   //    FOUT-safe .crs-go CTA with the webfont loader disabled, layout + contrast in normal / easy+large+dark)
   function v128Secs(t) { var m = /^(\d{2}):(\d{2})$/.exec(String(t == null ? '' : t).trim()); return m ? Number(m[1]) * 60 + Number(m[2]) : NaN; }
-  function v128Rgb(s) {
+  function a128Rgb(s) {
     s = String(s || '');
     var m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s\/]+([\d.]+))?\)/.exec(s);
     if (m) return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] === undefined ? 1 : Number(m[4]) };
@@ -1450,18 +1450,18 @@
     if (m) return { r: Number(m[1]) * 255, g: Number(m[2]) * 255, b: Number(m[3]) * 255, a: m[4] === undefined ? 1 : Number(m[4]) };
     return null;
   }
-  function v128Lum(c) {
+  function a128Lum(c) {
     var f = function (v) { v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
     return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
   }
-  function v128Contrast(W, fg, bg, base) {
-    var a = v128Rgb(fg), b = v128Rgb(bg);
+  function a128Contrast(W, fg, bg, base) {
+    var a = a128Rgb(fg), b = a128Rgb(bg);
     if (!a || !b) return 0;
     if (b.a < 0.999) {
-      var c = v128Rgb(base) || { r: 255, g: 255, b: 255, a: 1 };
+      var c = a128Rgb(base) || { r: 255, g: 255, b: 255, a: 1 };
       b = { r: b.r * b.a + c.r * (1 - b.a), g: b.g * b.a + c.g * (1 - b.a), b: b.b * b.a + c.b * (1 - b.a), a: 1 };
     }
-    var l1 = v128Lum(a), l2 = v128Lum(b);
+    var l1 = a128Lum(a), l2 = a128Lum(b);
     return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
   }
   // cached-index frame with the webfont loader neutered (go() never appends the Google Fonts <link>) → true FOUT / fallback-font state
@@ -1613,9 +1613,9 @@
       // contrast of the next-preview text on its tinted chip (+ the muted label)
       var ncs = Wy.getComputedStyle(dy.getElementById('routNext'));
       var bodyBg = Wy.getComputedStyle(dy.body).backgroundColor;
-      var ratioNext = v128Contrast(Wy, ncs.color, ncs.backgroundColor, bodyBg);
+      var ratioNext = a128Contrast(Wy, ncs.color, ncs.backgroundColor, bodyBg);
       var kcs = Wy.getComputedStyle(dy.getElementById('routRemainK'));
-      var ratioLabel = v128Contrast(Wy, kcs.color, bodyBg);
+      var ratioLabel = a128Contrast(Wy, kcs.color, bodyBg);
       ck('audit128 contrast ' + yl + ' ' + yw + (yo.easy ? ' easy+large+' + yo.theme : ' ' + yo.theme) + ': next-preview chip ≥ 4.5:1 and total-time label ≥ 3.5:1',
         ratioNext >= 4.5 && ratioLabel >= 3.5, 'next=' + ratioNext.toFixed(2) + ' label=' + ratioLabel.toFixed(2) + ' (' + ncs.color + ' on ' + ncs.backgroundColor + ' / body ' + bodyBg + ')');
       Wy.eval('closeRoutine()'); await sleep(180);
