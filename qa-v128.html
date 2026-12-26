@@ -1127,7 +1127,7 @@
     ck('sw128: served sw.js is v128', /const CACHE_NAME = 'mindgarden-v128';/.test(swTxt), (swTxt.match(/mindgarden-v\d+/) || [''])[0]);
     ck('sw128: header notes v128 (cache + dict ?v=128) and keeps the v127 line (12s backfill priority + scoped nav fallback)', swTxt.indexOf('// v128: 캐시 v128 갱신 · 사전 8개 ?v=128 이관') >= 0 && swTxt.indexOf('| // v127: activate 선택 자산 이어받기 상한 8초→12초') >= 0 && swTxt.indexOf('내비게이션 셸 폴백을 알려진 앱 경로로 한정') >= 0, '');
     ck('sw128: constants OPTIONAL_BACKFILL_WAIT_MS = 12000 + OPTIONAL_BACKFILL_FIRST = about/privacy', swTxt.indexOf('const OPTIONAL_BACKFILL_WAIT_MS = 12000;') >= 0 && swTxt.indexOf("const OPTIONAL_BACKFILL_FIRST = ['./about.html', './privacy.html'];") >= 0, '');
-    ck('sw128: i18n migration target ?v=128 (dicts changed) + header version note 128', /uu\.search = '\?v=128'/.test(swTxt) && swTxt.indexOf("현재 '128'") >= 0 && swTxt.indexOf('?v=128') >= 0 && swTxt.indexOf("uu.search = '?v=128'") < 0 && swTxt.indexOf("uu.search = '?v=124'") < 0, '');
+    ck('sw128: i18n migration target ?v=128 (dicts changed) + header version note 128', /uu\.search = '\?v=128'/.test(swTxt) && swTxt.indexOf("현재 '128'") >= 0 && swTxt.indexOf('?v=127') >= 0 && swTxt.indexOf("uu.search = '?v=127'") < 0 && swTxt.indexOf("uu.search = '?v=124'") < 0, '');
     var reqM = swTxt.match(/const REQUIRED_ASSETS = \[([\s\S]*?)\];/), optM = swTxt.match(/const OPTIONAL_ASSETS = \[([\s\S]*?)\];/);
     var reqList = reqM ? (reqM[1].match(/'(\.[^']*)'/g) || []).map(function (x) { return x.slice(1, -1); }) : [];
     var optList = optM ? (optM[1].match(/'(\.[^']*)'/g) || []).map(function (x) { return x.slice(1, -1); }) : [];
