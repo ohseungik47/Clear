@@ -1892,7 +1892,7 @@
     await sleep(640); var sE = stopSample();
     var sentMap = Wc.eval("localStorage.getItem('mindgarden_lb_sent')") || '{}';
     var sentObj = {}; try { sentObj = JSON.parse(sentMap); } catch (e) {}
-    ck('audit129 E4 lbRecordSent: a nickname edited mid-submit still records under the submitted nickname (테스터:stroop:normal = 5), not the new one', okSubE && sentObj['테스터:stroop:normal'] === 5 && sentObj['바뀐이름:stroop:normal'] === undefined, sentMap.slice(0, 120));
+    ck('audit129 E4 lbRecordSent: a nickname edited mid-submit still records under the submitted nickname (테스터:stroop:default = 5), not the new one', okSubE && sentObj['테스터:stroop:default'] === 5 && sentObj['바뀐이름:stroop:default'] === undefined, sentMap.slice(0, 120));
     ck('audit129 E4 submit with mid-flight nickname change: focus never drops to body', sE.indexOf('BODY') < 0 && inModal(), 'samples=' + sE.slice(0, 6).join(',') + '… end=' + focusName());
     Wc.eval("setNickname('테스터'); window.__ctl.submitDelay = 50; closeLeaderboard(); closeGames();"); await sleep(200);
 
