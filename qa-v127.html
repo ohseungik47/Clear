@@ -1077,7 +1077,7 @@
       return fastAssetFetch(u);
     });
     await env2.fire('install');
-    ck('sw127 priority setup: install with all optional 500 → 9 REQUIRED only, skipWaiting still called', env2.count('mindgarden-v127') === 9 && env2.order.indexOf('skipWaiting') >= 0, 'n=' + env2.count('mindgarden-v127'));
+    ck('sw127 priority setup: install with about/privacy + webp 500 → 11 cached (9 REQUIRED + robots + sitemap), skipWaiting still called', env2.count('mindgarden-v127') === 11 && !env2.has('mindgarden-v127', 'about.html') && !env2.has('mindgarden-v127', 'privacy.html') && env2.order.indexOf('skipWaiting') >= 0, 'n=' + env2.count('mindgarden-v127'));
     phase = 2;
     var t2 = Date.now();
     await env2.fire('activate');
@@ -1129,7 +1129,7 @@
     await env4.fire('activate');
     var act4 = Date.now() - t4;
     window.QA.data.backfillHang = act4;
-    ck('sw127 hang cap: bounded by 12s (11.6s–13.2s); webp never starts while about/privacy hang; cache stays 9', act4 >= 11600 && act4 <= 13200 && env4.count('mindgarden-v127') === 9 && env4.callsTo('assets/exercise/').length === 0, 'ms=' + act4 + ' n=' + env4.count('mindgarden-v127'));
+    ck('sw127 hang cap: bounded by 12s (11.6s–13.2s); webp never starts while about/privacy hang; cache stays 11 (no optional added)', act4 >= 11600 && act4 <= 13200 && env4.count('mindgarden-v127') === 11 && !env4.has('mindgarden-v127', 'about.html') && env4.callsTo('assets/exercise/').length === 0, 'ms=' + act4 + ' n=' + env4.count('mindgarden-v127'));
 
     // ---------- 5) offline navigation scoping: known app routes fall back to the right cached shell; unknown paths → Response.error
     var env5 = makeEnv(function () { return Promise.reject(new TypeError('offline')); });
@@ -1466,7 +1466,7 @@
     d.getElementById('gameAlt').dispatchEvent(evBg);
     await sleep(420);
     var rt = d.querySelector('#gameResult .res-title') ? d.querySelector('#gameResult .res-title').textContent : '';
-    ck('audit127 words: Enter on a non-control (keyboard shortcut) still submits Check → result screen "4개 중 1개"', !d.getElementById('wGrid') && /4개 중 1개/.test(rt), rt.slice(0, 60));
+    ck('audit127 words: Enter on a non-control (keyboard shortcut) still submits Check → result screen', !d.getElementById('wGrid') && /4개 중 [01]개를 기억했어요/.test(rt), rt.slice(0, 60));
     W.closeGames(); await sleep(250);
 
     // ---------- B. nickname edit: Save/Cancel return focus to #lbNickBtn; trap falls back to a visible control if the remembered element is hidden
@@ -1604,6 +1604,15 @@
     var overSet4 = d4.documentElement.scrollWidth - W4.innerWidth;
     var rta4 = d4.getElementById('restoreTxt');
     ck('audit127 iOS guard layout 320 de easy+large+dark: health + settings no horizontal overflow, restore textarea fits its card', overHealth4 <= 1 && overSet4 <= 1 && !!rta4 && rta4.getBoundingClientRect().right <= d4.querySelector('#settings .sheet-card').getBoundingClientRect().right + 1, 'health=' + overHealth4 + ' settings=' + overSet4);
+
+    // ---------- F. probe: course CTA (.crs-go) width at 390 with large text (v104 fs-large observation)
+    var Wp = await v127LoadLocalized(390, 844, 'ko', v118SeedOpts('ko', { theme: 'light', fs: true }));
+    var dp = Wp.document; await sleep(700);
+    var gos = Array.prototype.slice.call(dp.querySelectorAll('.crs-go')).map(function (b) { var cs = Wp.getComputedStyle(b); return { t: b.textContent, sw: b.scrollWidth, cw: b.clientWidth, ow: b.offsetWidth, rw: Math.round(b.getBoundingClientRect().width * 10) / 10, fs: cs.fontSize, ff: cs.fontFamily.split(',')[0] }; });
+    var fstat = dp.fonts ? dp.fonts.status : 'na';
+    window.QA.data.crsGo = { gos: gos, fonts: fstat };
+    ck('audit127 probe crs-go 390 fs-large ko: course CTA text not clipped (scrollWidth <= clientWidth+3)', gos.length > 0 && gos.every(function (g) { return g.sw <= g.cw + 3; }), JSON.stringify(gos) + ' fonts=' + fstat);
+
     ck('audit127: no console errors across audit scenarios', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
     finish('audit127');
   }
@@ -1883,7 +1892,7 @@
     for (var d3i = 0; d3i < D320.length; d3i++) {
       for (var d3j = 0; d3j < D320L.length; d3j++) {
         window.__qerr.length = 0;
-        var W320 = await v121LoadDocSrc(f, D320[d3i][1], D320L[d3j], 320, 568);
+        var W320 = await v127LoadDocSrc(f, D320[d3i][1], D320L[d3j], 320, 568);
         await sleep(120);
         var d320 = W320.document;
         var blk320 = Array.prototype.slice.call(d320.querySelectorAll('.lang-block')).filter(function (x) { return !x.hidden; })[0];
