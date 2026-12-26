@@ -1612,7 +1612,8 @@
         'over=' + over + ' cardOver=' + cardOver + ' clipNext=' + clipNext + ' clipRem=' + clipRem + ' remW=' + Math.round(rr.width) + ' nextH=' + Math.round(nr.height));
       // contrast of the next-preview text on its tinted chip (+ the muted label)
       var ncs = Wy.getComputedStyle(dy.getElementById('routNext'));
-      var bodyBg = Wy.getComputedStyle(dy.body).backgroundColor;
+      var rootBg = Wy.getComputedStyle(dy.documentElement).backgroundColor;
+      var bodyBg = (a128Rgb(rootBg) && a128Rgb(rootBg).a > 0.5) ? rootBg : Wy.getComputedStyle(dy.body).backgroundColor;
       var ratioNext = a128Contrast(Wy, ncs.color, ncs.backgroundColor, bodyBg);
       var kcs = Wy.getComputedStyle(dy.getElementById('routRemainK'));
       var ratioLabel = a128Contrast(Wy, kcs.color, bodyBg);
