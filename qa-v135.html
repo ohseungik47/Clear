@@ -4555,6 +4555,33 @@
         }
         WF.closeGames(); await sleep(40);
       }
+    } else if (D === 'first') {
+      var langs3 = (qs.get('langs') || 'ko,en,de').split(',');
+      var G3 = ['memory', 'touch', 'digits', 'diff', 'stroop', 'seq', 'words', 'calc', 'speed', 'trail', 'nback', 'pattern'];
+      var CTL3 = { memory: '#memoryGrid .mcard', touch: '#schGrid .numcell', digits: '#digitPad button', diff: '#diffGrid .diffcell', stroop: '#gameAlt .stbtns .swbtn', seq: '#seqPads .pad', words: '#wOk', calc: '#gameAlt .calc-btn', speed: '#spAnswer .sp-shape-btn', trail: '#trailGrid .trcell', nback: '#nbYes, #nbNo', pattern: '#ptGrid .pt-tile' };
+      var cfgs3 = (qs.get('cfg') || '320triple,390').split(',');
+      for (var c3i = 0; c3i < cfgs3.length; c3i++) {
+        var c3 = cfgs3[c3i] === '390' ? { n: '390', w: 390, h: 844, opt: { theme: 'light' } } : { n: '320triple', w: 320, h: 568, opt: { theme: 'dark', easy: true, fs: true } };
+        for (var l3i = 0; l3i < langs3.length; l3i++) {
+          var l3 = langs3[l3i];
+          var W3 = await v135LoadLocalized(c3.w, c3.h, l3, v118SeedOpts(l3, c3.opt));
+          var d3 = W3.document;
+          W3.eval("lbIsConfigured = function () { return false; };");
+          for (var g3i = 0; g3i < G3.length; g3i++) {
+            var g3 = G3[g3i];
+            await openGameQuick135(W3, g3, d3);
+            if (g3 === 'speed') await waitFor(function () { return !!d3.querySelector('#spAnswer .sp-shape-btn'); }, 4500, 60);
+            else if (g3 === 'digits') await waitFor(function () { return !!d3.getElementById('digitPad'); }, 1200, 60);
+            else if (g3 === 'words') await waitFor(function () { return !!d3.getElementById('wOk'); }, 4000, 60);
+            else if (g3 === 'pattern') await waitFor(function () { return W3.eval('ptInput') === true; }, 4000, 60);
+            await sleep(120);
+            var f3 = J(W3.eval("(function(){ var vh = innerHeight, vw = innerWidth; var gs = document.getElementById('gameScreen'); function B(el){ if (!el) return null; var r = el.getBoundingClientRect(); return { t: Math.round(r.top), b: Math.round(r.bottom), l: Math.round(r.left), r: Math.round(r.right), h: Math.round(r.height), w: Math.round(r.width) }; } var alt = document.getElementById('gameAlt'); var ctl = Array.prototype.slice.call(document.querySelectorAll(" + JSON.stringify(CTL3[g3]) + ")); var out = { vh: vh, vw: vw, over: gs.scrollWidth - gs.clientWidth, pageOver: document.documentElement.scrollWidth - vw, scrollH: gs.scrollHeight, barB: B(document.querySelector('#gameScreen .gs-bar')).b, lab: B(document.getElementById('gameLabelText')), hud: B(document.querySelector('#gameAlt .g-hud')), prog: B(document.querySelector('#gameAlt .g-progress')), hint: B(document.querySelector('#gameAlt .alt-hint')), alt: B(alt && alt.innerHTML.length > 20 ? alt : null), grid: B(document.getElementById('memoryGrid')), focus: B(document.getElementById('gameFocus')), note: B(document.getElementById('gameNote')), foot: B(document.querySelector('#gameScreen .game-view-foot, #gameScreen .game-footer, #gameScreen .game-box > .game-footer')), nCtl: ctl.length, ctlFirst: ctl.length ? B(ctl[0]) : null, ctlLast: ctl.length ? B(ctl[ctl.length - 1]) : null, ctlAllIn: ctl.length ? ctl.every(function(x){ var r = x.getBoundingClientRect(); return r.top >= -1 && r.top < vh && r.bottom <= vh + 0.5; }) : false, ctlTopIn: ctl.length ? ctl.some(function(x){ var r = x.getBoundingClientRect(); return r.top >= -1 && r.top < vh; }) : false, ctlTxt: ctl.slice(0, 4).map(function(x){ return (x.textContent || '').trim().slice(0, 16); }).join('|') }; var bad = []; var all = gs.querySelectorAll('#gameView *'); for (var i = 0; i < all.length; i++) { var e = all[i], r = e.getBoundingClientRect(); if (r.width === 0 || r.height === 0) continue; if (getComputedStyle(e).display === 'none' || getComputedStyle(e).visibility === 'hidden') continue; if (r.right > vw + 1 || r.left < -1) bad.push((String(e.className).slice(0, 28) || e.tagName) + ':' + Math.round(r.left) + '..' + Math.round(r.right)); if (e.scrollWidth > e.clientWidth + 1 && !/gpicks|gs-body|gameScreen/.test(String(e.id) + ' ' + String(e.className))) bad.push('sw:' + (String(e.className).slice(0, 24) || e.tagName) + ':' + (e.scrollWidth - e.clientWidth)); } out.wide = bad.slice(0, 8); return JSON.stringify(out); })()"));
+            out['first_' + c3.n + '_' + l3 + '_' + g3] = f3;
+            W3.clearGameTimers();
+          }
+          W3.closeGames(); await sleep(40);
+        }
+      }
     }
     window.QA.data.diag = out;
     for (var k in out) if (Object.prototype.hasOwnProperty.call(out, k)) log('DIAG ' + k + ' ' + JSON.stringify(out[k]));
