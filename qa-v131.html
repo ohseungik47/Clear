@@ -1736,8 +1736,8 @@
     ck('audit131 E2 hierarchy: res-primary comes BEFORE the secondary actions (복사 · 도전장 · 순위표) and res-actions has 3 buttons', !!acts && (rc.querySelector('.res-primary').compareDocumentPosition(acts) & 4) !== 0 && acts.querySelectorAll('button').length === 3, acts ? acts.querySelectorAll('button').length + ' buttons' : 'missing');
     var actR = acts ? Array.prototype.map.call(acts.querySelectorAll('button'), function (b) { return b.getBoundingClientRect(); }) : [];
     var actW = actR.map(function (r) { return Math.round(r.width); });
-    var actT = actR.map(function (r) { return Math.round(r.top); });
-    ck('audit131 E3 secondary actions are a 3-up row at 390px (same top, equal widths, each >= 80px wide, >= 44px tall)', actR.length === 3 && Math.max.apply(null, actT) - Math.min.apply(null, actT) <= 1 && Math.max.apply(null, actW) - Math.min.apply(null, actW) <= 1 && Math.min.apply(null, actW) >= 80 && Math.min.apply(null, actR.map(function (r) { return r.height; })) >= 44, actW.join(',') + ' tops=' + actT.join(',') + ' h=' + actR.map(function (r) { return Math.round(r.height); }).join(','));
+    var actL = actR.map(function (r) { return Math.round(r.left); });
+    ck('audit131 E3 secondary actions are 3 stacked full-width rows at 390px (same left/width ≥ 250px, equal 7px gap, each ≥ 44px tall)', actR.length === 3 && Math.max.apply(null, actL) - Math.min.apply(null, actL) <= 1 && Math.max.apply(null, actW) - Math.min.apply(null, actW) <= 1 && Math.min.apply(null, actW) >= 250 && Math.abs((actR[2].top - actR[1].bottom) - (actR[1].top - actR[0].bottom)) <= 1 && actR[1].top >= actR[0].bottom - 0.5 && actR[2].top >= actR[1].bottom - 0.5 && Math.min.apply(null, actR.map(function (r) { return r.height; })) >= 44, actW.join(',') + ' lefts=' + actL.join(',') + ' h=' + actR.map(function (r) { return Math.round(r.height); }).join(','));
     var statRects = rc ? Array.prototype.map.call(rc.querySelectorAll('.res-stats .res-stat'), function (x) { return x.getBoundingClientRect(); }) : [];
     var statOver = rc ? Array.prototype.filter.call(rc.querySelectorAll('.res-stats .res-stat'), function (x) { return x.scrollWidth > x.clientWidth + 1; }).length : 9;
     ck('audit131 E4 stat tiles: 2 equal tiles on row 1 + the 3rd spanning the full width below (no ragged 2+1 gap), no tile text overflow', statRects.length === 3 && statOver === 0 && Math.abs(statRects[0].width - statRects[1].width) <= 1 && Math.abs(statRects[0].top - statRects[1].top) <= 1 && statRects[2].top >= statRects[0].bottom - 1 && statRects[2].width >= statRects[0].width * 1.9, statRects.map(function (r) { return Math.round(r.width) + '@' + Math.round(r.top); }).join(' ') + ' over=' + statOver);
@@ -1951,17 +1951,17 @@
     Wi.eval("lbIsConfigured = function () { return false; };");
     Wi.eval('openGames()'); await sleep(360);
     var ti = di.querySelector('#gameScreen .gs-title');
-    ck('audit131 I1 390 normal ko hub: title fits at full size with its icon (no tight / wrap, no inline font-size)', !!ti && !ti.classList.contains('tight') && !ti.classList.contains('wrap') && ti.style.fontSize === '' && Wi.getComputedStyle(ti.querySelector('.ci')).display !== 'none' && ti.scrollWidth <= ti.clientWidth + 1, ti ? ti.className + '|' + ti.scrollWidth + '/' + ti.clientWidth : 'missing');
+    ck('audit131 I1 390 normal ko hub: title fits at full size with its icon (no tight / wrap, no inline font-size)', !!ti && !ti.classList.contains('gs-tight') && !ti.classList.contains('gs-wrap') && ti.style.fontSize === '' && Wi.getComputedStyle(ti.querySelector('.ci')).display !== 'none' && ti.scrollWidth <= ti.clientWidth + 1, ti ? ti.className + '|' + ti.scrollWidth + '/' + ti.clientWidth : 'missing');
     Wi.eval("document.querySelector('#gameScreen .gs-title').innerHTML = icoEmoji('🧠 ' + 'Juegos mentales largos extra'); fitGsTitle();");
     var ti2 = di.querySelector('#gameScreen .gs-title');
     var fs2 = parseFloat(Wi.getComputedStyle(ti2).fontSize);
-    ck('audit131 I2 a long title at 390 (simulated) is fitted: icon dropped → font shrunk within 13–18.5px or clean wrap — never clipped', ti2.scrollWidth <= ti2.clientWidth + 1 && (ti2.classList.contains('wrap') || (fs2 < 19 && fs2 >= 13)), 'fs=' + fs2 + ' cls=' + ti2.className + ' w=' + ti2.scrollWidth + '/' + ti2.clientWidth);
+    ck('audit131 I2 a long title at 390 (simulated) is fitted: icon dropped → font shrunk within 13–18.5px or clean wrap — never clipped', ti2.scrollWidth <= ti2.clientWidth + 1 && (ti2.classList.contains('gs-wrap') || (fs2 < 19 && fs2 >= 13)), 'fs=' + fs2 + ' cls=' + ti2.className + ' w=' + ti2.scrollWidth + '/' + ti2.clientWidth);
     Wi.eval('showHub();'); await sleep(140);
     var ti3 = di.querySelector('#gameScreen .gs-title');
-    ck('audit131 I3 fitGsTitle resets the previous inline font-size + tight/wrap when the title changes back', ti3.style.fontSize === '' && !ti3.classList.contains('tight') && !ti3.classList.contains('wrap') && ti3.scrollWidth <= ti3.clientWidth + 1, ti3.className + ' fs=' + ti3.style.fontSize + ' w=' + ti3.scrollWidth + '/' + ti3.clientWidth);
+    ck('audit131 I3 fitGsTitle resets the previous inline font-size + tight/wrap when the title changes back', ti3.style.fontSize === '' && !ti3.classList.contains('gs-tight') && !ti3.classList.contains('gs-wrap') && ti3.scrollWidth <= ti3.clientWidth + 1, ti3.className + ' fs=' + ti3.style.fontSize + ' w=' + ti3.scrollWidth + '/' + ti3.clientWidth);
     Wi.eval("document.querySelector('#gameScreen .gs-title').textContent = 'Приветмирприветмирпривет'; fitGsTitle();");
     var tw = di.querySelector('#gameScreen .gs-title');
-    ck('audit131 I4 a single word longer than the box falls back to .wrap (clean 2 lines inside the box) — no clipped text', tw.classList.contains('wrap') && tw.scrollWidth <= tw.clientWidth + 1 && v131LineInfo(Wi, tw.firstChild).length <= 2, tw.className + ' w=' + tw.scrollWidth + '/' + tw.clientWidth + ' lines=' + v131LineInfo(Wi, tw.firstChild).length);
+    ck('audit131 I4 a single word longer than the box falls back to .wrap (clean 2 lines inside the box) — no clipped text', tw.classList.contains('gs-wrap') && tw.scrollWidth <= tw.clientWidth + 1 && v131LineInfo(Wi, tw.firstChild).length <= 2, tw.className + ' w=' + tw.scrollWidth + '/' + tw.clientWidth + ' lines=' + v131LineInfo(Wi, tw.firstChild).length);
     Wi.eval('showHub();'); await sleep(80);
     Wi.eval("openGames('trail')"); await sleep(300);
     Wi.eval('setFs(1)'); await sleep(300);
@@ -2270,29 +2270,31 @@
     for (var i = 0; i < el.childNodes.length; i++) { var n = el.childNodes[i]; if (n.nodeType === 3 && String(n.nodeValue || '').replace(/\s+/g, '')) out.push(n); }
     return out.length ? out[out.length - 1] : null;
   }
-  function v131LineInfo(W, node) {
-    var doc = W.document, txt = String(node.nodeValue || ''), lines = [], cur = null;
+  function v131CharInfo(W, node) {
+    var doc = W.document, txt = String(node.nodeValue || ''), lines = [], cur = null, cw = {};
     for (var i = 0; i < txt.length; i++) {
-      var ch = txt.charAt(i);
-      if (/\s/.test(ch)) continue;
+      if (/\s/.test(txt.charAt(i))) continue;
       var r = doc.createRange(); r.setStart(node, i); r.setEnd(node, i + 1);
       var rect = r.getBoundingClientRect();
       if (!rect || rect.height < 1) continue;
-      if (!cur || Math.abs(rect.top - cur.top) > 3) { cur = { top: rect.top, left: rect.left, right: rect.right, first: i, last: i, text: ch, h: rect.height }; lines.push(cur); }
-      else { cur.left = Math.min(cur.left, rect.left); cur.right = Math.max(cur.right, rect.right); cur.last = i; cur.text += ch; }
+      cw[i] = rect.width;
+      if (!cur || Math.abs(rect.top - cur.top) > 3) { cur = { top: rect.top, left: rect.left, right: rect.right, first: i, last: i, text: txt.charAt(i), h: rect.height }; lines.push(cur); }
+      else { cur.left = Math.min(cur.left, rect.left); cur.right = Math.max(cur.right, rect.right); cur.last = i; cur.text += txt.charAt(i); }
     }
-    return lines;
+    return { txt: txt, lines: lines, cw: cw };
   }
+  function v131LineInfo(W, node) { return v131CharInfo(W, node).lines; }
+  // breaks inside a word are only tolerated when the word itself (sum of its glyph widths) is wider than the box
   function v131Breaks(W, node, boxW) {
-    var txt = String(node.nodeValue || ''), lines = v131LineInfo(W, node), bad = [];
+    var ci = v131CharInfo(W, node), txt = ci.txt, lines = ci.lines, bad = [];
     for (var li = 1; li < lines.length; li++) {
       var a = lines[li - 1].last, b = lines[li].first;
       if (/\s/.test(txt.slice(a + 1, b))) continue;
       var ws = b; while (ws > 0 && !/\s/.test(txt.charAt(ws - 1))) ws--;
       var we = b; while (we < txt.length && !/\s/.test(txt.charAt(we))) we++;
-      var r = W.document.createRange(); r.setStart(node, ws); r.setEnd(node, we);
-      var wRect = r.getBoundingClientRect();
-      if (wRect.width > boxW + 1) continue; // the word alone is wider than the box — unavoidable break
+      var ww = 0;
+      for (var k = ws; k < we; k++) ww += (ci.cw[k] || 0);
+      if (ww > boxW + 1) continue; // unavoidable: the word alone is wider than the box
       bad.push(txt.slice(ws, we));
     }
     return { lines: lines, bad: bad };
@@ -2328,11 +2330,11 @@
       window.QA.data.hdr.push(info);
       var zoom = parseFloat(W.getComputedStyle(d.body).zoom) || 1;
       var fitsBox = title.scrollWidth <= title.clientWidth + 1 && tR.right <= W.innerWidth + 0.5 && tR.left >= -0.5;
-      var cleanWrap = br.bad.length === 0 && lines.length <= 2 && (lines.length === 1 || title.classList.contains('wrap'));
+      var cleanWrap = br.bad.length === 0 && lines.length <= 2 && (lines.length === 1 || title.classList.contains('gs-wrap'));
       var noOverlap = bR.right <= tR.left + 0.5 && tR.right <= sR.left + 0.5 && sR.right <= xR.left + 0.5 && xR.right <= W.innerWidth + 0.5 && bR.left >= -0.5;
-      var bigEnough = bR.width * zoom >= 43.9 && bR.height * zoom >= 43.9 && sR.width * zoom >= 43.9 && sR.height * zoom >= 43.9 && xR.width * zoom >= 43.9 && xR.height * zoom >= 43.9;
+      var bigEnough = bR.width >= 43.9 && bR.height >= 43.9 && sR.width >= 43.9 && sR.height >= 43.9 && xR.width >= 43.9 && xR.height >= 43.9; // getBoundingClientRect is already in rendered (zoomed) px
       var readable = parseFloat(W.getComputedStyle(title).fontSize) >= 13;
-      var icoOk = title.classList.contains('tight') ? (W.getComputedStyle(title.querySelector('.ci')).display === 'none') : true;
+      var icoOk = title.classList.contains('gs-tight') ? (W.getComputedStyle(title.querySelector('.ci')).display === 'none') : true;
       ck(tag + ' title fits (no clipped text, ' + lines.length + ' line' + (lines.length === 1 ? '' : 's') + ', clean breaks)',
         fitsBox && cleanWrap && readable && icoOk, 'txt="' + info.txt + '" lines=' + lines.length + ' bad=' + info.bad + ' cls=' + info.cls + ' fs=' + info.fs + ' tw=' + info.titleW + '/' + info.scrollW);
       ck(tag + ' no overlap with back / sound / × and every bar button ≥44px (at zoom)',
@@ -2342,16 +2344,20 @@
       var tag = 'hdr131 ' + lang + ' ' + cfg.n + ' result:';
       var acts = d.querySelectorAll('#gameResult .res-actions .res-act');
       var rc = d.querySelector('#gameResult .res-card');
-      if (!rc || acts.length !== 3) { ck(tag + ' 3 secondary action tiles present', false, 'n=' + acts.length); return; }
+      if (!rc || acts.length !== 3) { ck(tag + ' 3 secondary action rows present', false, 'n=' + acts.length); return; }
       var rects = Array.prototype.map.call(acts, function (b) { return b.getBoundingClientRect(); });
-      var tops = rects.map(function (r) { return v131R2(r.top); }), ws = rects.map(function (r) { return v131R2(r.width); }), hs = rects.map(function (r) { return v131R2(r.height); });
-      var oneRow = Math.max.apply(null, tops) - Math.min.apply(null, tops) <= 1;
+      var ws = rects.map(function (r) { return v131R2(r.width); }), hs = rects.map(function (r) { return v131R2(r.height); });
+      var lefts = rects.map(function (r) { return v131R2(r.left); });
       var equalW = Math.max.apply(null, ws) - Math.min.apply(null, ws) <= 1;
-      var equalH = Math.max.apply(null, hs) - Math.min.apply(null, hs) <= 1;
+      var aligned = Math.max.apply(null, lefts) - Math.min.apply(null, lefts) <= 1;
+      var stacked = rects[1].top >= rects[0].bottom - 0.5 && rects[2].top >= rects[1].bottom - 0.5;
+      var gaps = [v131R2(rects[1].top - rects[0].bottom), v131R2(rects[2].top - rects[1].bottom)];
+      var evenGap = Math.abs(gaps[0] - gaps[1]) <= 1;
       var zoom = parseFloat(W.getComputedStyle(d.body).zoom) || 1;
       var rcR = rc.getBoundingClientRect();
       var inside = rects.every(function (r) { return r.left >= rcR.left - 0.5 && r.right <= rcR.right + 0.5 && r.top >= rcR.top - 0.5; });
-      var labels = [], nLines = [], bads = [], over = 0, centered = true, iconOk = true, emoji = false, icoAbove = true;
+      var minH = Math.min.apply(null, hs); // rendered px (getBoundingClientRect includes body zoom)
+      var labels = [], nLines = [], bads = [], over = 0, iconOk = true, emoji = false, inlineIc = true;
       Array.prototype.forEach.call(acts, function (b) {
         var ico = b.querySelector('.res-act-ico'), lbl = b.querySelector('.res-act-lbl');
         if (!ico || !lbl) { iconOk = false; return; }
@@ -2364,14 +2370,14 @@
         nLines.push(li.length); if (br.bad.length) bads.push(br.bad.join('+'));
         if (lbl.scrollWidth > lbl.clientWidth + 1) over++;
         if (b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1) over++;
-        var lR = lbl.getBoundingClientRect(), bR = b.getBoundingClientRect(), iR = ico.getBoundingClientRect();
-        if (Math.abs((lR.left + lR.right) / 2 - (bR.left + bR.right) / 2) > 2.5) centered = false;
-        if (iR.bottom > lR.top + 1.5) icoAbove = false;
+        var iR = ico.getBoundingClientRect(), lR = lbl.getBoundingClientRect(), bR = b.getBoundingClientRect();
+        if (iR.right > lR.left + 1.5) inlineIc = false;
+        if (Math.abs((iR.top + iR.bottom) / 2 - (bR.top + bR.bottom) / 2) > 3) inlineIc = false;
       });
-      var okAll = oneRow && equalW && equalH && inside && Math.min.apply(null, hs) * zoom >= 43.9 && Math.max.apply(null, nLines) <= 2 && bads.length === 0 && over === 0 && centered && iconOk && !emoji && icoAbove;
-      window.QA.data.res.push({ lang: lang, cfg: cfg.n, labels: labels, lines: nLines, hs: hs, ws: ws, bad: bads.join(','), over: over, zoom: zoom });
-      ck(tag + ' 3 equal icon-over-label tiles on one row, ≥44px, label ≤2 lines, clean breaks, no overflow, centered',
-        okAll, 'w=' + ws.join('/') + ' h=' + hs.join('/') + ' lines=' + nLines.join('/') + ' bad=[' + bads.join(',') + '] over=' + over + ' centered=' + centered + ' icon=' + iconOk + ' emoji=' + emoji + ' above=' + icoAbove + ' inside=' + inside + ' labels="' + labels.join(' | ') + '"');
+      var okAll = equalW && aligned && stacked && evenGap && inside && minH >= 43.9 && Math.max.apply(null, nLines) <= 2 && bads.length === 0 && over === 0 && iconOk && !emoji && inlineIc;
+      window.QA.data.res.push({ lang: lang, cfg: cfg.n, labels: labels, lines: nLines, hs: hs, ws: ws, bad: bads.join(','), over: over, zoom: zoom, gaps: gaps.join('/') });
+      ck(tag + ' 3 stacked full-width action rows: equal width, left-aligned, even gap, ≥44px tall, icon left of centered label, label ≤2 lines with clean word breaks, no overflow',
+        okAll, 'w=' + ws.join('/') + ' h=' + hs.join('/') + ' gaps=' + gaps.join('/') + ' lines=' + nLines.join('/') + ' bad=[' + bads.join(',') + '] over=' + over + ' icon=' + iconOk + ' emoji=' + emoji + ' inlineIc=' + inlineIc + ' inside=' + inside + ' labels="' + labels.join(' | ') + '"');
       var again = rc.querySelector('.res-primary .res-again');
       ck(tag + ' 다시 하기 primary button is localized and present', !!again && norm(again.textContent).length >= 3 && norm(again.textContent).indexOf('🔄') === 0, again ? norm(again.textContent) : 'missing');
       return { again: again ? norm(again.textContent) : '' };

@@ -910,7 +910,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .gs-bar { gap: 10px; flex-wrap: nowrap; }
   .gs-back { white-space: nowrap; padding: 10px 14px; font-size: 15px; flex: none; }
   /* v131: 제목은 기본 한 줄(nowrap) — 단어 중간에서 끊기지 않게 keep-all, 넘치면 말줄임 대신 JS fitGsTitle()이 아이콘 제거·축소·단어 경계 줄바꿈으로 맞춰요 */
-  .gs-title { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.18; word-break: keep-all; overflow-wrap: normal; font-size: 19px; }
+  .gs-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.18; word-break: keep-all; overflow-wrap: normal; font-size: 19px; }
   #gamesHub, #gameView { display: none; }
   #gamesHub.active, #gameView.active { display: block; animation: fadeUp .28s cubic-bezier(.2,.8,.2,1); }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } }
@@ -4522,9 +4522,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   /* =====================================================================
      v131 · 게임 화면 상단 제목 맞춤 · 결과 카드 보조 동작 타일 · 미로/다른하나/패턴 업글
      ===================================================================== */
-  /* 1) 상단 제목: 기본 한 줄 · 단어 경계 유지. fitGsTitle()이 .tight(아이콘 숨김) / .wrap(단어 경계 두 줄)을 붙여요 */
-  .gs-title.tight > .ci { display: none; }
-  .gs-title.wrap { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.16; }
+  /* 1) 상단 제목: 기본 한 줄 · 단어 경계 유지. fitGsTitle()이 .gs-tight(아이콘 숨김) / .gs-wrap(단어 경계 두 줄)을 붙여요
+     (v131b: 클래스 이름을 페이지 컨테이너 .wrap 과 겹치지 않게 gs- 접두사로 — .wrap 은 max-width 480·padding 36/16/124 를 갖고 있어요) */
+  .gs-title.gs-tight > .ci { display: none; }
+  .gs-title.gs-wrap { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.16; }
   /* 2) 확대(Easy·큰 글자 = 줌 1.07~1.16)에서도 상단 바가 제목 자리를 확보하도록 좁은 화면에서만 압축 — 버튼은 44px 이상 유지 */
   @media (max-width: 480px) {
     html.fs-large .gs-bar, html.easy-mode .gs-bar { gap: 5px; padding-left: 8px; padding-right: 8px; }
@@ -4535,18 +4536,18 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   @media (max-width: 380px) {
     .gs-title { font-size: 14px; }
   }
-  /* 3) 결과 카드 보조 동작 3개: 아이콘 위 · 짧은 라벨 아래 타일 (같은 폭·같은 높이·가운데 정렬) */
-  .res-actions { display: flex; align-items: stretch; gap: 8px; width: 100%; }
-  .gscreen .game-btn.res-act { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: auto; min-width: 0; min-height: 66px; padding: 8px 5px 7px; font-size: 12.5px; font-weight: 700; line-height: 1.22; text-align: center; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; border-radius: 16px; color: var(--ink); border-color: color-mix(in srgb, var(--line) 88%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 96%, #fff), color-mix(in srgb, var(--surface) 86%, var(--bg))); box-shadow: 0 2px 0 rgba(0,0,0,.05), 0 10px 18px -14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.6); }
+  /* 3) 결과 카드 보조 동작 3개: 한 줄 전체 폭 동작 행(아이콘 + 라벨) — 긴 단어(Leaderboard·Clasificación·herausfordern·
+        Скопировать)도 단어 중간에서 끊기지 않고, 모든 언어·폭·확대에서 같은 모양으로 정렬돼요 */
+  .res-actions { display: flex; flex-direction: column; align-items: stretch; gap: 7px; width: 100%; }
+  .gscreen .game-btn.res-act { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 9px; width: 100%; min-width: 0; min-height: 48px; padding: 9px 12px; font-size: 14px; font-weight: 700; line-height: 1.25; text-align: center; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; border-radius: 16px; color: var(--ink); border-color: color-mix(in srgb, var(--line) 88%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 96%, #fff), color-mix(in srgb, var(--surface) 86%, var(--bg))); box-shadow: 0 2px 0 rgba(0,0,0,.05), 0 10px 18px -14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.6); }
   .gscreen .game-btn.res-act .res-act-ico { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex: none; }
   .gscreen .game-btn.res-act .res-act-ico .ci { width: 22px; height: 22px; vertical-align: 0; }
-  .gscreen .game-btn.res-act .res-act-lbl { display: block; max-width: 100%; }
+  .gscreen .game-btn.res-act .res-act-lbl { display: block; min-width: 0; max-width: 100%; }
   .gscreen .game-btn.res-act.res-share { border-color: color-mix(in srgb, var(--mint) 42%, var(--line)); }
   .gscreen .game-btn.res-act.res-ch-btn { border-color: color-mix(in srgb, var(--accent) 48%, var(--line)); background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 15%, var(--surface)), color-mix(in srgb, var(--surface) 88%, var(--bg))); }
   .gscreen .game-btn.res-act.res-share.copied, .gscreen .game-btn.res-act.res-ch-btn.copied { border-color: var(--mint); color: var(--mint); }
   @media (max-width: 360px) {
-    .gscreen .game-btn.res-act { min-height: 64px; padding-left: 3px; padding-right: 3px; font-size: 12px; }
-    .gscreen .game-btn.res-act .res-act-ico, .gscreen .game-btn.res-act .res-act-ico .ci { width: 20px; height: 20px; }
+    .gscreen .game-btn.res-act { min-height: 46px; padding: 8px 8px; font-size: 13.5px; gap: 7px; }
   }
   /* 4) 다른 하나 찾기: 한 번 틀린 칸(확정 배제)은 흐리게 + ✕ */
   .diffcell.ruled { opacity: .42; filter: grayscale(.75); cursor: default; box-shadow: none; }
@@ -6596,23 +6597,30 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   // v131: 게임 화면 상단 제목 맞춤 — 좁은 화면·확대(줌)에서 '두뇌 게/임'처럼 단어 중간에서 끊기던 문제를 없애요.
   //   ① 기본 크기로 한 줄에 들어가면 그대로  ② 안 들어가면 장식 아이콘(.tight) 빼고  ③ 그래도 길면 13px까지 줄이고
   //   ④ 그래도 안 들어가면 단어 경계에서 깔끔하게 두 줄(.wrap). 버튼(뒤로·소리·닫기)은 건드리지 않아 겹치지 않아요.
+  let gsFitTimers = [];
   function fitGsTitle() {
     const el = document.querySelector('#gameScreen .gs-title');
-    if (!el) return;
+    if (!el || !el.clientWidth) return; // hidden screen: nothing to measure (measured again when opened)
     try {
-      el.classList.remove('tight', 'wrap');
+      el.classList.remove('gs-tight', 'gs-wrap');
       el.style.fontSize = '';
       const fits = () => el.clientWidth > 0 && el.scrollWidth <= el.clientWidth + 0.5;
       if (fits()) return;
-      el.classList.add('tight');
+      el.classList.add('gs-tight');
       if (fits()) return;
       const start = parseFloat(getComputedStyle(el).fontSize) || 19;
       for (let fs = Math.floor((start - 0.5) * 2) / 2; fs >= 13; fs -= 0.5) {
         el.style.fontSize = fs + 'px';
         if (fits()) return;
       }
-      el.classList.add('wrap');
+      el.classList.add('gs-wrap');
     } catch (e) {}
+  }
+  // v131b: 웹폰트(Manrope·Noto)가 늦게 도착하면 글자가 넓어져 방금 맞춘 제목이 넘칠 수 있어요 → 열린 직후 몇 번 더 맞춰요
+  function fitGsTitleSoon() {
+    fitGsTitle();
+    gsFitTimers.forEach(clearTimeout); gsFitTimers = [];
+    [400, 1200, 2600].forEach(ms => gsFitTimers.push(setTimeout(() => { try { fitGsTitle(); } catch (e) {} }, ms)));
   }
   function showHub() {
     clearGameTimers(); comboReset(); clearSrFeedback();
@@ -6621,7 +6629,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     hub.classList.add('active'); view.classList.remove('active');
     document.querySelector('#gameScreen .gs-back').textContent = L('← 닫기', '← Close');
     document.querySelector('#gameScreen .gs-title').innerHTML = icoEmoji(L('🧠 두뇌 게임', '🧠 Brain Games'));
-    fitGsTitle();
+    fitGsTitleSoon();
     const gsHub = document.getElementById('gameScreen'); if (gsHub) gsHub.scrollTop = 0;
     renderHub();
     // v121: 키보드·스크린리더 사용자도 허브로 돌아온 걸 알 수 있게 포커스를 허브에 둬요
@@ -6633,7 +6641,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     hub.classList.remove('active'); view.classList.add('active');
     document.querySelector('#gameScreen .gs-back').textContent = L('← 게임 목록', '← All games');
     document.querySelector('#gameScreen .gs-title').innerHTML = icoEmoji(L('🎮 두뇌 게임', '🎮 Brain Games'));
-    fitGsTitle();
+    fitGsTitleSoon();
     const gsV = document.getElementById('gameScreen'); if (gsV) gsV.scrollTop = 0;
   }
   function openGame(g) {
@@ -14247,7 +14255,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   fitNavHeight();
   // v131: 창 폭이 바뀌거나 웹폰트가 늦게 바뀌면 상단 제목을 다시 맞춰요
   { let gsFitT = null; window.addEventListener('resize', () => { clearTimeout(gsFitT); gsFitT = setTimeout(fitGsTitle, 80); });
-    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { fitGsTitle(); } catch (e) {} }); } catch (e) {} }
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { fitGsTitle(); } catch (e) {} }); } catch (e) {}
+    try { if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { try { fitGsTitle(); } catch (e) {} }); } catch (e) {}
+    window.addEventListener('load', () => { try { fitGsTitle(); } catch (e) {} }); }
   if (window.ResizeObserver) {
     const navRO = new ResizeObserver(fitNavHeight);
     const navEl = document.querySelector('.tabs.bottombar');
