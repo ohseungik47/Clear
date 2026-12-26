@@ -4698,10 +4698,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .stage-banner .sb-combo .ci { width: 15px; height: 15px; vertical-align: 0; flex: none; }
   @keyframes sbComboIn { 0% { opacity: 0; transform: translateY(5px) scale(.78); } 60% { opacity: 1; transform: translateY(-1px) scale(1.06); } 100% { opacity: 1; transform: none; } }
   /* 2) 결과 카드: 오늘의 미니 목표 달성 / 왕관 획득 축하 필 (한 줄에 나란히, 모자라면 줄바꿈) */
-  .res-ach { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; max-width: 100%; margin: 0 auto 7px; }
+  .res-ach { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 5px; max-width: 100%; margin: 0 auto 6px; }
   .res-ach:empty { display: none; }
-  .res-ach-pill { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 4px 11px 5px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 800; line-height: 1.3; letter-spacing: -.01em; word-break: keep-all; overflow-wrap: anywhere; }
-  .res-ach-pill .ci { width: 17px; height: 17px; vertical-align: 0; flex: none; }
+  .res-ach-pill { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 4px; max-width: 100%; padding: 3px 8px 4px 6px; border-radius: 999px; font-size: 12px; font-weight: 800; line-height: 1.3; letter-spacing: -.01em; word-break: keep-all; overflow-wrap: anywhere; }
+  .res-ach-pill .ci { width: 15px; height: 15px; vertical-align: 0; flex: none; }
   .res-ach-pill b { font-family: 'Manrope', 'Noto Sans KR', sans-serif; font-weight: 800; letter-spacing: -.01em; }
   .res-ach-pill.goal { color: #04352F; background: linear-gradient(155deg, #A9F8E8 0%, #5EEAD4 55%, #2DD4BF 100%); border: 1px solid color-mix(in srgb, #14B8A6 58%, transparent); box-shadow: 0 8px 14px -10px #14B8A6, inset 0 1px 0 rgba(255, 255, 255, .6); }
   .res-ach-pill.crown { color: #3A2600; background: linear-gradient(150deg, #FFF3C4 0%, #FFD166 48%, #F2A93B 100%); border: 1px solid color-mix(in srgb, #D99A1E 58%, transparent); box-shadow: 0 8px 14px -10px #D99A1E, inset 0 1px 0 rgba(255, 255, 255, .68); }
@@ -4711,18 +4711,28 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   /* 4) 320px 삼중: 허브 카드 배지(오늘 완료·첫 도전)를 카드 흐름의 첫 줄(오른쪽 정렬)로 — 아이콘·제목을 절대 가리지 않아요. 숫자 장식(.hub-no)은 좁은 카드에서 자리를 비켜요 */
   @media (max-width: 360px) {
     .hub-card .hub-no { display: none; }
-    .hub-card .hub-done, .hub-card .hub-first { position: static; align-self: flex-end; top: auto; right: auto; max-width: 100%; font-size: 10px; line-height: 1.35; padding: 2px 8px 2px 6px; gap: 2px; }
-    .hub-card .hub-first { padding: 2px 7px 2px 5px; }
+    .hub-card .hub-done, .hub-card .hub-first { position: static; align-self: flex-end; top: auto; right: auto; max-width: 100%; font-size: 10px; line-height: 1.35; padding: 2px 8px 2px 6px; gap: 2px; white-space: normal; text-align: center; }
+    .hub-card .hub-first { padding: 2px 7px 2px 5px; white-space: normal; }
     .hub-card .hub-first .ci { width: 11px; height: 11px; }
-    .hub-card .hub-crown { top: -6px; right: -6px; width: 19px; height: 19px; }
+    .hub-card .hub-crown { top: -3px; right: -5px; width: 19px; height: 19px; }
     .hub-card .hub-crown .ci { width: 19px; height: 19px; }
   }
-  /* 5) 320px 삼중 허브 스포트라이트: ▶를 윗줄(kicker) 오른쪽으로 옮겨 게임 이름이 두 칸 폭을 쓰게 — 'Zahlengedä/chtnis' 같은 단어 중간 줄바꿈 방지 */
+  /* 5) 320px 삼중 허브 스포트라이트: ▶를 윗줄(kicker) 오른쪽으로 옮기고 게임 이름은 아래 전체 폭 한 줄로 — 'Zahlengedä/chtnis' 같은 단어 중간 줄바꿈 방지 (fitHubSpotName 이 긴 낱말에 맞춰 글자만 살짝 줄여요) */
   @media (max-width: 360px) {
+    .hub-spot .hs-ico { grid-column: 1; grid-row: 1; }
     .hub-spot .hs-kicker { grid-column: 2; grid-row: 1; align-self: center; }
     .hub-spot .hs-go { grid-column: 3; grid-row: 1; align-self: center; width: 30px; height: 30px; font-size: 11.5px; }
-    .hub-spot .hs-name { grid-column: 2 / -1; grid-row: 2; align-self: start; font-size: 17px; line-height: 1.22; hyphens: auto; -webkit-hyphens: auto; }
+    .hub-spot .hs-name { grid-column: 1 / -1; grid-row: 2; align-self: start; font-size: 17px; line-height: 1.22; hyphens: auto; -webkit-hyphens: auto; }
     .hub-spot .hs-sub { grid-column: 1 / -1; grid-row: 3; }
+  }
+  /* 6) v134b 결과 카드 390 세로 여유: 벤치 칩 좌우 여백을 10px로(긴 독일어 'Top 50 % · Gehirnalter: Ende 40'도 한 줄에 머물러 23px 절약) · 보조 동작 44px(390대)와 간격만 미세 조정 */
+  @media (max-width: 480px) {
+    .res-bench { padding: 7px 10px; gap: 6px 6px; }
+    .res-actions { gap: 6px; }
+    .res-extra { gap: 4px; }
+  }
+  @media (min-width: 361px) and (max-width: 480px) {
+    .gscreen .game-btn.res-act { min-height: 44px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .stage-banner .sb-combo { animation: none !important; }
@@ -6837,6 +6847,31 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   }
 
   // ---- 허브 ----
+  // v134b: 320px 삼중 허브 스포트라이트 게임 이름 맞춤 — 가장 긴 낱말도 한 줄에 들어가게 글자 크기를 17→12.5px 범위에서만 살짝 줄여요(단어 중간 줄바꿈 방지)
+  function fitHubSpotName() {
+    const el = document.querySelector('#hubSpot .hs-name');
+    if (!el || !el.clientWidth) return;
+    try {
+      el.style.fontSize = '';
+      const cs = getComputedStyle(el);
+      const words = (el.textContent || '').split(/\s+/).filter(Boolean);
+      if (!words.length) return;
+      const probe = document.createElement('span');
+      probe.setAttribute('aria-hidden', 'true');
+      probe.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;font-weight:800;letter-spacing:' + cs.letterSpacing + ';font-family:' + cs.fontFamily + ';';
+      document.body.appendChild(probe);
+      let fs = parseFloat(cs.fontSize) || 17;
+      const startFs = fs;
+      const fits = () => {
+        probe.style.fontSize = fs + 'px';
+        for (let i = 0; i < words.length; i++) { probe.textContent = words[i]; if (probe.getBoundingClientRect().width > el.clientWidth + 0.5) return false; }
+        return true;
+      };
+      while (fs > 12.5 && !fits()) fs -= 0.5;
+      probe.remove();
+      if (fs < startFs - 0.1) el.style.fontSize = fs + 'px';
+    } catch (e) {}
+  }
   function renderHub() {
     const grid = document.getElementById('hubGrid');
     if (!grid) return;
@@ -6884,6 +6919,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '<span class="hs-sub">' + pick.reason + ' · ' + L('최고 ', 'Best ') + bestText(pick.id) + '</span></span>' +
         '<span class="hs-go" aria-hidden="true">▶</span>';
       sp.onclick = () => openGame(pick.id);
+      try { fitHubSpotName(); } catch (e) {}
     }
     const hb = document.getElementById('hubBench');
     if (hb) {
@@ -14596,7 +14632,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   fitNavHeight();
   // v131: 창 폭이 바뀌거나 웹폰트가 늦게 바뀌면 상단 제목을 다시 맞춰요
   { let gsFitT = null; window.addEventListener('resize', () => { clearTimeout(gsFitT); gsFitT = setTimeout(fitGsTitle, 80); });
-    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { fitGsTitle(); } catch (e) {} }); } catch (e) {}
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { fitGsTitle(); } catch (e) {} try { fitHubSpotName(); } catch (e2) {} }); } catch (e) {}
     try { if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { try { fitGsTitle(); } catch (e) {} }); } catch (e) {}
     window.addEventListener('load', () => { try { fitGsTitle(); } catch (e) {} }); }
   if (window.ResizeObserver) {

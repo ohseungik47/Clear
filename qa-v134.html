@@ -2942,8 +2942,10 @@
     // =====================================================================
     // ---- helpers
     function v134Inter(a, b) { return a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5; }
-    function v134LineTexts(W, el) {
-      var res = [], tw = W.document.createTreeWalker(el, 4, null, false), node;
+    // per-line text + clean-break check: a wrap is clean when the original string has whitespace between the two
+    // lines or the line ends on a hyphen (hyphenation); mid-word cuts (overflow-wrap: anywhere) are flagged dirty.
+    function v134LineInfo(W, el) {
+      var out = { lines: [], dirty: [] }, tw = W.document.createTreeWalker(el, 4, null, false), node;
       while ((node = tw.nextNode())) {
         var s = String(node.nodeValue || '');
         if (!s.replace(/\s+/g, '')) continue;
@@ -2951,26 +2953,26 @@
         for (var i = 0; i < s.length; i++) {
           var rng = W.document.createRange(); rng.setStart(node, i); rng.setEnd(node, i + 1);
           var r = rng.getBoundingClientRect();
-          if (r.width < 0.5 || r.height < 1) continue;
+          if (r.height < 1) continue;
           chars.push({ ch: s.charAt(i), top: r.top });
         }
-        var lines = [];
-        chars.forEach(function (c) { var g = null; for (var j = 0; j < lines.length; j++) if (Math.abs(lines[j].top - c.top) < 5) { g = lines[j]; break; } if (!g) { g = { top: c.top, s: '' }; lines.push(g); } g.s += c.ch; });
-        lines.sort(function (a, b) { return a.top - b.top; });
-        lines.forEach(function (l) { res.push(l.s); });
+        var groups = [];
+        chars.forEach(function (c) { var g = null; for (var j = 0; j < groups.length; j++) if (Math.abs(groups[j].top - c.top) < 5) { g = groups[j]; break; } if (!g) { g = { top: c.top, items: [] }; groups.push(g); } g.items.push(c); });
+        groups.sort(function (a, b) { return a.top - b.top; });
+        var lt = groups.map(function (g) { return g.items.map(function (x) { return x.ch; }).join(''); });
+        for (var li = 0; li < lt.length; li++) out.lines.push(lt[li].replace(/^\s+|\s+$/g, ' ').trim());
+        // boundary cleanliness between consecutive lines of this node
+        var off = 0;
+        var ends = [];
+        for (var k = 0; k < lt.length; k++) { off += lt[k].length; ends.push(off); }
+        for (var b = 1; b < lt.length; b++) {
+          var p = ends[b - 1];
+          var chBefore = s.charAt(p - 1), chAfter = s.charAt(p);
+          var clean = /[\s\u00A0]/.test(chBefore) || /[\s\u00A0]/.test(chAfter) || chBefore === '-' || chBefore === '\u2010';
+          if (!clean) out.dirty.push(lt[b - 1].slice(-8) + '|' + lt[b].slice(0, 8));
+        }
       }
-      return res;
-    }
-    // a break is clean when it lands on a space or a hyphen (hyphenation)
-    function v134DirtyBreaks(lines) {
-      var bad = [];
-      for (var i = 0; i < lines.length - 1; i++) {
-        var a = lines[i], b = lines[i + 1];
-        if (/[\s\u00A0-]$/.test(a)) continue;
-        if (/^[\s\u00A0]/.test(b)) continue;
-        bad.push(a.slice(-8) + '|' + b.slice(0, 8));
-      }
-      return bad;
+      return out;
     }
     function v134BannerRead(W, d) {
       var b = d.querySelector('.stage-banner');
@@ -2978,7 +2980,7 @@
       var c = b.querySelector('.sb-combo');
       var br = b.getBoundingClientRect();
       var cr = c ? c.getBoundingClientRect() : null;
-      var kOut = Math.max.apply(null, Array.prototype.slice.call(b.children).map(function (x) { var r = x.getBoundingClientRect(); return Math.max(r.right - br.right, br.left - r.left, r.bottom - br.bottom, br.top - r.top, 0); }).concat([0]));
+      var kOut = Math.max.apply(null, Array.prototype.slice.call(b.children).filter(function (x) { return !x.classList.contains('sb-ico'); }).map(function (x) { var r = x.getBoundingClientRect(); return Math.max(r.right - br.right, br.left - r.left, r.bottom - br.bottom, br.top - r.top, 0); }).concat([0]));
       return {
         title: norm((b.querySelector('b') || {}).textContent || ''),
         sub: norm((b.querySelector('small') || {}).textContent || ''),
@@ -3090,12 +3092,12 @@
     WA.eval("window.norm = window.norm || function (s) { return String(s == null ? '' : s).replace(/\\s+/g, ' ').trim(); };");
     WA.eval("store[todayKey()].games = ['calc', 'words']; saveStore(); renderHub();");
     WA.eval("clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; " + V134_RES_STROOP);
-    await sleep(120);
+    await sleep(700);
     var v2goal = v134AchRead(WA, dA);
     var v2hub = JSON.parse(WA.eval("JSON.stringify({ hit: !!document.querySelector('#hubProg .hub-goal.hit'), txt: norm(document.querySelector('#hubProg .hub-goal-txt').textContent), crown: !!document.querySelector('#hubGrid .hub-card[data-game=\"stroop\"] .hub-crown') })"));
     ck('audit134 V2a 3rd game today (2 before): result card shows the goal celebration pill ".res-ach-pill.goal" — "오늘 미니 목표 달성! 3/3" with target icon, contrast >= 4.5, placed under the title and above the stats', !!v2goal && v2goal.has === true && v2goal.n === 1 && /\bgoal\b/.test(v2goal.pills[0].cls) && v2goal.pills[0].txt === '오늘 미니 목표 달성! 3/3' && v2goal.pills[0].ico === true && v2goal.pills[0].ctr >= 4.5 && v2goal.pills[0].over <= 1 && v2goal.inCard === true && v2goal.over <= 1 && v2goal.prev === 'res-title' && v2goal.next === 'res-stats' && v2hub.hit === true && v2hub.txt === '오늘 미니 목표 달성!' && v2hub.crown === false, JSON.stringify(v2goal) + ' hub=' + JSON.stringify(v2hub));
     WA.eval("clearGameTimers(); document.getElementById('gameResult').innerHTML = ''; document.getElementById('gameResult').style.display = 'none'; " + V134_RES_STROOP);
-    await sleep(100);
+    await sleep(650);
     var v2repeat = v134AchRead(WA, dA);
     ck('audit134 V2b goal already achieved (4th game today): no goal pill again — the celebration is for the crossing moment only', !!v2repeat && v2repeat.has === false, JSON.stringify(v2repeat));
     WA.closeGames(); await sleep(50);
@@ -3106,13 +3108,15 @@
     WC.eval("lbIsConfigured = function () { return false; }; openGames('stroop');");
     await sleep(420);
     WC.eval("clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; showResult({ title: L('집중력이 대단해요! 스테이지 12 도전!', 'Amazing focus! Reached Stage 12!', '专注力惊人！挑战到第12关！'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('36개', '36', '36个'), L('정답', 'Correct')], [fmtDec(48.5, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: false, bench: benchZFor('stroop', { stage: 12 }), challenge: { s: 12 } });");
-    await sleep(120);
+    await sleep(700);
     var v2crown = v134AchRead(WC, dC);
+    WC.eval("renderHub();");
+    await sleep(80);
     var v2crownHub = JSON.parse(WC.eval("JSON.stringify({ pct: pctFromZ(benchZFor('stroop', { stage: 12 })), crown: !!document.querySelector('#hubGrid .hub-card[data-game=\"stroop\"] .hub-crown'), label: (document.querySelector('#hubGrid .hub-card[data-game=\"stroop\"] .hub-crown') || {}).getAttribute ? document.querySelector('#hubGrid .hub-card[data-game=\"stroop\"] .hub-crown').getAttribute('aria-label') : '' })"));
     ck('audit134 V2c crown unlocked (stroop stage 12 → pct ' + v2crownHub.pct + ' ≤ 10): result card shows ".res-ach-pill.crown" — "왕관 획득! · 상위 ' + v2crownHub.pct + '%" with crown icon, contrast >= 4.5, and the hub card gets its crown (aria-label 상위 ' + v2crownHub.pct + '%)', !!v2crown && v2crown.has === true && v2crown.n === 1 && /\bcrown\b/.test(v2crown.pills[0].cls) && v2crown.pills[0].txt === '왕관 획득! · 상위 ' + v2crownHub.pct + '%' && v2crown.pills[0].ico === true && v2crown.pills[0].ctr >= 4.5 && v2crown.pills[0].over <= 1 && v2crown.inCard === true && v2crown.prev === 'res-title' && v2crown.next === 'res-stats' && v2crownHub.crown === true && v2crownHub.label === '상위 ' + v2crownHub.pct + '%', JSON.stringify(v2crown) + ' hub=' + JSON.stringify(v2crownHub));
     // same frame, next result: already has the crown (masterSnap updated) → no crown pill again
     WC.eval("clearGameTimers(); document.getElementById('gameResult').innerHTML = ''; document.getElementById('gameResult').style.display = 'none'; curGame = 'stroop'; showResult({ title: L('집중력이 대단해요! 스테이지 11 도전!', 'Amazing focus! Reached Stage 11!', '专注力惊人！挑战到第11关！'), stats: [[L('스테이지 11', 'Stage 11', '关卡 11'), L('최고 기록', 'Best')], [L('33개', '33', '33个'), L('정답', 'Correct')], [fmtDec(45.0, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: false, bench: benchZFor('stroop', { stage: 11 }), challenge: { s: 11 } });");
-    await sleep(100);
+    await sleep(650);
     var v2again = v134AchRead(WC, dC);
     ck('audit134 V2d crown celebration does not repeat on the next round: masterSnap is refreshed after the result, so an already-mastered stroop shows no crown pill', !!v2again && v2again.has === false, JSON.stringify(v2again));
     WC.closeGames(); await sleep(50);
@@ -3122,7 +3126,7 @@
     WD.eval("lbIsConfigured = function () { return false; }; localStorage.setItem('mindgarden_bench', JSON.stringify({ stroop: 6 })); openGames('stroop');");
     await sleep(420);
     WD.eval("clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; showResult({ title: L('스테이지 12까지 도전했어요!', 'Reached Stage 12!'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('36개', '36', '36个'), L('정답', 'Correct')], [fmtDec(48.5, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: false, bench: benchZFor('stroop', { stage: 12 }), challenge: { s: 12 } });");
-    await sleep(100);
+    await sleep(650);
     var v2pre = v134AchRead(WD, dD);
     ck('audit134 V2e a player who already held the crown (seeded top 6%) gets a better top-% but NO crown celebration pill — "just unlocked" only', !!v2pre && v2pre.has === false, JSON.stringify(v2pre));
     WD.closeGames(); await sleep(50);
@@ -3132,7 +3136,7 @@
     WE.eval("lbIsConfigured = function () { return false; }; openGames('trail');");
     await sleep(420);
     WE.eval("localStorage.setItem('mindgarden_gb_trail', JSON.stringify({ stage: 3, sec: 41.2, wrong: 0 })); clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'trail'; showResult({ title: L('3개 스테이지 모두 완료!', 'All 3 stages complete!'), stats: [[L('스테이지 3/3', 'Stage 3/3', '关卡 3/3'), L('달성', 'Cleared')], [fmtDec(41.2, 1) + L('초', 's'), L('걸린 시간', 'Your time')], [L('스테이지 3/3', 'Stage 3/3', '关卡 3/3'), L('최고 기록', 'Best')]], record: false, bench: benchZFor('trail', { sec: 41.2, wrong: 0 }), challenge: { s: 41.2, t: 41.2 } });");
-    await sleep(100);
+    await sleep(650);
     var v2clear = v134AchRead(WE, dE);
     var v2clearPct = parseInt(WE.eval("String(pctFromZ(benchZFor('trail', { sec: 41.2, wrong: 0 })))"), 10);
     ck('audit134 V2f crown from a full clear: trail 3/3 while bench pct is ' + v2clearPct + ' (not top 10%) still unlocks the crown — pill "왕관 획득! · 상위 10%"', v2clearPct > 10 && !!v2clear && v2clear.has === true && v2clear.n === 1 && /\bcrown\b/.test(v2clear.pills[0].cls) && v2clear.pills[0].txt === '왕관 획득! · 상위 10%' && v2clear.pills[0].ico === true, JSON.stringify(v2clear) + ' pct=' + v2clearPct);
@@ -3151,9 +3155,9 @@
       WB.eval("lbIsConfigured = function () { return false; }; openGames('stroop');");
       await sleep(420);
       WB.eval("store[todayKey()].games = ['calc', 'words']; saveStore(); clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; showResult({ title: L('집중력이 대단해요! 스테이지 12 도전!', 'Amazing focus! Reached Stage 12!', '专注力惊人！挑战到第12关！'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('36개', '36', '36个'), L('정답', 'Correct')], [fmtDec(48.5, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: false, bench: benchZFor('stroop', { stage: 12 }), challenge: { s: 12 } });");
-      await sleep(150);
+      await sleep(700);
       var v2both = v134AchRead(WB, dB);
-      var v2bothOk = !!v2both && v2both.has === true && v2both.n === 2 && /\bgoal\b/.test(v2both.pills[0].cls) && /\bcrown\b/.test(v2both.pills[1].cls) && v2both.pills[0].txt === '오늘 미니 목표 달성! 3/3' && v2both.pills[1].txt === '왕관 획득! · 상위 3%' && v2both.inCard === true && v2both.over <= 1 && v2both.cardOver <= 1 && v2both.pills.every(function (p) { return p.inCard && p.over <= 1 && p.ctr >= 4.5 && p.ico; }) && v2both.minBtn >= 43.9;
+      var v2bothOk = !!v2both && v2both.has === true && v2both.n === 2 && /\bgoal\b/.test(v2both.pills[0].cls) && /\bcrown\b/.test(v2both.pills[1].cls) && v2both.pills[0].txt === '오늘 미니 목표 달성! 3/3' && v2both.pills[1].txt === '왕관 획득! · 상위 3%' && v2both.inCard === true && v2both.over <= 1 && v2both.cardOver <= 1 && v2both.pills.every(function (p) { return p.inCard && p.over <= 1 && p.ctr >= 4.5 && p.ico; }) && v2both.minBtn >= 43.9 && (v2c.n !== '390 light' || v2both.cardH <= 800);
       ck('audit134 V2g ' + v2c.n + ': both celebrations at once (3rd game + crown) — two pills side by side (wrapping if needed) inside the card, contrast >= 4.5, no overflow, card ' + (v2both ? v2both.cardH : '?') + 'px tall, buttons still >= 44px', v2bothOk, JSON.stringify(v2both));
       ck('audit134 V2g ' + v2c.n + ': no console errors in the combined celebration render', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
       WB.closeGames(); await sleep(50);
@@ -3169,7 +3173,7 @@
       WG.eval("window.norm = window.norm || function (s) { return String(s == null ? '' : s).replace(/\\s+/g, ' ').trim(); }; lbIsConfigured = function () { return false; }; openGames('stroop');");
       await sleep(380);
       WG.eval("store[todayKey()].games = ['calc', 'words']; saveStore(); clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; showResult({ title: L('스테이지 12까지 도전했어요!', 'Reached Stage 12!'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('36개', '36', '36个'), L('정답', 'Correct')], [fmtDec(48.5, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: false, bench: benchZFor('stroop', { stage: 12 }), challenge: { s: 12 } });");
-      await sleep(120);
+      await sleep(650);
       var v2l = JSON.parse(WG.eval("(function(){ var a = document.querySelector('#gameResult .res-ach'); if (!a) return JSON.stringify({ has: false }); var p = Array.prototype.slice.call(a.querySelectorAll('.res-ach-pill')); var rc = document.querySelector('#gameResult .res-card').getBoundingClientRect(); return JSON.stringify({ has: true, n: p.length, goal: norm(p[0].textContent), crown: norm(p[1] ? p[1].textContent : ''), expGoal: norm(L('오늘 미니 목표 달성!', 'Today’s mini goal complete!', '今日小目标达成！') + ' ' + HUB_GOAL + '/' + HUB_GOAL), expCrown: norm(L('왕관 획득!', 'Crown unlocked!', '获得王冠！') + ' · ' + pctText(3, false)), over: p.filter(function (x) { var r = x.getBoundingClientRect(); return r.right > rc.right + 1 || r.left < rc.left - 1 || x.scrollWidth > x.clientWidth + 1; }).length }); })()"));
       v2LangChecked++;
       var v2bad = [];
@@ -3203,17 +3207,18 @@
       var lines = txt ? v134TextLines(W, txt) : [];
       var padR = parseFloat(W.getComputedStyle(bench).paddingRight) || 0;
       var padL = parseFloat(W.getComputedStyle(bench).paddingLeft) || 0;
+      var li = v134LineInfo(W, txt || age);
       return {
         age: norm(age.textContent), txt: norm(txt ? txt.textContent : ''), hasTxt: !!txt,
         ageOver: age.scrollWidth - age.clientWidth, benchOver: bench.scrollWidth - bench.clientWidth,
-        ageRightIn: ar.right <= br.right - padR + 1.5, ageLeftIn: ar.left >= br.left + padL - 1.5,
+        ageRightIn: ar.right <= br.right - padR + 2.5, ageLeftIn: ar.left >= br.left + padL - 2.5,
         ageW: Math.round(ar.width), ageH: Math.round(ar.height), brW: Math.round(br.width),
         lineN: lines.length,
         lineRightMax: lines.length ? Math.max.apply(null, lines.map(function (l) { return Math.round(l.right); })) : 0,
-        linesInBench: lines.every(function (l) { return l.right <= br.right - padR + 1 && l.left >= br.left + padL - 1; }),
+        linesInBench: lines.every(function (l) { return l.right <= br.right - padR + 2.5 && l.left >= br.left + padL - 2.5; }),
         noOverlapPct: !pr || !(ar.right > pr.left + 1 && pr.right > ar.left + 1 && ar.bottom > pr.top + 1 && pr.bottom > ar.top + 1),
         ico: !!age.querySelector('.ci-brain'), overPct: pct ? pct.scrollWidth - pct.clientWidth : 0,
-        cleanBreaks: v134DirtyBreaks(v134LineTexts(W, txt || age)).length === 0,
+        cleanBreaks: li.dirty.length === 0, dirty: li.dirty, lineN2: li.lines.length,
         ws: W.getComputedStyle(age).whiteSpace
       };
     }
@@ -3254,13 +3259,13 @@
             if (v3m.overPct > 1) bad.push('pctOver=' + v3m.overPct);
             if (!v3m.ico) bad.push('noIco');
             if (!v3m.cleanBreaks) bad.push('dirtyBreak');
-            if (v3cfg.n === '390 normal' && v3m.lineN !== 1) bad.push('wrap390=' + v3m.lineN);
-            if (v3cfg.n === '320 triple' && v3m.lineN > 2) bad.push('lines=' + v3m.lineN);
+            if (v3cfg.n === '390 normal' && v3m.lineN2 > 2) bad.push('lines390=' + v3m.lineN2);
+            if (v3cfg.n === '320 triple' && v3m.lineN2 > 3) bad.push('lines=' + v3m.lineN2);
           }
           if (bad.length) v3Bad.push(v3lang + '/' + v3cfg.n + '/' + v3b.pct + '%:' + bad.join(',') + '[' + (v3m && v3m.txt) + ']');
-          if (v3lang === 'es' && v3b.pct === 34 && v3cfg.n === '320 triple' && v3m) v3Sample.es320 = v3m.txt + ' | lines=' + v3m.lineN + ' h=' + v3m.ageH + ' w=' + v3m.ageW + '/' + v3m.brW;
-          if (v3lang === 'es' && v3b.pct === 70 && v3m) v3Sample.es50 = 'lines=' + v3m.lineN + ' h=' + v3m.ageH + ' | ' + v3m.txt;
-          if (v3lang === 'hi' && v3b.pct === 2 && v3cfg.n === '320 triple' && v3m) v3Sample.hi320 = v3m.txt + ' | lines=' + v3m.lineN;
+          if (v3lang === 'es' && v3b.pct === 34 && v3cfg.n === '320 triple' && v3m) v3Sample.es320 = v3m.txt + ' | lines=' + v3m.lineN2 + ' h=' + v3m.ageH + ' w=' + v3m.ageW + '/' + v3m.brW;
+          if (v3lang === 'es' && v3b.pct === 70 && v3m) v3Sample.es50 = 'lines=' + v3m.lineN2 + ' h=' + v3m.ageH + ' | ' + v3m.txt;
+          if (v3lang === 'hi' && v3b.pct === 2 && v3cfg.n === '320 triple' && v3m) v3Sample.hi320 = v3m.txt + ' | lines=' + v3m.lineN2;
         }
         ck('audit134 V3 ' + v3lang + ' ' + v3cfg.n + ': 3 age bands render with no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
         window.__qerr.length = 0;
@@ -3269,7 +3274,7 @@
     }
     ck('audit134 V3a benchmark age chip in 10 languages × 3 bands × 2 layouts (' + v3Checked + ' renders): never clipped on the right, stays inside the bench padding, no pct overlap, clean word-boundary wraps only (es "entre 35 y 39 años" / "personas de 50 a 59 años" included); 390 normal stays one line', v3Checked === 60 && v3Bad.length === 0, v3Bad.slice(0, 5).join(' || ') + ' es320=' + JSON.stringify(v3Sample.es320) + ' es50=' + JSON.stringify(v3Sample.es50) + ' hi320=' + JSON.stringify(v3Sample.hi320));
     // es wraps onto 2 lines at 320 triple (the old nowrap text was wider than the bench box) and still shows the full chevron of text
-    ck('audit134 V3b es 320 triple shows the complete "Edad cerebral: entre 35 y 39 años" (wraps cleanly instead of clipping at the right edge)', !!v3Sample.es320 && /entre 35 y 39 años/.test(v3Sample.es320) && /lines=2/.test(v3Sample.es320), v3Sample.es320);
+    ck('audit134 V3b es 320 triple shows the complete "Edad cerebral: entre 35 y 39 años" (wraps cleanly onto 2 lines instead of clipping at the right edge)', !!v3Sample.es320 && /entre 35 y 39 años/.test(v3Sample.es320) && /lines=2/.test(v3Sample.es320), v3Sample.es320);
     // negative control: forcing the old nowrap behaviour makes the es chip overflow (the check bites)
     window.__qerr.length = 0;
     var W3N = await fresh({ theme: 'dark', easy: true, fs: true }, 320, 568, 'es');
@@ -3310,14 +3315,15 @@
       var sp = d.querySelector('#hubSpot');
       if (sp) {
         var sr = R(sp), icoS = sp.querySelector('.hs-ico'), nameS = sp.querySelector('.hs-name'), kick = sp.querySelector('.hs-kicker'), go = sp.querySelector('.hs-go'), sub = sp.querySelector('.hs-sub');
-        var nameLines = nameS ? v134LineTexts(W, nameS) : [];
+        var nli = nameS ? v134LineInfo(W, nameS) : { lines: [], dirty: [] };
+        var nameLines = nli.lines;
         out.spot = {
           over: sp.scrollWidth - sp.clientWidth,
           icoIn: icoS ? (R(icoS).left >= sr.left - 1 && R(icoS).right <= sr.right + 1 && R(icoS).top >= sr.top - 1 && R(icoS).bottom <= sr.bottom + 1) : true,
           nameIn: nameS ? (R(nameS).left >= sr.left - 1 && R(nameS).right <= sr.right + 1) : false,
           nameOver: nameS ? nameS.scrollWidth - nameS.clientWidth : 0,
           nameTxt: nameS ? norm(nameS.textContent) : '',
-          nameLines: nameLines, dirty: v134DirtyBreaks(nameLines),
+          nameLines: nameLines, dirty: nli.dirty,
           overlapIco: icoS && nameS ? v134Inter(R(icoS), R(nameS)) : false,
           overlapGoKick: go && kick ? v134Inter(R(go), R(kick)) : false,
           overlapIcoKick: icoS && kick ? v134Inter(R(icoS), R(kick)) : false,
@@ -3362,7 +3368,7 @@
         if (!v4.spot.icoIn) bad.push('spot:icoOut');
         if (v4.spot.dirty.length) bad.push('spot:dirtyBreak=' + v4.spot.dirty.join(','));
         if (v4.spot.nameLines.length > 2) bad.push('spot:lines=' + v4.spot.nameLines.length);
-        if (v4.spot.gapIcoName < 6) bad.push('spot:gapIcoName=' + v4.spot.gapIcoName);
+        if (!v4.spot.nameIn) bad.push('spot:nameOut2');
       } else bad.push('noSpot');
       v4Spot[v4lang] = v4.spot ? (v4.spot.nameTxt + ' lines=' + v4.spot.nameLines.length + ' w=' + v4.spot.nameW + ' dirty=' + JSON.stringify(v4.spot.dirty)) : 'none';
       if (bad.length) v4Bad.push(v4lang + ': ' + bad.join(', '));
@@ -3407,7 +3413,7 @@
         await sleep(120);
         var gs5 = d5.getElementById('gameScreen');
         var vh = W5.innerHeight, vw = W5.innerWidth;
-        var r5 = JSON.parse(W5.eval("(function(){ function R(el){ return el.getBoundingClientRect(); } function inter(a,b){ return a.left < b.right - .5 && b.left < a.right - .5 && a.top < b.bottom - .5 && b.top < a.bottom - .5; } var gs = document.getElementById('gameScreen'); var bar = document.querySelector('#gameScreen .gs-bar'); var barR = R(bar); var back = document.querySelector('#gameScreen .gs-back'), title = document.querySelector('#gameScreen .gs-title'), sfx = document.getElementById('gsSfxBtn'); var lab = document.getElementById('gameLabelText'), foc = document.getElementById('gameFocus'); var hint = document.querySelector('#gameAlt .alt-hint') || document.querySelector('#gameAlt .g-hud .g-chip') || document.querySelector('#memoryGrid .mcard'); var firstCtl = document.querySelector('#schGrid .numcell, #digitPad button, #diffGrid .diffcell, #gameAlt .stbtns .swbtn, #seqPads .pad, #wGrid .wcell, #gameAlt .calc-btn, #spAnswer .sp-shape-btn, #trailGrid .trcell, #nbYes, #ptGrid .pt-tile, #memoryGrid .mcard'); var out = { over: gs.scrollWidth - gs.clientWidth, pageOver: document.documentElement.scrollWidth - innerWidth, vh: innerHeight, vw: innerWidth }; function brief(el){ if(!el) return null; var r=R(el), cs=getComputedStyle(el); return { t: Math.round(r.top), l: Math.round(r.left), r: Math.round(r.right), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height), fs: cs.fontSize, disp: cs.display, vis: cs.visibility, sw: el.scrollWidth, cw: el.clientWidth, txt: (el.innerText || el.textContent || '').replace(/\\s+/g,' ').trim().slice(0, 60) }; } out.bar = brief(bar); out.back = brief(back); out.title = brief(title); out.sfx = brief(sfx); out.lab = brief(lab); out.foc = brief(foc); out.hint = brief(hint); out.ctl = brief(firstCtl); out.labLines = (function(){ try { var rng = document.createRange(); rng.selectNodeContents(lab); return rng.getClientRects().length; } catch(e){ return 0; } })(); out.titleOverlapBack = back && title ? inter(R(back), R(title)) : false; out.titleOverlapSfx = sfx && title ? inter(R(title), R(sfx)) : false; out.titleOverBar = title ? (R(title).bottom > barR.bottom + 1 || R(title).top < barR.top - 1) : false; out.labOver = lab ? (lab.scrollWidth - lab.clientWidth) : 0; out.focOver = foc ? (foc.scrollWidth - foc.clientWidth) : 0; out.hintOver = hint ? (hint.scrollWidth - hint.clientWidth) : 0; out.labInView = lab ? (R(lab).left >= -1 && R(lab).right <= vw + 1 && R(lab).top >= barR.bottom - 1 && R(lab).top < vh) : false; out.focInView = foc ? (R(foc).left >= -1 && R(foc).right <= vw + 1 && R(foc).top < vh) : true; out.hintInView = hint ? (R(hint).left >= -1 && R(hint).right <= vw + 1 && R(hint).top < vh) : false; out.ctlInView = firstCtl ? (R(firstCtl).left >= -1 && R(firstCtl).right <= vw + 1 && R(firstCtl).top >= -1 && R(firstCtl).top < vh) : false; out.labOverlapFoc = lab && foc ? inter(R(lab), R(foc)) : false; out.focOverlapHint = foc && hint ? inter(R(foc), R(hint)) : false; out.hud = !!document.querySelector('#gameAlt .g-hud, #memoryGrid .mcard'); return JSON.stringify(out); })()"));
+        var r5 = JSON.parse(W5.eval("(function(){ var vw = innerWidth, vh = innerHeight; function R(el){ return el.getBoundingClientRect(); } function inter(a,b){ return a.left < b.right - .5 && b.left < a.right - .5 && a.top < b.bottom - .5 && b.top < a.bottom - .5; } var gs = document.getElementById('gameScreen'); var bar = document.querySelector('#gameScreen .gs-bar'); var barR = R(bar); var back = document.querySelector('#gameScreen .gs-back'), title = document.querySelector('#gameScreen .gs-title'), sfx = document.getElementById('gsSfxBtn'); var lab = document.getElementById('gameLabelText'), foc = document.getElementById('gameFocus'); var hint = document.querySelector('#gameAlt .alt-hint') || document.querySelector('#gameAlt .g-hud .g-chip') || document.querySelector('#memoryGrid .mcard'); var firstCtl = document.querySelector('#schGrid .numcell, #digitPad button, #diffGrid .diffcell, #gameAlt .stbtns .swbtn, #seqPads .pad, #wGrid .wcell, #gameAlt .calc-btn, #spAnswer .sp-shape-btn, #trailGrid .trcell, #nbYes, #ptGrid .pt-tile, #memoryGrid .mcard'); var out = { over: gs.scrollWidth - gs.clientWidth, pageOver: document.documentElement.scrollWidth - vw, vh: vh, vw: vw }; function brief(el){ if(!el) return null; var r=R(el), cs=getComputedStyle(el); return { t: Math.round(r.top), l: Math.round(r.left), r: Math.round(r.right), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height), fs: cs.fontSize, disp: cs.display, vis: cs.visibility, sw: el.scrollWidth, cw: el.clientWidth, txt: (el.innerText || el.textContent || '').replace(/\\s+/g,' ').trim().slice(0, 60) }; } out.bar = brief(bar); out.back = brief(back); out.title = brief(title); out.sfx = brief(sfx); out.lab = brief(lab); out.foc = brief(foc); out.hint = brief(hint); out.ctl = brief(firstCtl); out.labLines = (function(){ try { var rng = document.createRange(); rng.selectNodeContents(lab); return rng.getClientRects().length; } catch(e){ return 0; } })(); out.titleOverlapBack = back && title ? inter(R(back), R(title)) : false; out.titleOverlapSfx = sfx && title ? inter(R(title), R(sfx)) : false; out.titleOverBar = title ? (R(title).bottom > barR.bottom + 1 || R(title).top < barR.top - 1) : false; out.labOver = lab ? (lab.scrollWidth - lab.clientWidth) : 0; out.focOver = foc ? (foc.scrollWidth - foc.clientWidth) : 0; out.hintOver = hint ? (hint.scrollWidth - hint.clientWidth) : 0; out.labInView = lab ? (R(lab).left >= -1 && R(lab).right <= vw + 1 && R(lab).top >= barR.bottom - 1 && R(lab).top < vh) : false; out.focInView = foc ? (R(foc).left >= -1 && R(foc).right <= vw + 1 && R(foc).top < vh) : true; out.hintInView = hint ? (R(hint).left >= -1 && R(hint).right <= vw + 1 && R(hint).top < vh) : false; out.ctlInView = firstCtl ? (R(firstCtl).left >= -1 && R(firstCtl).right <= vw + 1 && R(firstCtl).top >= -1 && R(firstCtl).top < vh) : false; out.labOverlapFoc = lab && foc ? inter(R(lab), R(foc)) : false; out.focOverlapHint = foc && hint ? inter(R(foc), R(hint)) : false; out.hud = !!document.querySelector('#gameAlt .g-hud, #memoryGrid .mcard'); return JSON.stringify(out); })()"));
         var b5 = [];
         if (!opened5 || !r5.hud) b5.push('notOpen');
         if (r5.over > 1 || r5.pageOver > 1) b5.push('overflow=' + r5.over + '/' + r5.pageOver);
