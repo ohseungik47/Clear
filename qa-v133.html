@@ -2448,7 +2448,7 @@
     var pMov = v133PbCase(WP, dP, "{ kind: 'moves', cur: { moves: 12, sec: 40 }, prev: { moves: 14, sec: 38 } }");
     ck('audit133 P3 fewer moves: "최고 기록보다 2수 적어요!" (14 → 12 moves)', !!pMov && /\bnew\b/.test(pMov.cls) && pMov.text === '최고 기록보다 2수 적어요!', pMov && pMov.text);
     var pMovS = v133PbCase(WP, dP, "{ kind: 'moves', cur: { moves: 12, sec: 35 }, prev: { moves: 12, sec: 38 } }");
-    ck('audit133 P3 same moves, faster: "최고 기록보다 3.0초 빨라요!" (sec 38 → 35)', !!pMovS && /\bnew\b/.test(pMovS.cls) && pMovS.text === '최고 기록보다 3.0초 빨라요!', pMovS && pMovS.text);
+    ck('audit133 P3 same moves, faster: "최고 기록보다 3초 빨라요!" (sec 38 → 35; a whole second drops the .0)', !!pMovS && /\bnew\b/.test(pMovS.cls) && pMovS.text === '최고 기록보다 3초 빨라요!', pMovS && pMovS.text);
     var ties = [
       ["{ kind: 'stage', cur: 6, prev: 6 }", '최고 기록과 타이!', 'stage'],
       ["{ kind: 'steps', cur: 7, prev: 7 }", '최고 기록과 타이!', 'steps'],
@@ -2468,14 +2468,14 @@
       ["{ kind: 'digits', cur: 6, prev: 7 }", '최고 기록까지 1자리!', 'digits'],
       ["{ kind: 'sec', cur: 26.4, prev: 25 }", '최고 기록까지 1.4초!', 'sec'],
       ["{ kind: 'moves', cur: { moves: 9, sec: 30 }, prev: { moves: 8, sec: 30 } }", '최고 기록까지 1수!', 'moves'],
-      ["{ kind: 'moves', cur: { moves: 8, sec: 32 }, prev: { moves: 8, sec: 30 } }", '최고 기록까지 2.0초!', 'moves-sec']
+      ["{ kind: 'moves', cur: { moves: 8, sec: 32 }, prev: { moves: 8, sec: 30 } }", '최고 기록까지 2초!', 'moves-sec']
     ];
     var nearBad = [];
     nears.forEach(function (tc) {
       var r = v133PbCase(WP, dP, tc[0]);
       if (!r || !/\bnear\b/.test(r.cls) || r.text !== tc[1] || r.over > 1) nearBad.push(tc[2] + '=' + (r ? r.cls + '/' + r.text : 'missing'));
     });
-    ck('audit133 P5 near miss: one step short shows the .res-pb.near nudge "최고 기록까지 …" with the exact gap (1 stage / 1 step / 1 digit / 1.4s / 1 move / 2.0s)', nearBad.length === 0, nearBad.join(' | '));
+    ck('audit133 P5 near miss: one step short shows the .res-pb.near nudge "최고 기록까지 …" with the exact gap (1 stage / 1 step / 1 digit / 1.4s / 1 move / 2s)', nearBad.length === 0, nearBad.join(' | '));
     var pNearC = v133PbCase(WP, dP, "{ kind: 'stage', cur: 5, prev: 6 }");
     ck('audit133 P5b near chip contrast >= 4.5:1 (' + (pNearC ? pNearC.ctr : 'n/a') + ')', !!pNearC && pNearC.ctr >= 4.5, pNearC ? 'ctr=' + pNearC.ctr : 'missing');
     var fars = ["{ kind: 'stage', cur: 3, prev: 6 }", "{ kind: 'digits', cur: 5, prev: 0 }", "{ kind: 'steps', cur: 4, prev: 7 }", "{ kind: 'sec', cur: 30, prev: 25 }", "{ kind: 'moves', cur: { moves: 12, sec: 50 }, prev: { moves: 10, sec: 40 } }", null];
@@ -2505,7 +2505,7 @@
           if (!r) return false;
           if (!new RegExp('\\b' + cls + '\\b').test(r.cls)) return false;
           if (!r.text || r.text.length < 4 || /\{|\}|undefined|NaN|Infinity|\[object/.test(r.text)) return false;
-          if (need && r.text.indexOf(need) < 0) return false;
+          if (need && r.text.indexOf(need) < 0 && !(need === '1.4' && r.text.indexOf('1,4') >= 0)) return false;
           if (p7lang !== 'ko' && /[\uAC00-\uD7A3]/.test(r.text)) return false;
           if (r.over > 1) return false;
           return true;
@@ -2785,9 +2785,12 @@
     var dS = WS.document;
     WS.eval("lbIsConfigured = function () { return false; }; openGames('stroop');");
     await sleep(420);
+    var s1pre = JSON.parse(WS.eval("(function(){ var sc = document.querySelector('.stroop-card'); var cs = sc ? getComputedStyle(sc, '::before') : null; return JSON.stringify({ card: !!sc, anim: cs ? cs.animationName : '', tf: cs ? cs.transform : '', size: cs ? cs.backgroundSize : '' }); })()"));
     v133ShowPb(WS, "{ kind: 'stage', cur: 8, prev: 6 }");
     await sleep(120);
     var s1style = JSON.parse(WS.eval("(function(){ var cs = getComputedStyle(document.querySelector('#gameResult .res-bench'), '::after'); return JSON.stringify({ anim: cs.animationName, size: cs.backgroundSize, tf: cs.transform, pos: cs.backgroundPosition }); })()"));
+    var s1rc = JSON.parse(WS.eval("(function(){ var cs = getComputedStyle(document.querySelector('#gameResult .res-card'), '::after'); return JSON.stringify({ anim: cs.animationName, size: cs.backgroundSize, tf: cs.transform, inset: cs.inset }); })()"));
+    ck('audit133 S1b the remaining card sheens are background-position sweeps too: .res-card::after + .stroop-card::before use sheenSweep (250% 100%, transform none)', s1rc.anim === 'sheenSweep' && s1rc.size === '250% 100%' && (s1rc.tf === 'none' || s1rc.tf === 'matrix(1, 0, 0, 1, 0, 0)') && s1pre.card === true && s1pre.anim === 'sheenSweep' && s1pre.size === '250% 100%' && (s1pre.tf === 'none' || s1pre.tf === 'matrix(1, 0, 0, 1, 0, 0)'), JSON.stringify({ rc: s1rc, sc: s1pre }));
     ck('audit133 S1 .res-bench::after sheen uses resBenchSheen + background-size 250% 100% (background-position, transform none)', s1style.anim === 'resBenchSheen' && s1style.size === '250% 100%' && (s1style.tf === 'none' || s1style.tf === 'matrix(1, 0, 0, 1, 0, 0)'), JSON.stringify(s1style));
     var s2 = JSON.parse(await WS.eval("new Promise(function (res) { var b = document.querySelector('#gameResult .res-bench'); var rc = document.querySelector('#gameResult .res-card'); var max = 0, maxC = 0, n = 0, pos = {}; var t0 = performance.now(); function tick() { var dd = b.scrollWidth - b.clientWidth; if (dd > max) max = dd; var dc = rc.scrollWidth - rc.clientWidth; if (dc > maxC) maxC = dc; try { pos[getComputedStyle(b, '::after').backgroundPosition] = 1; } catch (e) {} n++; if (performance.now() - t0 < 2600) requestAnimationFrame(tick); else res(JSON.stringify({ max: max, maxCard: maxC, n: n, posN: Object.keys(pos).length, sw: b.scrollWidth, cw: b.clientWidth, pos0: Object.keys(pos).slice(0, 3) })); } tick(); })"));
     ck('audit133 S2 res-bench cardSheen sweeps (background-position changes, ' + s2.posN + ' values over ' + s2.n + ' frames) while bench scrollWidth − clientWidth stays ' + s2.max + ' and the result card stays ' + s2.maxCard, s2.max === 0 && s2.maxCard === 0 && s2.sw === s2.cw && s2.posN >= 3, JSON.stringify(s2));

@@ -1080,12 +1080,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   /* 완료 요약 카드 */
   .res-card { position: relative; overflow: hidden; }
   .res-card > * { position: relative; z-index: 1; }
-  .res-card::after { content: ''; position: absolute; inset: -40%; background: linear-gradient(115deg, transparent 42%, rgba(255,255,255,.55) 50%, transparent 58%); transform: translateX(-130%); opacity: 0; pointer-events: none; animation: cardSheen 1.05s ease-out .18s both; }
+  /* v133b: 결과 카드 광택 스윕도 배경 위치 이동으로 — transform: translateX 가 카드 밖으로 나가 scrollWidth를 부풀리던 마지막 cardSheen */
+  .res-card::after { content: ''; position: absolute; inset: 0; background-image: linear-gradient(115deg, transparent 42%, rgba(255,255,255,.55) 50%, transparent 58%); background-size: 250% 100%; background-repeat: no-repeat; background-position: 100% 0; pointer-events: none; animation: sheenSweep 1.05s ease-out .18s both; }
   .res-badge { position: relative; display: inline-block; line-height: 0; animation: medalIn .72s cubic-bezier(.34,1.56,.64,1) both; }
   .res-badge::after { content: ''; position: absolute; inset: -12px; border-radius: 50%; z-index: -1; background: radial-gradient(circle, rgba(242,193,78,.5), rgba(242,193,78,0) 70%); animation: medalGlow 1.9s ease-out .15s both; }
   @keyframes medalIn { 0% { opacity: 0; transform: scale(.4) rotate(-22deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
   @keyframes medalGlow { 0% { opacity: 0; transform: scale(.6); } 35% { opacity: 1; transform: scale(1.18); } 100% { opacity: .55; transform: scale(1); } }
-  @keyframes cardSheen { 0% { transform: translateX(-130%); opacity: 0; } 15% { opacity: .9; } 70% { opacity: .8; } 100% { transform: translateX(130%); opacity: 0; } }
+  /* v133b: 공용 광택 스윕 — 배경 위치만 움직여 어떤 요소의 scrollWidth도 키우지 않아요 (cardSheen 대체) */
+  @keyframes sheenSweep { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 
   /* 공용 파티클 · 색종이 */
   .spark { position: fixed; z-index: 95; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; pointer-events: none; background: var(--c, #F2C14E); opacity: 0; animation: sparkOut .72s cubic-bezier(.16,.8,.3,1) forwards; box-shadow: 0 0 8px 1px color-mix(in srgb, var(--c, #F2C14E) 55%, transparent); }
@@ -1099,9 +1101,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   /* 짝 맞추기 카드 */
   .mcard-back { position: relative; }
   .mcard-back::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(135deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,0) 38%, rgba(255,255,255,.06) 62%, rgba(0,0,0,.1) 100%); }
-  .mcard-front::after { content: ''; position: absolute; inset: -40%; pointer-events: none; opacity: 0; transform: translateX(-130%); background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.85) 50%, transparent 62%); }
+  .mcard-front::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; background-image: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.85) 50%, transparent 62%); background-size: 250% 100%; background-repeat: no-repeat; background-position: 100% 0; }
   .mcard.matched .mcard-front { opacity: 1; background: linear-gradient(160deg, #FFFFFF 0%, color-mix(in srgb, var(--accent) 20%, var(--tint, #EFF3E8)) 100%); }
-  .mcard.matched .mcard-front::after { opacity: 1; animation: cardSheen .85s ease-out .1s both; }
+  .mcard.matched .mcard-front::after { opacity: 1; animation: sheenSweep .85s ease-out .1s both; }
   .mcard.matched .mcard-front::before { content: '✓'; position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font: 800 13px/1 'Manrope', sans-serif; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px -2px color-mix(in srgb, var(--accent) 80%, transparent); z-index: 2; animation: checkPop .45s cubic-bezier(.34,1.56,.64,1) .14s both; }
   .mcard.matched .mcard-front svg { filter: drop-shadow(0 3px 5px rgba(0,0,0,.18)) saturate(1.06); }
   .mcard-back svg { filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)); }
@@ -1179,7 +1181,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
   /* 색깔 맞추기 자극 카드 + 스와치 버튼 */
   .stroop-card { position: relative; margin: 6px auto 22px; padding: 28px 18px; max-width: 430px; border-radius: 26px; text-align: center; overflow: hidden; background: radial-gradient(120% 120% at 50% 0%, color-mix(in srgb, var(--tintc, var(--accent)) 18%, var(--surface)), var(--surface) 76%); border: 1px solid color-mix(in srgb, var(--tintc, var(--accent)) 36%, var(--line)); box-shadow: 0 18px 34px -24px color-mix(in srgb, var(--tintc, var(--accent)) 70%, #000), inset 0 1px 0 rgba(255,255,255,.65); animation: cardIn .3s cubic-bezier(.2,.8,.2,1); }
-  .stroop-card::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.5) 50%, transparent 60%); transform: translateX(-130%); animation: cardSheen .9s ease-out .05s both; }
+  .stroop-card::before { content: ''; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.5) 50%, transparent 60%); background-size: 250% 100%; background-repeat: no-repeat; background-position: 100% 0; animation: sheenSweep .9s ease-out .05s both; }
   .stroop-card .stroop-word { position: relative; margin: 0; }
   .swbtn { position: relative; overflow: hidden; padding: 12px 18px !important; border-radius: 18px !important; border-width: 1.5px !important; background: linear-gradient(170deg, var(--surface) 0%, color-mix(in srgb, var(--swc) 12%, var(--surface)) 100%) !important; box-shadow: 0 3px 0 rgba(0,0,0,.05), 0 10px 18px -14px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.7); }
   .swbtn .color-dot { width: 20px; height: 20px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--swc) 22%, transparent), inset 0 -2px 3px rgba(0,0,0,.25), inset 0 2px 2px rgba(255,255,255,.4); }
@@ -1207,7 +1209,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
   /* 빠른 암산 */
   .calc-card { position: relative; margin: 10px auto 22px; padding: 24px 16px; max-width: 440px; border-radius: 26px; text-align: center; overflow: hidden; background: linear-gradient(165deg, color-mix(in srgb, var(--accent) 13%, var(--surface)), var(--surface) 72%); border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line)); box-shadow: 0 18px 34px -24px color-mix(in srgb, var(--accent) 70%, #000), inset 0 1px 0 rgba(255,255,255,.65); animation: cardIn .3s cubic-bezier(.2,.8,.2,1); }
-  .calc-card::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 42%, rgba(255,255,255,.55) 50%, transparent 58%); transform: translateX(-130%); animation: cardSheen .85s ease-out .05s both; }
+  .calc-card::after { content: ''; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(115deg, transparent 42%, rgba(255,255,255,.55) 50%, transparent 58%); background-size: 250% 100%; background-repeat: no-repeat; background-position: 100% 0; animation: sheenSweep .85s ease-out .05s both; }
   .calc-card .calc-expr { position: relative; margin: 0; }
   .calc-timer { max-width: 440px; margin: 0 auto 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .calc-timer-pill { display: inline-flex; align-items: center; gap: 5px; padding: 6px 14px 7px; border-radius: 999px; font-size: 13px; font-weight: 800; line-height: 1; letter-spacing: -.01em; color: var(--accent); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 16%, var(--surface)), color-mix(in srgb, var(--accent) 7%, var(--surface))); border: 1.5px solid color-mix(in srgb, var(--accent) 30%, var(--line)); box-shadow: 0 8px 16px -12px color-mix(in srgb, var(--accent) 70%, transparent), inset 0 1px 0 rgba(255,255,255,.55); transition: color .18s ease, background .18s ease, border-color .18s ease; }
@@ -1581,8 +1583,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .g-progress i { position: relative; height: 100%; border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 45%, #fff), var(--accent)); box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent), inset 0 1px 0 rgba(255,255,255,.4); overflow: hidden; }
   .g-progress:not(.g-count) i { transition: width .45s var(--ease-out); }
   .g-progress.g-count i { transition: width .05s linear; }
-  .g-progress:not(.g-count) i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 25%, rgba(255,255,255,.5) 50%, transparent 75%); transform: translateX(-120%); animation: barSheen 2.6s ease-in-out infinite; }
-  @keyframes barSheen { 0% { transform: translateX(-120%); } 55%, 100% { transform: translateX(220%); } }
+  /* v133b: 진행 바 광택도 배경 위치 이동으로 (translateX 220%가 진행 바 상자 밖으로 나가던 것 제거) */
+  .g-progress:not(.g-count) i::after { content: ''; position: absolute; inset: 0; background-image: linear-gradient(100deg, transparent 25%, rgba(255,255,255,.5) 50%, transparent 75%); background-size: 250% 100%; background-repeat: no-repeat; background-position: 100% 0; animation: barSheen 2.6s ease-in-out infinite; }
+  @keyframes barSheen { 0% { background-position: 100% 0; } 55%, 100% { background-position: 0% 0; } }
 
   /* 버튼 · 세그먼트 · 타일 공통 마감 */
   .gscreen .game-btn { border-radius: 16px; border: 1.5px solid color-mix(in srgb, var(--accent) 42%, var(--line)); background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 96%, #fff), color-mix(in srgb, var(--surface) 84%, var(--bg))); color: var(--ink); font-weight: 700; box-shadow: 0 2px 0 rgba(0,0,0,.05), 0 10px 18px -14px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.6); }
@@ -2482,9 +2485,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     border-radius: 18px;
     box-shadow: inset 0 2px 1px -1px rgba(255,255,255,.96), inset 0 0 0 1px rgba(255,255,255,.5), inset 0 -16px 24px -18px rgba(15,23,42,.18), 0 12px 22px -14px rgba(15,23,42,.36);
   }
-  .mcard-front::after { inset: -46%; transform: translateX(-135%) rotate(6deg); background: linear-gradient(114deg, transparent 36%, rgba(255,255,255,.92) 49%, rgba(255,255,255,.32) 54%, transparent 64%); }
-  .mcard.flipped .mcard-front::after { opacity: 1; animation: cardSheen .82s cubic-bezier(.2,.72,.2,1) .08s both; }
-  .mcard.matched .mcard-front::after { opacity: 1; animation: cardSheen .92s cubic-bezier(.2,.72,.2,1) .05s both; }
+  .mcard-front::after { inset: 0; background-image: linear-gradient(114deg, transparent 36%, rgba(255,255,255,.92) 49%, rgba(255,255,255,.32) 54%, transparent 64%); }
+  .mcard.flipped .mcard-front::after { opacity: 1; animation: sheenSweep .82s cubic-bezier(.2,.72,.2,1) .08s both; }
+  .mcard.matched .mcard-front::after { opacity: 1; animation: sheenSweep .92s cubic-bezier(.2,.72,.2,1) .05s both; }
   .mcard.matched { overflow: visible; }
   .mcard.matched::after {
     content: ''; position: absolute; inset: -2px; border-radius: 20px; pointer-events: none; z-index: 3;
@@ -2628,8 +2631,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   /* ---------- 5) 허브 타일 · 추천 스포트라이트 (틸트/광택/쉬어) ---------- */
   .tilt-sheen { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2; opacity: 0; transition: opacity .28s ease; background: radial-gradient(190px circle at var(--mx, 50%) var(--my, 0%), rgba(255,255,255,.45), rgba(255,255,255,0) 64%); }
   .hub-spot { border-color: color-mix(in srgb, var(--accent) 56%, var(--line)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--mint, #2DD4BF) 26%, transparent), 0 22px 40px -24px color-mix(in srgb, var(--accent) 58%, transparent), inset 0 1px 0 rgba(255,255,255,.68); }
-  .hub-spot::after { content: ''; position: absolute; inset: -45%; z-index: 1; pointer-events: none; background: linear-gradient(112deg, transparent 40%, rgba(255,255,255,.46) 50%, transparent 60%); transform: translateX(-135%); animation: spotSheen63 1.35s cubic-bezier(.2,.72,.2,1) .35s both; }
-  @keyframes spotSheen63 { 0% { transform: translateX(-135%); opacity: 0; } 18% { opacity: .9; } 100% { transform: translateX(135%); opacity: 0; } }
+  /* v133b: 허브 추천 스포트라이트 광택도 배경 위치 이동으로 (inset -45% + translateX 가 상자 밖으로 나가던 것 제거) */
+  .hub-spot::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: linear-gradient(112deg, transparent 40%, rgba(255,255,255,.46) 50%, transparent 60%); background-size: 250% 100%; background-repeat: no-repeat; background-position: 100% 0; animation: sheenSweep 1.35s cubic-bezier(.2,.72,.2,1) .35s both; }
+  @keyframes spotSheen63 { 0% { opacity: 0; } 18% { opacity: .9; } 100% { opacity: 0; } }
   .hub-spot .hs-go { animation: goPulse63 2.4s ease-in-out infinite; }
   @keyframes goPulse63 { 0%, 100% { box-shadow: 0 10px 18px -10px var(--accent), 0 0 0 0 color-mix(in srgb, var(--accent) 40%, transparent); } 50% { box-shadow: 0 10px 18px -10px var(--accent), 0 0 0 7px color-mix(in srgb, var(--accent) 0%, transparent); } }
   @media (hover: hover) and (pointer: fine) {
@@ -3866,10 +3870,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .hub-card.done::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 52%, transparent); }
   .hub-card .hub-done { display: inline-flex; align-items: center; gap: 3px; padding: 4px 9px 4px 7px; border-radius: 999px; box-shadow: 0 6px 14px -6px var(--accent), inset 0 1px 0 rgba(255, 255, 255, .45); }
   .hub-prog-track i { position: relative; overflow: hidden; box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 65%, transparent); }
-  .hub-prog-track i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .6), transparent); transform: translateX(-100%); animation: progSheen 2.6s ease-in-out infinite; }
+  .hub-prog-track i::after { content: ''; position: absolute; inset: 0; background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, .6), transparent); background-size: 250% 100%; background-repeat: no-repeat; background-position: 100% 0; animation: progSheen 2.6s ease-in-out infinite; }
   .hub-prog.all .hub-prog-track i::after { animation-duration: 1.4s; }
-  @keyframes progSheen { 0% { transform: translateX(-100%); } 55%, 100% { transform: translateX(100%); } }
-  .res-card.hi::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; background: radial-gradient(70% 46% at 50% 0%, rgba(242, 193, 78, .32), transparent 70%); animation: hiGlow 1.8s ease-out both; }
+  @keyframes progSheen { 0% { background-position: 100% 0; } 55%, 100% { background-position: 0% 0; } }
+  .res-card.hi::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(70% 46% at 50% 0%, rgba(242, 193, 78, .32), transparent 70%); background-size: 100% 100%; animation: hiGlow 1.8s ease-out both; }
   @keyframes hiGlow { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: .55; } }
 
   @media (prefers-reduced-motion: reduce) {
