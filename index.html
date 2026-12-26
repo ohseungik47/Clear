@@ -4643,8 +4643,15 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   /* 2) 결과 카드 통계 타일 값: '스테이지 6'이 '스테이 / 지 6'처럼 단어 중간에서 끊기지 않게 — 단어 경계 유지 + 320px 확대에서는 값 글자만 살짝 줄여 타일 안에 넣어요 */
   .res-stat b { word-break: keep-all; overflow-wrap: anywhere; }
   .res-stat small { word-break: keep-all; }
+  /* v133b: ≤360px(320 확대 포함)에서는 통계 타일을 한 줄에 하나씩(전체 폭) 쌓아요 — 스페인어 'movimientos'·독일어 'Bewegungen' 같은 긴 값도 단어 중간에서 끊기지 않게 */
   @media (max-width: 360px) {
+    .res-stats { flex-direction: column; gap: 5px; }
+    .res-stat { flex: 0 0 auto; padding: 5px 10px; }
+    .res-stats .res-stat:last-child:nth-child(odd) { flex-basis: auto; }
     .res-stat b { font-size: 17px; }
+    /* 첫 도전 배지: 좁은 카드에서 긴 번역(de 'Erster Versuch' 등)도 카드 안에 들어오게 */
+    .hub-first { top: 8px; right: 8px; max-width: calc(100% - 16px); font-size: 10px; padding: 2px 7px 2px 5px; gap: 2px; }
+    .hub-first .ci { width: 11px; height: 11px; }
   }
   /* 3) 콤보 마일스톤 (×3 · ×5 · ×10…) — 콤보 필이 탄력 있게 한 번 더 튀고, 짧은 축하 칩이 떠올라요 */
   #gComboPill.ms3 { animation: comboMs3 .5s cubic-bezier(.34,1.56,.64,1); box-shadow: 0 0 0 3px rgba(242,193,78,.55), 0 16px 32px -12px rgba(45,212,191,.8), inset 0 1px 0 rgba(255,255,255,.5); }
@@ -4670,7 +4677,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .hub-ico { position: relative; }
   .hub-crown { position: absolute; top: -7px; right: -8px; width: 21px; height: 21px; display: inline-flex; align-items: center; justify-content: center; pointer-events: none; filter: drop-shadow(0 3px 5px rgba(120,84,16,.45)); }
   .hub-crown .ci { width: 21px; height: 21px; vertical-align: 0; }
-  .hub-first { position: absolute; top: 12px; right: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 3px; padding: 3px 9px 3px 6px; border-radius: 999px; font-size: 11px; font-weight: 800; line-height: 1.35; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); white-space: nowrap; }
+  .hub-first { position: absolute; top: 12px; right: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 3px; padding: 3px 9px 3px 6px; border-radius: 999px; white-space: nowrap; font-size: 11px; font-weight: 800; line-height: 1.35; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); white-space: nowrap; }
   .hub-first .ci { width: 13px; height: 13px; vertical-align: 0; }
   /* 5) 단어 기억: 이미 n개를 다 골랐을 때 다른 단어를 누르면 흔들어 알려줘요 (조용히 무시하지 않음) */
   .wcell.wfull { animation: shake2 .26s; }
@@ -6595,6 +6602,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   // ===== v133: 결과 카드 '내 최고 기록 대비' 델타 =====
   //   pb = { kind: 'stage' | 'steps' | 'digits' | 'sec' | 'moves', cur, prev }
   //   prev = 이번 판 이전의 최고 기록(없으면 표시하지 않음). 새 최고는 +델타, 같으면 타이, 한 걸음 모자라면 '최고 기록까지 …'.
+  // v133: pb 문장 안 숫자는 항상 점 소수('1.4')로 만들어 사전 템플릿({n})과 맞추고, 표시 직전 decText()로 언어 표기(decimal comma)를 적용해요
+  function pbNum(v) { return String(Math.round(Number(v) * 10) / 10); }
   function pbCmp(pb) {
     if (!pb || !pb.kind) return null;
     const k = pb.kind;
@@ -6611,10 +6620,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       const cur = Number(pb.cur), prev = Number(pb.prev);
       if (!isFinite(cur) || !isFinite(prev) || prev <= 0) return null;
       const d = prev - cur;
-      if (d >= 0.05) return { s: 'new', k: k, n: fmtDec(d, 1) };
+      if (d >= 0.05) return { s: 'new', k: k, n: pbNum(d) };
       if (Math.abs(d) < 0.05) return { s: 'tie', k: k };
       const nearMax = (typeof pb.nearMax === 'number' && pb.nearMax > 0) ? pb.nearMax : 2;
-      if (-d <= nearMax) return { s: 'near', k: k, n: fmtDec(-d, 1) };
+      if (-d <= nearMax) return { s: 'near', k: k, n: pbNum(-d) };
       return null;
     }
     if (k === 'moves') {
@@ -6624,9 +6633,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (cm < pm) return { s: 'new', k: k, n: String(pm - cm) };
       if (cm === pm) {
         const ds = ps - cs;
-        if (isFinite(ds) && ds >= 0.5) return { s: 'new', k: 'sec', n: fmtDec(ds, 1) };
+        if (isFinite(ds) && ds >= 0.5) return { s: 'new', k: 'sec', n: pbNum(ds) };
         if (!isFinite(ds) || Math.abs(ds) < 0.5) return { s: 'tie', k: k };
-        if (-ds <= 5) return { s: 'near', k: 'sec', n: fmtDec(-ds, 1) };
+        if (-ds <= 5) return { s: 'near', k: 'sec', n: pbNum(-ds) };
       }
       if (cm - pm === 1) return { s: 'near', k: k, n: '1' };
       return null;
@@ -6653,6 +6662,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       else if (c.k === 'moves') txt = L('최고 기록까지 ' + c.n + '수!', c.n + ' move from your best!', '距最高纪录只差 ' + c.n + ' 步！');
     }
     if (!txt) return '';
+    txt = decText(txt); // v133: es/pt/fr/de/ru 등 소수점 쉼표 언어 표기
     const ico = c.s === 'new' ? ciIcon('trend') : c.s === 'tie' ? ciIcon('medal') : ciIcon('sparkle');
     return '<div class="res-pb ' + c.s + '"><span class="res-pb-ico" aria-hidden="true">' + ico + '</span><span class="res-pb-txt">' + txt + '</span></div>';
   }
@@ -8351,7 +8361,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
           const prev = getBestRec('touch') || {};
           const prevStageT = prev.stage || 0, prevSecT = Number(prev.sec);
           /* v133: 5/5 완주 기록이 이미 있으면 더 빠른 완주 시간으로도 최고 기록을 갱신해요 */
-          const fasterT = prevStageT >= TOUCH_STAGES.length && isFinite(prevSecT) && prevSecT > 0 && sec < prevSecT;
+          const fasterT = schStage >= TOUCH_STAGES.length && prevStageT >= TOUCH_STAGES.length && isFinite(prevSecT) && prevSecT > 0 && sec < prevSecT;
           if (schStage > prevStageT || fasterT) setBestRec('touch', { stage: schStage, sec: sec });
           if (schStage < TOUCH_STAGES.length) {
             stageBanner(L('스테이지 ' + schStage + ' 클리어!', 'Stage ' + schStage + ' Clear!', '第' + schStage + '关通过！'), L('다음: 스테이지 ' + (schStage + 1) + '/5', 'Next: Stage ' + (schStage + 1) + '/5', '下一关：第' + (schStage + 1) + '关'));

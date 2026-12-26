@@ -2605,7 +2605,7 @@
     // =====================================================================
     // Q. v133 — 콤보 마일스톤 (×3 · ×5 · ×10 · ×20): 필 팝 + 축하 칩 + 음소거/모션 감소 존중
     // =====================================================================
-    function v133Pill(W) { return W.eval("JSON.stringify((function(){ var p = document.getElementById('gComboPill'); var ch = Array.prototype.slice.call(document.querySelectorAll('.float-chip.ms-chip')); var last = ch[ch.length - 1]; return { combo: gCombo, on: p.classList.contains('on'), ms3: p.classList.contains('ms3'), ms5: p.classList.contains('ms5'), ms10: p.classList.contains('ms10'), hit: p.classList.contains('hit'), text: p.textContent.replace(/\\s+/g, ' ').trim(), chips: ch.length, chipTxt: last ? last.textContent.replace(/\\s+/g, ' ').trim() : '', chipCls: last ? last.className : '', sparks: document.querySelectorAll('.spark').length }; })())"); }
+    function v133Pill(W) { return JSON.parse(W.eval("JSON.stringify((function(){ var p = document.getElementById('gComboPill'); var ch = Array.prototype.slice.call(document.querySelectorAll('.float-chip.ms-chip')); var last = ch[ch.length - 1]; return { combo: gCombo, on: p.classList.contains('on'), ms3: p.classList.contains('ms3'), ms5: p.classList.contains('ms5'), ms10: p.classList.contains('ms10'), hit: p.classList.contains('hit'), text: p.textContent.replace(/\\s+/g, ' ').trim(), chips: ch.length, chipTxt: last ? last.textContent.replace(/\\s+/g, ' ').trim() : '', chipCls: last ? last.className : '', sparks: document.querySelectorAll('.spark').length }; })())")); }
     function v133ClearChips(W) { W.eval("document.querySelectorAll('.float-chip.ms-chip').forEach(function(x){x.remove();}); document.querySelectorAll('.spark, .ripple-ring').forEach(function(x){x.remove();});"); }
     var WQ = await fresh({ theme: 'light' }, 390, 844, 'ko');
     var dQ = WQ.document;
@@ -2628,7 +2628,10 @@
     v133ClearChips(WQ);
     WQ.eval("for (var i = 0; i < 10; i++) comboHit();"); var q20 = v133Pill(WQ);
     ck('audit133 Q1 combo ×20 milestone: every 10th after 10 fires again — chip "20콤보! 대단해요!"', q20.combo === 20 && q20.ms10 === true && q20.chips === 1 && q20.chipTxt === '20콤보! 대단해요!', JSON.stringify(q20));
-    WQ.eval("comboReset(); comboHit(); comboHit(); comboHit(); comboHit(); comboHit(); comboHit(); comboHit(); comboHit(); comboHit(); comboHit(); comboHit();");
+    v133ClearChips(WQ);
+    WQ.eval("comboReset(); for (var i = 0; i < 10; i++) comboHit();");
+    v133ClearChips(WQ);
+    WQ.eval("comboHit();");
     var q11 = v133Pill(WQ);
     ck('audit133 Q2 combo ×11 (not a milestone): no new ms class / chip', q11.combo === 11 && q11.ms3 === false && q11.ms5 === false && q11.ms10 === false && q11.chips === 0, JSON.stringify(q11));
     // muted: the milestone chime must not create audio nodes when sfx is off, and it is a rising 3-note beep
@@ -2698,6 +2701,8 @@
         var pa = rows[li - 1].last, nb = rows[li].first;
         var between = text.slice(pa + 1, nb);
         if (between.indexOf(' ') >= 0) continue;
+        // number boundary is fine (ja/zh: 'ステージ6' / '第6关' has no space between the word and the digit)
+        if (/[0-9]/.test(text.charAt(pa)) || /[0-9]/.test(text.charAt(nb))) continue;
         var ws = nb; while (ws > 0 && text.charAt(ws - 1) !== ' ') ws--;
         var we = nb; while (we < text.length && text.charAt(we) !== ' ') we++;
         bad.push(text.slice(ws, we).replace(/^\s+|\s+$/g, ''));
@@ -2764,11 +2769,11 @@
     var dR4 = WR4.document;
     WR4.eval("lbIsConfigured = function () { return false; }; openGames('stroop');");
     await sleep(380);
-    WR4.eval("(function(){ var s = document.createElement('style'); s.id = 'qaOldStat'; s.textContent = '.res-stat b { font-size: 20px !important; word-break: normal !important; }'; document.head.appendChild(s); })();");
+    WR4.eval("(function(){ var s = document.createElement('style'); s.id = 'qaOldStat'; s.textContent = '.res-stat b { font-size: 20px !important; word-break: normal !important; } .res-stats { flex-direction: row !important; } .res-stat { flex: 1 1 calc(50% - 4px) !important; padding: 6px 8px !important; }'; document.head.appendChild(s); })();");
     WR4.eval("clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; isGameDoneToday = function (id) { return true; };" + v133StatsHtml(WR4, 'A'));
     await sleep(620);
     var rm4 = await v133MeasureStats(WR4, dR4);
-    ck('audit133 R4 negative control: with the old 20px / normal word-break the value splits mid-word again (' + rm4.lines[0] + ') — R1 really detects the "스테이/지 6" bug', rm4.bad.indexOf('스테이지') >= 0, 'lines=' + rm4.lines.join(' | ') + ' bad=' + rm4.bad.join(','));
+    ck('audit133 R4 negative control: with the old 2-column / 20px / normal word-break the value splits mid-word again (' + rm4.lines[0] + ') — R1 really detects the "스테이/지 6" bug', rm4.bad.indexOf('스테이지') >= 0, 'lines=' + rm4.lines.join(' | ') + ' bad=' + rm4.bad.join(','));
     WR3.closeGames(); WR4.closeGames(); await sleep(40);
     window.__qerr.length = 0;
 
@@ -2777,8 +2782,8 @@
     // =====================================================================
     var WS = await fresh({ theme: 'light' }, 390, 844, 'ko');
     var dS = WS.document;
-    WS.eval("lbIsConfigured = function () { return false; };");
-    await sleep(260);
+    WS.eval("lbIsConfigured = function () { return false; }; openGames('stroop');");
+    await sleep(420);
     v133ShowPb(WS, "{ kind: 'stage', cur: 8, prev: 6 }");
     await sleep(120);
     var s1style = JSON.parse(WS.eval("(function(){ var cs = getComputedStyle(document.querySelector('#gameResult .res-bench'), '::after'); return JSON.stringify({ anim: cs.animationName, size: cs.backgroundSize, tf: cs.transform, pos: cs.backgroundPosition }); })()"));
@@ -2825,7 +2830,7 @@
     window.__qerr.length = 0;
     var WT = await fresh({ theme: 'light' }, 390, 844, 'ko');
     var dT = WT.document;
-    WT.eval("lbIsConfigured = function () { return false; }; openGames();");
+    WT.eval("lbIsConfigured = function () { return false; }; store[todayKey()].games = []; render(); openGames();");
     await sleep(520);
     var t1 = v133HubRead(WT, dT);
     ck('audit133 T1 fresh store hub: 12 unplayed cards show the 첫 도전 badge, none done, no crown; mini goal "오늘의 미니 목표 · 오늘 3게임 도전" with 3 empty dots and 0/3', t1.n === 12 && t1.done === 0 && t1.first === 12 && t1.crowns.length === 0 && !!t1.goal && t1.goal.hit === false && t1.goal.dots === 3 && t1.goal.on === 0 && t1.goal.n === '0/3' && t1.goal.txt === '오늘의 미니 목표 · 오늘 3게임 도전' && t1.progTxt === '오늘 0/12 게임 완료', JSON.stringify(t1));
@@ -2851,11 +2856,11 @@
     window.__qerr.length = 0;
     var WT3 = await fresh({ theme: 'dark', easy: true, fs: true }, 320, 640, 'de');
     var dT3 = WT3.document;
-    WT3.eval("lbIsConfigured = function () { return false; }; localStorage.setItem('mindgarden_bench', JSON.stringify({ stroop: 5 })); markGameDone('memory'); openGames();");
+    WT3.eval("lbIsConfigured = function () { return false; }; store[todayKey()].games = []; localStorage.setItem('mindgarden_bench', JSON.stringify({ stroop: 5 })); markGameDone('memory'); openGames();");
     await sleep(560);
     var t6 = v133HubRead(WT3, dT3);
     var t6m = JSON.parse(WT3.eval("(function(){ var g = document.querySelector('#hubProg .hub-goal'), gs = document.getElementById('gameScreen'); var gr = g.getBoundingClientRect(), gsr = gs.getBoundingClientRect(); var cards = Array.prototype.slice.call(document.querySelectorAll('#hubGrid .hub-card')); return JSON.stringify({ gsOver: gs.scrollWidth - gs.clientWidth, goalIn: gr.right <= gsr.right + 1 && gr.left >= gsr.left - 1, goalH: Math.round(gr.height), goalTxtOver: g.querySelector('.hub-goal-txt').scrollWidth - g.querySelector('.hub-goal-txt').clientWidth, cardsOver: cards.filter(function (c) { return c.scrollWidth > c.clientWidth + 1; }).length, firstOver: cards.filter(function (c) { var f = c.querySelector('.hub-first'); if (!f) return false; var cR = c.getBoundingClientRect(), fR = f.getBoundingClientRect(); return fR.right > cR.right + 1 || fR.left < cR.left - 1; }).length, crownOver: cards.filter(function (c) { var k = c.querySelector('.hub-crown'); if (!k) return false; var cR = c.getBoundingClientRect(), kR = k.getBoundingClientRect(); return kR.right > cR.right + 1 || kR.left < cR.left - 1 || kR.top < cR.top - 1; }).length }); })()"));
-    ck('audit133 T6 320 triple dark (de): localized goal "Heutiges Mini-Ziel · Heute 3 Spiele spielen" + 1/3, first badge "Erster Versuch", crown "Top 5%" — no Hangul in the new hub strings', t6.goal.dots === 3 && t6.goal.on === 1 && t6.goal.n === '1/3' && t6.goal.txt === 'Heutiges Mini-Ziel · Heute 3 Spiele spielen' && t6.first === 11 && t6.crowns.indexOf('stroop=Top 5%/img/true') >= 0 && !/[\uAC00-\uD7A3]/.test(t6.goal.txt + ' ' + t6.progTxt + ' ' + t6.crowns.join(' ')), JSON.stringify(t6).slice(0, 320));
+    ck('audit133 T6 320 triple dark (de): localized goal "Heutiges Mini-Ziel · Heute 3 Spiele spielen" + 1/3, first badge "Erster Versuch", crown "Top 5 %" — no Hangul in the new hub strings', t6.goal.dots === 3 && t6.goal.on === 1 && t6.goal.n === '1/3' && t6.goal.txt === 'Heutiges Mini-Ziel · Heute 3 Spiele spielen' && t6.goal.hit === false && t6.first === 11 && t6.crowns.length === 1 && t6.crowns[0].indexOf('stroop=Top 5') === 0 && /\/img\/true$/.test(t6.crowns[0]) && !/[\uAC00-\uD7A3]/.test(t6.goal.txt + ' ' + t6.progTxt + ' ' + t6.crowns.join(' ')), JSON.stringify(t6).slice(0, 320));
     ck('audit133 T6 320 triple hub: goal panel, first badges and crown stay inside their boxes, 12 cards no overflow, page no horizontal overflow', t6m.gsOver <= 1 && t6m.goalIn === true && t6m.goalTxtOver <= 1 && t6m.cardsOver === 0 && t6m.firstOver === 0 && t6m.crownOver === 0, JSON.stringify(t6m));
     ck('audit133 T6 no console errors in the 320 hub flow', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
     WT3.closeGames(); await sleep(50);
