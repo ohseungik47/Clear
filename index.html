@@ -4698,9 +4698,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .stage-banner .sb-combo .ci { width: 15px; height: 15px; vertical-align: 0; flex: none; }
   @keyframes sbComboIn { 0% { opacity: 0; transform: translateY(5px) scale(.78); } 60% { opacity: 1; transform: translateY(-1px) scale(1.06); } 100% { opacity: 1; transform: none; } }
   /* 2) 결과 카드: 오늘의 미니 목표 달성 / 왕관 획득 축하 필 (한 줄에 나란히, 모자라면 줄바꿈) */
-  .res-ach { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 5px; max-width: 100%; margin: 0 auto 6px; }
+  .res-ach { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 4px; max-width: 100%; margin: 0 auto 5px; }
   .res-ach:empty { display: none; }
-  .res-ach-pill { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 4px; max-width: 100%; padding: 3px 8px 4px 6px; border-radius: 999px; font-size: 12px; font-weight: 800; line-height: 1.3; letter-spacing: -.01em; word-break: keep-all; overflow-wrap: anywhere; }
+  .res-ach-pill { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 4px; max-width: 100%; padding: 3px 7px 4px 5px; border-radius: 999px; font-size: 12px; font-weight: 800; line-height: 1.3; letter-spacing: -.02em; word-break: keep-all; overflow-wrap: anywhere; }
   .res-ach-pill .ci { width: 15px; height: 15px; vertical-align: 0; flex: none; }
   .res-ach-pill b { font-family: 'Manrope', 'Noto Sans KR', sans-serif; font-weight: 800; letter-spacing: -.01em; }
   .res-ach-pill.goal { color: #04352F; background: linear-gradient(155deg, #A9F8E8 0%, #5EEAD4 55%, #2DD4BF 100%); border: 1px solid color-mix(in srgb, #14B8A6 58%, transparent); box-shadow: 0 8px 14px -10px #14B8A6, inset 0 1px 0 rgba(255, 255, 255, .6); }
@@ -4727,7 +4727,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   }
   /* 6) v134b 결과 카드 390 세로 여유: 벤치 칩 좌우 여백을 10px로(긴 독일어 'Top 50 % · Gehirnalter: Ende 40'도 한 줄에 머물러 23px 절약) · 보조 동작 44px(390대)와 간격만 미세 조정 */
   @media (max-width: 480px) {
-    .res-bench { padding: 7px 10px; gap: 6px 6px; }
+    .res-bench { margin-top: 7px; padding: 7px 10px; gap: 6px 6px; }
     .res-actions { gap: 6px; }
     .res-extra { gap: 4px; }
   }
