@@ -2461,6 +2461,13 @@
 
   (async function () {
     try {
+      if (qs.get('fresh') === '1' && sessionStorage.getItem('__v129fresh') !== '1') {
+        sessionStorage.setItem('__v129fresh', '1');
+        try { await v129ResetSw(); } catch (e) {}
+        location.reload();
+        return;
+      }
+      if (qs.get('fresh') === '1') sessionStorage.removeItem('__v129fresh');
       if (mode === 'langfix') await runLangFix();
       else if (mode === 'sw129') await runSw129();
       else if (mode === 'audit129') await runAudit129();
