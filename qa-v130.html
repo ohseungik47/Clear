@@ -1733,15 +1733,18 @@
     var nextB = rc ? rc.querySelector('.res-primary .res-next') : null;
     var acts = rc ? rc.querySelector('.res-actions') : null;
     ck('audit130 E1 result card: primary row has 다시 하기 (solid primary) and 다음 추천 next to each other', !!again && !!nextB && norm(again.textContent).indexOf('다시 하기') >= 0 && norm(nextB.textContent).indexOf('다음 추천') >= 0 && again.classList.contains('primary'), again ? norm(again.textContent) : 'missing');
-    ck('audit130 E2 hierarchy: res-primary comes BEFORE the secondary actions (복사 · 도전장 · 순위표) and res-actions has 3 equal-width buttons', !!acts && (rc.querySelector('.res-primary').compareDocumentPosition(acts) & 4) !== 0 && acts.querySelectorAll('button').length === 3, acts ? acts.querySelectorAll('button').length + ' buttons' : 'missing');
-    var actW = acts ? Array.prototype.map.call(acts.querySelectorAll('button'), function (b) { return Math.round(b.getBoundingClientRect().width); }) : [];
-    ck('audit130 E3 secondary actions are a 3-up row (same top, equal widths at 390px)', actW.length === 3 && Math.max.apply(null, actW) - Math.min.apply(null, actW) <= 1 && (function () { var ts = Array.prototype.map.call(acts.querySelectorAll('button'), function (b) { return Math.round(b.getBoundingClientRect().top); }); return Math.max.apply(null, ts) - Math.min.apply(null, ts) <= 1; })(), actW.join(','));
+    ck('audit130 E2 hierarchy: res-primary comes BEFORE the secondary actions (복사 · 도전장 · 순위표) and res-actions has 3 buttons', !!acts && (rc.querySelector('.res-primary').compareDocumentPosition(acts) & 4) !== 0 && acts.querySelectorAll('button').length === 3, acts ? acts.querySelectorAll('button').length + ' buttons' : 'missing');
+    var actR = acts ? Array.prototype.map.call(acts.querySelectorAll('button'), function (b) { return b.getBoundingClientRect(); }) : [];
+    var actW = actR.map(function (r) { return Math.round(r.width); });
+    var actT = actR.map(function (r) { return Math.round(r.top); });
+    ck('audit130 E3 secondary actions are a 3-up row at 390px (same top, equal widths, each >= 80px wide, >= 44px tall)', actR.length === 3 && Math.max.apply(null, actT) - Math.min.apply(null, actT) <= 1 && Math.max.apply(null, actW) - Math.min.apply(null, actW) <= 1 && Math.min.apply(null, actW) >= 80 && Math.min.apply(null, actR.map(function (r) { return r.height; })) >= 44, actW.join(',') + ' tops=' + actT.join(',') + ' h=' + actR.map(function (r) { return Math.round(r.height); }).join(','));
     var statRects = rc ? Array.prototype.map.call(rc.querySelectorAll('.res-stats .res-stat'), function (x) { return x.getBoundingClientRect(); }) : [];
-    ck('audit130 E4 stat tiles: 3 tiles share one row with equal widths at 390px', statRects.length === 3 && Math.max.apply(null, statRects.map(function (r) { return r.width; })) - Math.min.apply(null, statRects.map(function (r) { return r.width; })) <= 1 && Math.max.apply(null, statRects.map(function (r) { return r.top; })) - Math.min.apply(null, statRects.map(function (r) { return r.top; })) <= 1, statRects.map(function (r) { return Math.round(r.width); }).join(','));
+    var statOver = rc ? Array.prototype.filter.call(rc.querySelectorAll('.res-stats .res-stat'), function (x) { return x.scrollWidth > x.clientWidth + 1; }).length : 9;
+    ck('audit130 E4 stat tiles: 2 equal tiles on row 1 + the 3rd spanning the full width below (no ragged 2+1 gap), no tile text overflow', statRects.length === 3 && statOver === 0 && Math.abs(statRects[0].width - statRects[1].width) <= 1 && Math.abs(statRects[0].top - statRects[1].top) <= 1 && statRects[2].top >= statRects[0].bottom - 1 && statRects[2].width >= statRects[0].width * 1.9, statRects.map(function (r) { return Math.round(r.width) + '@' + Math.round(r.top); }).join(' ') + ' over=' + statOver);
     var discEl = rc ? rc.querySelector('.res-extra .res-disc') : null;
     ck('audit130 E5 disclaimer is fine print at the bottom of the card (last child of .res-extra), 12px', !!discEl && discEl === rc.querySelector('.res-extra').lastElementChild && W.getComputedStyle(discEl).fontSize === '12px', discEl ? W.getComputedStyle(discEl).fontSize : 'missing');
     ck('audit130 E6 no nested live region inside #gameResult (v123 single announcer intact)', d.querySelectorAll('#gameResult [role="status"], #gameResult [aria-live], #gameResult [role="alert"]').length === 0, '');
-    ck('audit130 E7 again button is visually the primary action (gradient background + accent border, min-height >= 48px)', !!again && W.getComputedStyle(again).backgroundImage.indexOf('gradient') >= 0 && again.getBoundingClientRect().height >= 48 && nextB.getBoundingClientRect().height >= 48, again ? Math.round(again.getBoundingClientRect().height) + '/' + Math.round(nextB.getBoundingClientRect().height) : '');
+    ck('audit130 E7 again button is visually the primary action (gradient background, ~50px tall) and 다음 추천 is equally tall', !!again && W.getComputedStyle(again).backgroundImage.indexOf('gradient') >= 0 && again.getBoundingClientRect().height >= 47.5 && nextB.getBoundingClientRect().height >= 47.5, again ? r2(again.getBoundingClientRect().height) + '/' + r2(nextB.getBoundingClientRect().height) + ' bg=' + W.getComputedStyle(again).backgroundImage.slice(0, 26) : '');
     // click 다시 하기 → same game restarts, card closed, focus in the game view
     again.click(); await sleep(350);
     var afterAgain = JSON.parse(W.eval("JSON.stringify({ g: curGame, resDisp: document.getElementById('gameResult').style.display, resHtml: document.getElementById('gameResult').innerHTML.length, cards: document.querySelectorAll('#memoryGrid .mcard').length, matched: document.querySelectorAll('#memoryGrid .mcard.matched').length, focus: document.activeElement && document.activeElement.id, scroll: document.getElementById('gameScreen').scrollTop })"));
@@ -1873,7 +1876,11 @@
     var kRect = kick3 ? kick3.getBoundingClientRect() : null;
     var kFs = kick3 ? parseFloat(W3.getComputedStyle(kick3).fontSize) : 0;
     var gs3 = d3.getElementById('gameScreen');
-    ck('audit130 F3 hub 320 dark easy+large: spotlight kicker stays on ONE line (no "오늘의 추천 게/임" split) and the card does not overflow', !!kick3 && kRect.height <= kFs * 1.75 && spot3.scrollWidth <= spot3.clientWidth + 1 && gs3.scrollWidth <= gs3.clientWidth + 1, 'kickerH=' + r2(kRect ? kRect.height : 0) + ' fs=' + r2(kFs) + ' spotOver=' + (spot3.scrollWidth - spot3.clientWidth) + ' gsOver=' + (gs3.scrollWidth - gs3.clientWidth));
+    var kLines = 0;
+    if (kick3) { try { var rgk = d3.createRange(); rgk.selectNodeContents(kick3); kLines = rgk.getClientRects().length; } catch (e) {} }
+    var spR = spot3.getBoundingClientRect();
+    var spOut = Array.prototype.filter.call(spot3.querySelectorAll('.hs-ico, .hs-kicker, .hs-name, .hs-sub, .hs-go'), function (x) { var r = x.getBoundingClientRect(); return r.width > 0 && (r.right > spR.right + 1 || r.left < spR.left - 1 || r.bottom > spR.bottom + 1); }).length;
+    ck('audit130 F3 hub 320 dark easy+large: spotlight kicker stays on ONE line (no "오늘의 추천 게/임" split) and every spotlight part stays inside the card', !!kick3 && kLines <= 1 && spOut === 0 && gs3.scrollWidth <= gs3.clientWidth + 1, 'kickerLines=' + kLines + ' kickH=' + r2(kRect ? kRect.height : 0) + ' fs=' + r2(kFs) + ' spOut=' + spOut + ' gsOver=' + (gs3.scrollWidth - gs3.clientWidth));
     var sub3 = d3.querySelector('#hubSpot .hs-sub');
     var name3 = d3.querySelector('#hubSpot .hs-name');
     ck('audit130 F3 hub 320 triple: spotlight grid layout — name above the full-width description (sub.top >= name.bottom - 1)', !!sub3 && !!name3 && sub3.getBoundingClientRect().top >= name3.getBoundingClientRect().bottom - 1, sub3 && name3 ? Math.round(name3.getBoundingClientRect().bottom) + '→' + Math.round(sub3.getBoundingClientRect().top) : 'missing');
@@ -1914,7 +1921,12 @@
     var kMedia = Wk.eval("matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches");
     ck('audit130 G1 #kbHint has no aria-hidden (real keyboard-shortcut hint) and shows the current game shortcuts', !!kbh && !kbh.hasAttribute('aria-hidden') && kbh.getAttribute('aria-hidden') !== 'true' && norm(kbh.textContent).indexOf('1–4') >= 0 && norm(kbh.textContent).indexOf('M ') >= 0, kbh ? norm(kbh.textContent) : 'missing');
     ck('audit130 G2 wide non-touch screen: keyboard hint is displayed and readable (13px, not clipped)', kMedia !== true || (kDisp === 'block' && parseFloat(Wk.getComputedStyle(kbh).fontSize) === 13 && kbh.getBoundingClientRect().height > 20), 'media=' + kMedia + ' display=' + kDisp + ' fs=' + (kbh ? Wk.getComputedStyle(kbh).fontSize : ''));
-    ck('audit130 G3 narrow/touch screen (390px): keyboard hint is hidden via CSS (no clutter for phone users)', (function () { var k390 = d9.getElementById('kbHint'); return !k390 || W9.getComputedStyle(k390).display === 'none'; })(), d9.getElementById('kbHint') ? W9.getComputedStyle(d9.getElementById('kbHint')).display : 'missing');
+    var Wn = await v130LoadLocalized(390, 844, 'ko', v118SeedOpts('ko', { theme: 'light' }));
+    var dn = Wn.document;
+    Wn.eval("readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); };");
+    Wn.eval("openGames('stroop')"); await sleep(450);
+    var k390 = dn.getElementById('kbHint');
+    ck('audit130 G3 narrow screen (390×844): keyboard hint exists but is hidden via CSS (no clutter for phone/touch users)', !!k390 && Wn.getComputedStyle(k390).display === 'none', k390 ? Wn.getComputedStyle(k390).display : 'missing');
 
     // =====================================================================
     // H. German labels (new dict key + 문제 wording) on screen

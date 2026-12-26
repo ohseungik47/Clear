@@ -4465,14 +4465,21 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   /* B7: .sheet(모달 시트)가 열린 동안 뒤 페이지 스크롤 잠금 (스크롤바 폭은 JS가 body padding-right로 보정) */
   html.sheet-lock, html.sheet-lock body { overflow: hidden; }
   /* A1: 결과 카드 위계 — 주 동작(다시 하기 · 다음 추천) 크게, 보조 동작(복사·도전장·순위표) 3열, 통계 타일은 같은 폭으로 */
-  .res-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
-  .res-stat { min-width: 0; padding: 10px 6px; }
+  /* 통계 타일: 3개면 '2개 반반 + 마지막 하나 전체 폭'인 빈칸 없는 2줄(어정쩡한 2+1 대신 의도된 배치), 넓은 화면(≥520px)에선 3개 한 줄 */
+  .res-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .res-stat { flex: 1 1 calc(50% - 4px); min-width: 0; padding: 10px 8px; }
+  .res-stats .res-stat:last-child:nth-child(odd) { flex-basis: 100%; }
+  @media (min-width: 520px) {
+    .res-stat { flex: 1 1 110px; }
+    .res-stats .res-stat:last-child:nth-child(odd) { flex-basis: auto; }
+  }
   .res-primary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 14px 0 0; }
   .res-primary .game-btn { width: 100%; min-height: 50px; padding: 11px 12px; font-size: 15.5px; font-weight: 800; border-radius: 16px; line-height: 1.25; }
   .res-primary .res-again { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 84%, #fff), var(--accent)); border-color: var(--accent); color: var(--bg); box-shadow: 0 10px 20px -12px var(--accent), inset 0 1px 0 rgba(255,255,255,.3); }
   .res-primary .res-next { margin: 0; }
-  .res-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(102px, 1fr)); gap: 8px; width: 100%; }
-  .res-actions .game-btn { width: 100%; min-height: 44px; padding: 8px 6px; font-size: 13.5px; border-radius: 14px; }
+  /* 보조 동작 3개: 좁은 화면에서도 한 줄 3열 같은 폭 — 두 줄까지 자연스럽게 줄바꿈(단어 중간 끊김 없이) */
+  .res-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; width: 100%; }
+  .res-actions .game-btn { width: 100%; min-width: 0; min-height: 44px; padding: 7px 4px; font-size: 13px; line-height: 1.25; white-space: normal; word-break: keep-all; border-radius: 14px; }
   .res-extra .res-disc { margin: 2px 0 0; font-size: 12px; }
   /* A5: 색깔 맞추기 4개 색 버튼을 2×2 큰 버튼으로 (390px에서 3+1로 어정쩡하게 줄바꿈되던 것) */
   .stbtns.cols2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 420px; margin: 0 auto; }
