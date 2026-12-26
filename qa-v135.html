@@ -4582,6 +4582,28 @@
           W3.closeGames(); await sleep(40);
         }
       }
+    } else if (D === 'blocks') {
+      var blangs = (qs.get('langs') || 'de,en,ko').split(',');
+      var bgames = (qs.get('g') || 'stroop,nback,speed,diff,words,digits').split(',');
+      for (var bi = 0; bi < blangs.length; bi++) {
+        var bl = blangs[bi];
+        var WB = await v135LoadLocalized(320, 568, bl, v118SeedOpts(bl, { theme: 'dark', easy: true, fs: true }));
+        var dB = WB.document;
+        WB.eval("lbIsConfigured = function () { return false; };");
+        for (var bj = 0; bj < bgames.length; bj++) {
+          var bg = bgames[bj];
+          await openGameQuick135(WB, bg, dB);
+          if (bg === 'speed') await waitFor(function () { return !!dB.querySelector('#spAnswer .sp-shape-btn'); }, 4500, 60);
+          else if (bg === 'digits') await waitFor(function () { return !!dB.getElementById('digitPad'); }, 1200, 60);
+          else if (bg === 'words') await waitFor(function () { return !!dB.getElementById('wOk'); }, 4000, 60);
+          else if (bg === 'pattern') await waitFor(function () { return WB.eval('ptInput') === true; }, 4000, 60);
+          await sleep(120);
+          var bm = J(WB.eval("(function(){ var vh = innerHeight; function D(el){ var r = el.getBoundingClientRect(); var cs = getComputedStyle(el); return { c: (String(el.className).slice(0, 30) || el.tagName) + (el.id ? '#' + el.id : ''), t: Math.round(r.top), b: Math.round(r.bottom), l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width), h: Math.round(r.height), fs: cs.fontSize, txt: (el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 28) }; } var out = []; var box = document.getElementById('gameAlt'); var lab = document.querySelector('#gameScreen .game-label'); if (lab) out.push(D(lab)); var alt = box; out.push(D(alt)); var kids = alt.querySelectorAll(':scope > *'); for (var i = 0; i < kids.length; i++) { var k = kids[i]; out.push(D(k)); if (k.classList.contains('g-hud')) { for (var j = 0; j < k.children.length; j++) out.push(D(k.children[j])); } var gk = k.querySelectorAll('.numcell, .game-btn, .swbtn, .sp-shape-btn, .pad, .pt-tile, .mcard, .trcell, .wcell, .dk, .dk-ok, .color-dot'); if (gk.length) { out.push(D(gk[0])); out.push(D(gk[gk.length - 1])); } } var foc = document.getElementById('gameFocus'); if (foc) out.push(D(foc)); return JSON.stringify({ vh: vh, over: document.getElementById('gameScreen').scrollWidth - document.getElementById('gameScreen').clientWidth, items: out }); })()"));
+          out['blocks_' + bl + '_' + bg] = bm;
+          WB.clearGameTimers();
+        }
+        WB.closeGames(); await sleep(40);
+      }
     }
     window.QA.data.diag = out;
     for (var k in out) if (Object.prototype.hasOwnProperty.call(out, k)) log('DIAG ' + k + ' ' + JSON.stringify(out[k]));
