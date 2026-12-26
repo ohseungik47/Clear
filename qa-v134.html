@@ -3013,7 +3013,7 @@
       var out = { has: true, n: pills.length, pills: [], inCard: ar.left >= cr.left - 1 && ar.right <= cr.right + 1, over: a.scrollWidth - a.clientWidth, h: Math.round(ar.height), prev: (a.previousElementSibling || {}).className || '', next: (a.nextElementSibling || {}).className || '', cardH: Math.round(cr.height), cardOver: rc.scrollWidth - rc.clientWidth };
       pills.forEach(function (p) {
         var r = p.getBoundingClientRect();
-        out.pills.push({ cls: p.className, txt: norm(p.textContent), ico: !!p.querySelector('.ci'), ctr: (function () { try { return Math.round(v118MinContrast(W, p.querySelector('span') || p) * 100) / 100; } catch (e) { return -1; } })(), w: Math.round(r.width), h: Math.round(r.height), over: p.scrollWidth - p.clientWidth, inCard: r.left >= cr.left - 1 && r.right <= cr.right + 1, lines: v134LineTexts(W, p).length });
+        out.pills.push({ cls: p.className, txt: norm(p.textContent), ico: !!p.querySelector('.ci'), ctr: (function () { try { return Math.round(v118MinContrast(W, p.querySelector('span') || p) * 100) / 100; } catch (e) { return -1; } })(), w: Math.round(r.width), h: Math.round(r.height), over: p.scrollWidth - p.clientWidth, inCard: r.left >= cr.left - 1 && r.right <= cr.right + 1, lines: v134WrapInfo(W, p).lines.length });
       });
       var btns = Array.prototype.slice.call(rc.querySelectorAll('button'));
       out.minBtn = btns.length ? Math.round(Math.min.apply(null, btns.map(function (b) { return b.getBoundingClientRect().height; })) * 10) / 10 : 0;
