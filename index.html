@@ -5798,7 +5798,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       store = {};
       goals = normalizeGoals(null);
       _replaceNextSave = true;
-      saveStore();
+      // v129: 저장에 실패했으면 '모두 지웠어요' 대신 저장 실패 안내를 보여줘요
+      const resetSaved = saveStore();
       // v82: '전체 기록 초기화' — 게임 최고 기록·플레이 횟수·기준 벤치마크·오늘의 약속·순위표 전송 기록까지 함께 지워요 (설정·언어·닉네임은 유지)
       try {
         var _rk = Object.keys(localStorage).filter(function (k) {
@@ -5813,7 +5814,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       render();
       try { if (document.getElementById('trendCard')) renderTrend(); } catch (e2) {}
       try { if (document.getElementById('hubGrid')) renderHub(); } catch (e2) {}
-      toast(L('기록을 모두 지웠어요', 'All records deleted', '已删除所有记录'));
+      toast(resetSaved ? L('기록을 모두 지웠어요', 'All records deleted', '已删除所有记录') : L('기기에 저장하지 못했어요. 저장 공간을 확인해 주세요.', 'Couldn’t save on this device. Please check your storage space.'));
     }
   }
 
@@ -9149,6 +9150,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         else closeSheetNode(topM);
         return;
       }
+      // v129: 키를 누르고 있을 때 생기는 자동 반복(e.repeat)은 무시해요 — N-백 등에서 키를 길게 누르면 잠금(360ms)이 풀린 뒤 다음 시행까지 연달아 답해버려요
+      if (e.repeat) return;
       const gs = document.getElementById('gameScreen');
       if (!gs || !gs.classList.contains('open')) return;
       // v129: 게임 화면 위에 다른 대화상자(순위표 #lbModal·시트 .sheet 등)나 도전장 배너·언어/온보딩 게이트(.ch-ov/.intro)가 떠 있으면
@@ -10363,14 +10366,17 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       // v119: 취소했을 때 이전 시도의 '복원했어요.' 안내가 그대로 남지 않도록 분명히 알려요
       if (!confirm(L('현재 기록을 백업 내용으로 바꿀까요?', 'Replace your current records with this backup?'))) { msg.textContent = L('복원을 취소했어요. 기존 기록은 그대로예요.', 'Restore cancelled. Your current records are unchanged.', '已取消恢复。现有记录保持不变。'); return; }
       dayOffset = 0; pledgeState = null;
-      storeCorrupt = false; saveFailNotified = false; _replaceNextSave = true; store = d; saveStore(); goals = normalizeGoals(store._goals); try { renderGoalSettings(); } catch (e2) {} render(); if (typeof renderBodyCard === 'function') renderBodyCard();
+      storeCorrupt = false; saveFailNotified = false; _replaceNextSave = true; store = d;
+      // v129: 저장 실패(saveStore() === false)인데 '복원했어요.'라고 안내하지 않도록 결과를 확인해요
+      const restoredSaved = saveStore();
+      goals = normalizeGoals(store._goals); try { renderGoalSettings(); } catch (e2) {} render(); if (typeof renderBodyCard === 'function') renderBodyCard();
       if (extra && typeof extra === 'object') { try { applyBackupExtras(extra); } catch (e3) {} }
       try { renderPledge(); } catch (e4) {}
       try { if (document.getElementById('hubGrid')) renderHub(); } catch (e4) {}
       try { if (document.getElementById('bdBtn')) renderBadges(); } catch (e4) {}
       // v120: 복원에 성공하면 붙여넣기 칸을 비워 둬요 — 설정 시트는 한 번 만들어 두고 다시 열기 때문에 옛 백업 글이 남아 있었어요
       { const rt = document.getElementById('restoreTxt'); if (rt) rt.value = ''; }
-      msg.textContent = L('복원했어요.', 'Restored.');
+      msg.textContent = restoredSaved ? L('복원했어요.', 'Restored.') : L('기기에 저장하지 못했어요. 저장 공간을 확인해 주세요.', 'Couldn’t save on this device. Please check your storage space.');
     } catch (e) { msg.textContent = L('백업 내용이 올바르지 않아요.', "This backup isn’t valid."); }
   }
 
@@ -12822,6 +12828,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   };
   const LANG_FLAGS = { ko: '🇰🇷', en: '🇬🇧', zh: '🇨🇳', ja: '🇯🇵', es: '🇪🇸', fr: '🇫🇷', de: '🇩🇪', pt: '🇧🇷', ru: '🇷🇺', hi: '🇮🇳' };
   let activeChallenge = null;
+  let chPrevFocus = null; // v129: 도전장 배너를 열기 전 포커스 요소
   let chBannerShown = false;
 
   function chDiffLabel(d) {
@@ -12906,8 +12913,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function lbSentMap() { try { return JSON.parse(localStorage.getItem(LB_SENT_KEY) || '{}') || {}; } catch (e) { return {}; } }
   // v116: 닉네임별로 제출 기록을 분리 — 닉네임을 바꾸면 새 닉네임으로 같은 점수도 자동 제출돼요
   function lbSentKey(gameId, mode) { return getNickname().toLowerCase() + ':' + gameId + ':' + mode; }
-  function lbRecordSent(gameId, mode, score) {
-    const m = lbSentMap(); m[lbSentKey(gameId, mode)] = score;
+  // v129: 제출에 성공한 '그때의 닉네임'으로 기록해요 — 제출 중에 닉네임을 바꿔도 엉뚱한 닉네임 키에 기록되지 않게 (who 생략 시 현재 닉네임)
+  function lbRecordSent(gameId, mode, score, who) {
+    const nick = (typeof who === 'string' && who) ? who : getNickname();
+    const m = lbSentMap(); m[nick.toLowerCase() + ':' + gameId + ':' + mode] = score;
     try { localStorage.setItem(LB_SENT_KEY, JSON.stringify(m)); } catch (e) {}
   }
   function lbIsSubmitted(gameId, mode, score) {
@@ -12986,6 +12995,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     showChallengeBanner(activeChallenge);
   }
   function showChallengeBanner(ch) {
+    // v129: 배너를 닫을 때(나중에 할게요·Esc) 포커스를 열기 전 요소(없으면 홈 탭)로 돌려줄 준비
+    { const pv = document.activeElement; chPrevFocus = (pv && pv !== document.body && !(pv.closest && pv.closest('.ch-ov'))) ? pv : null; }
     const old = document.getElementById('challengeBanner');
     if (old) old.remove();
     const meta = GAME_META[ch.g];
@@ -13037,7 +13048,21 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     document.body.style.overflow = ((gs && gs.classList.contains('open')) || document.querySelector('.sheet.open, .lb-modal.open, .intro')) ? 'hidden' : '';
     try { if (window.__modalSyncInert) window.__modalSyncInert(); } catch (e) {}
   }
-  function skipChallenge() { activeChallenge = null; removeChallengeBannerEl(); }
+  // v129: 배너를 닫으면 포커스가 body로 떨어지던 문제 — 열기 전 요소가 있으면 그곳으로, 없으면 홈 탭 버튼으로 돌려줘요
+  function restoreFocusAfterChallenge() {
+    try {
+      const ae = document.activeElement;
+      if (ae && ae !== document.body && ae.isConnected) return;
+      const t = chPrevFocus; chPrevFocus = null;
+      if (t && t.isConnected && !(t.closest && t.closest('.ch-ov')) && typeof t.focus === 'function') {
+        t.focus({ preventScroll: true });
+        if (document.activeElement === t) return;
+      }
+      const fb = document.querySelector('.bottombar .tab[aria-pressed="true"]') || document.querySelector('#gameScreen .gs-back') || document.querySelector('.wrap .tab');
+      if (fb) fb.focus({ preventScroll: true });
+    } catch (e) {}
+  }
+  function skipChallenge() { activeChallenge = null; removeChallengeBannerEl(); restoreFocusAfterChallenge(); }
   function startChallenge() {
     const ch = activeChallenge; if (!ch) return;
     removeChallengeBannerEl();
@@ -13291,7 +13316,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       const better = prev == null || (meta.dir === 'low' ? metric.s < Number(prev) - 0.001 : metric.s > Number(prev) + 0.001);
       if (!better) return;
       submitScore({ nickname: nick, game: gameId, mode: mode, score: metric.s, dir: meta.dir, lang: lang }).then(res => {
-        if (res && res.ok) lbRecordSent(gameId, mode, metric.s);
+        if (res && res.ok) lbRecordSent(gameId, mode, metric.s, nick);
       }).catch(() => {});
     } catch (e) {}
   }
@@ -13565,7 +13590,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (!nick) { openNickEdit(); toast(L('먼저 닉네임을 설정해 주세요', 'Set a nickname first', '请先设置昵称')); return; }
     submitScore({ nickname: nick, game: g, mode: mode, score: best.s, dir: CH_META[g].dir, lang: lang }).then(res => {
       if (res && res.ok) {
-        lbRecordSent(g, mode, best.s);
+        lbRecordSent(g, mode, best.s, nick);
         toast(L('전체 순위표에 등록했어요!', 'Added to the global leaderboard!', '已提交到全球排行榜！'));
         lbRefreshGlobal();
       } else if (res && res.reason === 'throttled') {
