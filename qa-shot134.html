@@ -234,7 +234,7 @@
     }
     if (qs.get('scroll')) { var sv = parseInt(qs.get('scroll'), 10); if (!isNaN(sv)) { try { var gs = d.getElementById('gameScreen'); if (gs && gs.classList.contains('open')) gs.scrollTop = sv; else W.scrollTo(0, sv); } catch (e) {} await sleep(220); } }
     try { d.querySelectorAll('.toast').forEach(function (t) { t.remove(); }); } catch (e) {}
-    try { d.querySelectorAll('.stage-banner').forEach(function (t) { t.remove(); }); } catch (e) {}
+    if (go !== 'banner') { try { d.querySelectorAll('.stage-banner').forEach(function (t) { t.remove(); }); } catch (e) {} }
     var title = 'SHOT134 ' + go + ' ' + g + ' ' + theme + ' ' + lang + ' ' + w0 + 'x' + h0 + (opts.easy ? ' triple' : '');
     document.title = title;
     out.style.display = 'none';
