@@ -4737,6 +4737,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   @media (min-width: 361px) and (max-width: 480px) {
     .gscreen .game-btn.res-act { min-height: 44px; }
   }
+  /* v135: 휴대폰(≤480px) N-백 그리드 상한 340→260px — 독일어처럼 긴 힌트(2~3줄)에서도 '같아요/달라요' 버튼이 390×844 첫 화면 안에 (칸 73px, 터치 44px 이상) */
+  @media (max-width: 480px) {
+    .gscreen .nb-grid { max-width: 260px; }
+  }
   /* v134e: 아주 작은 화면(≤360×600) + 쉬운 화면·큰 글자(삼중) — 첫 화면에 문제와 답 버튼이 함께 보이도록 게임 전환 칩 줄을 숨기고 장식 여백·HUD 칩만 조여요 (버튼·타일 ≥44px 유지) */
   @media (max-width: 360px) and (max-height: 600px) {
     html.easy-mode .gscreen .gpicks, html.fs-large .gscreen .gpicks { display: none; }
@@ -4768,7 +4772,17 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html.easy-mode .gscreen #gameLabelText, html.fs-large .gscreen #gameLabelText, html.easy-mode .gscreen #gameFocus, html.fs-large .gscreen #gameFocus { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
     /* v135: 훈련 영역 줄의 괄호 근거 설명(.gf-sub)은 삼중에서 숨겨요 — 핵심 영역만 보여 줄바꿈 더미(독일어 7줄)를 없앰 (근거는 아래 '왜 이 게임이 도움이 되나요?'에 그대로) */
     html.easy-mode .gscreen #gameFocus .gf-sub, html.fs-large .gscreen #gameFocus .gf-sub { display: none; }
-    html.easy-mode .gscreen .wcell, html.fs-large .gscreen .wcell { font-size: 16px !important; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; line-height: 1.05; }
+    /* v135: 단어 칸 — 독일어 'Regenschirm'·포르투갈어 'guarda-chuva' 같은 긴 낱말이 칸 안에서 잘리지 않게 글자를 조금 줄이고 하이픈 줄바꿈(칸 높이 44px 이상 유지) → 확인 버튼도 첫 화면 안에 */
+    html.easy-mode .gscreen .wcell, html.fs-large .gscreen .wcell { font-size: 16px !important; padding: 10px 6px !important; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; line-height: 1.15; }
+    /* v135: 짝 맞추기 16칸 그리드 — 칸 간격을 조금 줄여 마지막 줄이 568px 안에 (칸 크기는 44px 이상) */
+    html.easy-mode .gscreen .memory-grid, html.fs-large .gscreen .memory-grid { gap: 7px; }
+    /* v135: 색깔 맞추기 답 버튼(2×2) 좌우 여백을 줄여 'Yellow' 같은 긴 영어 색 이름도 버튼 안에 여유롭게 */
+    html.easy-mode .gscreen .stbtns.cols2 .game-btn, html.fs-large .gscreen .stbtns.cols2 .game-btn { padding: 12px 6px; }
+    /* v135: 주변 시야·처리속도 — 표시 시간 칩(.g-flash)은 삼중에서 생략(모양이 사라지는 것으로 바로 보임)해 HUD를 두 줄로,
+       모양 답 버튼은 60px(터치 67px)·간격 축소 → 답 버튼 3개가 첫 화면 568px 안에 (링 25vh는 위치 고르기 칸 간격 때문에 그대로) */
+    html.easy-mode .gscreen .g-hud .g-flash, html.fs-large .gscreen .g-hud .g-flash { display: none; }
+    html.easy-mode .gscreen .sp-shapes, html.fs-large .gscreen .sp-shapes { margin: 2px 0 4px; gap: 8px; }
+    html.easy-mode .gscreen .sp-shape-btn, html.fs-large .gscreen .sp-shape-btn { width: 60px; height: 60px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .stage-banner .sb-combo { animation: none !important; }
@@ -6989,6 +7003,30 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     } catch (e) {}
   }
   // v131b: 웹폰트(Manrope·Noto)가 늦게 도착하면 글자가 넓어져 방금 맞춘 제목이 넘칠 수 있어요 → 열린 직후 몇 번 더 맞춰요
+  // v135: 게임 이름(#gameLabelText)이 아주 좁은 화면(≤360×600 삼중)에서 세 줄로 늘거나 긴 합성어가 잘리면 17px→12px 범위에서만 살짝 줄여 두 줄 안에 맞춰요
+  function fitGameLabel() {
+    const el = document.getElementById('gameLabelText');
+    if (!el || !el.clientWidth) return;
+    try {
+      el.classList.remove('gl-tight');
+      el.style.fontSize = '';
+      const base = parseFloat(getComputedStyle(el).fontSize) || 17;
+      const lines = () => {
+        const r = document.createRange(); r.selectNodeContents(el);
+        const rs = r.getClientRects(); const tops = [];
+        for (let i = 0; i < rs.length; i++) {
+          if (rs[i].width < 1 || rs[i].height < 1) continue;
+          let f = false; for (let j = 0; j < tops.length; j++) if (Math.abs(tops[j] - rs[i].top) < 4) { f = true; break; }
+          if (!f) tops.push(rs[i].top);
+        }
+        return tops.length;
+      };
+      const fits = () => el.scrollWidth <= el.clientWidth + 1 && lines() <= 2;
+      if (fits()) return;
+      el.classList.add('gl-tight');
+      for (let fs = Math.floor((base - 0.5) * 2) / 2; fs >= 12; fs -= 0.5) { el.style.fontSize = fs + 'px'; if (fits()) return; }
+    } catch (e) {}
+  }
   function fitGsTitleSoon() {
     fitGsTitle();
     gsFitTimers.forEach(clearTimeout); gsFitTimers = [];
@@ -8437,6 +8475,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     else if (g === 'trail') startTrail();
     else if (g === 'nback') startNBack();
     else if (g === 'pattern') startPattern();
+    fitGameLabel();
   }
 
   // ---- 숫자 터치 (5개 스테이지 · 12 → 30칸) ----
@@ -9223,7 +9262,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + Math.min(spStage, SP_MAX) + '/' + SP_MAX + '</b></span>' +
       heartChipHtml(spLives, 3) +
       '<span class="g-chip g-score">' + L('정답', 'Correct') + ' <b id="spCorrectEl">' + spCorrect + '</b></span>' +
-      '<span class="g-chip">' + L('표시 시간', 'Flash', '显示时间') + ' <b>' + fmtDec(fl / 1000, 2) + L('초', 's') + '</b></span>' +
+      '<span class="g-chip g-flash">' + L('표시 시간', 'Flash', '显示时间') + ' <b>' + fmtDec(fl / 1000, 2) + L('초', 's') + '</b></span>' +
       (dist ? '<span class="g-chip">' + L('방해 표시', 'Distractors', '干扰标记') + ' <b>' + dist + '</b></span>' : '') +
       '<span class="g-chip">' + ciIcon('timer') + ' ' + L('시간', 'Time') + ' <b id="gTimer">0.0</b></span>' +
       '</div><div class="g-progress"><i style="width:' + Math.round(Math.min(spStage - 1, SP_MAX) / SP_MAX * 100) + '%"></i></div>';
@@ -14673,7 +14712,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   fitNavHeight();
   // v131: 창 폭이 바뀌거나 웹폰트가 늦게 바뀌면 상단 제목을 다시 맞춰요
   { let gsFitT = null; window.addEventListener('resize', () => { clearTimeout(gsFitT); gsFitT = setTimeout(fitGsTitle, 80); });
-    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { fitGsTitle(); } catch (e) {} try { fitHubSpotName(); } catch (e2) {} }); } catch (e) {}
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { fitGsTitle(); } catch (e) {} try { fitHubSpotName(); } catch (e2) {} try { fitGameLabel(); } catch (e3) {} }); } catch (e) {}
     try { if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { try { fitGsTitle(); } catch (e) {} }); } catch (e) {}
     window.addEventListener('load', () => { try { fitGsTitle(); } catch (e) {} }); }
   if (window.ResizeObserver) {
