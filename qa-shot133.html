@@ -161,15 +161,15 @@
       } else if (g === 'stroop') {
         await waitFor(function () { return !!d.querySelector('#gameAlt .stroop-word'); }, 8000, 60);
         await sleep(240);
-        W.eval("comboHit(1); comboHit(2); comboHit(3); comboHit(4); comboHit(5);");
+        W.eval("comboHit(5);");
       } else if (g === 'calc') {
         await waitFor(function () { return !!d.querySelector('#gameAlt .calc-expr'); }, 8000, 60);
         await sleep(240);
-        W.eval("comboHit(1); comboHit(2); comboHit(3); comboHit(4); comboHit(5);");
+        W.eval("comboHit(5);");
       } else if (g === 'words') {
         await waitFor(function () { return d.querySelectorAll('#wGrid .wcell').length > 0; }, 12000, 60);
         await sleep(240);
-        W.eval("comboHit(1); comboHit(2); comboHit(3); comboHit(4); comboHit(5);");
+        W.eval("comboHit(5);");
       }
       await sleep(30);
       // freeze the milestone pop + floating chip + sparks mid-flight for the screenshot
