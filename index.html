@@ -2426,7 +2426,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .gs-sfx { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--line) 85%, transparent); background: color-mix(in srgb, var(--surface) 86%, transparent); color: var(--ink); font: inherit; font-size: 19px; line-height: 1; cursor: pointer; box-shadow: 0 2px 6px -2px rgba(0,0,0,.16); transition: transform .2s var(--spring), border-color .2s, opacity .2s; }
   .gs-sfx:active { transform: scale(.92); }
   .gs-sfx.off { opacity: .68; }
-  .kb-hint { display: none; margin: 14px 0 0; padding: 7px 12px; border-radius: 12px; text-align: center; font-size: 11.5px; font-weight: 700; letter-spacing: .01em; color: var(--ink-muted); background: color-mix(in srgb, var(--bg) 55%, var(--surface)); border: 1px dashed color-mix(in srgb, var(--line) 80%, transparent); }
+  .kb-hint { display: none; margin: 14px 0 0; padding: 8px 12px; border-radius: 12px; text-align: center; font-size: 13px; line-height: 1.5; font-weight: 700; letter-spacing: .01em; color: var(--ink-muted); background: color-mix(in srgb, var(--bg) 55%, var(--surface)); border: 1px dashed color-mix(in srgb, var(--line) 80%, transparent); }
   @media (min-width: 900px) and (hover: hover) and (pointer: fine) { .kb-hint { display: block; } }
 
   /* 탭/타일 촉감 다듬기 */
@@ -4458,6 +4458,58 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   }
   /* v126: 백업 파일 불러오기 버튼(.sheet-btn과 같은 모양의 <button>) — 파일 선택 input 은 hidden + aria-hidden(접근성 트리·탭 순서에서 제외) */
   .sheet-btn.file-btn { cursor: pointer; }
+
+  /* =====================================================================
+     v130 · 12개 게임 퀄리티 업 + .sheet 스크롤 잠금
+     ===================================================================== */
+  /* B7: .sheet(모달 시트)가 열린 동안 뒤 페이지 스크롤 잠금 (스크롤바 폭은 JS가 body padding-right로 보정) */
+  html.sheet-lock, html.sheet-lock body { overflow: hidden; }
+  /* A1: 결과 카드 위계 — 주 동작(다시 하기 · 다음 추천) 크게, 보조 동작(복사·도전장·순위표) 3열, 통계 타일은 같은 폭으로 */
+  .res-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
+  .res-stat { min-width: 0; padding: 10px 6px; }
+  .res-primary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 14px 0 0; }
+  .res-primary .game-btn { width: 100%; min-height: 50px; padding: 11px 12px; font-size: 15.5px; font-weight: 800; border-radius: 16px; line-height: 1.25; }
+  .res-primary .res-again { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 84%, #fff), var(--accent)); border-color: var(--accent); color: var(--bg); box-shadow: 0 10px 20px -12px var(--accent), inset 0 1px 0 rgba(255,255,255,.3); }
+  .res-primary .res-next { margin: 0; }
+  .res-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(102px, 1fr)); gap: 8px; width: 100%; }
+  .res-actions .game-btn { width: 100%; min-height: 44px; padding: 8px 6px; font-size: 13.5px; border-radius: 14px; }
+  .res-extra .res-disc { margin: 2px 0 0; font-size: 12px; }
+  /* A5: 색깔 맞추기 4개 색 버튼을 2×2 큰 버튼으로 (390px에서 3+1로 어정쩡하게 줄바꿈되던 것) */
+  .stbtns.cols2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 420px; margin: 0 auto; }
+  .stbtns.cols2 .game-btn { width: 100%; padding: 14px 10px; font-size: 17px; justify-content: center; }
+  .stbtns.cols2 .color-dot { width: 16px; height: 16px; }
+  /* A5: 문제 번호 칩(stroop·calc) */
+  .g-chip.g-round b { font-variant-numeric: tabular-nums; }
+  /* A4: 첫 화면에 게임 판이 다 들어오도록 — 좁은 화면 N-백 3×3 판을 화면 높이에 맞춰 줄여요 (같아요·달라요 버튼이 스크롤 없이 보이게) */
+  @media (max-width: 759px) {
+    .gscreen .nb-grid { max-width: min(300px, 40vh); gap: 8px; margin: 6px auto 12px; }
+    .gscreen .nb-answers .game-btn { padding: 14px 10px; }
+    .gscreen #gameFocus, .gscreen #gameNote { margin-bottom: 8px; }
+  }
+  /* A6: 허브 카드 가독성 (40+ 눈에 맞춰 설명·태그·최고 기록 글자 확대) */
+  @media (max-width: 759px) {
+    .hub-head p { font-size: 15px; line-height: 1.6; }
+    .hub-desc { font-size: 13.5px; line-height: 1.45; }
+    .hub-tag { font-size: 12px; }
+    .hub-best { font-size: 12.5px; padding: 3px 9px; }
+    .hub-card { min-height: 172px; }
+    .hub-spot .hs-sub { font-size: 13.5px; }
+  }
+  .hub-spot .hs-kicker { font-size: 11.5px; }
+  /* A6: 320px(특히 큰 글자 모드) — 오늘의 추천 카드가 좁아 '오늘의 추천 게/임'처럼 단어 중간에서 끊기던 문제.
+     아이콘·이름·화살표를 한 줄에 놓고 설명은 아래 전체 폭 한 줄로 (grid) */
+  @media (max-width: 360px) {
+    .hub-spot { display: grid; grid-template-columns: 44px minmax(0, 1fr) 34px; column-gap: 10px; row-gap: 2px; align-items: center; padding: 13px 12px; }
+    .hub-spot .hs-ico { width: 44px; height: 44px; border-radius: 14px; grid-column: 1; grid-row: 1 / span 2; }
+    .hub-spot .hs-ico svg { width: 24px; height: 24px; }
+    .hub-spot .hs-body { display: contents; }
+    .hub-spot .hs-kicker { grid-column: 2; grid-row: 1; align-self: end; letter-spacing: .03em; }
+    .hub-spot .hs-name { grid-column: 2; grid-row: 2; align-self: start; font-size: 18px; }
+    .hub-spot .hs-sub { grid-column: 1 / -1; grid-row: 3; }
+    .hub-spot .hs-go { grid-column: 3; grid-row: 1 / span 2; align-self: center; width: 34px; height: 34px; font-size: 12px; }
+    .hub-card { min-height: 0; padding: 14px 12px 12px; }
+    .hub-name { font-size: 16px; }
+  }
 </style>
 <script>
   /* v87: 언어 미선택(1단계)이거나 앱 소개 미완료(2단계)일 때 홈 화면이 잠깐 비치지 않도록 시작 화면만 먼저 보여줌 */
@@ -4470,7 +4522,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '128';};
+    window.__i18nV=function(x){return '130';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -5442,6 +5494,21 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function _cloneStore(o) { try { return JSON.parse(JSON.stringify(o)); } catch (e) { return null; } }
   function _sameJson(a, b) { try { return JSON.stringify(a) === JSON.stringify(b); } catch (e) { return a === b; } }
   function _isDefaultVal(v) { return v === 0 || v === false || v === '' || v === null || (Array.isArray(v) && v.length === 0); }
+  // v130: 배열 필드(diet·cognitive·health·custom·exerciseTypes·socialTypes 등)를 원소 단위 3-way 합집합으로 병합해요.
+  //   두 탭이 같은 날 서로 다른 항목을 체크하면(기준선에 없던 X·Y) 둘 다 남기고,
+  //   기준선에 있던 항목을 한쪽이라도 해제했으면 그 해제를 존중해 되살리지 않아요(체크 해제 부활 방지).
+  //   새로 추가된 항목은 정렬해 어느 탭이 계산해도 같은 순서가 돼요(두 탭 저장 결과가 같아져 불필요한 재병합이 없어요).
+  function _mergeArr3(bv, mv, tv) {
+    const B = Array.isArray(bv) ? bv : [];
+    const inB = new Set(B), inM = new Set(mv), inT = new Set(tv);
+    const out = [], seen = new Set();
+    B.forEach(it => { if (inM.has(it) && inT.has(it) && !seen.has(it)) { seen.add(it); out.push(it); } });
+    const adds = [];
+    mv.forEach(it => { if (!inB.has(it) && !seen.has(it)) { seen.add(it); adds.push(it); } });
+    tv.forEach(it => { if (!inB.has(it) && !seen.has(it)) { seen.add(it); adds.push(it); } });
+    adds.sort();
+    return out.concat(adds);
+  }
   function _mergeEntry3(baseE, mineE, theirsE) {
     const b = (baseE && typeof baseE === 'object') ? baseE : {}, m = (mineE && typeof mineE === 'object') ? mineE : {}, t = (theirsE && typeof theirsE === 'object') ? theirsE : {};
     const out = {}, keys = {};
@@ -5450,7 +5517,12 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       const bv = b[k], mv = m[k], tv = t[k];
       // 기준선에 없던 항목이면 0·false·[] 같은 기본값은 '내가 바꾼 것'으로 치지 않아요 (getEntry 기본값이 다른 탭 기록을 덮지 않도록)
       const mineChanged = (bv === undefined) ? (mv !== undefined && !_isDefaultVal(mv)) : ((mv === undefined) ? true : !_sameJson(mv, bv));
-      if (mineChanged) { if (mv !== undefined) out[k] = mv; return; }
+      if (mineChanged) {
+        if (mv === undefined) return; // v116: 내가 지운 필드/항목은 삭제 유지
+        // v130: 나도 바꿨고 상대도 배열로 바꿨으면(둘 다 배열) 원소 단위로 합쳐요
+        if (Array.isArray(mv) && Array.isArray(tv)) { out[k] = _mergeArr3(bv, mv, tv); return; }
+        out[k] = mv; return;
+      }
       // v116: 다른 탭이 지운 필드/날짜 항목은 되살리지 않아요 (원격에 없으면 삭제 존중)
       if (tv !== undefined) out[k] = tv;
     });
@@ -6272,9 +6344,17 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (navigator.vibrate) { try { navigator.vibrate(14); } catch (e) {} }
   }
   function getBest() { try { return JSON.parse(localStorage.getItem('mindgarden_best_' + level)); } catch (e) { return null; } }
-  function setBest(v) { try { localStorage.setItem('mindgarden_best_' + level, JSON.stringify(v)); } catch (e) {} }
+  // v130: 게임 최고 기록 저장 실패를 조용히 삼키지 않아요 — 콘솔 경고 + 저장 실패 토스트(한 번만). 성공하면 true.
+  let bestSaveWarned = false;
+  function warnBestSaveFail() {
+    try { console.warn('게임 최고 기록을 기기에 저장하지 못했어요 (저장 공간 확인 필요)'); } catch (e) {}
+    if (bestSaveWarned) return;
+    bestSaveWarned = true;
+    try { toast(L('기기에 저장하지 못했어요. 저장 공간을 확인해 주세요.', 'Couldn’t save on this device. Please check your storage space.', '无法保存到此设备。请检查存储空间。'), { duration: 5000 }); } catch (e) {}
+  }
+  function setBest(v) { try { localStorage.setItem('mindgarden_best_' + level, JSON.stringify(v)); bestSaveWarned = false; return true; } catch (e) { warnBestSaveFail(); return false; } }
   function getBestRec(id) { try { return JSON.parse(localStorage.getItem('mindgarden_gb_' + id)); } catch (e) { return null; } }
-  function setBestRec(id, v) { try { localStorage.setItem('mindgarden_gb_' + id, JSON.stringify(v)); } catch (e) {} }
+  function setBestRec(id, v) { try { localStorage.setItem('mindgarden_gb_' + id, JSON.stringify(v)); bestSaveWarned = false; return true; } catch (e) { warnBestSaveFail(); return false; } }
   function isGameDoneToday(id) {
     const e = getEntry(todayKey());
     if (Array.isArray(e.games)) return e.games.includes(id);
@@ -6352,6 +6432,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const chApplies = !!(activeChallenge && chMetric && activeChallenge.g === curGame && (curGame !== 'memory' || !activeChallenge.d || activeChallenge.d === level));
     const chVsHtml = chApplies ? challengeVsHtml(activeChallenge, chMetric) : '';
     comboReset();
+    // v130: 결과 카드 위계 정리 — ① 점수·통계·벤치마크 ② 주 동작(🔄 다시 하기 · 다음 추천) ③ 보조 동작(복사·도전장·순위표)
+    //       ④ 오늘 진행·처방 완료 ⑤ 작은 안내(벤치마크 면책) 순. '새 게임'은 카드 밖 아래에 있던 것을 카드 안 첫 버튼으로 올렸어요.
     box.innerHTML = '<div class="res-card' + (hi ? ' hi' : '') + '"><span class="tilt-sheen" aria-hidden="true"></span><div class="res-badge">' + (hi ? TROPHY_SVG : MEDAL_SVG) + '</div>' +
       '<div class="res-title">' + opts.title + (opts.record ? ' <span class="res-new">' + ciIcon('sparkle') + L('새 기록', 'New best') + '</span>' : '') + '</div>' +
       chVsHtml +
@@ -6362,9 +6444,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '<span class="rb-div" aria-hidden="true"></span>' +
         '<span class="rb-chip rb-age">' + ciIcon('brain') + ' ' + ageTxt + '</span>' +
       '</div>' +
-      '<p class="res-disc">' + L('※ 일반적인 연령별 벤치마크 기준 추정치예요 (재미·동기부여용 · 의학적 진단 아님)', '※ Rough estimate based on typical age benchmarks (for fun & motivation — not a medical diagnosis)', '※ 根据一般同龄人基准推算的估计值（仅供娱乐与激励 · 非医学诊断）') + '</p>' +
       (low ? '<p class="res-enc">' + L('꾸준히 하면 두뇌 나이는 금방 젊어져요!', 'Keep practicing — your brain age score may improve over time!', '坚持练习，大脑年龄很快就会变年轻！') + '</p>' : '') +
       ((opts.note || opts.firstRecord) ? '<div class="res-note">' + (opts.note || L('첫 기록을 세웠어요! 다음엔 더 좋게 도전해 보세요', 'First record set! Try to beat it next time', '创造了第一条纪录！下次挑战更好的成绩')) + '</div>' : '') +
+      '<div class="res-primary">' +
+        '<button type="button" class="game-btn primary res-again" onclick="playAgain()">' + L('🔄 다시 하기', '🔄 Play again', '🔄 再玩一次') + '</button>' +
+        (nextId
+          ? '<button type="button" class="game-btn res-next" onclick="openGame(\'' + nextId + '\')">' + L('다음 추천 · ', 'Up next · ', '下一个推荐 · ') + L(GAME_META[nextId].ko, GAME_META[nextId].en, GAME_META[nextId].zh) + ' →</button>'
+          : '') +
+      '</div>' +
       '<div class="res-extra">' +
         '<div class="res-actions">' +
           '<button type="button" class="game-btn res-share" onclick="copyGameResult()">' + icoEmoji(L('📋 결과 복사', '📋 Copy result', '📋 复制结果')) + '</button>' +
@@ -6374,9 +6461,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         (!rxWasDone ? '<div class="res-rx">✅ ' + L('오늘의 5분 처방 미션 완료!', "Today’s 5-minute plan complete!", '今天的5分钟处方任务已完成！') + '</div>' : '') +
         (shortFocus ? '<div class="res-domain">' + icoEmoji(L('🎯 훈련 영역: ', '🎯 Training: ', '🎯 训练领域：')) + '<b>' + shortFocus + '</b></div>' : '') +
         '<div class="res-today"><span class="res-today-txt">' + todayTxt + '</span><span class="res-today-track" aria-hidden="true"><i style="width:' + donePct + '%"></i></span></div>' +
-        (nextId
-          ? '<button type="button" class="game-btn res-next" onclick="openGame(\'' + nextId + '\')">' + L('다음 추천 · ', 'Up next · ', '下一个推荐 · ') + L(GAME_META[nextId].ko, GAME_META[nextId].en, GAME_META[nextId].zh) + ' →</button>'
-          : '<div class="res-alldone">' + L('오늘 게임을 모두 완료했어요!', 'All games done for today!', '今天的游戏全部完成了！') + ' 🎉</div>') +
+        (!nextId ? '<div class="res-alldone">' + L('오늘 게임을 모두 완료했어요!', 'All games done for today!', '今天的游戏全部完成了！') + ' 🎉</div>' : '') +
+        '<p class="res-disc">' + L('※ 일반적인 연령별 벤치마크 기준 추정치예요 (재미·동기부여용 · 의학적 진단 아님)', '※ Rough estimate based on typical age benchmarks (for fun & motivation — not a medical diagnosis)', '※ 根据一般同龄人基准推算的估计值（仅供娱乐与激励 · 非医学诊断）') + '</p>' +
       '</div></div>';
     box.style.display = 'block';
     box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
@@ -6396,6 +6482,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (bn) { rippleRing(bn, '#2DD4BF'); if (hi) sparkBurst(bn, 14, ['#F2C14E', '#FFE9A6', '#5EEAD4', '#FFFFFF']); }
     }, 240);
     try { box.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' }); } catch (e) {}
+  }
+  // v130: 결과 카드의 '🔄 다시 하기' — 같은 게임을 같은 난이도로 바로 다시 시작해요 (카드를 닫고 게임 영역으로 포커스 이동)
+  function playAgain() {
+    setGame(curGame);
+    const gs = document.getElementById('gameScreen');
+    if (gs) gs.scrollTop = 0;
+    const v = document.getElementById('gameView');
+    if (v) { try { if (!v.hasAttribute('tabindex')) v.setAttribute('tabindex', '-1'); v.focus({ preventScroll: true }); } catch (e) {} }
   }
 
   // ---- 허브 ----
@@ -8173,6 +8267,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       heartChipHtml(stLives, 3) +
       '<span class="g-chip">' + L('정답', 'Correct') + ' <b id="stScoreEl">' + stScore + '</b></span>' +
       '<span class="g-chip g-streak">' + ciIcon('fire') + '' + L('연속', 'Streak', '连击') + ' <b>' + stStreak + '</b></span>' +
+      // v130: 이 스테이지의 몇 번째 문제인지 HUD 칩으로 또렷하게 (힌트 문장 끝의 작은 1/3과 함께)
+      '<span class="g-chip g-round">' + L('문제', 'Question', '题目') + ' <b>' + (Math.min(stQ, 2) + 1) + '/3</b></span>' +
       '</div><div class="g-progress g-count"><i style="width:' + Math.round(stQ / 3 * 100) + '%"></i></div>';
   }
   let stClockOn = false;
@@ -8194,7 +8290,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '<p class="alt-hint" id="stHint" aria-live="polite">' + L('글자의 <strong>색깔</strong>을 고르세요 (글자 뜻이 아니에요)', 'Pick the <strong>ink color</strong> of the word (not its meaning)') + ' · ' + (stQ + 1) + '/3</p>' +
       '<div class="g-progress g-count" style="margin-top:-4px"><i id="stTimerBar" style="width:100%"></i></div>' +
       '<div class="stroop-card" style="--tintc:' + STC[c].c + '"><div class="stroop-word" style="color:' + STC[c].c + '">' + L(STC[w].ko, STC[w].en) + '</div></div>' +
-      '<div class="stbtns">' + STC.map((x, i) => '<button type="button" class="game-btn swbtn" data-c="' + i + '" style="--swc:' + x.c + '"><span class="color-dot" style="background:' + x.c + '"></span>' + L(x.ko, x.en) + '</button>').join('') + '</div>';
+      '<div class="stbtns cols2">' + STC.map((x, i) => '<button type="button" class="game-btn swbtn" data-c="' + i + '" style="--swc:' + x.c + '"><span class="color-dot" style="background:' + x.c + '"></span>' + L(x.ko, x.en) + '</button>').join('') + '</div>';
     const tb = document.getElementById('stTimerBar');
     if (tb) requestAnimationFrame(() => { tb.style.transition = 'width ' + limit + 'ms linear'; tb.style.width = '0%'; });
     let stLock = false, stGuard = 0;
@@ -8505,6 +8601,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       heartChipHtml(calcLives, 3) +
       '<span class="g-chip">' + L('정답', 'Correct') + ' <b id="calcScoreEl">' + calcOk + '</b></span>' +
       '<span class="g-chip g-streak">' + ciIcon('fire') + '' + L('연속', 'Streak', '连击') + ' <b>' + calcStreak + '</b></span>' +
+      // v130: 이 스테이지의 몇 번째 문제인지 HUD 칩으로 또렷하게
+      '<span class="g-chip g-round">' + L('문제', 'Question', '题目') + ' <b>' + (Math.min(calcQ, 2) + 1) + '/3</b></span>' +
       '</div><div class="g-progress g-count"><i style="width:' + Math.round(calcQ / 3 * 100) + '%"></i></div>';
   }
   function startCalc() { calcStage = 1; calcLives = 3; calcQ = 0; calcOk = 0; calcStreak = 0; calcT = Date.now(); calcBestBefore = (getBestRec('calc') || {}).stage || 0; startGClock(); nextCalc(); }
@@ -9134,8 +9232,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>';
     document.body.appendChild(ov);
     ov.querySelector('#gameView').appendChild(box);
+    // v130: 플레이 첫 화면에 게임 판·응답 버튼이 다 보이도록, 게임 설명(🎯 훈련 영역 · 근거 안내)은 게임 판(#gameAlt) 아래로 내려요
+    { const altE = box.querySelector('#gameAlt'), fE = box.querySelector('#gameFocus'), nE = box.querySelector('#gameNote');
+      if (altE && fE) box.insertBefore(fE, altE.nextSibling);
+      if (altE && nE) box.insertBefore(nE, fE && fE.parentNode === box ? fE.nextSibling : altE.nextSibling); }
     box.querySelectorAll('.gpick').forEach(b => { if (GAME_ICON[b.dataset.game]) b.insertAdjacentHTML('afterbegin', GAME_ICON[b.dataset.game]); });
-    const kbh = document.createElement('p'); kbh.id = 'kbHint'; kbh.className = 'kb-hint'; kbh.setAttribute('aria-hidden', 'true'); box.appendChild(kbh);
+    // v130: 키보드 단축키 안내(#kbHint)는 장식이 아니라 실제 조작 안내라 aria-hidden을 빼요 — 화면에 보이는 넓은 화면(hover·fine pointer, ≥900px)에서는 스크린리더도 읽을 수 있어요
+    const kbh = document.createElement('p'); kbh.id = 'kbHint'; kbh.className = 'kb-hint'; box.appendChild(kbh);
     const pill = document.createElement('div'); pill.id = 'gComboPill'; pill.setAttribute('aria-hidden', 'true'); document.body.appendChild(pill);
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
@@ -10685,14 +10788,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     [L('종아리 스트레칭', 'Calf stretch'), 30, L('벽을 밀며 뒤꿈치를 바닥에 붙여요', 'Push the wall and keep your heel on the floor')],
     [L('심호흡 마무리', 'Deep breathing to finish'), 45, L('코로 깊게 들이쉬고 길게 내쉬어요', 'Inhale deeply through your nose, then exhale slowly.')]
   ];
-  let routT = null, routPaused = false, routIdx = 0, routEndAt = 0, routLeftMs = 0;
+  let routT = null, routPaused = false, routIdx = 0, routEndAt = 0, routLeftMs = 0, routSrIdx = -1;
   function buildChallenge() {
     document.querySelector('.tip').insertAdjacentHTML('afterend', '<div class="chal" id="chalCard"><b>' + icoEmoji(L('🏆 이번 주 챌린지', "🏆 This Week’s Challenge")) + '</b><span id="chalTxt"></span><div class="cbar"><i id="chalFill"></i></div><small id="chalNum"></small></div>');
     document.querySelector('.quick').insertAdjacentHTML('afterend', '<button type="button" class="routine-btn" onclick="openRoutine()">' + L('▶ 5분 따라하기 (집에서 하는 운동)', '▶ 5-Minute Follow-Along (home workout)') + '</button>');
     document.getElementById('dtLogBox').insertAdjacentHTML('afterend', '<p class="dhint" id="dietHint"></p>');
     const o = document.createElement('div');
     o.id = 'routSheet'; o.className = 'sheet';
-    o.innerHTML = '<div class="sheet-card"><h3>' + L('5분 따라하기', '5-Minute Follow-Along') + '</h3><p class="sheet-p">' + L('무리하지 말고 어지러우면 바로 멈추세요. 균형 동작은 벽이나 의자를 잡고 하세요.', "Don’t overdo it — stop right away if you feel dizzy. Hold a wall or chair for balance moves.") + '</p><div id="routBody"></div></div>';
+    o.innerHTML = '<div class="sheet-card"><h3>' + L('5분 따라하기', '5-Minute Follow-Along') + '</h3><p class="sheet-p">' + L('무리하지 말고 어지러우면 바로 멈추세요. 균형 동작은 벽이나 의자를 잡고 하세요.', "Don’t overdo it — stop right away if you feel dizzy. Hold a wall or chair for balance moves.") + '</p><div id="routBody"></div><p class="sr-only" id="routSr" role="status" aria-live="polite" aria-atomic="true"></p></div>';
     document.body.appendChild(o);
   }
   function renderChallenge() {
@@ -10740,6 +10843,16 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (routIdx + 1 >= ROUTINE.length) return L('마지막 동작이에요', 'This is the last move', '这是最后一个动作');
     return L('다음: {n}', 'Next: {n}', '下一个：{n}').replace('{n}', () => ROUTINE[routIdx + 1][0]);
   }
+  // v130: 스크린리더 안내 전용 노드(#routSr) — 동작이 바뀔 때와 완료 때만 한 번씩 polite로 알려요.
+  //       250ms 남은 시간 갱신(routDraw)은 같은 동작이면 조용히 지나가요(읽어 주는 것을 방해하지 않음).
+  function routAnnounce() {
+    const el = document.getElementById('routSr');
+    if (!el) return;
+    if (routSrIdx === routIdx) return;
+    routSrIdx = routIdx;
+    if (routIdx >= ROUTINE.length) return;
+    el.textContent = (routIdx + 1) + ' / ' + ROUTINE.length + ' · ' + ROUTINE[routIdx][0] + ' · ' + ROUTINE[routIdx][1] + L('초', 's', '秒');
+  }
   function routDraw() {
     const set = (id, txt) => { const el = document.getElementById(id); if (el && el.textContent !== txt) el.textContent = txt; };
     set('routStep', (routIdx + 1) + ' / ' + ROUTINE.length);
@@ -10749,6 +10862,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     set('routRemainV', routFmt(routRemainMs()));
     set('routNext', routNextText());
     set('routDesc', ROUTINE[routIdx][2]);
+    routAnnounce();
     const pb = document.getElementById('routPauseBtn');
     if (pb) {
       pb.textContent = routPaused ? L('▶ 계속하기', '▶ Resume', '▶ 继续') : L('⏸ 일시정지', '⏸ Pause', '⏸ 暂停');
@@ -10757,7 +10871,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   }
   function runRoutine() {
     clearInterval(routT); routT = null;
-    routIdx = 0; routPaused = false;
+    routIdx = 0; routPaused = false; routSrIdx = -1;
+    { const sr0 = document.getElementById('routSr'); if (sr0) sr0.textContent = ''; }
     routLeftMs = ROUTINE[0][1] * 1000; routEndAt = Date.now() + routLeftMs;
     document.getElementById('routBody').innerHTML =
       '<p class="alt-hint" id="routStep"></p><div class="rname" id="routName"></div><div class="rcount" id="routCount"></div>' +
@@ -10783,6 +10898,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function finishRoutine() {
     clearInterval(routT); routT = null; routPaused = false;
     document.getElementById('routBody').innerHTML = '<div class="rname">' + L('수고했어요 🎉', 'Well done 🎉') + '</div><p class="sheet-p">' + L('운동 5분이 기록됐어요.', '5 minutes of exercise logged.') + '</p>';
+    // v130: 완료를 스크린리더에도 알려요 (routBody 교체는 라이브 리전이 아니어서 따로 안내)
+    routSrIdx = ROUTINE.length;
+    { const srF = document.getElementById('routSr'); if (srF) srF.textContent = L('수고했어요 🎉', 'Well done 🎉') + ' ' + L('운동 5분이 기록됐어요.', '5 minutes of exercise logged.'); }
     updateExercise(5);
   }
   function toggleRoutinePause() {
@@ -12173,6 +12291,29 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const fb = { brainSheet: 'closeBrainCheck', settings: 'closeSettings', riskSheet: 'closeRisk', breathSheet: 'closeBreath', monthSheet: 'closeMonth', routSheet: 'closeRoutine' }[sh.id];
     if (fb && typeof window[fb] === 'function') window[fb](); else shutSheet(sh);
   }
+  // v130: .sheet(모달 시트)가 열려 있는 동안 뒤 페이지가 데스크톱·iframe에서 스크롤되지 않게 잠그고,
+  //       스크롤바가 사라지며 내용이 옆으로 밀리지 않도록 그 폭만큼 body 오른쪽 여백을 채워요. 시트가 모두 닫히면 원래대로.
+  let _sheetLockPad = 0, _sheetLockPrevPadR = '';
+  function syncSheetScrollLock() {
+    try {
+      const root = document.documentElement;
+      const hasSheet = !!document.querySelector('.sheet.open');
+      const locked = root.classList.contains('sheet-lock');
+      if (hasSheet && !locked) {
+        const sw = Math.max(0, (window.innerWidth || root.clientWidth) - root.clientWidth);
+        root.classList.add('sheet-lock');
+        if (sw > 0) {
+          const cs = getComputedStyle(document.body);
+          _sheetLockPrevPadR = document.body.style.paddingRight || '';
+          _sheetLockPad = sw;
+          document.body.style.paddingRight = ((parseFloat(cs.paddingRight) || 0) + sw) + 'px';
+        }
+      } else if (!hasSheet && locked) {
+        root.classList.remove('sheet-lock');
+        if (_sheetLockPad) { document.body.style.paddingRight = _sheetLockPrevPadR; _sheetLockPad = 0; _sheetLockPrevPadR = ''; }
+      }
+    } catch (e) {}
+  }
   // v105: .sheet / .gscreen / .lb-modal 대화상자에 role·aria-modal을 보장하고, 열릴 때 포커스 진입·닫힐 때 원래 버튼으로 복귀해요.
   function initModalA11y() {
     if (window.__modalA11yObs) return;
@@ -12281,11 +12422,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         const was = (m.oldValue || '').split(/\s+/).indexOf('open') >= 0;
         const now = el.classList.contains('open');
         if (now && !was) onOpen(el); else if (!now && was) onClose(el);
+        try { syncSheetScrollLock(); } catch (e1) {}
       })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
     } catch (e) {}
     window.__modalA11yObs = true;
     window.__modalSyncInert = syncInert;
     try { syncInert(); } catch (e0) {}
+    try { syncSheetScrollLock(); } catch (e0b) {}
   }
   function addXButtons() {
     const mk = fn => { const x = document.createElement('button'); x.type = 'button'; x.className = 'x-close'; x.setAttribute('aria-label', L('닫기', 'Close')); x.textContent = '✕'; x.onclick = fn; return x; };
@@ -13171,7 +13314,11 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function lbHeaders(extra) {
     return Object.assign({ apikey: CLEAR_LB_CONFIG.supabaseAnonKey, Authorization: 'Bearer ' + CLEAR_LB_CONFIG.supabaseAnonKey, 'Content-Type': 'application/json' }, extra || {});
   }
-  function lbThrottleOk(gameId) {
+  // v130 (Top5-5): 스로틀을 '보내기 전에 소모'하지 않아요 —
+  //   lbThrottleOk(gameId)는 지금 보낼 수 있는지만 확인(peek)하고, lbThrottleTake(gameId)가 실제 제출 기록을 남겨요.
+  //   submitScore는 fetch가 응답(성공이든 HTTP 오류든)을 돌려준 뒤에만 Take를 불러요 → 오프라인·네트워크 실패(요청이 서버에 닿지 못함)는
+  //   한도를 소모하지 않아 연결이 돌아오면 바로 다시 보낼 수 있어요.
+  function lbThrottleCan(gameId) {
     try {
       const now = Date.now();
       const last = Number(localStorage.getItem('clear_lb_last_' + gameId) || 0);
@@ -13182,12 +13329,25 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       const hist = (Array.isArray(raw) ? raw : []).map(Number).filter(x => isFinite(x) && x <= now && now - x < 86400000);
       if (hist.length >= LB_DAILY_MAX) return false;
       if (hist.filter(x => now - x < LB_BURST_WINDOW_MS).length >= LB_BURST_MAX) return false;
+      return true;
+    } catch (e) { return true; }
+  }
+  function lbThrottleTake(gameId) {
+    try {
+      const now = Date.now();
+      const raw = JSON.parse(localStorage.getItem('clear_lb_hist') || '[]');
+      const hist = (Array.isArray(raw) ? raw : []).map(Number).filter(x => isFinite(x) && x <= now && now - x < 86400000);
       hist.push(now);
       localStorage.setItem('clear_lb_hist', JSON.stringify(hist));
       localStorage.setItem('clear_lb_last_' + gameId, String(now));
       localStorage.setItem('clear_lb_last_any', String(now));
-      return true;
-    } catch (e) { return true; }
+    } catch (e) {}
+  }
+  // 하위 호환: 확인 + 즉시 기록 (테스트·직접 호출용)
+  function lbThrottleOk(gameId) {
+    if (!lbThrottleCan(gameId)) return false;
+    lbThrottleTake(gameId);
+    return true;
   }
   function lbNormMode(gameId, mode) {
     const meta = Object.prototype.hasOwnProperty.call(CH_META, gameId) ? CH_META[gameId] : null;
@@ -13209,7 +13369,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (nlen < 1 || nlen > 16 || nick !== nick.trim() || /[\u0000-\u001F\u007F-\u009F]/.test(nick)) return { ok: false, error: 'bad_nickname' };
       const mode = lbNormMode(g, entry && entry.mode);
       const lg = LANGS.indexOf(entry && entry.lang) >= 0 ? entry.lang : 'ko';
-      if (!lbThrottleOk(g)) return { ok: false, skipped: true, reason: 'throttled' };
+      // v130: 확인만 하고(peek), 실제 기록은 아래 fetch가 응답을 준 뒤에 남겨요 — 오프라인 실패로 한도를 잃지 않게
+      if (!lbThrottleCan(g)) return { ok: false, skipped: true, reason: 'throttled' };
       const body = {
         game: g, mode: mode, score: s, direction: meta.dir,
         nickname: nick, lang: lg, client_id: String((entry && entry.clientId) || getClientId() || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64)
@@ -13218,7 +13379,11 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         method: 'POST',
         headers: lbHeaders({ Prefer: 'return=minimal' }),
         body: JSON.stringify(body)
-      }).then(res => ({ ok: res.ok, status: res.status }));
+      }).then(res => {
+        // v130: 서버가 응답(HTTP 응답)했을 때만 스로틀 한도를 확정해요 — fetch가 거부된 네트워크 오류는 한도 미소모
+        lbThrottleTake(g);
+        return { ok: res.ok, status: res.status };
+      });
     });
   }
   function fetchTop(gameId, mode, limit) {

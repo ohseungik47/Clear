@@ -1,8 +1,8 @@
-// v129: 캐시 v129 갱신(사전 변경 없음 — 사전 8개 ?v=128·__i18nV '128' 그대로 유지) | // v128: 캐시 v128 갱신 · 사전 8개 ?v=128 이관(5분 따라하기 전체 남은 시간·다음 동작 미리보기, 달 이동 라벨 문구 5개 추가) | // v127: activate 선택 자산 이어받기 상한 8초→12초 · about.html·privacy.html을 운동 일러스트보다 먼저 백필 · 내비게이션 셸 폴백을 알려진 앱 경로로 한정(모르는 경로는 Response.error) | // v126: 같은 출처 런타임 캐시에서 sw.js 제외(요청은 그대로 전달, 캐시 조회·저장 안 함) · about.html·privacy.html을 OPTIONAL_ASSETS로 내려 첫 설치 가벼움(activate가 배경에서 이어받아 오프라인 열람 유지) | // v125: 같은 출처 정적 fetch 9초 상한(AbortController→Response.error) · 쿼리 붙은 임시 주소는 캐시에 안 쌓음(i18n/*.js?v=만 예외) · 활성화 2.5초 상한에 걸려 옛 사전으로 폴백된 언어는 클레임 뒤 백그라운드에서 1회 재받기 | // v124: 페이지 이동(navigation) 3.5초 상한 후 캐시된 페이지로 폴백(AbortController) · 사전 8개 ?v=124 이관(백업 파일 버튼 문구 4개, __i18nV '124') · 인쇄는 본문만 | // v123: 결과 카드 .res-bench 중첩 role="status" 제거 · activate 사전 이관 Promise.all 병렬(공유 2.5초 상한) · ≤360px 일반 모드 .crs-item 줄바꿈 | // v122: 게임 접근성 이름(#gamesHub/#gameView)·스크린리더 정답/오답 라이브 리전(#gameSrFb, 새 사전 키 2개) → 사전 8개 ?v=122 이관 + __i18nV '122' | // v121: 사전 8개 ?v=121 이관(구 캐시의 옛 사전을 복사하지 않고 네트워크 새 사전 우선·실패 시에만 옛 응답 폴백) + __i18nV '121' | // v120: 캐시 v120 갱신(사전 변경 없음 — de '대화상자' 키는 v119에 이미 존재, __i18nV '119' 유지) | // v119: activate에서 install 3.5초 제한에 걸려 빠진 선택 자산을 8초 상한으로 조용히 이어받기·사전 8개 ?v=119 이관 | // v118: 사전 8개 ?v=118 이관·og-clear.png 프리캐시 제외(첫 설치 가벼움)·흐름 점검(습관·진료요약·점검) | // v117: 언어별 웹폰트 패밀리(+Manrope)·숨김 탭 렌더 게이팅·로케일 날짜·감사 마이너 + 사전 5개(de fr es pt zh) v117 이관 | // v116: i18n 사전 분리(런타임 캐시 waitUntil·활성 언어 캐시 메시지·구 캐시 i18n 이관) | v115: 소수점 로케일(fmtDec)·마이너 언어 마감·render() 무변경 0 Mutation | // v114: 언어 메이저·공통 버그 수정 + UX/성능 | v112: 버전 갱신(캐시 셸 동일) | v111: Supabase GET(순위표) 캐시 제외(폰트 호스트만 외부 캐시)·캐시 정리 범위(mindgarden-*)·선택 자산 대기 상한·HTML 응답만 캐시 | v110: 삼중 모드·펼친 접기·의사요소 대비 보정, 온보딩 이미지 지연 로딩 | v109: 접근성(대비·터치·포커스 트랩)·게임 엣지·새 버전 안내
+// v130: 캐시 v130 갱신 · 사전 8개 ?v=130 이관(새 키 '🔄 다시 하기' + de '문제' 정리, __i18nV '130') · activate가 구 캐시에서 about.html·privacy.html도 이어받아 '새 캐시에 모두 들어간 것을 확인한 구 캐시만' 삭제 · about/privacy 셸이 없으면 index.html 대신 Response.error · 외부 웹폰트 fetch 7초 상한 | // v129: 캐시 v129 갱신(사전 변경 없음 — 사전 8개 ?v=128·__i18nV '128' 그대로 유지) | // v128: 캐시 v128 갱신 · 사전 8개 ?v=128 이관(5분 따라하기 전체 남은 시간·다음 동작 미리보기, 달 이동 라벨 문구 5개 추가) | // v127: activate 선택 자산 이어받기 상한 8초→12초 · about.html·privacy.html을 운동 일러스트보다 먼저 백필 · 내비게이션 셸 폴백을 알려진 앱 경로로 한정(모르는 경로는 Response.error) | // v126: 같은 출처 런타임 캐시에서 sw.js 제외(요청은 그대로 전달, 캐시 조회·저장 안 함) · about.html·privacy.html을 OPTIONAL_ASSETS로 내려 첫 설치 가벼움(activate가 배경에서 이어받아 오프라인 열람 유지) | // v125: 같은 출처 정적 fetch 9초 상한(AbortController→Response.error) · 쿼리 붙은 임시 주소는 캐시에 안 쌓음(i18n/*.js?v=만 예외) · 활성화 2.5초 상한에 걸려 옛 사전으로 폴백된 언어는 클레임 뒤 백그라운드에서 1회 재받기 | // v124: 페이지 이동(navigation) 3.5초 상한 후 캐시된 페이지로 폴백(AbortController) · 사전 8개 ?v=124 이관(백업 파일 버튼 문구 4개, __i18nV '124') · 인쇄는 본문만 | // v123: 결과 카드 .res-bench 중첩 role="status" 제거 · activate 사전 이관 Promise.all 병렬(공유 2.5초 상한) · ≤360px 일반 모드 .crs-item 줄바꿈 | // v122: 게임 접근성 이름(#gamesHub/#gameView)·스크린리더 정답/오답 라이브 리전(#gameSrFb, 새 사전 키 2개) → 사전 8개 ?v=122 이관 + __i18nV '122' | // v121: 사전 8개 ?v=121 이관(구 캐시의 옛 사전을 복사하지 않고 네트워크 새 사전 우선·실패 시에만 옛 응답 폴백) + __i18nV '121' | // v120: 캐시 v120 갱신(사전 변경 없음 — de '대화상자' 키는 v119에 이미 존재, __i18nV '119' 유지) | // v119: activate에서 install 3.5초 제한에 걸려 빠진 선택 자산을 8초 상한으로 조용히 이어받기·사전 8개 ?v=119 이관 | // v118: 사전 8개 ?v=118 이관·og-clear.png 프리캐시 제외(첫 설치 가벼움)·흐름 점검(습관·진료요약·점검) | // v117: 언어별 웹폰트 패밀리(+Manrope)·숨김 탭 렌더 게이팅·로케일 날짜·감사 마이너 + 사전 5개(de fr es pt zh) v117 이관 | // v116: i18n 사전 분리(런타임 캐시 waitUntil·활성 언어 캐시 메시지·구 캐시 i18n 이관) | v115: 소수점 로케일(fmtDec)·마이너 언어 마감·render() 무변경 0 Mutation | // v114: 언어 메이저·공통 버그 수정 + UX/성능 | v112: 버전 갱신(캐시 셸 동일) | v111: Supabase GET(순위표) 캐시 제외(폰트 호스트만 외부 캐시)·캐시 정리 범위(mindgarden-*)·선택 자산 대기 상한·HTML 응답만 캐시 | v110: 삼중 모드·펼친 접기·의사요소 대비 보정, 온보딩 이미지 지연 로딩 | v109: 접근성(대비·터치·포커스 트랩)·게임 엣지·새 버전 안내
 //      페이지 이동은 네트워크 우선(오프라인이면 캐시), 정적 자산은 캐시 우선으로 비행기 모드에서도 동작
-const CACHE_NAME = 'mindgarden-v129';
-// 버전 표기 분리(중요): CACHE_NAME(mindgarden-v129)은 앱 셸·서비스 워커의 버전이고,
-//   언어 사전 주소의 ?v= 값(현재 '128')은 index.html의 __i18nV()가 정해요(activate의 사전 이관 대상과 같은 값).
+const CACHE_NAME = 'mindgarden-v130';
+// 버전 표기 분리(중요): CACHE_NAME(mindgarden-v130)은 앱 셸·서비스 워커의 버전이고,
+//   언어 사전 주소의 ?v= 값(현재 '130')은 index.html의 __i18nV()가 정해요(activate의 사전 이관 대상과 같은 값).
 //   사전 문구가 바뀐 라운드에서만 __i18nV와 이관 쿼리를 함께 올리고, 문구가 그대로인 라운드는 CACHE_NAME만 올린 채 예전 ?v= 값을 그대로 재사용해요 — 둘은 따로 움직여요.
 // v124: 페이지 이동(navigation)은 네트워크를 3.5초까지만 기다려요 — 지하철·불안정한 모바일에서 페이지가 영영 안 열리지 않고,
 //      그 안에 응답이 없으면 캐시된 같은 페이지(없으면 경로에 맞는 about/privacy/index)로 바로 보여줘요.
@@ -16,6 +16,10 @@ const DICT_RETRY_WAIT_MS = 9000;
 //       운동 일러스트(webp)는 그 뒤에 이어받아요. 느린 모바일 회선에서도 두 문서가 장식용 이미지에 밀리지 않게요.
 const OPTIONAL_BACKFILL_WAIT_MS = 12000;
 const OPTIONAL_BACKFILL_FIRST = ['./about.html', './privacy.html'];
+// v130: 구 캐시에서 새 캐시로 이어받을 문서(소개·개인정보) — v126에서 OPTIONAL로 내려간 뒤 구 캐시 삭제 때 함께 사라지던 문제를 막아요 (SW-1)
+const MIGRATE_DOCS = ['./about.html', './privacy.html'];
+// v130: 외부 웹폰트 요청 상한 — 멈춘 폰트 요청을 영영 기다리지 않고 대체 글꼴로 넘어가요 (SW-5)
+const FONT_TIMEOUT_MS = 7000;
 // 필수 앱 셸: 하나라도 캐시에 들어오지 못하면 설치를 실패시켜 기존 정상 캐시와 구 워커를 그대로 둬요.
 const REQUIRED_ASSETS = [
   './',
@@ -113,50 +117,88 @@ self.addEventListener('activate', (event) => {
       // v111: 이 앱의 캐시(mindgarden-*)만 정리해요 — 같은 출처의 다른 프로젝트 캐시는 건드리지 않아요 (C-3)
       const olds = names.filter((k) => k !== CACHE_NAME && k.indexOf('mindgarden-') === 0);
       // v116: 사전 분리 — 구 캐시에 이미 받아 둔 i18n/*.js 는 새 캐시로 이관(버전 업 직후 오프라인에서도 사용 언어 유지)
+      // v130 SW-1: 구 캐시에서 about.html·privacy.html(근거·개인정보 문서)도 함께 이어받아요 — 새 설치 뒤 12초 백필이 끝나기 전에 구 캐시를 지워버리면
+      //            오프라인에서 두 문서가 사라지던 문제를 막아요. 옮겨 담을 항목(i18n·문서)이 새 캐시에 모두 들어간 것을 확인한 구 캐시만 지우고,
+      //            하나라도 빠진 구 캐시는 남겨 둬요(다음 활성화·백필에서 다시 시도).
       try {
         const nc = await caches.open(CACHE_NAME);
         // v123: 사전 이관을 Promise.all로 병렬화 — 캐시된 언어가 여럿이어도 2.5초 상한(공유 deadline)이 전체에 한 번만 걸려요
         //       (v121~v122는 언어마다 2.5초씩 순차라 8개 언어면 최대 20초까지 활성화가 늦어졌어요)
         const deadline = new Promise((resolve) => setTimeout(() => resolve(null), 2500));
-        const jobs = [];
+        const groups = [];
         for (const k of olds) {
           const oc = await caches.open(k);
           const reqs = await oc.keys();
+          const g = { k: k, oc: oc, jobs: [], expect: [] };
           for (const r of reqs) {
             let pth = '';
             try { pth = new URL(r.url).pathname; } catch (e) { pth = ''; }
-            if (!/\/i18n\/[a-z]{2}\.js$/.test(pth)) continue;
-            jobs.push((async () => {
+            if (/\/i18n\/[a-z]{2}\.js$/.test(pth)) {
+              let nu = r.url;
               try {
-                const hit = await oc.match(r);
-                if (!hit) return;
+                const uu = new URL(r.url);
+                const mm = uu.pathname.match(/\/i18n\/([a-z]{2})\.js$/);
                 // v122: 사전 8개 모두 새 키 2개가 추가돼 새 쿼리(?v=122)로 옮겨 담아요 — 오프라인에서도 새 사전 유지 (v119에서 시작)
                 // v124: 백업 파일 저장·불러오기 버튼 문구 4개가 추가돼(__i18nV '124') 이관 대상 주소도 ?v=124로 옮겨요
                 // v127: 5분 따라하기 일시정지/계속하기 문구 2개가 추가돼(__i18nV '127') 이관 대상 주소도 ?v=127로 옮겨요
                 // v128: 5분 따라하기 전체 남은 시간·다음 동작 미리보기 + 달 이동 라벨 문구 5개가 추가돼(__i18nV '128') 이관 대상 주소도 ?v=128로 옮겨요
-                let nu = r.url;
+                // v130: 새 키 '🔄 다시 하기' 추가 + de '문제' 정리(__i18nV '130') — 이관 대상 주소도 ?v=130으로 옮겨요
+                if (mm) { uu.search = '?v=130'; nu = uu.href; }
+              } catch (e2) {}
+              g.expect.push(nu);
+              g.jobs.push((async () => {
                 try {
-                  const uu = new URL(r.url);
-                  const mm = uu.pathname.match(/\/i18n\/([a-z]{2})\.js$/);
-                  if (mm) { uu.search = '?v=128'; nu = uu.href; }
-                } catch (e2) {}
-                // v121: 구 캐시의 옛 사전 내용을 새 주소에 그대로 복사하면(캐시 우선) 새 키가 빠진 옛 사전이 계속 서빙돼요
-                //       → 새 주소로 네트워크에서 새 사전을 먼저 받아 담고, 오프라인·실패 시에만 옛 응답을 대신 담아요
-                let fresh = null;
+                  const hit = await oc.match(r);
+                  if (!hit) return;
+                  // v121: 구 캐시의 옛 사전 내용을 새 주소에 그대로 복사하면(캐시 우선) 새 키가 빠진 옛 사전이 계속 서빙돼요
+                  //       → 새 주소로 네트워크에서 새 사전을 먼저 받아 담고, 오프라인·실패 시에만 옛 응답을 대신 담아요
+                  let fresh = null;
+                  try {
+                    fresh = await Promise.race([fetch(nu, { cache: 'no-store' }), deadline]);
+                    if (!fresh || !fresh.ok) fresh = null;
+                  } catch (e3) { fresh = null; }
+                  await nc.put(nu, fresh || hit);
+                  // v125: 옛 사전으로 폴백했으면 활성화 뒤 백그라운드 재시도 목록에 담아 둬요 (한 번만)
+                  if (!fresh) dictRetry.push(nu);
+                } catch (e4) {}
+              })());
+              continue;
+            }
+            // v130 SW-1: about.html·privacy.html — 새 캐시에 아직 없을 때만 네트워크 우선(공유 2.5초 상한, 실패·오프라인이면 구 캐시 사본)으로 이어받아요
+            let docRel = '';
+            for (const d of MIGRATE_DOCS) { const suf = d.slice(1).toLowerCase(); if (pth.toLowerCase().slice(-suf.length) === suf) { docRel = d; break; } }
+            if (!docRel) continue;
+            const dnu = new URL(docRel, self.location.href).href;
+            g.expect.push(dnu);
+            g.jobs.push((async () => {
+              try {
+                if (await nc.match(dnu)) return;
+                let res = null;
                 try {
-                  fresh = await Promise.race([fetch(nu, { cache: 'no-store' }), deadline]);
-                  if (!fresh || !fresh.ok) fresh = null;
-                } catch (e3) { fresh = null; }
-                await nc.put(nu, fresh || hit);
-                // v125: 옛 사전으로 폴백했으면 활성화 뒤 백그라운드 재시도 목록에 담아 둬요 (한 번만)
-                if (!fresh) dictRetry.push(nu);
-              } catch (e4) {}
+                  const fresh = await Promise.race([fetch(dnu, { cache: 'no-store' }), deadline]);
+                  if (fresh && fresh.ok) res = fresh;
+                } catch (e5) { res = null; }
+                if (!res) {
+                  try { res = await oc.match(r); } catch (e6) { res = null; }
+                }
+                if (res) await nc.put(dnu, res);
+              } catch (e7) {}
             })());
           }
+          groups.push(g);
         }
-        await Promise.all(jobs);
+        await Promise.all(groups.map((g) => Promise.all(g.jobs)));
+        // v130 SW-1: 이관 확인 — 이 구 캐시에서 옮겨 담기로 한 항목이 하나라도 새 캐시에 없으면 그 구 캐시는 지우지 않아요
+        for (const g of groups) {
+          let migrated = true;
+          for (const nu of g.expect) {
+            let ok = false;
+            try { ok = !!(await nc.match(nu)); } catch (e8) { ok = false; }
+            if (!ok) { migrated = false; break; }
+          }
+          if (migrated) { try { await caches.delete(g.k); } catch (e9) {} }
+        }
       } catch (e) {}
-      await Promise.all(olds.map((k) => caches.delete(k)));
     }
     await self.clients.claim();
     // v125: 2.5초 상한에 걸려 옛 사전으로 폴백된 언어 사전을 클레임 뒤 백그라운드에서 1회만 다시 받아요.
@@ -255,6 +297,8 @@ self.addEventListener('fetch', (event) => {
           if (!rel) return Response.error();
           const shell = await caches.match(rel);
           if (shell) return shell;
+          // v130 SW-3: about.html·privacy.html 셸이 캐시에 없으면 index.html로 속이지 않고 오류로 끝내요 (근거·개인정보 문서 요청에 홈 앱을 보여주지 않게)
+          if (rel !== './index.html') return Response.error();
           const idx = await caches.match('./index.html');
           return idx || Response.error();
         } catch (e) { return Response.error(); }
@@ -336,18 +380,33 @@ self.addEventListener('fetch', (event) => {
   //    v111: Supabase API 같은 다른 교차 출처 GET 응답까지 캐시해 순위표가 기기에서 갱신되지 않던 문제 수정 —
   //    폰트 호스트가 아닌 외부 요청은 event.respondWith를 호출하지 않아 브라우저가 네트워크로 직접 보내요. (BOTH-1)
   if (/^fonts\.(googleapis|gstatic)\.com$/i.test(url.hostname)) { // v116: hostname에는 스킴이 없어 v111정규식이 절대 매칭되지 않던 것 수정
-    event.respondWith(
-      caches.match(req).then((cached) => {
+    // v130 SW-5: 외부 웹폰트 요청도 FONT_TIMEOUT_MS(7초) 상한 — 응답이 멈춘 폰트를 영영 기다리지 않고 AbortController로 끊어 Response.error()로 끝내요
+    //            (브라우저는 대체 글꼴로 바로 그려요)
+    event.respondWith((async () => {
+      try {
+        const cached = await caches.match(req);
         if (cached) return cached;
-        return fetch(req).then((res) => {
+        let ac = null;
+        try { ac = new AbortController(); } catch (e) { ac = null; }
+        let timer = null;
+        const netP = fetch(req, ac ? { signal: ac.signal } : undefined);
+        const guarded = netP.then((res) => ({ res: res }), () => ({ res: null }));
+        const timeoutP = new Promise((resolve) => { timer = setTimeout(() => resolve({ timeout: true }), FONT_TIMEOUT_MS); });
+        const winner = await Promise.race([guarded, timeoutP]);
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (winner && winner.res) {
+          const res = winner.res;
           if (res && (res.ok || res.type === 'opaque')) {
             const copy = res.clone();
             const putP = caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
             try { event.waitUntil(putP); } catch (e) {}
           }
           return res;
-        }).catch(() => Response.error());
-      })
-    );
+        }
+        // 상한을 넘겼으면 아직 붙잡고 있는 요청을 끊어요
+        if (winner && winner.timeout && ac) { try { ac.abort(); } catch (e) {} }
+      } catch (e) {}
+      return Response.error();
+    })());
   }
 });
