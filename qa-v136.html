@@ -581,6 +581,350 @@
     return;
   }
 
+
+  // ============================================================================
+  //  v118 inject: flow audit (habits · brain checkup · doctor summary · guide+timer
+  //               · contrast) · i18n quick-wins · perf · layout · screenshots
+  // ============================================================================
+  var V118_M_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var V118_M_RU = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+  var V118_M_ES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  var V118_M_FR = ['janv','févr','mars','avr','mai','juin','juil','août','sept','oct','nov','déc'];
+  var V118_M_DE = ['Jan.','Feb.','März','Apr.','Mai','Jun.','Jul.','Aug.','Sep.','Okt.','Nov.','Dez.'];
+  var V118_M_PT = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  var V118_M_HI = ['जन','फ़र','मार्च','अप्रै','मई','जून','जुल','अग','सित','अक्टू','नव','दिस'];
+  var V118_TAG = { ko: '하루 5분 뇌 건강 습관', en: '5-Minute Daily Brain Health Habits', zh: '每天5分钟，脑健康习惯', ja: '1日5分の脳の健康習慣', ru: '5 минут в день для здоровья мозга', es: '5 minutos al día para tu salud cerebral', fr: '5 minutes par jour pour la santé cérébrale', de: 'Täglich 5 Minuten fürs Gehirn', pt: '5 minutos por dia para o cérebro', hi: 'रोज़ाना 5 मिनट की मस्तिष्क-स्वास्थ्य आदत' };
+  var V118_NAME = { zh: 'ZH', ja: 'JA', ru: 'RU', es: 'ES', fr: 'FR', de: 'DE', pt: 'PT', hi: 'HI' };
+  var V118_L8 = ['de', 'es', 'fr', 'pt', 'ru', 'hi', 'ja', 'zh'];
+
+  function v118ExpHist(d, lang) {
+    var y = d.getFullYear(), m = d.getMonth(), day = d.getDate(), mm = ('0' + (m + 1)).slice(-2), dd = ('0' + day).slice(-2);
+    if (lang === 'en') return V118_M_EN[m] + ' ' + day + ', ' + y;
+    if (lang === 'ru') return day + ' ' + V118_M_RU[m] + ' ' + y;
+    if (lang === 'es') return day + ' ' + V118_M_ES[m] + ' ' + y;
+    if (lang === 'fr') return day + ' ' + V118_M_FR[m] + ' ' + y;
+    if (lang === 'de') return day + '. ' + V118_M_DE[m] + ' ' + y;
+    if (lang === 'pt') return day + ' ' + V118_M_PT[m] + ' ' + y;
+    if (lang === 'hi') return day + ' ' + V118_M_HI[m] + ' ' + y;
+    if (lang === 'zh' || lang === 'ja') return y + '/' + mm + '/' + dd;
+    return y + '.' + mm + '.' + dd;
+  }
+  function v118Date(str) { var p = String(str).split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
+
+  function v118SeedOpts(lang, opts) {
+    opts = opts || {};
+    var o = baseLS(lang, 'full', opts);
+    var st = JSON.parse(o.mindgarden_v1);
+    st._brain = { date: keyFor(0), a: { bp: 1, smoke: 1, sleep: 1 } };
+    st._brainHist = [{ d: keyFor(2), s: 82 }, { d: keyFor(1), s: 86 }, { d: keyFor(0), s: 79 }];
+    st._body = [
+      { d: keyFor(3), h: 170, w: 76.2, bmi: 26.4, std: 'kr' },
+      { d: keyFor(0), h: 170, w: 71.6, bmi: 24.8, sbp: 128, dbp: 82, std: 'kr' }
+    ];
+    st._checkups = { checkup: keyFor(40), eye: keyFor(18) };
+    o.mindgarden_v1 = JSON.stringify(st);
+    return o;
+  }
+
+  async function v118SwReset() {
+    try { var rs = await navigator.serviceWorker.getRegistrations(); for (var i = 0; i < rs.length; i++) await rs[i].unregister(); } catch (e) {}
+    try { var ks = await caches.keys(); for (var j = 0; j < ks.length; j++) if (ks[j].indexOf('mindgarden-') === 0) await caches.delete(ks[j]); } catch (e) {}
+    await sleep(800);
+  }
+  async function v118SwReady() {
+    var reg = null;
+    try { reg = await navigator.serviceWorker.register('./sw.js'); await navigator.serviceWorker.ready; } catch (e) {}
+    for (var w = 0; w < 90; w++) {
+      try {
+        var ks = await caches.keys(); var mg = ks.filter(function (k) { return k.indexOf('mindgarden-') === 0; })[0];
+        if (mg && navigator.serviceWorker.controller) {
+          var c = await caches.open(mg); var kk = await c.keys(); if (kk.length >= 28) break;
+        }
+        if (reg && !reg.installing && !reg.waiting && !reg.active) { try { await reg.update(); } catch (e2) {} }
+      } catch (e) {}
+      await sleep(500);
+    }
+    await sleep(600);
+  }
+  async function v118CacheStats() {
+    var names = [], out = { caches: names, name: '', count: 0, bytes: 0, base: { n: 0, b: 0 }, i18n: { n: 0, b: 0 }, fonts: { n: 0, b: 0 }, items: [], i18nList: [] };
+    try { names = await caches.keys(); } catch (e) {}
+    out.caches = names;
+    out.name = names.filter(function (k) { return k.indexOf('mindgarden-') === 0; })[0] || '';
+    if (!out.name) return out;
+    try {
+      var c = await caches.open(out.name); var keys = await c.keys();
+      for (var i = 0; i < keys.length; i++) {
+        var r = await c.match(keys[i]); var sz = r ? new Blob([await r.arrayBuffer()]).size : 0;
+        out.count++; out.bytes += sz;
+        var u = keys[i].url;
+        if (/\/sw\.js\?/.test(u) || u.indexOf('qa-v118') >= 0) continue; // harness probes are not part of the app shell
+        var kind = /\/i18n\//.test(u) ? 'i18n' : (/fonts\.(googleapis|gstatic)\.com/.test(u) ? 'fonts' : 'base');
+        out[kind].n++; out[kind].b += sz;
+        if (kind === 'base') out.items.push(u.split('/Clear/')[1] + ' = ' + sz);
+        if (kind === 'i18n') out.i18nList.push(u.split('/Clear/')[1] + ' = ' + sz);
+      }
+    } catch (e) {}
+    return out;
+  }
+  function v118LoadOn(fr, src, w, h, lang, extra, keep) {
+    fr.style.width = (w || 390) + 'px'; fr.style.height = (h || 844) + 'px';
+    if (!keep) seed(lang, extra, true);
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error('load timeout ' + src)); }, 30000);
+      fr.onload = function () { clearTimeout(t); setTimeout(function () { try { hook(); } catch (e) {} res(fr.contentWindow); }, 420); };
+      fr.src = src;
+    });
+  }
+  function v118Load(w, h, lang, extra, keep) {
+    return v118LoadOn(f, './index.html?qa118=' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), w, h, lang, extra, keep);
+  }
+  async function v118LoadHtml(html, lang, extra) {
+    seed(lang, extra, true);
+    var of = document.getElementById('v118SandboxF');
+    if (!of) {
+      of = document.createElement('iframe'); of.id = 'v118SandboxF';
+      of.style.width = '390px'; of.style.height = '844px'; of.style.border = '0';
+      document.body.appendChild(of);
+    }
+    var safe = html.replace('<head>', '<head><script>window.__perr=[];window.addEventListener("error",function(e){if(e&&e.message)window.__perr.push(String(e.message));});window.addEventListener("unhandledrejection",function(e){window.__perr.push("rej:"+String((e.reason&&e.reason.message)||e.reason));});<\/script>');
+    await new Promise(function (res) { of.onload = function () { setTimeout(res, 650); }; of.srcdoc = safe; });
+    return of.contentWindow;
+  }
+  async function v118CacheGet(name, suffix) {
+    try {
+      var c = await caches.open(name); var keys = await c.keys();
+      for (var i = 0; i < keys.length; i++) if (keys[i].url.indexOf(suffix) >= 0) return await c.match(keys[i]);
+    } catch (e) {}
+    return null;
+  }
+  async function v118WaitFonts(W, ms) {
+    var t0 = Date.now();
+    while (Date.now() - t0 < (ms || 3000)) {
+      try {
+        if (W.document.getElementById('gfCss')) {
+          var ld = Array.from(W.document.fonts).filter(function (f) { return f.status === 'loaded'; });
+          if (ld.length >= 1) break;
+        }
+      } catch (e) {}
+      await sleep(150);
+    }
+    await sleep(200);
+  }
+
+  // ---------- contrast helpers ----------
+  function v118ParseColor(s) {
+    if (!s) return null;
+    var m = String(s).match(/rgba?\(([^)]+)\)/);
+    if (!m) return null;
+    var p = m[1].split(/[\s,\/]+/).filter(function (x) { return x !== ''; });
+    var a = p.length > 3 ? parseFloat(p[3]) : 1;
+    return { r: parseFloat(p[0]), g: parseFloat(p[1]), b: parseFloat(p[2]), a: isNaN(a) ? 1 : a };
+  }
+  function v118Lum(c) {
+    function f(v) { v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+    return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+  }
+  function v118Ratio(c1, c2) {
+    var l1 = v118Lum(c1), l2 = v118Lum(c2);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+  function v118BgColors(W, el) {
+    var out = [], cur = el;
+    while (cur && cur.nodeType === 1) {
+      var cs = W.getComputedStyle(cur);
+      var bi = cs.backgroundImage || '';
+      var cols = [], re = /rgba?\([^)]+\)/g, mm;
+      while ((mm = re.exec(bi))) { var c = v118ParseColor(mm[0]); if (c && c.a > 0.5) cols.push(c); }
+      if (cols.length) { out = cols; break; }
+      var bc = v118ParseColor(cs.backgroundColor);
+      if (bc && bc.a > 0.5) { out = [bc]; break; }
+      cur = cur.parentElement;
+    }
+    if (!out.length) out = [{ r: 255, g: 255, b: 255, a: 1 }];
+    return out;
+  }
+  function v118MinContrast(W, el) {
+    if (!el) return 0;
+    var fg = v118ParseColor(W.getComputedStyle(el).color) || { r: 0, g: 0, b: 0, a: 1 };
+    var bgs = v118BgColors(W, el), min = 99;
+    bgs.forEach(function (b) { var r = v118Ratio(fg, b); if (r < min) min = r; });
+    return Math.round(min * 100) / 100;
+  }
+  function v118AA(W, el) {
+    var cs = W.getComputedStyle(el);
+    var px = parseFloat(cs.fontSize) || 14, fw = parseInt(cs.fontWeight, 10) || 400;
+    return (px >= 24 || (px >= 18.66 && fw >= 700)) ? 3.0 : 4.5;
+  }
+  function v118ContrastCk(tag, W, el, opts) {
+    opts = opts || {};
+    if (!el) { ck(tag + ': element present', false, 'missing'); return; }
+    var c = v118MinContrast(W, el), need = opts.need || v118AA(W, el);
+    ck(tag + ': contrast >= ' + need, c >= need, 'ratio=' + c + ' text=' + norm(el.textContent).slice(0, 26));
+    return c;
+  }
+
+  // ---------- clip / share stubs ----------
+  function v118ClipStub(W, fail) {
+    var stub = { copied: [] };
+    try {
+      Object.defineProperty(W.navigator, 'clipboard', { configurable: true, value: { writeText: function (t) { if (fail) return Promise.reject(new Error('denied')); stub.copied.push(t); return Promise.resolve(); } } });
+    } catch (e) {}
+    try { Object.defineProperty(W.navigator, 'share', { configurable: true, value: undefined }); } catch (e) {}
+    return stub;
+  }
+  function v118ShareStub(W, mode) {
+    var stub = { shared: [] };
+    try {
+      Object.defineProperty(W.navigator, 'share', {
+        configurable: true,
+        value: function (d) {
+          stub.shared.push(d);
+          if (mode === 'abort') return Promise.reject(Object.assign(new Error('abort'), { name: 'AbortError' }));
+          if (mode === 'reject') return Promise.reject(Object.assign(new Error('denied'), { name: 'NotAllowedError' }));
+          return Promise.resolve();
+        }
+      });
+    } catch (e) {}
+    return stub;
+  }
+  function v118Fire(W, el, type, init) {
+    try { el.dispatchEvent(new W.Event(type, Object.assign({ bubbles: true, cancelable: true }, init || {}))); } catch (e) {}
+  }
+  async function v118Switch(W, cat) { try { W.showCat(cat); } catch (e) {} await sleep(260); }
+
+
+  var v136LoadOnOnce = v118LoadOn;
+  v118LoadOn = async function (fr, src, w, h, lang, extra, keep) {
+    try { return await v136LoadOnOnce(fr, src, w, h, lang, extra, keep); }
+    catch (e) {
+      if (!/load timeout/.test(String(e && e.message))) throw e;
+      try { window.QA.data = window.QA.data || {}; window.QA.data.retries = (window.QA.data.retries || 0) + 1; } catch (e2) {}
+      await sleep(400);
+      return await v136LoadOnOnce(fr, src + '_r', w, h, lang, extra, keep);
+    }
+  };
+  async function v136SettleSheet(d) {
+    // v136 harness: rpBtn → shareReport → copyReportText → clipboard stub rejects → showReportFallback runs in a microtask,
+    // so #rpSheet does not exist yet right after click(). Wait for it to appear (open), then wait for the slide-up if it runs,
+    // and pin the card's resting state (inline animation:none) so a throttled/frozen sheetUpV78 (occluded tab) or a
+    // half-started animation is never measured at its 0% keyframe (translateY 42px → btnBottom 571) instead of rest (526.9).
+    try {
+      var sh = null, t0 = Date.now();
+      while (Date.now() - t0 < 800) {
+        sh = d.getElementById('rpSheet');
+        if (sh && sh.classList.contains('open')) break;
+        await sleep(20);
+      }
+      if (sh) {
+        var t1 = Date.now();
+        if (sh.getAnimations) {
+          while (Date.now() - t1 < 900) {
+            var running = sh.getAnimations({ subtree: true }).some(function (a) { var tm = a.effect && a.effect.getTiming ? a.effect.getTiming() : null; return a.playState === 'running' && tm && tm.iterations !== Infinity; });
+            if (!running) break;
+            await sleep(50);
+          }
+        }
+        var cards = sh.querySelectorAll('.sheet-card');
+        for (var ci = 0; ci < cards.length; ci++) cards[ci].style.animation = 'none';
+        void sh.offsetWidth;
+      }
+    } catch (e) {}
+    await sleep(60);
+  }
+  async function runLayout136() {
+    window.QA.data = {};
+    var LL = ['en', 'de', 'es', 'pt', 'fr', 'zh', 'ru', 'ja', 'hi', 'ko'];
+    var WID = [320, 390, 768, 1280];
+    var deShort = { home: 'Start', all: 'Alle', exercise: 'Beweg.', diet: 'Ernähr.', social: 'Sozial', cognitive: 'Kogn.', health: 'Ges.', games: 'Spiele' };
+    var deFull = { home: 'Start', all: 'Alle', exercise: 'Bewegung', diet: 'Ernährung', social: 'Soziales', cognitive: 'Kognition', health: 'Gesundheit', games: 'Spiele' };
+    for (var i = 0; i < LL.length; i++) {
+      var lg = LL[i];
+      for (var j = 0; j < WID.length; j++) {
+        var w = WID[j], h = w < 500 ? 780 : 900;
+        window.__qerr.length = 0;
+        var W = await v118Load(w, h, lg, v118SeedOpts(lg, {}));
+        var d = W.document;
+        var over = d.documentElement.scrollWidth - W.innerWidth;
+        ck('layout136 ' + lg + ' ' + w + ': no horizontal overflow (home)', over <= 1, 'over=' + over);
+        ck('layout136 ' + lg + ' ' + w + ': home visible', !!d.querySelector('.hero .ring') && norm(d.body.innerText).length > 100, '');
+        ck('layout136 ' + lg + ' ' + w + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+        if (lg === 'de') {
+          var tabs = Array.prototype.slice.call(d.querySelectorAll('.bottombar .tab'));
+          var labels = tabs.map(function (t) { return norm((t.querySelector('span:last-child') || {}).textContent || ''); });
+          var exp = w <= 640 ? deShort : deFull;
+          ck('layout136 de ' + w + ': bottom tab labels', tabs.length === 8 && tabs.every(function (t) { return labels[tabs.indexOf(t)] === exp[t.dataset.tab]; }), JSON.stringify(labels));
+        }
+        W.showCat('health'); await sleep(200);
+        var tc = d.getElementById('trendCard'); if (tc) { tc.open = true; await sleep(240); }
+        var bad = Array.prototype.slice.call(d.querySelectorAll('#trendCard .tr-metrics button')).filter(function (b) { return b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 2; }).map(function (b) { return norm(b.textContent) + ' sw=' + b.scrollWidth + ' cw=' + b.clientWidth; });
+        ck('layout136 ' + lg + ' ' + w + ': trend metric buttons fit', bad.length === 0, JSON.stringify(bad));
+        var over2 = d.documentElement.scrollWidth - W.innerWidth;
+        ck('layout136 ' + lg + ' ' + w + ': no horizontal overflow (health+trend)', over2 <= 1, 'over=' + over2);
+        var hm = d.getElementById('homeMore');
+        W.showCat('home'); await sleep(520);
+        if (hm && !hm.open) { hm.open = true; await sleep(420); }
+        var wst = d.getElementById('wstats');
+        if (wst) {
+          var cells = Array.prototype.slice.call(wst.children || []).filter(function (c) { var r = c.getBoundingClientRect(); return r.width > 0; });
+          var wbad = cells.filter(function (c) { return c.scrollWidth > c.clientWidth + 1; }).map(function (c) { return norm(c.textContent) + ' sw=' + c.scrollWidth + ' cw=' + c.clientWidth; });
+          var over3w = d.documentElement.scrollWidth - W.innerWidth;
+          ck('layout136 ' + lg + ' ' + w + ': wstats cells fit (5)', cells.length >= 5 && wbad.length === 0 && over3w <= 1, JSON.stringify(wbad) + ' cells=' + cells.length + ' over=' + over3w);
+        }
+      }
+      // triple stress at 320
+      window.__qerr.length = 0;
+      var W3 = await v118Load(320, 700, lg, v118SeedOpts(lg, { theme: 'dark', easy: true, fs: true, hc: true }));
+      var d3 = W3.document;
+      ck('triple136 ' + lg + ' 320: no horizontal overflow', d3.documentElement.scrollWidth - W3.innerWidth <= 1, 'over=' + (d3.documentElement.scrollWidth - W3.innerWidth));
+      ck('triple136 ' + lg + ' 320: easy+fs+dark+hc applied', d3.documentElement.classList.contains('easy-mode') && d3.documentElement.classList.contains('fs-large') && d3.documentElement.classList.contains('hc') && d3.documentElement.getAttribute('data-theme') === 'dark', d3.documentElement.className.slice(0, 50));
+      W3.showCat('health'); await sleep(200);
+      var tc3 = d3.getElementById('trendCard'); if (tc3) { tc3.open = true; await sleep(240); }
+      ck('triple136 ' + lg + ' 320: health+trend no overflow', d3.documentElement.scrollWidth - W3.innerWidth <= 1, 'over=' + (d3.documentElement.scrollWidth - W3.innerWidth));
+      ck('triple136 ' + lg + ' 320: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+    }
+    // rpSheet at 320×568 across all 10 languages
+    for (var k = 0; k < LL.length; k++) {
+      var lg2 = LL[k];
+      window.__qerr.length = 0;
+      var W4 = await v118Load(320, 568, lg2, v118SeedOpts(lg2, {}));
+      var d4 = W4.document;
+      v118ClipStub(W4, true);
+      W4.showCat('health'); await sleep(200);
+      var a4 = d4.getElementById('accHealthCare'); if (a4) { a4.open = true; await sleep(240); }
+      d4.getElementById('rpBtn').click(); await v136SettleSheet(d4);
+      var sh4 = d4.getElementById('rpSheet'), ta4 = d4.getElementById('rpText'), bt4 = d4.getElementById('rpCopy');
+      var fit4 = false, info4 = '';
+      if (sh4 && ta4 && bt4) {
+        var br4 = bt4.getBoundingClientRect(), tr4 = ta4.getBoundingClientRect();
+        fit4 = sh4.classList.contains('open') && br4.bottom <= W4.innerHeight + 0.5 && br4.top >= 0 && tr4.top >= 0 && Math.round(tr4.height) <= Math.ceil(568 * 0.5) + 1 && Math.round(tr4.height) >= 180 && ta4.value.length > 80 && d4.documentElement.scrollWidth - W4.innerWidth <= 1;
+        info4 = 'taH=' + Math.round(tr4.height) + ' scrollH=' + ta4.scrollHeight + ' clientH=' + ta4.clientHeight + ' btnBottom=' + Math.round(br4.bottom) + ' innerH=' + W4.innerHeight + ' over=' + (d4.documentElement.scrollWidth - W4.innerWidth);
+      }
+      ck('layout136 rpSheet ' + lg2 + ' 320x568: textarea <= 50vh (>=180 floor), copy button visible, no overflow', fit4, info4);
+      ck('layout136 rpSheet ' + lg2 + ' 320x568: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+    }
+    // triple 320×568 rpSheet (ko) — informational fit at zoomed easy+large
+    var W5 = await v118Load(320, 568, 'ko', v118SeedOpts('ko', { theme: 'dark', easy: true, fs: true, hc: true }));
+    var d5 = W5.document;
+    v118ClipStub(W5, true);
+    W5.showCat('health'); await sleep(220);
+    var a5 = d5.getElementById('accHealthCare'); if (a5) { a5.open = true; await sleep(240); }
+    d5.getElementById('rpBtn').click(); await v136SettleSheet(d5);
+    var bt5 = d5.getElementById('rpCopy'), sh5 = d5.getElementById('rpSheet'), ta5 = d5.getElementById('rpText');
+    var br5 = bt5 ? bt5.getBoundingClientRect() : null;
+    var over5 = d5.documentElement.scrollWidth - W5.innerWidth;
+    var card5 = sh5 ? sh5.querySelector('.sheet-card') : null;
+    var visibleOrScroll = false;
+    if (bt5 && sh5 && card5) { card5.scrollTop = card5.scrollHeight; await sleep(60); var br5b = bt5.getBoundingClientRect(); visibleOrScroll = br5b.bottom <= W5.innerHeight + 1 && br5b.top >= 0; }
+    ck('triple136 rpSheet ko 320x568: copy reachable (visible or after card scroll), no overflow', !!bt5 && over5 <= 1 && visibleOrScroll, 'over=' + over5 + ' btnBottom=' + (br5 ? Math.round(br5.bottom) : 'na') + ' innerH=' + W5.innerHeight + ' cardScroll=' + (card5 ? card5.scrollHeight + '/' + card5.clientHeight : 'na'));
+    ck('triple136 rpSheet ko 320x568: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
+    var swTxt = '';
+    try { swTxt = await (await fetch('./sw.js?t=' + Date.now())).text(); } catch (e) {}
+    ck('layout136 sw.js served is v136', /const CACHE_NAME = 'mindgarden-v136';/.test(swTxt), (swTxt.match(/mindgarden-v\d+/) || [''])[0]);
+    finish('layout136');
+  }
+  window.runLayout136 = runLayout136;
+
   // ============================================================ mode: v136 helpers
   async function v136ResetSw() {
     try { var rs = await navigator.serviceWorker.getRegistrations(); for (var i = 0; i < rs.length; i++) { try { await rs[i].unregister(); } catch (e) {} } } catch (e) {}
@@ -774,137 +1118,6 @@
     return done;
   }
 
-
-  var v136LoadOnOnce = v118LoadOn;
-  v118LoadOn = async function (fr, src, w, h, lang, extra, keep) {
-    try { return await v136LoadOnOnce(fr, src, w, h, lang, extra, keep); }
-    catch (e) {
-      if (!/load timeout/.test(String(e && e.message))) throw e;
-      try { window.QA.data = window.QA.data || {}; window.QA.data.retries = (window.QA.data.retries || 0) + 1; } catch (e2) {}
-      await sleep(400);
-      return await v136LoadOnOnce(fr, src + '_r', w, h, lang, extra, keep);
-    }
-  };
-  async function v136SettleSheet(d) {
-    // v136 harness: rpBtn → shareReport → copyReportText → clipboard stub rejects → showReportFallback runs in a microtask,
-    // so #rpSheet does not exist yet right after click(). Wait for it to appear (open), then wait for the slide-up if it runs,
-    // and pin the card's resting state (inline animation:none) so a throttled/frozen sheetUpV78 (occluded tab) or a
-    // half-started animation is never measured at its 0% keyframe (translateY 42px → btnBottom 571) instead of rest (526.9).
-    try {
-      var sh = null, t0 = Date.now();
-      while (Date.now() - t0 < 800) {
-        sh = d.getElementById('rpSheet');
-        if (sh && sh.classList.contains('open')) break;
-        await sleep(20);
-      }
-      if (sh) {
-        var t1 = Date.now();
-        if (sh.getAnimations) {
-          while (Date.now() - t1 < 900) {
-            var running = sh.getAnimations({ subtree: true }).some(function (a) { var tm = a.effect && a.effect.getTiming ? a.effect.getTiming() : null; return a.playState === 'running' && tm && tm.iterations !== Infinity; });
-            if (!running) break;
-            await sleep(50);
-          }
-        }
-        var cards = sh.querySelectorAll('.sheet-card');
-        for (var ci = 0; ci < cards.length; ci++) cards[ci].style.animation = 'none';
-        void sh.offsetWidth;
-      }
-    } catch (e) {}
-    await sleep(60);
-  }
-  async function runLayout136() {
-    window.QA.data = {};
-    var LL = ['en', 'de', 'es', 'pt', 'fr', 'zh', 'ru', 'ja', 'hi', 'ko'];
-    var WID = [320, 390, 768, 1280];
-    var deShort = { home: 'Start', all: 'Alle', exercise: 'Beweg.', diet: 'Ernähr.', social: 'Sozial', cognitive: 'Kogn.', health: 'Ges.', games: 'Spiele' };
-    var deFull = { home: 'Start', all: 'Alle', exercise: 'Bewegung', diet: 'Ernährung', social: 'Soziales', cognitive: 'Kognition', health: 'Gesundheit', games: 'Spiele' };
-    for (var i = 0; i < LL.length; i++) {
-      var lg = LL[i];
-      for (var j = 0; j < WID.length; j++) {
-        var w = WID[j], h = w < 500 ? 780 : 900;
-        window.__qerr.length = 0;
-        var W = await v118Load(w, h, lg, v118SeedOpts(lg, {}));
-        var d = W.document;
-        var over = d.documentElement.scrollWidth - W.innerWidth;
-        ck('layout136 ' + lg + ' ' + w + ': no horizontal overflow (home)', over <= 1, 'over=' + over);
-        ck('layout136 ' + lg + ' ' + w + ': home visible', !!d.querySelector('.hero .ring') && norm(d.body.innerText).length > 100, '');
-        ck('layout136 ' + lg + ' ' + w + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
-        if (lg === 'de') {
-          var tabs = Array.prototype.slice.call(d.querySelectorAll('.bottombar .tab'));
-          var labels = tabs.map(function (t) { return norm((t.querySelector('span:last-child') || {}).textContent || ''); });
-          var exp = w <= 640 ? deShort : deFull;
-          ck('layout136 de ' + w + ': bottom tab labels', tabs.length === 8 && tabs.every(function (t) { return labels[tabs.indexOf(t)] === exp[t.dataset.tab]; }), JSON.stringify(labels));
-        }
-        W.showCat('health'); await sleep(200);
-        var tc = d.getElementById('trendCard'); if (tc) { tc.open = true; await sleep(240); }
-        var bad = Array.prototype.slice.call(d.querySelectorAll('#trendCard .tr-metrics button')).filter(function (b) { return b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 2; }).map(function (b) { return norm(b.textContent) + ' sw=' + b.scrollWidth + ' cw=' + b.clientWidth; });
-        ck('layout136 ' + lg + ' ' + w + ': trend metric buttons fit', bad.length === 0, JSON.stringify(bad));
-        var over2 = d.documentElement.scrollWidth - W.innerWidth;
-        ck('layout136 ' + lg + ' ' + w + ': no horizontal overflow (health+trend)', over2 <= 1, 'over=' + over2);
-        var hm = d.getElementById('homeMore');
-        W.showCat('home'); await sleep(520);
-        if (hm && !hm.open) { hm.open = true; await sleep(420); }
-        var wst = d.getElementById('wstats');
-        if (wst) {
-          var cells = Array.prototype.slice.call(wst.children || []).filter(function (c) { var r = c.getBoundingClientRect(); return r.width > 0; });
-          var wbad = cells.filter(function (c) { return c.scrollWidth > c.clientWidth + 1; }).map(function (c) { return norm(c.textContent) + ' sw=' + c.scrollWidth + ' cw=' + c.clientWidth; });
-          var over3w = d.documentElement.scrollWidth - W.innerWidth;
-          ck('layout136 ' + lg + ' ' + w + ': wstats cells fit (5)', cells.length >= 5 && wbad.length === 0 && over3w <= 1, JSON.stringify(wbad) + ' cells=' + cells.length + ' over=' + over3w);
-        }
-      }
-      // triple stress at 320
-      window.__qerr.length = 0;
-      var W3 = await v118Load(320, 700, lg, v118SeedOpts(lg, { theme: 'dark', easy: true, fs: true, hc: true }));
-      var d3 = W3.document;
-      ck('triple136 ' + lg + ' 320: no horizontal overflow', d3.documentElement.scrollWidth - W3.innerWidth <= 1, 'over=' + (d3.documentElement.scrollWidth - W3.innerWidth));
-      ck('triple136 ' + lg + ' 320: easy+fs+dark+hc applied', d3.documentElement.classList.contains('easy-mode') && d3.documentElement.classList.contains('fs-large') && d3.documentElement.classList.contains('hc') && d3.documentElement.getAttribute('data-theme') === 'dark', d3.documentElement.className.slice(0, 50));
-      W3.showCat('health'); await sleep(200);
-      var tc3 = d3.getElementById('trendCard'); if (tc3) { tc3.open = true; await sleep(240); }
-      ck('triple136 ' + lg + ' 320: health+trend no overflow', d3.documentElement.scrollWidth - W3.innerWidth <= 1, 'over=' + (d3.documentElement.scrollWidth - W3.innerWidth));
-      ck('triple136 ' + lg + ' 320: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
-    }
-    // rpSheet at 320×568 across all 10 languages
-    for (var k = 0; k < LL.length; k++) {
-      var lg2 = LL[k];
-      window.__qerr.length = 0;
-      var W4 = await v118Load(320, 568, lg2, v118SeedOpts(lg2, {}));
-      var d4 = W4.document;
-      v118ClipStub(W4, true);
-      W4.showCat('health'); await sleep(200);
-      var a4 = d4.getElementById('accHealthCare'); if (a4) { a4.open = true; await sleep(240); }
-      d4.getElementById('rpBtn').click(); await v136SettleSheet(d4);
-      var sh4 = d4.getElementById('rpSheet'), ta4 = d4.getElementById('rpText'), bt4 = d4.getElementById('rpCopy');
-      var fit4 = false, info4 = '';
-      if (sh4 && ta4 && bt4) {
-        var br4 = bt4.getBoundingClientRect(), tr4 = ta4.getBoundingClientRect();
-        fit4 = sh4.classList.contains('open') && br4.bottom <= W4.innerHeight + 0.5 && br4.top >= 0 && tr4.top >= 0 && Math.round(tr4.height) <= Math.ceil(568 * 0.5) + 1 && Math.round(tr4.height) >= 180 && ta4.value.length > 80 && d4.documentElement.scrollWidth - W4.innerWidth <= 1;
-        info4 = 'taH=' + Math.round(tr4.height) + ' scrollH=' + ta4.scrollHeight + ' clientH=' + ta4.clientHeight + ' btnBottom=' + Math.round(br4.bottom) + ' innerH=' + W4.innerHeight + ' over=' + (d4.documentElement.scrollWidth - W4.innerWidth);
-      }
-      ck('layout136 rpSheet ' + lg2 + ' 320x568: textarea <= 50vh (>=180 floor), copy button visible, no overflow', fit4, info4);
-      ck('layout136 rpSheet ' + lg2 + ' 320x568: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
-    }
-    // triple 320×568 rpSheet (ko) — informational fit at zoomed easy+large
-    var W5 = await v118Load(320, 568, 'ko', v118SeedOpts('ko', { theme: 'dark', easy: true, fs: true, hc: true }));
-    var d5 = W5.document;
-    v118ClipStub(W5, true);
-    W5.showCat('health'); await sleep(220);
-    var a5 = d5.getElementById('accHealthCare'); if (a5) { a5.open = true; await sleep(240); }
-    d5.getElementById('rpBtn').click(); await v136SettleSheet(d5);
-    var bt5 = d5.getElementById('rpCopy'), sh5 = d5.getElementById('rpSheet'), ta5 = d5.getElementById('rpText');
-    var br5 = bt5 ? bt5.getBoundingClientRect() : null;
-    var over5 = d5.documentElement.scrollWidth - W5.innerWidth;
-    var card5 = sh5 ? sh5.querySelector('.sheet-card') : null;
-    var visibleOrScroll = false;
-    if (bt5 && sh5 && card5) { card5.scrollTop = card5.scrollHeight; await sleep(60); var br5b = bt5.getBoundingClientRect(); visibleOrScroll = br5b.bottom <= W5.innerHeight + 1 && br5b.top >= 0; }
-    ck('triple136 rpSheet ko 320x568: copy reachable (visible or after card scroll), no overflow', !!bt5 && over5 <= 1 && visibleOrScroll, 'over=' + over5 + ' btnBottom=' + (br5 ? Math.round(br5.bottom) : 'na') + ' innerH=' + W5.innerHeight + ' cardScroll=' + (card5 ? card5.scrollHeight + '/' + card5.clientHeight : 'na'));
-    ck('triple136 rpSheet ko 320x568: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 1).join(''));
-    var swTxt = '';
-    try { swTxt = await (await fetch('./sw.js?t=' + Date.now())).text(); } catch (e) {}
-    ck('layout136 sw.js served is v136', /const CACHE_NAME = 'mindgarden-v136';/.test(swTxt), (swTxt.match(/mindgarden-v\d+/) || [''])[0]);
-    finish('layout136');
-  }
-  window.runLayout136 = runLayout136;
 
   // ============================================================ mode: sw136
   //   (SW v136: CACHE_NAME mindgarden-v136 (cache-only bump · dicts stay ?v=134) · 12s backfill priority · scoped nav fallback · live fresh install
