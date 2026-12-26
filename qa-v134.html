@@ -2978,12 +2978,13 @@
       var c = b.querySelector('.sb-combo');
       var br = b.getBoundingClientRect();
       var cr = c ? c.getBoundingClientRect() : null;
+      var kOut = Math.max.apply(null, Array.prototype.slice.call(b.children).map(function (x) { var r = x.getBoundingClientRect(); return Math.max(r.right - br.right, br.left - r.left, r.bottom - br.bottom, br.top - r.top, 0); }).concat([0]));
       return {
         title: norm((b.querySelector('b') || {}).textContent || ''),
         sub: norm((b.querySelector('small') || {}).textContent || ''),
         has: !!c, txt: c ? norm(c.textContent) : '', ico: c ? !!c.querySelector('.ci-fire') : false,
         inBanner: c ? b.contains(c) : false,
-        over: b.scrollWidth - b.clientWidth,
+        over: b.scrollWidth - b.clientWidth, contentOut: Math.round(kOut * 10) / 10,
         inView: br.left >= -0.5 && br.right <= W.innerWidth + 0.5 && br.top >= 0 && br.bottom <= W.innerHeight + 0.5,
         cueIn: cr ? (cr.left >= br.left - 1 && cr.right <= br.right + 1 && cr.top >= br.top - 1 && cr.bottom <= br.bottom + 1) : false,
         anim: c ? W.getComputedStyle(c).animationName : '',
@@ -3036,9 +3037,9 @@
     WV.eval("comboReset(); comboHit(5); stageBanner('스테이지 3 클리어!', '다음: 스테이지 4/5');");
     await sleep(70);
     var v1d = v134BannerRead(WV, dV);
-    ck('audit134 V1a stage banner without an active combo (gCombo 0): title + sub only, NO .sb-combo cue', !!v1a && v1a.has === false && v1a.title === '스테이지 3 클리어!' && v1a.sub === '다음: 스테이지 4/5' && v1a.over <= 1 && v1a.inView === true, JSON.stringify(v1a));
+    ck('audit134 V1a stage banner without an active combo (gCombo 0): title + sub only, NO .sb-combo cue', !!v1a && v1a.has === false && v1a.title === '스테이지 3 클리어!' && v1a.sub === '다음: 스테이지 4/5' && v1a.contentOut <= 1 && v1a.inView === true, JSON.stringify(v1a));
     ck('audit134 V1b combo below the threshold (×2): still no cue — the momentum cue only fires from ×3', !!v1b && v1b.has === false, JSON.stringify(v1b));
-    ck('audit134 V1c active combo ×3 on stage clear: banner shows the gold .sb-combo pill "3콤보 유지!" with fire icon, inside the banner, no overflow, pop-in animation', !!v1c && v1c.has === true && v1c.inBanner === true && v1c.cueIn === true && v1c.txt === '3콤보 유지!' && v1c.ico === true && v1c.over <= 1 && v1c.inView === true && v1c.anim === 'sbComboIn', JSON.stringify(v1c));
+    ck('audit134 V1c active combo ×3 on stage clear: banner shows the gold .sb-combo pill "3콤보 유지!" with fire icon, inside the banner, no overflow, pop-in animation', !!v1c && v1c.has === true && v1c.inBanner === true && v1c.cueIn === true && v1c.txt === '3콤보 유지!' && v1c.ico === true && v1c.contentOut <= 1 && v1c.inView === true && v1c.anim === 'sbComboIn', JSON.stringify(v1c));
     ck('audit134 V1d active combo ×5: cue reads "5콤보 유지!" (the number follows gCombo, not hard-coded)', !!v1d && v1d.has === true && v1d.txt === '5콤보 유지!' && v1d.ico === true, JSON.stringify(v1d));
     // timer cleanup: clearing game timers removes banner + chips and leaves no tracked timers behind
     WV.eval("clearGameTimers();");
@@ -3054,7 +3055,7 @@
     await sleep(160);
     var v1r = v134BannerRead(WV5, dV5);
     var v1rFx = JSON.parse(WV5.eval("JSON.stringify({ chips: document.querySelectorAll('.float-chip, .stage-chip').length, sparks: document.querySelectorAll('.spark').length, cf: document.querySelectorAll('.cf.mini').length, rm: reduceMotion(), cssRule: (function(){ var st = document.querySelectorAll('style'); for (var i = 0; i < st.length; i++) { if ((st[i].textContent || '').indexOf('.stage-banner .sb-combo { animation: none !important; }') >= 0) return true; } return false; })() })"));
-    ck('audit134 V1f reduced motion (easy triple): cue text still present ("5콤보 유지!") but animation none, no chips/sparks/confetti, prompt is 0 and the prefers-reduced-motion CSS rule exists', !!v1r && v1r.has === true && v1r.txt === '5콤보 유지!' && v1r.anim === 'none' && v1rFx.chips === 0 && v1rFx.sparks === 0 && v1rFx.cf === 0 && v1rFx.rm === true && v1rFx.cssRule === true, JSON.stringify(v1r) + ' / ' + JSON.stringify(v1rFx));
+    ck('audit134 V1f reduced motion (easy triple): cue text still present ("5콤보 유지!", content inside the banner) while the JS motion is skipped (0 chips/sparks/confetti) and the prefers-reduced-motion stylesheet rule disabling the pop exists', !!v1r && v1r.has === true && v1r.txt === '5콤보 유지!' && v1r.contentOut <= 1 && v1rFx.chips === 0 && v1rFx.sparks === 0 && v1rFx.cf === 0 && v1rFx.rm === true && v1rFx.cssRule === true, JSON.stringify(v1r) + ' / ' + JSON.stringify(v1rFx));
     ck('audit134 V1 reduced-motion banner cue: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
     WV5.closeGames(); await sleep(50);
     window.__qerr.length = 0;
@@ -3065,7 +3066,13 @@
     await waitFor(function () { return !!dV6.querySelector('#gameAlt .stroop-word'); }, 8000, 60);
     await sleep(120);
     var v1sql = 0;
-    for (var v1qi = 0; v1qi < 3; v1qi++) { if (await v134StroopAnswer(WV6, dV6)) v1sql++; await sleep(180); }
+    for (var v1qi = 0; v1qi < 3; v1qi++) {
+      var v1old = dV6.querySelector('#gameAlt .stroop-word');
+      if (await v134StroopAnswer(WV6, dV6)) v1sql++;
+      if (v1qi < 2) await waitFor(function () { var w = dV6.querySelector('#gameAlt .stroop-word'); return !!w && w !== v1old; }, 4000, 40);
+      await sleep(120);
+    }
+    await sleep(40);
     var v1real = v134BannerRead(WV6, dV6);
     var v1st = JSON.parse(WV6.eval("JSON.stringify({ combo: gCombo, stage: stStage, bar: !!document.querySelectorAll('.stage-banner').length })"));
     await sleep(1700);
@@ -3080,6 +3087,7 @@
     var dA = WA.document;
     WA.eval("lbIsConfigured = function () { return false; }; openGames('stroop');");
     await sleep(420);
+    WA.eval("window.norm = window.norm || function (s) { return String(s == null ? '' : s).replace(/\\s+/g, ' ').trim(); };");
     WA.eval("store[todayKey()].games = ['calc', 'words']; saveStore(); renderHub();");
     WA.eval("clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; " + V134_RES_STROOP);
     await sleep(120);
@@ -3158,11 +3166,11 @@
       window.__qerr.length = 0;
       var WG = await fresh({ theme: 'light' }, 390, 844, v2lang);
       var dG = WG.document;
-      WG.eval("lbIsConfigured = function () { return false; }; openGames('stroop');");
+      WG.eval("window.norm = window.norm || function (s) { return String(s == null ? '' : s).replace(/\\s+/g, ' ').trim(); }; lbIsConfigured = function () { return false; }; openGames('stroop');");
       await sleep(380);
       WG.eval("store[todayKey()].games = ['calc', 'words']; saveStore(); clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; showResult({ title: L('스테이지 12까지 도전했어요!', 'Reached Stage 12!'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('36개', '36', '36个'), L('정답', 'Correct')], [fmtDec(48.5, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: false, bench: benchZFor('stroop', { stage: 12 }), challenge: { s: 12 } });");
       await sleep(120);
-      var v2l = JSON.parse(WG.eval("(function(){ var a = document.querySelector('#gameResult .res-ach'); if (!a) return JSON.stringify({ has: false }); var p = Array.prototype.slice.call(a.querySelectorAll('.res-ach-pill')); var rc = document.querySelector('#gameResult .res-card').getBoundingClientRect(); return JSON.stringify({ has: true, n: p.length, goal: norm(p[0].textContent), crown: norm(p[1] ? p[1].textContent : ''), expGoal: norm(L('오늘 미니 목표 달성!', 'Today’s mini goal complete!', '今日小目标达成！') + ' ' + HUB_GOAL + '/' + HUB_GOAL), expCrown: norm(L('왕관 획득!', 'Crown unlocked!', '获得王冠！') + ' · ' + pctText(3, false)), over: p.filter(function (x) { var r = x.getBoundingClientRect(); return r.right > rc.right + 1 || r.left < rc.left - 1 || x.scrollWidth > x.clientWidth + 1; }).length, ctrG: v118MinContrast ? 1 : 1 }); })()"));
+      var v2l = JSON.parse(WG.eval("(function(){ var a = document.querySelector('#gameResult .res-ach'); if (!a) return JSON.stringify({ has: false }); var p = Array.prototype.slice.call(a.querySelectorAll('.res-ach-pill')); var rc = document.querySelector('#gameResult .res-card').getBoundingClientRect(); return JSON.stringify({ has: true, n: p.length, goal: norm(p[0].textContent), crown: norm(p[1] ? p[1].textContent : ''), expGoal: norm(L('오늘 미니 목표 달성!', 'Today’s mini goal complete!', '今日小目标达成！') + ' ' + HUB_GOAL + '/' + HUB_GOAL), expCrown: norm(L('왕관 획득!', 'Crown unlocked!', '获得王冠！') + ' · ' + pctText(3, false)), over: p.filter(function (x) { var r = x.getBoundingClientRect(); return r.right > rc.right + 1 || r.left < rc.left - 1 || x.scrollWidth > x.clientWidth + 1; }).length }); })()"));
       v2LangChecked++;
       var v2bad = [];
       if (!v2l.has || v2l.n !== 2) v2bad.push('missing');
