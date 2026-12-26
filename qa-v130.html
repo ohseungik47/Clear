@@ -1400,12 +1400,16 @@
       });
     }
     //   (a) fresh install skipped about/privacy (optional 500). Old cache mindgarden-v129 has about/privacy + de dict (?v=128); network has fresh copies.
+    var phaseA = 1;
     var envA = makeEnv(function (u) {
       var rel = u.split('/Clear/')[1] || '';
-      if (rel === 'about.html') return Promise.resolve(htmlRes('<html>NEW-ABOUT</html>'));
-      if (rel === 'privacy.html') return Promise.resolve(htmlRes('<html>NEW-PRIVACY</html>'));
+      if (rel === 'about.html' || rel === 'privacy.html' || /^assets\/exercise\//.test(rel)) {
+        if (phaseA === 1) return Promise.resolve(recRes('err', 'text/plain', 500));
+        if (rel === 'about.html') return Promise.resolve(htmlRes('<html>NEW-ABOUT</html>'));
+        if (rel === 'privacy.html') return Promise.resolve(htmlRes('<html>NEW-PRIVACY</html>'));
+        return Promise.resolve(recRes('webp', 'image/webp'));
+      }
       if (rel.indexOf('i18n/de.js') === 0) return Promise.resolve(recRes('.DE={"fresh":1}', 'application/javascript'));
-      if (/^assets\/exercise\//.test(rel)) return Promise.resolve(recRes('err', 'text/plain', 500));
       return fastAssetFetch(u);
     });
     seedOld(envA, 'mindgarden-v129', [
@@ -1415,6 +1419,7 @@
     seedOld(envA, 'mindgarden-v110', [['index.html', '<html>V110</html>', 'html']]);
     await envA.fire('install');
     ck('sw130 SW-1 setup: fresh install (optional 500) leaves about/privacy out of the new cache; old caches present', !envA.has('mindgarden-v130', 'about.html') && !!envA.map['mindgarden-v129'] && !!envA.map['mindgarden-v110'], 'n=' + envA.count('mindgarden-v130'));
+    phaseA = 2;
     await envA.fire('activate');
     var aA = await envA.text('mindgarden-v130', 'about.html'), aP = await envA.text('mindgarden-v130', 'privacy.html');
     ck('sw130 SW-1a: activate carries about.html + privacy.html into the new cache (network-first → fresh copies)', aA.indexOf('NEW-ABOUT') >= 0 && aP.indexOf('NEW-PRIVACY') >= 0, aA.slice(0, 22) + ' / ' + aP.slice(0, 24));
@@ -1434,6 +1439,7 @@
       ['i18n/de.js?v=124', '.DE={"old":1}', 'js']
     ]);
     await envB.fire('install');
+    var addLenB = envB.addLog.length;
     var tB = Date.now();
     await envB.fire('activate');
     var actB = Date.now() - tB;
@@ -1441,8 +1447,10 @@
     ck('sw130 SW-1b: offline migration — old about/privacy copies carried into the new cache (fallback to the old cached response)', bA.indexOf('OLD-ABOUT-COPY') >= 0 && bP.indexOf('OLD-PRIVACY-COPY') >= 0, bA.slice(0, 24) + ' / ' + bP.slice(0, 26));
     var bD = await envB.text('mindgarden-v130', 'i18n/de.js?v=130');
     ck('sw130 SW-1b: dict falls back to the old cached copy at the new ?v=130 address; old cache deleted after verification (fast — no 12s wait)', bD.indexOf('{"old":1}') >= 0 && !envB.map['mindgarden-v125'] && actB < 3000, 'ms=' + actB);
-    var bDocsFetched = envB.addLog.filter(function (x) { return /about\.html|privacy\.html/.test(x.url); }).length;
-    ck('sw130 SW-1b: carried docs already satisfy the cache, so the post-claim backfill only fetches the 16 webp (no doc refetch)', envB.has('mindgarden-v130', 'about.html') && envB.has('mindgarden-v130', 'privacy.html') && bDocsFetched === 0 && envB.callsTo('assets/exercise/').length === 16, 'docFetches=' + bDocsFetched + ' webp=' + envB.callsTo('assets/exercise/').length);
+    var postAddsB = envB.addLog.slice(addLenB);
+    var bDocsFetched = postAddsB.filter(function (x) { return /about\.html|privacy\.html/.test(x.url); }).length;
+    var bWebp = postAddsB.filter(function (x) { return /assets\/exercise\//.test(x.url); }).length;
+    ck('sw130 SW-1b: carried docs already satisfy the cache, so the post-claim backfill only attempts the 16 webp (no doc refetch)', envB.has('mindgarden-v130', 'about.html') && envB.has('mindgarden-v130', 'privacy.html') && bDocsFetched === 0 && bWebp === 16, 'docAdds=' + bDocsFetched + ' webpAdds=' + bWebp);
 
     //   (c) a carry-over that cannot be stored in the new cache → that old cache is KEPT (not deleted)
     var envC = makeEnv(function (u) {
