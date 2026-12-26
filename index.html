@@ -4816,8 +4816,12 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
           힌트 11.5px·줄높이 1.28, 답 버튼 13.5px·간격 8px·좌우 여백 4px, 격자 23→25vh(칸 46→50px로 더 선명) */
     html.easy-mode .gscreen .nb-hint, html.fs-large .gscreen .nb-hint { font-size: 11.5px; line-height: 1.28; }
     html.easy-mode .gscreen .nb-answers, html.fs-large .gscreen .nb-answers { gap: 8px; }
-    html.easy-mode .gscreen .nb-answers .game-btn, html.fs-large .gscreen .nb-answers .game-btn { padding: 10px 4px; font-size: 13.5px; gap: 4px; }
+    html.easy-mode .gscreen .nb-answers .game-btn, html.fs-large .gscreen .nb-answers .game-btn { padding: 10px 3px; font-size: 12.5px; gap: 3px; }
     html.easy-mode .gscreen .nb-grid, html.fs-large .gscreen .nb-grid { max-width: min(260px, 25vh); }
+    /* 5) 게임 화면 머리글(.gs-bar): 제목이 2줄로 접히며 '← 게임 목록' 라벨이 잘리던 것(fr/pt/es/ru/de/ja) —
+          좌우 여백 8→6px·간격 5→3px, 뒤로 버튼은 줄이지 않고(flex none) 12px·여백 7px, 제목은 남는 폭(74px+)에서 13px까지 줄거나 깨끗한 2줄 */
+    html.easy-mode .gs-bar, html.fs-large .gs-bar { gap: 3px; padding-left: 6px; padding-right: 6px; }
+    html.easy-mode .gs-back, html.fs-large .gs-back { flex: 0 0 auto; padding: 7px 7px; font-size: 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .stage-banner .sb-combo { animation: none !important; }
