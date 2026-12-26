@@ -1568,6 +1568,408 @@
   }
   window.runSw135 = runSw135;
 
+  // ============================================================ v135 W tests — run at the end of audit135 and standalone as mode=w135
+  async function runW135() {
+    function fresh(extra, w, h, lang) { return v135LoadLocalized(w || 390, h || 844, lang || 'ko', v118SeedOpts(lang || 'ko', extra || { theme: 'light' })); }
+    function norm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+    var GAMES = ['memory', 'touch', 'digits', 'diff', 'stroop', 'seq', 'words', 'calc', 'speed', 'trail', 'nback', 'pattern'];
+    async function openGameQuick(W, id, d) {
+      W.eval("readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; wordsStudyMs = function () { return 40; }; digitsStudyMs = function () { return 40; };");
+      W.eval('openGames(' + JSON.stringify(id) + ')');
+      var ok = await waitFor(function () {
+        if (id === 'memory') return d.querySelectorAll('#memoryGrid .mcard').length > 0;
+        var alt = d.getElementById('gameAlt');
+        return !!alt && alt.innerHTML.length > 40 && !!d.querySelector('#gameAlt .g-hud');
+      }, 6000, 60);
+      await sleep(id === 'pattern' ? 120 : 220);
+      return !!ok;
+    }
+    function v135WrapInfo(W, el) {
+      var out = { lines: [], dirty: [] }, tw = W.document.createTreeWalker(el, 4, null, false), node;
+      while ((node = tw.nextNode())) {
+        var s = String(node.nodeValue || '');
+        if (!s.replace(/\s+/g, '')) continue;
+        var chars = [];
+        for (var i = 0; i < s.length; i++) {
+          var rng = W.document.createRange(); rng.setStart(node, i); rng.setEnd(node, i + 1);
+          var r = rng.getBoundingClientRect();
+          if (r.height < 1) continue;
+          chars.push({ ch: s.charAt(i), top: r.top });
+        }
+        var groups = [];
+        chars.forEach(function (c) { var g = null; for (var j = 0; j < groups.length; j++) if (Math.abs(groups[j].top - c.top) < 5) { g = groups[j]; break; } if (!g) { g = { top: c.top, items: [] }; groups.push(g); } g.items.push(c); });
+        groups.sort(function (a, b) { return a.top - b.top; });
+        var lt = groups.map(function (g) { return g.items.map(function (x) { return x.ch; }).join(''); });
+        for (var li = 0; li < lt.length; li++) out.lines.push(lt[li].replace(/^\s+|\s+$/g, ' ').trim());
+        // boundary cleanliness between consecutive lines of this node
+        var off = 0;
+        var ends = [];
+        for (var k = 0; k < lt.length; k++) { off += lt[k].length; ends.push(off); }
+        for (var b = 1; b < lt.length; b++) {
+          var p = ends[b - 1];
+          var chBefore = s.charAt(p - 1), chAfter = s.charAt(p);
+          var clean = /[\s\u00A0]/.test(chBefore) || /[\s\u00A0]/.test(chAfter) || chBefore === '-' || chBefore === '\u2010';
+          if (!clean) out.dirty.push(lt[b - 1].slice(-8) + '|' + lt[b].slice(0, 8));
+        }
+      }
+      return out;
+    }
+    function v135BannerRead(W, d) {
+      var b = d.querySelector('.stage-banner');
+      if (!b) return null;
+      var c = b.querySelector('.sb-combo');
+      var br = b.getBoundingClientRect();
+      var cr = c ? c.getBoundingClientRect() : null;
+      var kOut = Math.max.apply(null, Array.prototype.slice.call(b.children).filter(function (x) { return !x.classList.contains('sb-ico'); }).map(function (x) { var r = x.getBoundingClientRect(); return Math.max(r.right - br.right, br.left - r.left, r.bottom - br.bottom, br.top - r.top, 0); }).concat([0]));
+      return {
+        title: norm((b.querySelector('b') || {}).textContent || ''),
+        sub: norm((b.querySelector('small') || {}).textContent || ''),
+        has: !!c, txt: c ? norm(c.textContent) : '', ico: c ? !!c.querySelector('.ci-fire') : false,
+        inBanner: c ? b.contains(c) : false,
+        over: b.scrollWidth - b.clientWidth, contentOut: Math.round(kOut * 10) / 10,
+        inView: br.left >= -0.5 && br.right <= W.innerWidth + 0.5 && br.top >= 0 && br.bottom <= W.innerHeight + 0.5,
+        cueIn: cr ? (cr.left >= br.left - 1 && cr.right <= br.right + 1 && cr.top >= br.top - 1 && cr.bottom <= br.bottom + 1) : false,
+        anim: c ? W.getComputedStyle(c).animationName : '',
+        h: Math.round(br.height * 10) / 10,
+        w: Math.round(br.width * 10) / 10
+      };
+    }
+    // contrast of a button whose background is a gradient (rgb(...) or color(srgb ...) stops) against its text color
+    function v135ContrastOnBtn(W, el) {
+      var cs = W.getComputedStyle(el);
+      var fg = v118ParseColor(cs.color) || { r: 0, g: 0, b: 0, a: 1 };
+      var bi = cs.backgroundImage || '', cols = [], re = /rgba?\([^)]+\)|color\(srgb [^)]+\)/g, m;
+      while ((m = re.exec(bi))) {
+        var tok = m[0], c = null;
+        if (tok.indexOf('color(srgb') === 0) {
+          var p = tok.replace('color(srgb', '').replace(')', '').trim().split(/\s+/).map(Number);
+          if (p.length >= 3) c = { r: Math.round(p[0] * 255), g: Math.round(p[1] * 255), b: Math.round(p[2] * 255), a: p[3] === undefined ? 1 : p[3] };
+        } else c = v118ParseColor(tok);
+        if (c && c.a > 0.5) cols.push(c);
+      }
+      if (!cols.length) return v118MinContrast(W, el);
+      var min = 99; cols.forEach(function (c) { var r = v118Ratio(fg, c); if (r < min) min = r; });
+      return Math.round(min * 100) / 100;
+    }
+    // =====================================================================
+    // W. v135 — 320×568 삼중 calc 3답 버튼 · 동시 축하 필 균형(.dual) · 콤보 유지 E2E(calc·touch) · #gameFocus · en/de 첫 화면(12게임)
+    // =====================================================================
+    function v135RectOf(el) { var r = el.getBoundingClientRect(); return { t: Math.round(r.top * 10) / 10, b: Math.round(r.bottom * 10) / 10, l: Math.round(r.left * 10) / 10, r: Math.round(r.right * 10) / 10, w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 }; }
+    function v135LinesIn(W, el) {
+      try {
+        var rng = W.document.createRange(); rng.selectNodeContents(el);
+        var rs = rng.getClientRects(), tops = [];
+        for (var i = 0; i < rs.length; i++) {
+          if (rs[i].width < 1 || rs[i].height < 1) continue;
+          var f = false; for (var j = 0; j < tops.length; j++) if (Math.abs(tops[j] - rs[i].top) < 4) { f = true; break; }
+          if (!f) tops.push(rs[i].top);
+        }
+        return tops.length;
+      } catch (e) { return 0; }
+    }
+    var W135_TRIPLE = { theme: 'dark', easy: true, fs: true };
+
+    // ---- W1: 320×568 삼중 calc — 답 버튼 3개 모두 첫 화면 안(한 줄), 44px 이상, 대비 AA, 수식·타이머 보임
+    var w1bad = [], w1samples = {};
+    for (var w1i = 0; w1i < 3; w1i++) {
+      var w1lang = ['ko', 'en', 'de'][w1i];
+      window.__qerr.length = 0;
+      var W1 = await fresh(W135_TRIPLE, 320, 568, w1lang);
+      var d1 = W1.document;
+      W1.eval("lbIsConfigured = function () { return false; }; readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; openGames('calc');");
+      await waitFor(function () { return !!d1.querySelector('#gameAlt .calc-btn'); }, 6000, 60);
+      await sleep(200);
+      var c1 = JSON.parse(W1.eval("(function(){ var vw = innerWidth, vh = innerHeight; var gs = document.getElementById('gameScreen'); var btns = Array.prototype.slice.call(document.querySelectorAll('#gameAlt .calc-btn')); function R(el){ var r = el.getBoundingClientRect(); return { t: Math.round(r.top*10)/10, b: Math.round(r.bottom*10)/10, l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width*10)/10, h: Math.round(r.height*10)/10 }; } var card = document.querySelector('#gameAlt .calc-card'), expr = document.querySelector('#gameAlt .calc-expr'), timer = document.getElementById('calcTimer'), bar = document.getElementById('calcTimerBar'); var cr = card.getBoundingClientRect(), er = expr.getBoundingClientRect(); return JSON.stringify({ vw: vw, vh: vh, over: gs.scrollWidth - gs.clientWidth, pageOver: document.documentElement.scrollWidth - vw, btns: btns.map(function(b){ var o = R(b); o.txt = b.textContent; return o; }), card: R(card), expr: R(expr), exprOver: expr.scrollWidth - expr.clientWidth, timer: timer ? R(timer) : null, bar: bar ? R(bar) : null, exprInsideCard: er.top >= cr.top - 0.5 && er.bottom <= cr.bottom + 0.5, txt: (expr.textContent || '').trim(), scrollTop: gs.scrollTop }); })()"));
+      var w1p = [];
+      if (c1.btns.length !== 3) w1p.push('btnCount=' + c1.btns.length);
+      c1.btns.forEach(function (b, i) {
+        if (b.b > c1.vh + 0.5) w1p.push('btn' + i + '.b=' + b.b + '>' + c1.vh);
+        if (b.t < 0) w1p.push('btn' + i + '.t=' + b.t);
+        if (b.l < 0 || b.r > c1.vw + 0.5) w1p.push('btn' + i + ' x=' + b.l + '..' + b.r);
+        if (b.h < 43.9) w1p.push('btn' + i + '.h=' + b.h);
+        if (b.w < 43.9) w1p.push('btn' + i + '.w=' + b.w);
+      });
+      if (c1.btns.length === 3 && (Math.abs(c1.btns[0].t - c1.btns[1].t) > 1.5 || Math.abs(c1.btns[1].t - c1.btns[2].t) > 1.5)) w1p.push('notOneRow');
+      if (c1.over > 1 || c1.pageOver > 1) w1p.push('overflow=' + c1.over + '/' + c1.pageOver);
+      if (!(c1.btns.length && c1.expr.b <= c1.btns[0].t + 1)) w1p.push('exprNotAboveBtns');
+      if (!(c1.expr.t >= 0 && c1.expr.b <= c1.vh)) w1p.push('exprOut');
+      if (c1.exprOver > 1) w1p.push('exprOver=' + c1.exprOver);
+      if (c1.exprInsideCard !== true) w1p.push('exprClippedByCard');
+      if (!(c1.bar && c1.bar.t >= 0 && c1.bar.b < c1.vh)) w1p.push('timerBarOut');
+      if (!(c1.timer && c1.timer.t >= 0 && c1.timer.b <= c1.card.t + 1)) w1p.push('timerNotAboveCard');
+      if (c1.scrollTop !== 0) w1p.push('scrolled=' + c1.scrollTop);
+      var w1ctr = Math.min.apply(null, Array.prototype.slice.call(d1.querySelectorAll('#gameAlt .calc-btn')).map(function (b) { return v135ContrastOnBtn(W1, b); }));
+      if (w1ctr < 4.5) w1p.push('ctr=' + w1ctr);
+      W1.eval("clearGameTimers();");
+      if (w1p.length) w1bad.push(w1lang + ': ' + w1p.join(' | '));
+      w1samples[w1lang] = c1.btns.map(function (b) { return b.t + '..' + b.b + ' w' + b.w; }).join(' / ') + ' · expr ' + c1.expr.t + '..' + c1.expr.b + ' · ctr ' + w1ctr;
+      ck('audit135 W1 ' + w1lang + ' 320×568 삼중 calc: all 3 answer buttons sit in ONE row inside the first 568px (bottom ≤ 568, ≥44px hit area, contrast ≥ 4.5) with the formula card and timer above them — no scroll', w1p.length === 0 && window.__qerr.length === 0, w1p.join(' | ') + ' q=' + window.__qerr.slice(0, 1).join('') + ' ' + w1samples[w1lang]);
+      window.__qerr.length = 0;
+      W1.closeGames(); await sleep(40);
+    }
+    ck('audit135 W1 320×568 삼중 calc ko·en·de: 3버튼 한 줄 — ' + JSON.stringify(w1samples), w1bad.length === 0 && Object.keys(w1samples).length === 3, w1bad.join(' || '));
+
+    // W1b: 390 light en/de — calc answer buttons in first screen
+    var w1bbad = [];
+    for (var w1bj = 0; w1bj < 2; w1bj++) {
+      var w1bl = ['en', 'de'][w1bj];
+      var W1b = await fresh({ theme: 'light' }, 390, 844, w1bl);
+      var d1b = W1b.document;
+      W1b.eval("lbIsConfigured = function () { return false; }; readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; openGames('calc');");
+      await waitFor(function () { return !!d1b.querySelector('#gameAlt .calc-btn'); }, 6000, 60);
+      await sleep(150);
+      var r1b = JSON.parse(W1b.eval("(function(){ var btns = Array.prototype.slice.call(document.querySelectorAll('#gameAlt .calc-btn')); var vh = innerHeight, vw = innerWidth; return JSON.stringify({ vh: vh, vw: vw, all: btns.length === 3 && btns.every(function(b){ var r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= vh + 0.5 && r.left >= 0 && r.right <= vw + 0.5 && r.height >= 43.9; }), last: btns.length ? Math.round(btns[btns.length-1].getBoundingClientRect().bottom) : 0, over: document.getElementById('gameScreen').scrollWidth - document.getElementById('gameScreen').clientWidth }); })()"));
+      if (!(r1b.all === true && r1b.over <= 1)) w1bbad.push(w1bl + ': ' + JSON.stringify(r1b));
+      W1b.eval("clearGameTimers();"); W1b.closeGames(); await sleep(40);
+    }
+    ck('audit135 W1b 390×844 light en/de calc: all 3 answer buttons in the first screen (unchanged behaviour)', w1bbad.length === 0, w1bbad.join(' || '));
+
+    // ---- W2: 동시 축하 필(.res-ach.dual) 10개 언어 × (390 라이트 + 320×568 삼중) — 같은 폭 두 줄 배지, 390 카드는 한 화면 안
+    var W2_CFG = [
+      { n: '390 light', w: 390, h: 844, opt: { theme: 'light' }, triple: false },
+      { n: '320 triple', w: 320, h: 568, opt: { theme: 'dark', easy: true, fs: true }, triple: true }
+    ];
+    var w2bad = [], w2samples = {}, w2count = 0;
+    for (var w2ci = 0; w2ci < W2_CFG.length; w2ci++) {
+      var w2c = W2_CFG[w2ci];
+      for (var w2li = 0; w2li < L10.length; w2li++) {
+        var w2lang = L10[w2li];
+        window.__qerr.length = 0;
+        var W2 = await fresh(w2c.opt, w2c.w, w2c.h, w2lang);
+        var d2 = W2.document;
+        W2.eval("window.norm = window.norm || function (s) { return String(s == null ? '' : s).replace(/\\s+/g, ' ').trim(); }; lbIsConfigured = function () { return false; }; openGames('stroop');");
+        await sleep(380);
+        W2.eval("store[todayKey()].games = ['calc', 'words']; saveStore(); clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; showResult({ title: L('스테이지 12까지 도전했어요!', 'Reached Stage 12!'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('36개', '36', '36个'), L('정답', 'Correct')], [fmtDec(48.5, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: false, bench: benchZFor('stroop', { stage: 12 }), challenge: { s: 12 } });");
+        await sleep(700);
+        var w2m = JSON.parse(W2.eval("(function(){ var vh = innerHeight, vw = innerWidth; var gs = document.getElementById('gameScreen'); var box = document.getElementById('gameResult'); var a = box.querySelector('.res-ach'); var rc = box.querySelector('.res-card'); var bar = document.querySelector('#gameScreen .gs-bar'); var gsEl = gs; function linesOf(el){ try { var rng = document.createRange(); rng.selectNodeContents(el); var rs = rng.getClientRects(); var tops = []; for (var i = 0; i < rs.length; i++) { if (rs[i].width < 1 || rs[i].height < 1) continue; var f = false; for (var j = 0; j < tops.length; j++) if (Math.abs(tops[j] - rs[i].top) < 4) f = true; if (!f) tops.push(rs[i].top); } return tops.length; } catch (e) { return 0; } } var pills = a ? Array.prototype.slice.call(a.querySelectorAll('.res-ach-pill')) : []; var ar = a ? a.getBoundingClientRect() : null; var rcr = rc.getBoundingClientRect(); var barR = bar.getBoundingClientRect(); var ps = pills.map(function(p){ var r = p.getBoundingClientRect(); var sp = p.querySelector('span'); return { cls: p.className, w: Math.round(r.width*10)/10, l: Math.round(r.left*10)/10, r: Math.round(r.right*10)/10, t: Math.round(r.top*10)/10, b: Math.round(r.bottom*10)/10, h: Math.round(r.height*10)/10, over: p.scrollWidth - p.clientWidth, lines: sp ? linesOf(sp) : 0, txt: sp ? (sp.textContent || '').replace(/\\s+/g,' ').trim() : '' }; }); var btns = Array.prototype.slice.call(rc.querySelectorAll('button')); return JSON.stringify({ vh: vh, vw: vw, gsOver: gsEl.scrollWidth - gsEl.clientWidth, has: !!a, dualCls: a ? a.classList.contains('dual') : false, disp: a ? getComputedStyle(a).display : '', achW: ar ? Math.round(ar.width*10)/10 : 0, achH: ar ? Math.round(ar.height*10)/10 : 0, achL: ar ? Math.round(ar.left*10)/10 : 0, achR: ar ? Math.round(ar.right*10)/10 : 0, achOver: a ? a.scrollWidth - a.clientWidth : 0, inCard: !!(ar && rcr.left - 1 <= ar.left && ar.right <= rcr.right + 1), cardH: Math.round(rcr.height*10)/10, cardL: Math.round(rcr.left), cardR: Math.round(rcr.right), cardOver: rc.scrollWidth - rc.clientWidth, barH: Math.round(barR.height*10)/10, avail: Math.round(vh - barR.height), pills: ps, minBtn: btns.length ? Math.round(Math.min.apply(null, btns.map(function(b){ return b.getBoundingClientRect().height; })) * 10) / 10 : 0 }); })()"));
+        w2count++;
+        var w2p = [];
+        if (!w2m.has || w2m.dualCls !== true) w2p.push('noDualClass');
+        if (w2m.pills.length !== 2) w2p.push('pills=' + w2m.pills.length);
+        else {
+          if (Math.abs(w2m.pills[0].w - w2m.pills[1].w) > 1.0) w2p.push('unequalW=' + w2m.pills[0].w + '/' + w2m.pills[1].w);
+          if (Math.abs(w2m.pills[0].l - w2m.pills[1].l) > 1.0) w2p.push('notAligned');
+          var acx = (w2m.achL + w2m.achR) / 2, ccx = (w2m.cardL + w2m.cardR) / 2;
+          if (Math.abs((w2m.pills[0].l + w2m.pills[0].r) / 2 - ccx) > 1.2) w2p.push('pillNotCentered');
+          if (w2m.achOver > 1) w2p.push('achOver=' + w2m.achOver);
+          w2m.pills.forEach(function (p, pi) {
+            if (p.over > 1) w2p.push('pill' + pi + 'Over=' + p.over);
+            if (p.l < w2m.cardL - 1 || p.r > w2m.cardR + 1) w2p.push('pill' + pi + 'OutOfCard');
+            if (!w2c.triple && p.lines !== 1) w2p.push('pill' + pi + 'Lines390=' + p.lines);
+            if (w2c.triple && p.lines > 2) w2p.push('pill' + pi + 'Lines320=' + p.lines);
+            if (w2c.triple) { var spEl = d2.querySelectorAll('#gameResult .res-ach-pill span')[pi]; if (spEl) { var wi = v135WrapInfo(W2, spEl); if (wi.dirty.length) w2p.push('pill' + pi + 'DirtyWrap=' + wi.dirty.join(',')); } }
+          });
+          var ctrG = v118MinContrast(W2, d2.querySelector('#gameResult .res-ach-pill.goal span'));
+          var ctrC = v118MinContrast(W2, d2.querySelector('#gameResult .res-ach-pill.crown span'));
+          if (ctrG < 4.5 || ctrC < 4.5) w2p.push('ctr=' + ctrG + '/' + ctrC);
+        }
+        if (!w2m.inCard) w2p.push('achNotInCard');
+        if (w2m.cardOver > 1 || w2m.gsOver > 1) w2p.push('over card=' + w2m.cardOver + ' gs=' + w2m.gsOver);
+        if (w2m.minBtn < 43.9) w2p.push('minBtn=' + w2m.minBtn);
+        if (!w2c.triple) {
+          if (w2m.cardH > w2m.avail + 0.5) w2p.push('cardH=' + w2m.cardH + '>avail=' + w2m.avail);
+          if (w2m.cardL < -0.5 || w2m.cardR > w2m.vw + 0.5) w2p.push('cardX');
+        } else {
+          if (w2m.pills.length === 2 && Math.abs(w2m.achW - w2m.pills[0].w) > 1.5) w2p.push('tripleNotFullWidth=' + w2m.pills[0].w + '/' + w2m.achW);
+        }
+        if (w2p.length) w2bad.push(w2c.n + ' ' + w2lang + ': ' + w2p.join(' | '));
+        w2samples[w2c.n.replace(/\s/g, '') + '_' + w2lang] = 'achH ' + w2m.achH + ' · card ' + w2m.cardH + '/' + w2m.avail + ' · pill ' + (w2m.pills[0] ? (w2m.pills[0].w + 'px L' + w2m.pills[0].lines + '/' + (w2m.pills[1] ? w2m.pills[1].lines : '-')) : '-');
+        ck('audit135 W2 ' + w2c.n + ' ' + w2lang + ': dual celebration pills (.res-ach.dual) — equal-width stacked pills, centered, clean wrap, contrast ≥ 4.5, inside card' + (w2c.triple ? '' : ', card ' + w2m.cardH + ' ≤ ' + w2m.avail), w2p.length === 0 && window.__qerr.length === 0, w2p.join(' | ') + ' q=' + window.__qerr.slice(0, 1).join('') + ' ' + JSON.stringify(w2m.pills.map(function (p) { return [p.w, p.h, p.l, p.r, p.lines]; })));
+        window.__qerr.length = 0;
+        W2.closeGames(); await sleep(40);
+      }
+    }
+    ck('audit135 W2 dual celebrations across 10 languages × (390 + 320 triple): ' + w2count + ' renders — 390 cards fit the screen in every language (was es/fr/pt/ru 778 > 773)', w2count === 20 && w2bad.length === 0, w2bad.slice(0, 5).join(' || ') + ' ' + JSON.stringify({ ko390: w2samples['390light_ko'], de390: w2samples['390light_de'], ru390: w2samples['390light_ru'], de320: w2samples['320triple_de'] }));
+
+    // W2b: single-pill case keeps the flex row (no .dual) — crown only
+    var W2b = await fresh({ theme: 'light' }, 390, 844, 'ko');
+    var d2b = W2b.document;
+    W2b.eval("window.norm = window.norm || function (s) { return String(s == null ? '' : s).replace(/\\s+/g, ' ').trim(); }; lbIsConfigured = function () { return false; }; openGames('stroop');");
+    await sleep(380);
+    W2b.eval("clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; showResult({ title: L('스테이지 12까지 도전했어요!', 'Reached Stage 12!'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('36개', '36', '36个'), L('정답', 'Correct')], [fmtDec(48.5, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: false, bench: benchZFor('stroop', { stage: 12 }), challenge: { s: 12 } });");
+    await sleep(650);
+    var w2b = JSON.parse(W2b.eval("(function(){ var a = document.querySelector('#gameResult .res-ach'); if (!a) return JSON.stringify({ has: false }); var p = a.querySelector('.res-ach-pill'); return JSON.stringify({ has: true, dual: a.classList.contains('dual'), disp: getComputedStyle(a).display, n: a.querySelectorAll('.res-ach-pill').length, cls: p.className, txt: (p.textContent || '').replace(/\\s+/g,' ').trim(), w: Math.round(p.getBoundingClientRect().width) }); })()"));
+    ck('audit135 W2b crown-only celebration: single pill keeps the plain flex row (no .dual class, display flex, crown pill only)', w2b.has === true && w2b.dual === false && w2b.disp === 'flex' && w2b.n === 1 && /\bcrown\b/.test(w2b.cls) && /왕관 획득!/.test(w2b.txt), JSON.stringify(w2b));
+    W2b.closeGames(); await sleep(40);
+    window.__qerr.length = 0;
+
+    // ---- W3: 콤보 유지 E2E — 빠른 암산(calc) 실제 경로
+    var W3 = await fresh({ theme: 'light' }, 390, 844, 'ko');
+    var d3 = W3.document;
+    W3.eval("lbIsConfigured = function () { return false; }; readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; openGames('calc');");
+    await waitFor(function () { return !!d3.querySelector('#gameAlt .calc-btn'); }, 6000, 60);
+    await sleep(150);
+    function v135CalcAns(txt) {
+      var m = String(txt).replace(/\u00a0/g, ' ').trim().match(/^(-?\d+)\s*([+\u2212\u00d7\u00f7])\s*(-?\d+)/);
+      if (!m) return null;
+      var a = Number(m[1]), b = Number(m[3]);
+      return m[2] === '+' ? a + b : m[2] === '\u2212' ? a - b : m[2] === '\u00d7' ? a * b : a / b;
+    }
+    async function v135CalcClick(W, d) {
+      var ex = d.querySelector('#gameAlt .calc-expr'); if (!ex) return false;
+      var ans = v135CalcAns(ex.textContent);
+      var btns = Array.prototype.slice.call(d.querySelectorAll('#gameAlt .calc-btn'));
+      var good = btns.filter(function (b) { return Number(b.dataset.v) === ans; })[0];
+      if (!good) return false;
+      good.click(); return true;
+    }
+    var w3q = 0, w3old = d3.querySelector('#gameAlt .calc-expr');
+    for (var w3i = 0; w3i < 3; w3i++) {
+      w3old = d3.querySelector('#gameAlt .calc-expr');
+      if (await v135CalcClick(W3, d3)) w3q++;
+      if (w3i < 2) { await waitFor(function () { var e = d3.querySelector('#gameAlt .calc-expr'); return !!e && e !== w3old; }, 4000, 40); await sleep(60); }
+    }
+    await sleep(60);
+    var w3b = v135BannerRead(W3, d3);
+    var w3st = JSON.parse(W3.eval("JSON.stringify({ combo: gCombo, stage: calcStage, banners: document.querySelectorAll('.stage-banner').length, question: !!document.querySelector('#gameAlt .calc-expr') })"));
+    await waitFor(function () { var e = d3.querySelector('#gameAlt .calc-expr'); return !!e && e !== w3old; }, 4000, 40);
+    await sleep(100);
+    var w3tap = await v135CalcClick(W3, d3);
+    await sleep(140);
+    var w3st2 = JSON.parse(W3.eval("JSON.stringify({ combo: gCombo, stage: calcStage, ok: calcOk, banners: document.querySelectorAll('.stage-banner').length, expr: !!document.querySelector('#gameAlt .calc-expr') })"));
+    await sleep(1400);
+    var w3gone = JSON.parse(W3.eval("JSON.stringify({ banners: document.querySelectorAll('.stage-banner').length, chips: document.querySelectorAll('.float-chip, .stage-chip').length, sparks: document.querySelectorAll('.spark').length, combo: gCombo, stage: calcStage, ok: calcOk, expr: !!document.querySelector('#gameAlt .calc-expr') })"));
+    ck('audit135 W3a calc real run: clearing stage 1 with 3 correct answers in a row (combo ×3) shows exactly ONE stage banner carrying the gold cue "3콤보 유지!" (title 스테이지 1 클리어! · 다음: 스테이지 2), gCombo 3, stage 2', w3q === 3 && !!w3b && w3b.has === true && w3b.txt === '3콤보 유지!' && w3b.ico === true && w3b.title === '스테이지 1 클리어!' && w3b.sub.indexOf('다음: 스테이지 2') === 0 && w3b.inBanner === true && w3b.contentOut <= 1 && w3st.banners === 1 && w3st.combo === 3 && w3st.stage === 2, 'q=' + w3q + ' banner=' + JSON.stringify(w3b) + ' st=' + JSON.stringify(w3st));
+    ck('audit135 W3b calc after stage-up: the next question arrives and a tap registers (no blocked taps) — calcOk 4 (3 + this tap), combo carries on to ×4', w3tap === true && w3st2.stage === 2 && w3st2.ok === 4 && w3st2.combo === 4 && w3st2.expr === true, JSON.stringify(w3st2) + ' tap=' + w3tap);
+    ck('audit135 W3c calc ~1.5s later: banner and its floating chips/sparks are gone (no timer leak), question still live, combo kept (×4), calcOk stays 4, no console error', w3gone.banners === 0 && w3gone.chips === 0 && w3gone.sparks === 0 && w3gone.combo === 4 && w3gone.stage === 2 && w3gone.ok === 4 && w3gone.expr === true && window.__qerr.length === 0, JSON.stringify(w3gone) + ' qerr=' + window.__qerr.slice(0, 1).join(''));
+    W3.closeGames(); await sleep(60);
+    var w3clear = JSON.parse(W3.eval("JSON.stringify({ gt: gameTimers.length, gi: gameIntervals.length, fx: fxTimers.length })"));
+    ck('audit135 W3d calc closeGames(): tracked game/fx timers all released (no leak)', w3clear.gt === 0 && w3clear.gi === 0 && w3clear.fx === 0, JSON.stringify(w3clear));
+    window.__qerr.length = 0;
+
+    // reduced motion (easy triple) — real calc run: cue text still shown (information), no motion FX
+    var W3R = await fresh({ theme: 'dark', easy: true, fs: true }, 320, 640, 'ko');
+    var d3r = W3R.document;
+    W3R.eval("lbIsConfigured = function () { return false; }; readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; openGames('calc');");
+    await waitFor(function () { return !!d3r.querySelector('#gameAlt .calc-btn'); }, 6000, 60);
+    await sleep(150);
+    for (var w3ri = 0; w3ri < 3; w3ri++) {
+      var w3rold = d3r.querySelector('#gameAlt .calc-expr');
+      await v135CalcClick(W3R, d3r);
+      if (w3ri < 2) { await waitFor(function () { var e = d3r.querySelector('#gameAlt .calc-expr'); return !!e && e !== w3rold; }, 4000, 40); await sleep(50); }
+    }
+    await sleep(70);
+    var w3rb = v135BannerRead(W3R, d3r);
+    var w3rfx = JSON.parse(W3R.eval("JSON.stringify({ rm: reduceMotion(), chips: document.querySelectorAll('.float-chip, .stage-chip').length, sparks: document.querySelectorAll('.spark').length, cf: document.querySelectorAll('.cf.mini').length, banners: document.querySelectorAll('.stage-banner').length })"));
+    ck('audit135 W3e reduced motion (easy triple) calc real run: the cue text "3콤보 유지!" is still shown inside the single stage banner while the JS motion is skipped (0 chips / sparks / confetti) and the CSS pop is off', !!w3rb && w3rb.has === true && w3rb.txt === '3콤보 유지!' && w3rb.contentOut <= 1 && w3rfx.rm === true && w3rfx.chips === 0 && w3rfx.sparks === 0 && w3rfx.cf === 0 && w3rfx.banners === 1, JSON.stringify(w3rb) + ' fx=' + JSON.stringify(w3rfx));
+    W3R.eval("clearGameTimers();"); W3R.closeGames(); await sleep(50);
+    window.__qerr.length = 0;
+
+    // ---- W3t: 콤보 유지 E2E — 숫자 터치(touch) 실제 경로 (스테이지가 올라가도 콤보가 진짜로 이어짐)
+    var W3T = await fresh({ theme: 'light' }, 390, 844, 'ko');
+    var d3t = W3T.document;
+    W3T.eval("lbIsConfigured = function () { return false; }; readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; openGames('touch');");
+    await waitFor(function () { return d3t.querySelectorAll('#schGrid .numcell').length === 12; }, 6000, 40);
+    await sleep(120);
+    var w3ts = 0;
+    for (var w3tk = 1; w3tk <= 12; w3tk++) {
+      var cell = Array.prototype.slice.call(d3t.querySelectorAll('#schGrid .numcell')).filter(function (c) { return c.textContent.trim() === String(w3tk); })[0];
+      if (cell) { cell.click(); w3ts++; }
+      await sleep(25);
+    }
+    await sleep(60);
+    var w3tb = v135BannerRead(W3T, d3t);
+    var w3tst = JSON.parse(W3T.eval("JSON.stringify({ combo: gCombo, sch: schCombo, stage: schStage, banners: document.querySelectorAll('.stage-banner').length })"));
+    await sleep(650);
+    var w3t2 = JSON.parse(W3T.eval("JSON.stringify({ stage: schStage, sch: schCombo, combo: gCombo, cells: document.querySelectorAll('#schGrid .numcell').length, chipDisp: (document.getElementById('touchComboChip') || {}).style ? document.getElementById('touchComboChip').style.display : '', chipTxt: (document.getElementById('touchCombo') || {}).textContent || '', pillOn: document.getElementById('gComboPill').classList.contains('on'), banners: document.querySelectorAll('.stage-banner').length })"));
+    var c3t = Array.prototype.slice.call(d3t.querySelectorAll('#schGrid .numcell')).filter(function (c) { return c.textContent.trim() === '1'; })[0];
+    if (c3t) c3t.click();
+    await sleep(120);
+    var w3t3 = JSON.parse(W3T.eval("JSON.stringify({ stage: schStage, sch: schCombo, combo: gCombo, chipTxt: (document.getElementById('touchCombo') || {}).textContent || '', pillOn: document.getElementById('gComboPill').classList.contains('on') })"));
+    await sleep(1450);
+    var c3t2 = Array.prototype.slice.call(d3t.querySelectorAll('#schGrid .numcell')).filter(function (c) { return c.textContent.trim() === '2'; })[0];
+    if (c3t2) c3t2.click();
+    await sleep(140);
+    var w3t4 = JSON.parse(W3T.eval("JSON.stringify({ stage: schStage, sch: schCombo, combo: gCombo, chipDisp: document.getElementById('touchComboChip').style.display, pillOn: document.getElementById('gComboPill').classList.contains('on') })"));
+    ck('audit135 W3t touch real run: tapping 1→12 quickly clears stage 1 with ONE stage banner carrying the gold cue "12콤보 유지!" and gCombo 12', w3ts === 12 && !!w3tb && w3tb.has === true && w3tb.txt === '12콤보 유지!' && w3tb.title === '스테이지 1 클리어!' && w3tst.banners === 1 && w3tst.combo === 12, 'taps=' + w3ts + ' banner=' + JSON.stringify(w3tb) + ' st=' + JSON.stringify(w3tst));
+    ck('audit135 W3t touch stage 2 starts with the combo kept: schCombo 12, gCombo 12, chip visible "×12", pill on, 16 cells — the banner promise is true', w3t2.stage === 2 && w3t2.sch === 12 && w3t2.combo === 12 && w3t2.cells === 16 && w3t2.chipDisp === '' && w3t2.chipTxt === '×12' && w3t2.pillOn === true, JSON.stringify(w3t2));
+    ck('audit135 W3t touch chain continues: tap "1" within the 1.3s window → schCombo 13, gCombo 13, chip "×13", pill on', w3t3.stage === 2 && w3t3.sch === 13 && w3t3.combo === 13 && w3t3.chipTxt === '×13' && w3t3.pillOn === true, JSON.stringify(w3t3));
+    ck('audit135 W3t touch slow tap after 1.45s breaks the chain: tap "2" → schCombo 1, gCombo 0, combo chip hidden, pill off', w3t4.stage === 2 && w3t4.sch === 1 && w3t4.combo === 0 && w3t4.chipDisp === 'none' && w3t4.pillOn === false, JSON.stringify(w3t4));
+    W3T.eval("clearGameTimers();"); W3T.closeGames(); await sleep(50);
+    var w3tcl = JSON.parse(W3T.eval("JSON.stringify({ gt: gameTimers.length, gi: gameIntervals.length, fx: fxTimers.length, sch: schTimer })"));
+    ck('audit135 W3t touch closeGames(): stage timer and tracked timers released (no leak) · no console errors', w3tcl.gt === 0 && w3tcl.gi === 0 && w3tcl.fx === 0 && w3tcl.sch == null && window.__qerr.length === 0, JSON.stringify(w3tcl) + ' q=' + window.__qerr.slice(0, 1).join(''));
+    window.__qerr.length = 0;
+
+    // ---- W4/W5: 320×568 삼중 + 390 라이트 — 12게임 ko·en·de 첫 화면(게임 이름·힌트·조작 전체) · 가로 클리핑 0 · #gameFocus
+    var W5_CFG = [
+      { n: '320×568 삼중', w: 320, h: 568, opt: { theme: 'dark', easy: true, fs: true }, triple: true },
+      { n: '390×844 라이트', w: 390, h: 844, opt: { theme: 'light' }, triple: false }
+    ];
+    var W5_CTL = { memory: '#memoryGrid .mcard', touch: '#schGrid .numcell', digits: '#digitPad button', diff: '#diffGrid .diffcell', stroop: '#gameAlt .stbtns .swbtn', seq: '#seqPads .pad', words: '#wGrid .wcell', calc: '#gameAlt .calc-btn', speed: '#spAnswer .sp-shape-btn', trail: '#trailGrid .trcell', nback: '#nbYes, #nbNo', pattern: '#ptGrid .pt-tile' };
+    var W5_LANG = ['ko', 'en', 'de'];
+    var w5bad = [], w4bad = [], w5focus = {}, w5count = 0, w4count = 0, w4gsub = {};
+    var W5_SUB_GAMES = { diff: 1, speed: 1, trail: 1, nback: 1, pattern: 1 };
+    for (var w5ci = 0; w5ci < W5_CFG.length; w5ci++) {
+      var w5cfg = W5_CFG[w5ci];
+      for (var w5li = 0; w5li < W5_LANG.length; w5li++) {
+        var w5la = W5_LANG[w5li];
+        window.__qerr.length = 0;
+        var W5 = await fresh(w5cfg.opt, w5cfg.w, w5cfg.h, w5la);
+        var d5 = W5.document;
+        W5.eval("lbIsConfigured = function () { return false; };");
+        var w5langBad = [];
+        for (var w5gi = 0; w5gi < GAMES.length; w5gi++) {
+          var w5g = GAMES[w5gi];
+          var w5open = await openGameQuick(W5, w5g, d5);
+          if (w5g === 'speed') await waitFor(function () { return !!d5.querySelector('#spAnswer .sp-shape-btn'); }, 4500, 60);
+          else if (w5g === 'digits') await waitFor(function () { return !!d5.getElementById('digitPad'); }, 1200, 60);
+          else if (w5g === 'words') await waitFor(function () { return !!d5.getElementById('wOk'); }, 4000, 60);
+          else if (w5g === 'pattern') await waitFor(function () { return W5.eval('ptInput') === true; }, 4000, 60);
+          await sleep(120);
+          var w5m = JSON.parse(W5.eval("(function(){ var vw = innerWidth, vh = innerHeight; var gs = document.getElementById('gameScreen'); function linesOf(el){ try { var rng = document.createRange(); rng.selectNodeContents(el); var rs = rng.getClientRects(); var tops = []; for (var i = 0; i < rs.length; i++) { if (rs[i].width < 1 || rs[i].height < 1) continue; var f = false; for (var j = 0; j < tops.length; j++) if (Math.abs(tops[j] - rs[i].top) < 4) f = true; if (!f) tops.push(rs[i].top); } return tops.length; } catch (e) { return 0; } } function R(el){ var r = el.getBoundingClientRect(); return { t: Math.round(r.top*10)/10, b: Math.round(r.bottom*10)/10, l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width*10)/10, h: Math.round(r.height*10)/10 }; } var out = { vw: vw, vh: vh, over: gs.scrollWidth - gs.clientWidth, pageOver: document.documentElement.scrollWidth - vw }; var lab = document.getElementById('gameLabelText'); var lr = R(lab); out.label = { t: lr.t, b: lr.b, l: lr.l, r: lr.r, sw: lab.scrollWidth, cw: lab.clientWidth, lines: linesOf(lab) }; var hint = document.querySelector('#gameAlt .alt-hint'); var hr = hint ? R(hint) : null; out.hint = hr ? { t: hr.t, b: hr.b, over: hint.scrollWidth - hint.clientWidth } : null; var ctls = Array.prototype.slice.call(document.querySelectorAll(" + JSON.stringify(W5_CTL[w5g]) + ")); out.ctl = { n: ctls.length, allIn: ctls.length > 0 && ctls.every(function(x){ var r = x.getBoundingClientRect(); return r.top >= -0.5 && r.bottom <= vh + 0.5 && r.left >= -0.5 && r.right <= vw + 0.5; }), minH: ctls.length ? Math.round(Math.min.apply(null, ctls.map(function(x){ return x.getBoundingClientRect().height; })) * 10) / 10 : 0, minW: ctls.length ? Math.round(Math.min.apply(null, ctls.map(function(x){ return x.getBoundingClientRect().width; })) * 10) / 10 : 0, lastB: ctls.length ? Math.round(Math.max.apply(null, ctls.map(function(x){ return x.getBoundingClientRect().bottom; })) * 10) / 10 : 0 }; var mg = document.getElementById('memoryGrid'); out.mem = mg ? (function(){ var r = mg.getBoundingClientRect(); return { t: Math.round(r.top), b: Math.round(r.bottom), n: mg.children.length }; })() : null; var foc = document.getElementById('gameFocus'), fsub = foc ? foc.querySelector('.gf-sub') : null; var fr = foc ? R(foc) : null; var alt = document.getElementById('gameAlt'); out.focus = foc ? { t: fr.t, b: fr.b, l: fr.l, r: fr.r, h: fr.h, sw: foc.scrollWidth, cw: foc.clientWidth, lines: linesOf(foc), subDisp: fsub ? getComputedStyle(fsub).display : '', main: (foc.innerText || '').replace(/\\s+/g, ' ').trim().replace(fsub ? (fsub.innerText || '').replace(/\\s+/g, ' ').trim() : '\\u0000', '').trim().slice(0, 80), afterAlt: !!(alt && (alt.compareDocumentPosition(foc) & 4)) } : null; var clip = [], overT = []; var all = gs.querySelectorAll('#gameView *'); for (var i = 0; i < all.length; i++) { var e = all[i]; if (e.closest && (e.closest('.gpicks') || e.closest('svg'))) continue; var r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue; var cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') continue; var cls = String(e.getAttribute('class') || e.tagName); if (r.right > vw + 1 || r.left < -1) clip.push(cls.slice(0, 26) + ':' + Math.round(r.left) + '..' + Math.round(r.right)); if (e.scrollWidth > e.clientWidth + 1 && /(alt-hint|game-label|g-chip|wcell|calc-btn|swbtn|sp-shape-btn|game-btn|mcard)/.test(cls)) overT.push(cls.slice(0, 26) + ':' + (e.scrollWidth - e.clientWidth)); } out.clip = clip.slice(0, 6); out.overT = overT.slice(0, 6); return JSON.stringify(out); })()"));
+          w5count++;
+          var w5p = [];
+          if (!w5open) w5p.push('notOpen');
+          if (w5m.over > 1 || w5m.pageOver > 1) w5p.push('overflow=' + w5m.over + '/' + w5m.pageOver);
+          if (w5m.label.lines > 2) w5p.push('labelLines=' + w5m.label.lines);
+          if (w5m.label.sw > w5m.label.cw + 1) w5p.push('labelOver=' + (w5m.label.sw - w5m.label.cw));
+          if (w5m.label.t < 0 || w5m.label.b > w5m.vh) w5p.push('labelOut=' + w5m.label.t + '..' + w5m.label.b);
+          if (!w5m.hint || w5m.hint.t >= w5m.vh || w5m.hint.over > 1) w5p.push('hint=' + JSON.stringify(w5m.hint));
+          if (w5m.ctl.n === 0) w5p.push('noCtl');
+          else {
+            if (!w5m.ctl.allIn) w5p.push('ctlOut(lastB=' + w5m.ctl.lastB + '/' + w5m.vh + ')');
+            if (w5m.ctl.minH < 43.9) w5p.push('ctlH=' + w5m.ctl.minH);
+            if (w5m.ctl.minW < 43.9) w5p.push('ctlW=' + w5m.ctl.minW);
+          }
+          if (w5m.mem && w5m.mem.b > w5m.vh + 0.5) w5p.push('memGridOut=' + w5m.mem.b);
+          if (w5m.clip.length) w5p.push('clip=' + w5m.clip.join(','));
+          if (w5m.overT.length) w5p.push('textOver=' + w5m.overT.join(','));
+          if (w5p.length) { w5bad.push(w5cfg.n + ' ' + w5la + ' ' + w5g + ': ' + w5p.join(' | ')); w5langBad.push(w5g + ': ' + w5p.join(' | ')); }
+          // #gameFocus
+          var fo = w5m.focus;
+          if (!fo) { w4bad.push(w5cfg.n + ' ' + w5la + ' ' + w5g + ': noFocus'); }
+          else if (w5cfg.triple) {
+            w4count++;
+            var f4 = [];
+            if (fo.subDisp !== 'none') f4.push('subShown=' + fo.subDisp);
+            if (fo.lines > 3) f4.push('lines=' + fo.lines);
+            if (fo.sw > fo.cw + 1) f4.push('over=' + (fo.sw - fo.cw));
+            if (fo.l > -1 || fo.r > w5m.vw + 1) f4.push('xOut=' + fo.l + '..' + fo.r);
+            if (!fo.afterAlt) f4.push('notAfterBoard');
+            if (f4.length) { w4bad.push(w5cfg.n + ' ' + w5la + ' ' + w5g + ': ' + f4.join(' | ')); w5langBad.push('focus ' + w5g + ': ' + f4.join(' | ')); }
+            w5focus[w5la + '_' + w5g] = 'L' + fo.lines + (fo.t < w5m.vh ? '' : '(below fold)');
+          } else {
+            if (fo.subDisp === 'none' && W5_SUB_GAMES[w5g]) w4bad.push(w5cfg.n + ' ' + w5la + ' ' + w5g + ': gf-sub hidden at 390');
+            if (W5_SUB_GAMES[w5g]) w4gsub[w5la + '_' + w5g] = fo.subDisp !== 'none';
+          }
+          W5.clearGameTimers();
+        }
+        ck('audit135 W5 ' + w5cfg.n + ' ' + w5la + ': all 12 games open with the game name, target hint, and EVERY answer control fully inside the first screen (no scroll) — 44px+ hit targets, no horizontal clipping', w5langBad.length === 0 && window.__qerr.length === 0, w5langBad.slice(0, 6).join(' || ') + ' q=' + window.__qerr.slice(0, 1).join(''));
+        window.__qerr.length = 0;
+        W5.closeGames(); await sleep(50);
+      }
+    }
+    ck('audit135 W5 12 games × 3 languages × (320×568 삼중 + 390 라이트) = ' + w5count + ' openings: every answer control in the first screen', w5count === 72 && w5bad.length === 0, w5bad.slice(0, 8).join(' || '));
+    ck('audit135 W4 320×568 삼중 #gameFocus (ko·en·de, ' + w4count + ' games): research parenthetical (.gf-sub) hidden, core area text in ≤3 lines, no horizontal overflow, sits right after the board', w4count === 36 && w4bad.length === 0, w4bad.slice(0, 8).join(' || '));
+    var w4gsOk = Object.keys(w4gsub).length === 15 && Object.keys(w4gsub).every(function (k) { return w4gsub[k] === true; });
+    ck('audit135 W4b 390×844: the parenthetical research note (.gf-sub) is still visible for the 5 sourced games (diff · speed · trail · nback · pattern) in ko·en·de — only the tiny triple view hides it', w4gsOk, JSON.stringify(w4gsub));
+    ck('audit135 W4 (info) #gameFocus line count per game at 320×568 삼중: ' + JSON.stringify(w5focus), true, '');
+    window.__qerr.length = 0;
+    ck('audit135: no console errors across the v135 section (W1–W5)', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
+
+    window.runW135 = runW135;
+  }
+
   // ============================================================ mode: audit135
   //   v135 checks:
   //   A. _mergeEntry3 / _mergeArr3 — 3-way array union (concurrent adds kept, removals honoured, deterministic; store-level saveStore merge)
@@ -3456,321 +3858,7 @@
     window.__qerr.length = 0;
     ck('audit135: no console errors across the v135 section (V1–V6)', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
 
-    // =====================================================================
-    // W. v135 — 320×568 삼중 calc 3답 버튼 · 동시 축하 필 균형(.dual) · 콤보 유지 E2E(calc·touch) · #gameFocus · en/de 첫 화면(12게임)
-    // =====================================================================
-    function v135RectOf(el) { var r = el.getBoundingClientRect(); return { t: Math.round(r.top * 10) / 10, b: Math.round(r.bottom * 10) / 10, l: Math.round(r.left * 10) / 10, r: Math.round(r.right * 10) / 10, w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 }; }
-    function v135LinesIn(W, el) {
-      try {
-        var rng = W.document.createRange(); rng.selectNodeContents(el);
-        var rs = rng.getClientRects(), tops = [];
-        for (var i = 0; i < rs.length; i++) {
-          if (rs[i].width < 1 || rs[i].height < 1) continue;
-          var f = false; for (var j = 0; j < tops.length; j++) if (Math.abs(tops[j] - rs[i].top) < 4) { f = true; break; }
-          if (!f) tops.push(rs[i].top);
-        }
-        return tops.length;
-      } catch (e) { return 0; }
-    }
-    var W135_TRIPLE = { theme: 'dark', easy: true, fs: true };
-
-    // ---- W1: 320×568 삼중 calc — 답 버튼 3개 모두 첫 화면 안(한 줄), 44px 이상, 대비 AA, 수식·타이머 보임
-    var w1bad = [], w1samples = {};
-    for (var w1i = 0; w1i < 3; w1i++) {
-      var w1lang = ['ko', 'en', 'de'][w1i];
-      window.__qerr.length = 0;
-      var W1 = await fresh(W135_TRIPLE, 320, 568, w1lang);
-      var d1 = W1.document;
-      W1.eval("lbIsConfigured = function () { return false; }; readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; openGames('calc');");
-      await waitFor(function () { return !!d1.querySelector('#gameAlt .calc-btn'); }, 6000, 60);
-      await sleep(200);
-      var c1 = JSON.parse(W1.eval("(function(){ var vw = innerWidth, vh = innerHeight; var gs = document.getElementById('gameScreen'); var btns = Array.prototype.slice.call(document.querySelectorAll('#gameAlt .calc-btn')); function R(el){ var r = el.getBoundingClientRect(); return { t: Math.round(r.top*10)/10, b: Math.round(r.bottom*10)/10, l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width*10)/10, h: Math.round(r.height*10)/10 }; } var card = document.querySelector('#gameAlt .calc-card'), expr = document.querySelector('#gameAlt .calc-expr'), timer = document.getElementById('calcTimer'), bar = document.getElementById('calcTimerBar'); var cr = card.getBoundingClientRect(), er = expr.getBoundingClientRect(); return JSON.stringify({ vw: vw, vh: vh, over: gs.scrollWidth - gs.clientWidth, pageOver: document.documentElement.scrollWidth - vw, btns: btns.map(function(b){ var o = R(b); o.txt = b.textContent; return o; }), card: R(card), expr: R(expr), exprOver: expr.scrollWidth - expr.clientWidth, timer: timer ? R(timer) : null, bar: bar ? R(bar) : null, exprInsideCard: er.top >= cr.top - 0.5 && er.bottom <= cr.bottom + 0.5, txt: (expr.textContent || '').trim(), scrollTop: gs.scrollTop }); })()"));
-      var w1p = [];
-      if (c1.btns.length !== 3) w1p.push('btnCount=' + c1.btns.length);
-      c1.btns.forEach(function (b, i) {
-        if (b.b > c1.vh + 0.5) w1p.push('btn' + i + '.b=' + b.b + '>' + c1.vh);
-        if (b.t < 0) w1p.push('btn' + i + '.t=' + b.t);
-        if (b.l < 0 || b.r > c1.vw + 0.5) w1p.push('btn' + i + ' x=' + b.l + '..' + b.r);
-        if (b.h < 43.9) w1p.push('btn' + i + '.h=' + b.h);
-        if (b.w < 43.9) w1p.push('btn' + i + '.w=' + b.w);
-      });
-      if (c1.btns.length === 3 && (Math.abs(c1.btns[0].t - c1.btns[1].t) > 1.5 || Math.abs(c1.btns[1].t - c1.btns[2].t) > 1.5)) w1p.push('notOneRow');
-      if (c1.over > 1 || c1.pageOver > 1) w1p.push('overflow=' + c1.over + '/' + c1.pageOver);
-      if (!(c1.btns.length && c1.expr.b <= c1.btns[0].t + 1)) w1p.push('exprNotAboveBtns');
-      if (!(c1.expr.t >= 0 && c1.expr.b <= c1.vh)) w1p.push('exprOut');
-      if (c1.exprOver > 1) w1p.push('exprOver=' + c1.exprOver);
-      if (c1.exprInsideCard !== true) w1p.push('exprClippedByCard');
-      if (!(c1.bar && c1.bar.t >= 0 && c1.bar.b < c1.vh)) w1p.push('timerBarOut');
-      if (!(c1.timer && c1.timer.t >= 0 && c1.timer.b <= c1.card.t + 1)) w1p.push('timerNotAboveCard');
-      if (c1.scrollTop !== 0) w1p.push('scrolled=' + c1.scrollTop);
-      var w1ctr = Math.min.apply(null, Array.prototype.slice.call(d1.querySelectorAll('#gameAlt .calc-btn')).map(function (b) { return v118MinContrast(W1, b); }));
-      if (w1ctr < 4.5) w1p.push('ctr=' + w1ctr);
-      W1.eval("clearGameTimers();");
-      if (w1p.length) w1bad.push(w1lang + ': ' + w1p.join(' | '));
-      w1samples[w1lang] = c1.btns.map(function (b) { return b.t + '..' + b.b + ' w' + b.w; }).join(' / ') + ' · expr ' + c1.expr.t + '..' + c1.expr.b + ' · ctr ' + w1ctr;
-      ck('audit135 W1 ' + w1lang + ' 320×568 삼중 calc: all 3 answer buttons sit in ONE row inside the first 568px (bottom ≤ 568, ≥44px hit area, contrast ≥ 4.5) with the formula card and timer above them — no scroll', w1p.length === 0 && window.__qerr.length === 0, w1p.join(' | ') + ' q=' + window.__qerr.slice(0, 1).join('') + ' ' + w1samples[w1lang]);
-      window.__qerr.length = 0;
-      W1.closeGames(); await sleep(40);
-    }
-    ck('audit135 W1 320×568 삼중 calc ko·en·de: 3버튼 한 줄 — ' + JSON.stringify(w1samples), w1bad.length === 0 && Object.keys(w1samples).length === 3, w1bad.join(' || '));
-
-    // W1b: 390 light en/de — calc answer buttons in first screen
-    var w1bbad = [];
-    for (var w1bj = 0; w1bj < 2; w1bj++) {
-      var w1bl = ['en', 'de'][w1bj];
-      var W1b = await fresh({ theme: 'light' }, 390, 844, w1bl);
-      var d1b = W1b.document;
-      W1b.eval("lbIsConfigured = function () { return false; }; readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; openGames('calc');");
-      await waitFor(function () { return !!d1b.querySelector('#gameAlt .calc-btn'); }, 6000, 60);
-      await sleep(150);
-      var r1b = JSON.parse(W1b.eval("(function(){ var btns = Array.prototype.slice.call(document.querySelectorAll('#gameAlt .calc-btn')); var vh = innerHeight, vw = innerWidth; return JSON.stringify({ vh: vh, vw: vw, all: btns.length === 3 && btns.every(function(b){ var r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= vh + 0.5 && r.left >= 0 && r.right <= vw + 0.5 && r.height >= 43.9; }), last: btns.length ? Math.round(btns[btns.length-1].getBoundingClientRect().bottom) : 0, over: document.getElementById('gameScreen').scrollWidth - document.getElementById('gameScreen').clientWidth }); })()"));
-      if (!(r1b.all === true && r1b.over <= 1)) w1bbad.push(w1bl + ': ' + JSON.stringify(r1b));
-      W1b.eval("clearGameTimers();"); W1b.closeGames(); await sleep(40);
-    }
-    ck('audit135 W1b 390×844 light en/de calc: all 3 answer buttons in the first screen (unchanged behaviour)', w1bbad.length === 0, w1bbad.join(' || '));
-
-    // ---- W2: 동시 축하 필(.res-ach.dual) 10개 언어 × (390 라이트 + 320×568 삼중) — 같은 폭 두 줄 배지, 390 카드는 한 화면 안
-    var W2_CFG = [
-      { n: '390 light', w: 390, h: 844, opt: { theme: 'light' }, triple: false },
-      { n: '320 triple', w: 320, h: 568, opt: { theme: 'dark', easy: true, fs: true }, triple: true }
-    ];
-    var w2bad = [], w2samples = {}, w2count = 0;
-    for (var w2ci = 0; w2ci < W2_CFG.length; w2ci++) {
-      var w2c = W2_CFG[w2ci];
-      for (var w2li = 0; w2li < L10.length; w2li++) {
-        var w2lang = L10[w2li];
-        window.__qerr.length = 0;
-        var W2 = await fresh(w2c.opt, w2c.w, w2c.h, w2lang);
-        var d2 = W2.document;
-        W2.eval("window.norm = window.norm || function (s) { return String(s == null ? '' : s).replace(/\\s+/g, ' ').trim(); }; lbIsConfigured = function () { return false; }; openGames('stroop');");
-        await sleep(380);
-        W2.eval("store[todayKey()].games = ['calc', 'words']; saveStore(); clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; showResult({ title: L('스테이지 12까지 도전했어요!', 'Reached Stage 12!'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('36개', '36', '36个'), L('정답', 'Correct')], [fmtDec(48.5, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: false, bench: benchZFor('stroop', { stage: 12 }), challenge: { s: 12 } });");
-        await sleep(700);
-        var w2m = JSON.parse(W2.eval("(function(){ var vh = innerHeight, vw = innerWidth; var gs = document.getElementById('gameScreen'); var box = document.getElementById('gameResult'); var a = box.querySelector('.res-ach'); var rc = box.querySelector('.res-card'); var bar = document.querySelector('#gameScreen .gs-bar'); var gsEl = gs; function linesOf(el){ try { var rng = document.createRange(); rng.selectNodeContents(el); var rs = rng.getClientRects(); var tops = []; for (var i = 0; i < rs.length; i++) { if (rs[i].width < 1 || rs[i].height < 1) continue; var f = false; for (var j = 0; j < tops.length; j++) if (Math.abs(tops[j] - rs[i].top) < 4) f = true; if (!f) tops.push(rs[i].top); } return tops.length; } catch (e) { return 0; } } var pills = a ? Array.prototype.slice.call(a.querySelectorAll('.res-ach-pill')) : []; var ar = a ? a.getBoundingClientRect() : null; var rcr = rc.getBoundingClientRect(); var barR = bar.getBoundingClientRect(); var ps = pills.map(function(p){ var r = p.getBoundingClientRect(); var sp = p.querySelector('span'); return { cls: p.className, w: Math.round(r.width*10)/10, l: Math.round(r.left*10)/10, r: Math.round(r.right*10)/10, t: Math.round(r.top*10)/10, b: Math.round(r.bottom*10)/10, h: Math.round(r.height*10)/10, over: p.scrollWidth - p.clientWidth, lines: sp ? linesOf(sp) : 0, txt: sp ? (sp.textContent || '').replace(/\\s+/g,' ').trim() : '' }; }); var btns = Array.prototype.slice.call(rc.querySelectorAll('button')); return JSON.stringify({ vh: vh, vw: vw, gsOver: gsEl.scrollWidth - gsEl.clientWidth, has: !!a, dualCls: a ? a.classList.contains('dual') : false, disp: a ? getComputedStyle(a).display : '', achW: ar ? Math.round(ar.width*10)/10 : 0, achH: ar ? Math.round(ar.height*10)/10 : 0, achL: ar ? Math.round(ar.left*10)/10 : 0, achR: ar ? Math.round(ar.right*10)/10 : 0, achOver: a ? a.scrollWidth - a.clientWidth : 0, inCard: !!(ar && rcr.left - 1 <= ar.left && ar.right <= rcr.right + 1), cardH: Math.round(rcr.height*10)/10, cardL: Math.round(rcr.left), cardR: Math.round(rcr.right), cardOver: rc.scrollWidth - rc.clientWidth, barH: Math.round(barR.height*10)/10, avail: Math.round(vh - barR.height), pills: ps, minBtn: btns.length ? Math.round(Math.min.apply(null, btns.map(function(b){ return b.getBoundingClientRect().height; })) * 10) / 10 : 0 }); })()"));
-        w2count++;
-        var w2p = [];
-        if (!w2m.has || w2m.dualCls !== true) w2p.push('noDualClass');
-        if (w2m.pills.length !== 2) w2p.push('pills=' + w2m.pills.length);
-        else {
-          if (Math.abs(w2m.pills[0].w - w2m.pills[1].w) > 1.0) w2p.push('unequalW=' + w2m.pills[0].w + '/' + w2m.pills[1].w);
-          if (Math.abs(w2m.pills[0].l - w2m.pills[1].l) > 1.0) w2p.push('notAligned');
-          var acx = (w2m.achL + w2m.achR) / 2, ccx = (w2m.cardL + w2m.cardR) / 2;
-          if (Math.abs((w2m.pills[0].l + w2m.pills[0].r) / 2 - ccx) > 1.2) w2p.push('pillNotCentered');
-          if (w2m.achOver > 1) w2p.push('achOver=' + w2m.achOver);
-          w2m.pills.forEach(function (p, pi) {
-            if (p.over > 1) w2p.push('pill' + pi + 'Over=' + p.over);
-            if (p.l < w2m.cardL - 1 || p.r > w2m.cardR + 1) w2p.push('pill' + pi + 'OutOfCard');
-            if (!w2c.triple && p.lines !== 1) w2p.push('pill' + pi + 'Lines390=' + p.lines);
-            if (w2c.triple && p.lines > 2) w2p.push('pill' + pi + 'Lines320=' + p.lines);
-            if (w2c.triple) { var spEl = d2.querySelectorAll('#gameResult .res-ach-pill span')[pi]; if (spEl) { var wi = v134WrapInfo(W2, spEl); if (wi.dirty.length) w2p.push('pill' + pi + 'DirtyWrap=' + wi.dirty.join(',')); } }
-          });
-          var ctrG = v118MinContrast(W2, d2.querySelector('#gameResult .res-ach-pill.goal span'));
-          var ctrC = v118MinContrast(W2, d2.querySelector('#gameResult .res-ach-pill.crown span'));
-          if (ctrG < 4.5 || ctrC < 4.5) w2p.push('ctr=' + ctrG + '/' + ctrC);
-        }
-        if (!w2m.inCard) w2p.push('achNotInCard');
-        if (w2m.cardOver > 1 || w2m.gsOver > 1) w2p.push('over card=' + w2m.cardOver + ' gs=' + w2m.gsOver);
-        if (w2m.minBtn < 43.9) w2p.push('minBtn=' + w2m.minBtn);
-        if (!w2c.triple) {
-          if (w2m.cardH > w2m.avail + 0.5) w2p.push('cardH=' + w2m.cardH + '>avail=' + w2m.avail);
-          if (w2m.cardL < -0.5 || w2m.cardR > w2m.vw + 0.5) w2p.push('cardX');
-        } else {
-          if (w2m.pills.length === 2 && Math.abs(w2m.achW - w2m.pills[0].w) > 1.5) w2p.push('tripleNotFullWidth=' + w2m.pills[0].w + '/' + w2m.achW);
-        }
-        if (w2p.length) w2bad.push(w2c.n + ' ' + w2lang + ': ' + w2p.join(' | '));
-        w2samples[w2c.n.replace(/\s/g, '') + '_' + w2lang] = 'achH ' + w2m.achH + ' · card ' + w2m.cardH + '/' + w2m.avail + ' · pill ' + (w2m.pills[0] ? (w2m.pills[0].w + 'px L' + w2m.pills[0].lines + '/' + (w2m.pills[1] ? w2m.pills[1].lines : '-')) : '-');
-        ck('audit135 W2 ' + w2c.n + ' ' + w2lang + ': dual celebration pills (.res-ach.dual) — equal-width stacked pills, centered, clean wrap, contrast ≥ 4.5, inside card' + (w2c.triple ? '' : ', card ' + w2m.cardH + ' ≤ ' + w2m.avail), w2p.length === 0 && window.__qerr.length === 0, w2p.join(' | ') + ' q=' + window.__qerr.slice(0, 1).join('') + ' ' + JSON.stringify(w2m.pills.map(function (p) { return [p.w, p.h, p.l, p.r, p.lines]; })));
-        window.__qerr.length = 0;
-        W2.closeGames(); await sleep(40);
-      }
-    }
-    ck('audit135 W2 dual celebrations across 10 languages × (390 + 320 triple): ' + w2count + ' renders — 390 cards fit the screen in every language (was es/fr/pt/ru 778 > 773)', w2count === 20 && w2bad.length === 0, w2bad.slice(0, 5).join(' || ') + ' ' + JSON.stringify({ ko390: w2samples['390light_ko'], de390: w2samples['390light_de'], ru390: w2samples['390light_ru'], de320: w2samples['320triple_de'] }));
-
-    // W2b: single-pill case keeps the flex row (no .dual) — crown only
-    var W2b = await fresh({ theme: 'light' }, 390, 844, 'ko');
-    var d2b = W2b.document;
-    W2b.eval("window.norm = window.norm || function (s) { return String(s == null ? '' : s).replace(/\\s+/g, ' ').trim(); }; lbIsConfigured = function () { return false; }; openGames('stroop');");
-    await sleep(380);
-    W2b.eval("clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; showResult({ title: L('스테이지 12까지 도전했어요!', 'Reached Stage 12!'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('36개', '36', '36个'), L('정답', 'Correct')], [fmtDec(48.5, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: false, bench: benchZFor('stroop', { stage: 12 }), challenge: { s: 12 } });");
-    await sleep(650);
-    var w2b = JSON.parse(W2b.eval("(function(){ var a = document.querySelector('#gameResult .res-ach'); if (!a) return JSON.stringify({ has: false }); var p = a.querySelector('.res-ach-pill'); return JSON.stringify({ has: true, dual: a.classList.contains('dual'), disp: getComputedStyle(a).display, n: a.querySelectorAll('.res-ach-pill').length, cls: p.className, txt: (p.textContent || '').replace(/\\s+/g,' ').trim(), w: Math.round(p.getBoundingClientRect().width) }); })()"));
-    ck('audit135 W2b crown-only celebration: single pill keeps the plain flex row (no .dual class, display flex, crown pill only)', w2b.has === true && w2b.dual === false && w2b.disp === 'flex' && w2b.n === 1 && /\bcrown\b/.test(w2b.cls) && /왕관 획득!/.test(w2b.txt), JSON.stringify(w2b));
-    W2b.closeGames(); await sleep(40);
-    window.__qerr.length = 0;
-
-    // ---- W3: 콤보 유지 E2E — 빠른 암산(calc) 실제 경로
-    var W3 = await fresh({ theme: 'light' }, 390, 844, 'ko');
-    var d3 = W3.document;
-    W3.eval("lbIsConfigured = function () { return false; }; readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; openGames('calc');");
-    await waitFor(function () { return !!d3.querySelector('#gameAlt .calc-btn'); }, 6000, 60);
-    await sleep(150);
-    function v135CalcAns(txt) {
-      var m = String(txt).replace(/\u00a0/g, ' ').trim().match(/^(-?\d+)\s*([+\u2212\u00d7\u00f7])\s*(-?\d+)/);
-      if (!m) return null;
-      var a = Number(m[1]), b = Number(m[3]);
-      return m[2] === '+' ? a + b : m[2] === '\u2212' ? a - b : m[2] === '\u00d7' ? a * b : a / b;
-    }
-    async function v135CalcClick(W, d) {
-      var ex = d.querySelector('#gameAlt .calc-expr'); if (!ex) return false;
-      var ans = v135CalcAns(ex.textContent);
-      var btns = Array.prototype.slice.call(d.querySelectorAll('#gameAlt .calc-btn'));
-      var good = btns.filter(function (b) { return Number(b.dataset.v) === ans; })[0];
-      if (!good) return false;
-      good.click(); return true;
-    }
-    var w3q = 0, w3old = d3.querySelector('#gameAlt .calc-expr');
-    for (var w3i = 0; w3i < 3; w3i++) {
-      w3old = d3.querySelector('#gameAlt .calc-expr');
-      if (await v135CalcClick(W3, d3)) w3q++;
-      if (w3i < 2) { await waitFor(function () { var e = d3.querySelector('#gameAlt .calc-expr'); return !!e && e !== w3old; }, 4000, 40); await sleep(60); }
-    }
-    await sleep(60);
-    var w3b = v134BannerRead(W3, d3);
-    var w3st = JSON.parse(W3.eval("JSON.stringify({ combo: gCombo, stage: calcStage, banners: document.querySelectorAll('.stage-banner').length, question: !!document.querySelector('#gameAlt .calc-expr') })"));
-    await waitFor(function () { var e = d3.querySelector('#gameAlt .calc-expr'); return !!e && e !== w3old; }, 4000, 40);
-    await sleep(100);
-    var w3tap = await v135CalcClick(W3, d3);
-    await sleep(140);
-    var w3st2 = JSON.parse(W3.eval("JSON.stringify({ combo: gCombo, stage: calcStage, ok: calcOk, banners: document.querySelectorAll('.stage-banner').length, expr: !!document.querySelector('#gameAlt .calc-expr') })"));
-    await sleep(1400);
-    var w3gone = JSON.parse(W3.eval("JSON.stringify({ banners: document.querySelectorAll('.stage-banner').length, chips: document.querySelectorAll('.float-chip, .stage-chip').length, sparks: document.querySelectorAll('.spark').length, combo: gCombo, stage: calcStage, ok: calcOk, expr: !!document.querySelector('#gameAlt .calc-expr') })"));
-    ck('audit135 W3a calc real run: clearing stage 1 with 3 correct answers in a row (combo ×3) shows exactly ONE stage banner carrying the gold cue "3콤보 유지!" (title 스테이지 1 클리어! · 다음: 스테이지 2), gCombo 3, stage 2', w3q === 3 && !!w3b && w3b.has === true && w3b.txt === '3콤보 유지!' && w3b.ico === true && w3b.title === '스테이지 1 클리어!' && w3b.sub.indexOf('다음: 스테이지 2') === 0 && w3b.inBanner === true && w3b.contentOut <= 1 && w3st.banners === 1 && w3st.combo === 3 && w3st.stage === 2, 'q=' + w3q + ' banner=' + JSON.stringify(w3b) + ' st=' + JSON.stringify(w3st));
-    ck('audit135 W3b calc after stage-up: the next question arrives and a tap registers (no blocked taps) — calcOk 4 (3 + this tap), combo carries on to ×4', w3tap === true && w3st2.stage === 2 && w3st2.ok === 4 && w3st2.combo === 4 && w3st2.expr === true, JSON.stringify(w3st2) + ' tap=' + w3tap);
-    ck('audit135 W3c calc ~1.5s later: banner and its floating chips/sparks are gone (no timer leak), question still live, combo kept (×4), calcOk stays 4, no console error', w3gone.banners === 0 && w3gone.chips === 0 && w3gone.sparks === 0 && w3gone.combo === 4 && w3gone.stage === 2 && w3gone.ok === 4 && w3gone.expr === true && window.__qerr.length === 0, JSON.stringify(w3gone) + ' qerr=' + window.__qerr.slice(0, 1).join(''));
-    W3.closeGames(); await sleep(60);
-    var w3clear = JSON.parse(W3.eval("JSON.stringify({ gt: gameTimers.length, gi: gameIntervals.length, fx: fxTimers.length })"));
-    ck('audit135 W3d calc closeGames(): tracked game/fx timers all released (no leak)', w3clear.gt === 0 && w3clear.gi === 0 && w3clear.fx === 0, JSON.stringify(w3clear));
-    window.__qerr.length = 0;
-
-    // reduced motion (easy triple) — real calc run: cue text still shown (information), no motion FX
-    var W3R = await fresh({ theme: 'dark', easy: true, fs: true }, 320, 640, 'ko');
-    var d3r = W3R.document;
-    W3R.eval("lbIsConfigured = function () { return false; }; readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; openGames('calc');");
-    await waitFor(function () { return !!d3r.querySelector('#gameAlt .calc-btn'); }, 6000, 60);
-    await sleep(150);
-    for (var w3ri = 0; w3ri < 3; w3ri++) {
-      var w3rold = d3r.querySelector('#gameAlt .calc-expr');
-      await v135CalcClick(W3R, d3r);
-      if (w3ri < 2) { await waitFor(function () { var e = d3r.querySelector('#gameAlt .calc-expr'); return !!e && e !== w3rold; }, 4000, 40); await sleep(50); }
-    }
-    await sleep(70);
-    var w3rb = v134BannerRead(W3R, d3r);
-    var w3rfx = JSON.parse(W3R.eval("JSON.stringify({ rm: reduceMotion(), chips: document.querySelectorAll('.float-chip, .stage-chip').length, sparks: document.querySelectorAll('.spark').length, cf: document.querySelectorAll('.cf.mini').length, banners: document.querySelectorAll('.stage-banner').length })"));
-    ck('audit135 W3e reduced motion (easy triple) calc real run: the cue text "3콤보 유지!" is still shown inside the single stage banner while the JS motion is skipped (0 chips / sparks / confetti) and the CSS pop is off', !!w3rb && w3rb.has === true && w3rb.txt === '3콤보 유지!' && w3rb.contentOut <= 1 && w3rfx.rm === true && w3rfx.chips === 0 && w3rfx.sparks === 0 && w3rfx.cf === 0 && w3rfx.banners === 1, JSON.stringify(w3rb) + ' fx=' + JSON.stringify(w3rfx));
-    W3R.eval("clearGameTimers();"); W3R.closeGames(); await sleep(50);
-    window.__qerr.length = 0;
-
-    // ---- W3t: 콤보 유지 E2E — 숫자 터치(touch) 실제 경로 (스테이지가 올라가도 콤보가 진짜로 이어짐)
-    var W3T = await fresh({ theme: 'light' }, 390, 844, 'ko');
-    var d3t = W3T.document;
-    W3T.eval("lbIsConfigured = function () { return false; }; readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; openGames('touch');");
-    await waitFor(function () { return d3t.querySelectorAll('#schGrid .numcell').length === 12; }, 6000, 40);
-    await sleep(120);
-    var w3ts = 0;
-    for (var w3tk = 1; w3tk <= 12; w3tk++) {
-      var cell = Array.prototype.slice.call(d3t.querySelectorAll('#schGrid .numcell')).filter(function (c) { return c.textContent.trim() === String(w3tk); })[0];
-      if (cell) { cell.click(); w3ts++; }
-      await sleep(25);
-    }
-    await sleep(60);
-    var w3tb = v134BannerRead(W3T, d3t);
-    var w3tst = JSON.parse(W3T.eval("JSON.stringify({ combo: gCombo, sch: schCombo, stage: schStage, banners: document.querySelectorAll('.stage-banner').length })"));
-    await sleep(650);
-    var w3t2 = JSON.parse(W3T.eval("JSON.stringify({ stage: schStage, sch: schCombo, combo: gCombo, cells: document.querySelectorAll('#schGrid .numcell').length, chipDisp: (document.getElementById('touchComboChip') || {}).style ? document.getElementById('touchComboChip').style.display : '', chipTxt: (document.getElementById('touchCombo') || {}).textContent || '', pillOn: document.getElementById('gComboPill').classList.contains('on'), banners: document.querySelectorAll('.stage-banner').length })"));
-    var c3t = Array.prototype.slice.call(d3t.querySelectorAll('#schGrid .numcell')).filter(function (c) { return c.textContent.trim() === '1'; })[0];
-    if (c3t) c3t.click();
-    await sleep(120);
-    var w3t3 = JSON.parse(W3T.eval("JSON.stringify({ stage: schStage, sch: schCombo, combo: gCombo, chipTxt: (document.getElementById('touchCombo') || {}).textContent || '', pillOn: document.getElementById('gComboPill').classList.contains('on') })"));
-    await sleep(1450);
-    var c3t2 = Array.prototype.slice.call(d3t.querySelectorAll('#schGrid .numcell')).filter(function (c) { return c.textContent.trim() === '2'; })[0];
-    if (c3t2) c3t2.click();
-    await sleep(140);
-    var w3t4 = JSON.parse(W3T.eval("JSON.stringify({ stage: schStage, sch: schCombo, combo: gCombo, chipDisp: document.getElementById('touchComboChip').style.display, pillOn: document.getElementById('gComboPill').classList.contains('on') })"));
-    ck('audit135 W3t touch real run: tapping 1→12 quickly clears stage 1 with ONE stage banner carrying the gold cue "12콤보 유지!" and gCombo 12', w3ts === 12 && !!w3tb && w3tb.has === true && w3tb.txt === '12콤보 유지!' && w3tb.title === '스테이지 1 클리어!' && w3tst.banners === 1 && w3tst.combo === 12, 'taps=' + w3ts + ' banner=' + JSON.stringify(w3tb) + ' st=' + JSON.stringify(w3tst));
-    ck('audit135 W3t touch stage 2 starts with the combo kept: schCombo 12, gCombo 12, chip visible "×12", pill on, 16 cells — the banner promise is true', w3t2.stage === 2 && w3t2.sch === 12 && w3t2.combo === 12 && w3t2.cells === 16 && w3t2.chipDisp === '' && w3t2.chipTxt === '×12' && w3t2.pillOn === true, JSON.stringify(w3t2));
-    ck('audit135 W3t touch chain continues: tap "1" within the 1.3s window → schCombo 13, gCombo 13, chip "×13", pill on', w3t3.stage === 2 && w3t3.sch === 13 && w3t3.combo === 13 && w3t3.chipTxt === '×13' && w3t3.pillOn === true, JSON.stringify(w3t3));
-    ck('audit135 W3t touch slow tap after 1.45s breaks the chain: tap "2" → schCombo 1, gCombo 0, combo chip hidden, pill off', w3t4.stage === 2 && w3t4.sch === 1 && w3t4.combo === 0 && w3t4.chipDisp === 'none' && w3t4.pillOn === false, JSON.stringify(w3t4));
-    W3T.eval("clearGameTimers();"); W3T.closeGames(); await sleep(50);
-    var w3tcl = JSON.parse(W3T.eval("JSON.stringify({ gt: gameTimers.length, gi: gameIntervals.length, fx: fxTimers.length, sch: schTimer })"));
-    ck('audit135 W3t touch closeGames(): stage timer and tracked timers released (no leak) · no console errors', w3tcl.gt === 0 && w3tcl.gi === 0 && w3tcl.fx === 0 && w3tcl.sch == null && window.__qerr.length === 0, JSON.stringify(w3tcl) + ' q=' + window.__qerr.slice(0, 1).join(''));
-    window.__qerr.length = 0;
-
-    // ---- W4/W5: 320×568 삼중 + 390 라이트 — 12게임 ko·en·de 첫 화면(게임 이름·힌트·조작 전체) · 가로 클리핑 0 · #gameFocus
-    var W5_CFG = [
-      { n: '320×568 삼중', w: 320, h: 568, opt: { theme: 'dark', easy: true, fs: true }, triple: true },
-      { n: '390×844 라이트', w: 390, h: 844, opt: { theme: 'light' }, triple: false }
-    ];
-    var W5_CTL = { memory: '#memoryGrid .mcard', touch: '#schGrid .numcell', digits: '#digitPad button', diff: '#diffGrid .diffcell', stroop: '#gameAlt .stbtns .swbtn', seq: '#seqPads .pad', words: '#wGrid .wcell', calc: '#gameAlt .calc-btn', speed: '#spAnswer .sp-shape-btn', trail: '#trailGrid .trcell', nback: '#nbYes, #nbNo', pattern: '#ptGrid .pt-tile' };
-    var W5_LANG = ['ko', 'en', 'de'];
-    var w5bad = [], w4bad = [], w5focus = {}, w5count = 0, w4count = 0, w4gsub = {};
-    var W5_SUB_GAMES = { diff: 1, speed: 1, trail: 1, nback: 1, pattern: 1 };
-    for (var w5ci = 0; w5ci < W5_CFG.length; w5ci++) {
-      var w5cfg = W5_CFG[w5ci];
-      for (var w5li = 0; w5li < W5_LANG.length; w5li++) {
-        var w5la = W5_LANG[w5li];
-        window.__qerr.length = 0;
-        var W5 = await fresh(w5cfg.opt, w5cfg.w, w5cfg.h, w5la);
-        var d5 = W5.document;
-        W5.eval("lbIsConfigured = function () { return false; };");
-        var w5langBad = [];
-        for (var w5gi = 0; w5gi < GAMES.length; w5gi++) {
-          var w5g = GAMES[w5gi];
-          var w5open = await openGameQuick(W5, w5g, d5);
-          if (w5g === 'speed') await waitFor(function () { return !!d5.querySelector('#spAnswer .sp-shape-btn'); }, 4500, 60);
-          else if (w5g === 'digits') await waitFor(function () { return !!d5.getElementById('digitPad'); }, 1200, 60);
-          else if (w5g === 'words') await waitFor(function () { return !!d5.getElementById('wOk'); }, 4000, 60);
-          else if (w5g === 'pattern') await waitFor(function () { return W5.eval('ptInput') === true; }, 4000, 60);
-          await sleep(120);
-          var w5m = JSON.parse(W5.eval("(function(){ var vw = innerWidth, vh = innerHeight; var gs = document.getElementById('gameScreen'); function linesOf(el){ try { var rng = document.createRange(); rng.selectNodeContents(el); var rs = rng.getClientRects(); var tops = []; for (var i = 0; i < rs.length; i++) { if (rs[i].width < 1 || rs[i].height < 1) continue; var f = false; for (var j = 0; j < tops.length; j++) if (Math.abs(tops[j] - rs[i].top) < 4) f = true; if (!f) tops.push(rs[i].top); } return tops.length; } catch (e) { return 0; } } function R(el){ var r = el.getBoundingClientRect(); return { t: Math.round(r.top*10)/10, b: Math.round(r.bottom*10)/10, l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width*10)/10, h: Math.round(r.height*10)/10 }; } var out = { vw: vw, vh: vh, over: gs.scrollWidth - gs.clientWidth, pageOver: document.documentElement.scrollWidth - vw }; var lab = document.getElementById('gameLabelText'); var lr = R(lab); out.label = { t: lr.t, b: lr.b, l: lr.l, r: lr.r, sw: lab.scrollWidth, cw: lab.clientWidth, lines: linesOf(lab) }; var hint = document.querySelector('#gameAlt .alt-hint'); var hr = hint ? R(hint) : null; out.hint = hr ? { t: hr.t, b: hr.b, over: hint.scrollWidth - hint.clientWidth } : null; var ctls = Array.prototype.slice.call(document.querySelectorAll(" + JSON.stringify(W5_CTL[w5g]) + ")); out.ctl = { n: ctls.length, allIn: ctls.length > 0 && ctls.every(function(x){ var r = x.getBoundingClientRect(); return r.top >= -0.5 && r.bottom <= vh + 0.5 && r.left >= -0.5 && r.right <= vw + 0.5; }), minH: ctls.length ? Math.round(Math.min.apply(null, ctls.map(function(x){ return x.getBoundingClientRect().height; })) * 10) / 10 : 0, minW: ctls.length ? Math.round(Math.min.apply(null, ctls.map(function(x){ return x.getBoundingClientRect().width; })) * 10) / 10 : 0, lastB: ctls.length ? Math.round(Math.max.apply(null, ctls.map(function(x){ return x.getBoundingClientRect().bottom; })) * 10) / 10 : 0 }; var mg = document.getElementById('memoryGrid'); out.mem = mg ? (function(){ var r = mg.getBoundingClientRect(); return { t: Math.round(r.top), b: Math.round(r.bottom), n: mg.children.length }; })() : null; var foc = document.getElementById('gameFocus'), fsub = foc ? foc.querySelector('.gf-sub') : null; var fr = foc ? R(foc) : null; var alt = document.getElementById('gameAlt'); out.focus = foc ? { t: fr.t, b: fr.b, l: fr.l, r: fr.r, h: fr.h, sw: foc.scrollWidth, cw: foc.clientWidth, lines: linesOf(foc), subDisp: fsub ? getComputedStyle(fsub).display : '', main: (foc.innerText || '').replace(/\\s+/g, ' ').trim().replace(fsub ? (fsub.innerText || '').replace(/\\s+/g, ' ').trim() : '\\u0000', '').trim().slice(0, 80), afterAlt: !!(alt && (alt.compareDocumentPosition(foc) & 4)) } : null; var clip = [], overT = []; var all = gs.querySelectorAll('#gameView *'); for (var i = 0; i < all.length; i++) { var e = all[i]; if (e.closest && (e.closest('.gpicks') || e.closest('svg'))) continue; var r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue; var cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') continue; var cls = String(e.getAttribute('class') || e.tagName); if (r.right > vw + 1 || r.left < -1) clip.push(cls.slice(0, 26) + ':' + Math.round(r.left) + '..' + Math.round(r.right)); if (e.scrollWidth > e.clientWidth + 1 && /(alt-hint|game-label|g-chip|wcell|calc-btn|swbtn|sp-shape-btn|game-btn|mcard)/.test(cls)) overT.push(cls.slice(0, 26) + ':' + (e.scrollWidth - e.clientWidth)); } out.clip = clip.slice(0, 6); out.overT = overT.slice(0, 6); return JSON.stringify(out); })()"));
-          w5count++;
-          var w5p = [];
-          if (!w5open) w5p.push('notOpen');
-          if (w5m.over > 1 || w5m.pageOver > 1) w5p.push('overflow=' + w5m.over + '/' + w5m.pageOver);
-          if (w5m.label.lines > 2) w5p.push('labelLines=' + w5m.label.lines);
-          if (w5m.label.sw > w5m.label.cw + 1) w5p.push('labelOver=' + (w5m.label.sw - w5m.label.cw));
-          if (w5m.label.t < 0 || w5m.label.b > w5m.vh) w5p.push('labelOut=' + w5m.label.t + '..' + w5m.label.b);
-          if (!w5m.hint || w5m.hint.t >= w5m.vh || w5m.hint.over > 1) w5p.push('hint=' + JSON.stringify(w5m.hint));
-          if (w5m.ctl.n === 0) w5p.push('noCtl');
-          else {
-            if (!w5m.ctl.allIn) w5p.push('ctlOut(lastB=' + w5m.ctl.lastB + '/' + w5m.vh + ')');
-            if (w5m.ctl.minH < 43.9) w5p.push('ctlH=' + w5m.ctl.minH);
-            if (w5m.ctl.minW < 43.9) w5p.push('ctlW=' + w5m.ctl.minW);
-          }
-          if (w5m.mem && w5m.mem.b > w5m.vh + 0.5) w5p.push('memGridOut=' + w5m.mem.b);
-          if (w5m.clip.length) w5p.push('clip=' + w5m.clip.join(','));
-          if (w5m.overT.length) w5p.push('textOver=' + w5m.overT.join(','));
-          if (w5p.length) { w5bad.push(w5cfg.n + ' ' + w5la + ' ' + w5g + ': ' + w5p.join(' | ')); w5langBad.push(w5g + ': ' + w5p.join(' | ')); }
-          // #gameFocus
-          var fo = w5m.focus;
-          if (!fo) { w4bad.push(w5cfg.n + ' ' + w5la + ' ' + w5g + ': noFocus'); }
-          else if (w5cfg.triple) {
-            w4count++;
-            var f4 = [];
-            if (fo.subDisp !== 'none') f4.push('subShown=' + fo.subDisp);
-            if (fo.lines > 3) f4.push('lines=' + fo.lines);
-            if (fo.sw > fo.cw + 1) f4.push('over=' + (fo.sw - fo.cw));
-            if (fo.l > -1 || fo.r > w5m.vw + 1) f4.push('xOut=' + fo.l + '..' + fo.r);
-            if (!fo.afterAlt) f4.push('notAfterBoard');
-            if (f4.length) { w4bad.push(w5cfg.n + ' ' + w5la + ' ' + w5g + ': ' + f4.join(' | ')); w5langBad.push('focus ' + w5g + ': ' + f4.join(' | ')); }
-            w5focus[w5la + '_' + w5g] = 'L' + fo.lines + (fo.t < w5m.vh ? '' : '(below fold)');
-          } else {
-            if (fo.subDisp === 'none' && W5_SUB_GAMES[w5g]) w4bad.push(w5cfg.n + ' ' + w5la + ' ' + w5g + ': gf-sub hidden at 390');
-            if (W5_SUB_GAMES[w5g]) w4gsub[w5la + '_' + w5g] = fo.subDisp !== 'none';
-          }
-          W5.clearGameTimers();
-        }
-        ck('audit135 W5 ' + w5cfg.n + ' ' + w5la + ': all 12 games open with the game name, target hint, and EVERY answer control fully inside the first screen (no scroll) — 44px+ hit targets, no horizontal clipping', w5langBad.length === 0 && window.__qerr.length === 0, w5langBad.slice(0, 6).join(' || ') + ' q=' + window.__qerr.slice(0, 1).join(''));
-        window.__qerr.length = 0;
-        W5.closeGames(); await sleep(50);
-      }
-    }
-    ck('audit135 W5 12 games × 3 languages × (320×568 삼중 + 390 라이트) = ' + w5count + ' openings: every answer control in the first screen', w5count === 72 && w5bad.length === 0, w5bad.slice(0, 8).join(' || '));
-    ck('audit135 W4 320×568 삼중 #gameFocus (ko·en·de, ' + w4count + ' games): research parenthetical (.gf-sub) hidden, core area text in ≤3 lines, no horizontal overflow, sits right after the board', w4count === 36 && w4bad.length === 0, w4bad.slice(0, 8).join(' || '));
-    var w4gsOk = Object.keys(w4gsub).length === 15 && Object.keys(w4gsub).every(function (k) { return w4gsub[k] === true; });
-    ck('audit135 W4b 390×844: the parenthetical research note (.gf-sub) is still visible for the 5 sourced games (diff · speed · trail · nback · pattern) in ko·en·de — only the tiny triple view hides it', w4gsOk, JSON.stringify(w4gsub));
-    ck('audit135 W4 (info) #gameFocus line count per game at 320×568 삼중: ' + JSON.stringify(w5focus), true, '');
-    window.__qerr.length = 0;
-    ck('audit135: no console errors across the v135 section (W1–W5)', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
+    await runW135();
 
     finish('audit135');
   }
@@ -4959,6 +5047,7 @@
       else if (mode === 'sweep135') await runSweep135();
       else if (mode === 'shot135') await runShot135();
       else if (mode === 'diag135') await runDiag135();
+      else if (mode === 'w135') await runW135();
       else if (mode === 'uxperf') await runUxPerf();
       else if (mode === 'layout') await runLayout();
       else if (mode === 'docs') await runDocs();
