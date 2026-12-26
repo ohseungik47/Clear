@@ -1807,8 +1807,10 @@
     var btop = bxr ? dt.elementFromPoint(bxr.left + bxr.width / 2, bxr.top + bxr.height / 2) : null;
     var barR = bar2 ? bar2.getBoundingClientRect() : null;
     var barBg = bar2 ? Wt.getComputedStyle(bar2).backgroundColor : '';
-    var barOp = a129Rgb(barBg) && a129Rgb(barBg).a >= 0.999;
-    ck('audit129 B3 game screen 320 triple: sticky opaque .gs-bar stays at the top after scrolling #gameScreen; close button hit-testable', !!bx2 && !!btop && (btop === bx2 || bx2.contains(btop)) && Math.abs(barR.top) <= 1.5 && barOp, 'top=' + Math.round(barR ? barR.top : -1) + ' bg=' + barBg + ' hit=' + (btop === bx2));
+    var barBf = bar2 ? (Wt.getComputedStyle(bar2).backdropFilter || Wt.getComputedStyle(bar2).webkitBackdropFilter || '') : '';
+    // .gs-bar is the app's glass sticky bar (82% bg + blur) — same family as the sticky .daynav, not a floating button
+    var barOp = !!(a129Rgb(barBg) && a129Rgb(barBg).a >= 0.8 && /blur\(/.test(barBf));
+    ck('audit129 B3 game screen 320 triple: glass sticky .gs-bar (82% bg + blur) stays at the top after scrolling #gameScreen; close button hit-testable', !!bx2 && !!btop && (btop === bx2 || bx2.contains(btop)) && Math.abs(barR.top) <= 1.5 && barOp, 'top=' + Math.round(barR ? barR.top : -1) + ' bg=' + barBg + ' bf=' + barBf + ' hit=' + (btop === bx2));
     Wt.eval("openLeaderboard('memory', 'mine')"); await sleep(520);
     var lbX = dt.getElementById('lbClose'), lbBody = dt.querySelector('#lbModal .lb-body'), lbTop = dt.querySelector('#lbModal .lb-top');
     var lbBodyX = lbBody || dt.querySelector('#lbModal .lb-sheet');
@@ -1878,6 +1880,21 @@
     var lbm = dc.getElementById('lbModal');
     ck('audit129 C5 closeLeaderboard() while a refresh is pending: modal stays closed and late rows do not pull focus into it', !lbm.classList.contains('open') && !lbm.contains(dc.activeElement), 'open=' + lbm.classList.contains('open') + ' active=' + focusName());
     Wc.eval('closeGames()'); await sleep(200);
+
+    // E4 — lbRecordSent records under the nickname captured before submit (mid-flight nickname edit)
+    Wc.eval("localStorage.removeItem('mindgarden_lb_sent'); setNickname('테스터'); window.__ctl.submitDelay = 140; window.__ctl.topDelay = 60; openGames(); openLeaderboard('stroop', 'global')"); await sleep(460);
+    var subE = dc.querySelector('#lbMyRank .lb-btn.primary');
+    var okSubE = !!subE && /지금 등록/.test(subE.textContent);
+    if (subE) subE.focus();
+    startSample();
+    Wc.eval("document.querySelector('#lbMyRank .lb-btn.primary').click()"); await sleep(30);
+    Wc.eval("setNickname('바뀐이름')");
+    await sleep(640); var sE = stopSample();
+    var sentMap = Wc.eval("localStorage.getItem('mindgarden_lb_sent')") || '{}';
+    var sentObj = {}; try { sentObj = JSON.parse(sentMap); } catch (e) {}
+    ck('audit129 E4 lbRecordSent: a nickname edited mid-submit still records under the submitted nickname (테스터:stroop:normal = 5), not the new one', okSubE && sentObj['테스터:stroop:normal'] === 5 && sentObj['바뀐이름:stroop:normal'] === undefined, sentMap.slice(0, 120));
+    ck('audit129 E4 submit with mid-flight nickname change: focus never drops to body', sE.indexOf('BODY') < 0 && inModal(), 'samples=' + sE.slice(0, 6).join(',') + '… end=' + focusName());
+    Wc.eval("setNickname('테스터'); window.__ctl.submitDelay = 50; closeLeaderboard(); closeGames();"); await sleep(200);
 
     // =====================================================================
     // D. routRemain + pause/resume accessibility
@@ -1976,20 +1993,6 @@
     ck('audit129 E3 resetAll with saveStore() false: shows the storage-failure toast instead of 모두 지웠어요', tstE.indexOf('모두 지웠어요') < 0 && tstE.indexOf('저장하지 못했어요') >= 0, tstE.replace(/\s+/g, ' ').slice(0, 90));
     We.eval("saveStore = window.__origSaveStore;");
 
-    // E4 — lbRecordSent records under the nickname captured before submit (mid-flight nickname edit)
-    Wc.eval("localStorage.removeItem('mindgarden_lb_sent'); setNickname('테스터'); window.__ctl.submitDelay = 140; window.__ctl.topDelay = 60; openGames(); openLeaderboard('stroop', 'global')"); await sleep(460);
-    var subE = dc.querySelector('#lbMyRank .lb-btn.primary');
-    var okSubE = !!subE && /지금 등록/.test(subE.textContent);
-    if (subE) subE.focus();
-    startSample();
-    Wc.eval("document.querySelector('#lbMyRank .lb-btn.primary').click()"); await sleep(30);
-    Wc.eval("setNickname('바뀐이름')");
-    await sleep(640); var sE = stopSample();
-    var sentMap = Wc.eval("localStorage.getItem('mindgarden_lb_sent')") || '{}';
-    var sentObj = {}; try { sentObj = JSON.parse(sentMap); } catch (e) {}
-    ck('audit129 E4 lbRecordSent: a nickname edited mid-submit still records under the submitted nickname (테스터:stroop:normal = 5), not the new one', okSubE && sentObj['테스터:stroop:normal'] === 5 && sentObj['바뀐이름:stroop:normal'] === undefined, sentMap.slice(0, 120));
-    ck('audit129 E4 submit with mid-flight nickname change: focus never drops to body', sE.indexOf('BODY') < 0 && inModal(), 'samples=' + sE.slice(0, 6).join(',') + '… end=' + focusName());
-    Wc.eval("setNickname('테스터'); window.__ctl.submitDelay = 50; closeLeaderboard(); closeGames();"); await sleep(200);
 
     ck('audit129: no console errors across audit scenarios', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
     finish('audit129');
