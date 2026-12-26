@@ -2311,7 +2311,7 @@
       { n: '390 normal', w: 390, h: 844, opt: { theme: 'light' } },
       { n: '390 triple', w: 390, h: 844, opt: { theme: 'dark', easy: true, fs: true } }
     ];
-    function headerCheck(W, d, lang, cfg, view) {
+    async function headerCheck(W, d, lang, cfg, view) {
       var tag = 'hdr131 ' + lang + ' ' + cfg.n + ' ' + view + ':';
       var bar = d.querySelector('#gameScreen .gs-bar');
       var title = bar ? bar.querySelector('.gs-title') : null;
@@ -2319,6 +2319,9 @@
       var sfx = bar ? bar.querySelector('.gs-sfx') : null;
       var xb = bar ? bar.querySelector('.x-close') : null;
       if (!title || !back || !sfx || !xb) { ck(tag + ' bar has title · back · sound · ×', false, 'missing parts'); return; }
+      // v131b: wait for the web fonts to land and for the app's own delayed refit (fitGsTitleSoon 400/1200/2600ms) to settle
+      try { await waitFor(function () { try { return W.document.fonts.status === 'loaded'; } catch (e) { return true; } }, 6000, 80); } catch (ef) {}
+      await waitFor(function () { return title.clientWidth > 0 && title.scrollWidth <= title.clientWidth + 1; }, 4200, 100);
       var tn = v131TitleTextNode(title);
       var info = { lang: lang, cfg: cfg.n, view: view, txt: tn ? String(tn.nodeValue).trim() : '', cls: title.className, fs: v131R2(parseFloat(W.getComputedStyle(title).fontSize)), icoShown: W.getComputedStyle(title.querySelector('.ci') || title).display !== 'none' };
       if (!tn) { ck(tag + ' title has its own text node', false, title.innerHTML.slice(0, 60)); return; }
@@ -2391,9 +2394,9 @@
         var d = W.document;
         try { W.eval("lbIsConfigured = function () { return false; }; readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); };"); } catch (e) {}
         W.eval('openGames()'); await sleep(380);
-        headerCheck(W, d, lang, cfg, 'hub');
+        await headerCheck(W, d, lang, cfg, 'hub');
         W.openGames('stroop'); await sleep(520);
-        headerCheck(W, d, lang, cfg, 'game');
+        await headerCheck(W, d, lang, cfg, 'game');
         W.eval("clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; showResult({ title: L('스테이지 6까지 도전했어요!', 'Reached Stage 6!'), stats: [[L('스테이지 6', 'Stage 6', '关卡 6'), L('최고 기록', 'Best')], [L('14개', '14', '14个'), L('정답', 'Correct')], [fmtDec(24.3, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: true, bench: benchZFor('stroop', { stage: 6 }), challenge: { s: 6 } })");
         await sleep(700);
         var rr = resultCheck(W, d, lang, cfg);
