@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Clear v131 Shot Harness (temporary)</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; }
+  iframe#f { border: 0; display: block; width: 390px; height: 844px; background: #fff; }
+  iframe#d1, iframe#d2 { border: 0; width: 390px; height: 700px; display: block; }
+  #out { font: 12px/1.4 monospace; white-space: pre-wrap; padding: 8px; }
+  body.clean #out { display: none; }
+  body.clean { overflow: hidden; }
+  body.clean #d1, body.clean #d2 { display: none; }
+</style>
+</head>
+<body>
+<iframe id="f" title="qa frame"></iframe>
+<pre id="out">running…</pre>
+<script>
+(function () {
+  var qs = new URLSearchParams(location.search);
+  var mode = qs.get('mode') || 'langfix';
+  if (qs.get('clean') === '1') document.body.classList.add('clean');
+  var f = document.getElementById('f'), out = document.getElementById('out');
+  var lines = [], fails = 0, passes = 0;
+  window.QA = { ready: false, result: null, status: '' };
+  function log(s) { lines.push(s); out.textContent = lines.join('\n'); }
+  function ck(name, cond, info) {
+    if (cond) { passes++; log('PASS ' + name + (info !== undefined && info !== '' ? ' [' + info + ']' : '')); }
+    else { fails++; log('FAIL ' + name + (info !== undefined && info !== '' ? ' [' + info + ']' : '')); }
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  async function waitFor(fn, timeout, step) {
+    var t0 = Date.now();
+    while (Date.now() - t0 < (timeout || 5000)) {
+      var v = false;
+      try { v = fn(); } catch (e) {}
+      if (v) return v;
+      await sleep(step || 40);
+    }
+    return false;
+  }
+  window.__qerr = [];
+  function hook() {
+    try {
+      var w = f.contentWindow; if (!w || w.__h) return; w.__h = 1;
+      w.addEventListener('error', function (ev) { window.__qerr.push('err:' + (ev.message || ev.type)); });
+      w.addEventListener('unhandledrejection', function (ev) { window.__qerr.push('rej:' + ((ev.reason && ev.reason.message) || ev.reason)); });
+      var oe = w.console.error; w.console.error = function () { window.__qerr.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 200)); oe.apply(w.console, arguments); };
+    } catch (e) {}
+  }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function keyFor(off) { var d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function seedStore(full) {
+    var st = {};
+    var SLEEP = [7.0, 7.9, 7.3, 6.8, null, 7.6, 7.4, 8.0, null, 6.5, 7.8, 7.5];
+    var MOOD  = [4, 5, 3, 4, 4, 0, 3, 5, 4, 2, 4, 3];
+    var DIET  = [['leafy', 'berries', 'tea', 'grains', 'fish'], ['leafy', 'veg', 'grains', 'oil', 'fish'], ['leafy', 'tea', 'grains'], ['veg', 'berries', 'nuts', 'seafood'], ['leafy', 'beans', 'poultry'], ['grains', 'fish'], ['berries', 'nuts', 'egg']];
+    for (var off = 11; off >= 0; off--) {
+      var k = keyFor(off);
+      var e = {
+        exercise: [20, 15, 0, 25, 10, 0, 0][off % 7],
+        exerciseTypes: off % 2 ? ['walk'] : ['strength'],
+        diet: DIET[off % DIET.length],
+        social: off % 3 === 0,
+        socialTypes: off % 3 === 0 ? ['family'] : [],
+        cognitive: ['reading', 'puzzle'],
+        health: ['sleep', 'bp', 'mood', 'breath'],
+        games: off % 4 === 0 ? ['memory'] : []
+      };
+      if (SLEEP[off] != null) e.sleepH = SLEEP[off];
+      if (MOOD[off]) e.mood = MOOD[off];
+      st[k] = e;
+    }
+    if (full) {
+      st._habits = [{ id: 'h1', t: '물 2잔 마시기' }, { id: 'h2', t: '아침 산책 10분' }];
+      st._goals = { aerobic: 180, socialDays: 4, diet: 6, cognitive: 3, health: 5 };
+      for (var o2 = 11; o2 >= 0; o2--) { st[keyFor(o2)].custom = o2 % 4 === 0 ? ['h1'] : []; }
+    }
+    return JSON.stringify(st);
+  }
+  function baseLS(lang, seed, opts) {
+    opts = opts || {};
+    var o = { brainfit_lang: lang, ttoryeot_lang: lang, mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: opts.theme || 'light', mindgarden_easy_mode: opts.easy ? '1' : '0' };
+    if (opts.fs) o.mindgarden_prefs = JSON.stringify({ fs: 1, hc: !!opts.hc });
+    if (seed) o.mindgarden_v1 = seedStore(seed === 'full');
+    return o;
+  }
+  function seed(lang, extra, clear) {
+    try { if (clear !== false) localStorage.clear(); } catch (e) {}
+    if (lang) { try { localStorage.setItem('brainfit_lang', lang); localStorage.setItem('ttoryeot_lang', lang); } catch (e) {} }
+    if (extra) Object.keys(extra).forEach(function (k) { if (extra[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, extra[k]); });
+  }
+  function load(w, h, lang, extra, clear) {
+    f.style.width = (w || 390) + 'px'; f.style.height = (h || 844) + 'px';
+    seed(lang, extra, clear);
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error('load timeout')); }, 25000);
+      f.onload = function () { clearTimeout(t); setTimeout(function () { hook(); res(f.contentWindow); }, 420); };
+      f.src = './index.html?qa114=' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    });
+  }
+  function finish(tag) {
+    var st = 'DONE ' + tag + ' pass=' + passes + ' fail=' + fails + ' qerr=' + window.__qerr.length + (window.__qerr.length ? ' :: ' + window.__qerr.slice(0, 4).join(' | ') : '');
+    try { document.title = st; } catch (e) {}
+    log(st);
+    window.QA.ready = true; window.QA.status = st; window.QA.result = { pass: passes, fail: fails, qerr: window.__qerr.slice(0, 8) };
+    window.__done = true;
+  }
+  function norm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+  function captureFillText(W) {
+    W.eval("(function(){ window.__ft = []; var p = CanvasRenderingContext2D.prototype; if (!p.__o) p.__o = p.fillText; p.fillText = function(t){ window.__ft.push(String(t)); return p.__o.apply(this, arguments); }; })()");
+  }
+
+  var L10 = ['ko', 'en', 'zh', 'ja', 'es', 'pt', 'fr', 'de', 'ru', 'hi'];
+  var SLEEP_UNIT = { ko: '시간', en: 'hr', zh: '小时', ja: '時間', es: 'h', pt: 'h', fr: 'h', de: 'Std.', ru: 'ч', hi: 'घंटे' };
+  var DIALOG = { ko: '대화상자', en: 'Dialog', zh: '对话框', ja: 'ダイアログ', es: 'Cuadro de diálogo', pt: 'Caixa de diálogo', fr: 'Boîte de dialogue', de: 'Dialog', ru: 'Диалог', hi: 'डायलॉग' };
+  var GLOBAL = { ko: '전 세계', en: 'Global', zh: '全球', ja: 'グローバル', es: 'Global', pt: 'Global', fr: 'Mondial', de: 'Global', ru: 'Глобальный', hi: 'वैश्विक' };
+
+
+  // ============================================================ mode: shot131 (clean after-screenshots)
+  async function runShot131() {
+    var go = qs.get('go') || 'hub';
+    var lang = qs.get('lang') || 'ko';
+    var theme = qs.get('theme') || 'light';
+    var w0 = parseInt(qs.get('w') || '390', 10), h0 = parseInt(qs.get('h') || '844', 10);
+    var opts = { theme: theme, easy: qs.get('easy') === '1', fs: qs.get('fs') === '1' || qs.get('easy') === '1', hc: qs.get('hc') === '1' };
+    var LS = baseLS(lang, 'full', opts);
+    LS['mindgarden_stats_optout'] = '1';
+    var W = await load(w0, h0, lang, LS);
+    var d = W.document;
+    await sleep(420);
+    try { d.getElementById('swLaterBtn') && d.getElementById('swLaterBtn').click(); } catch (e) {}
+    try { d.documentElement.style.scrollBehavior = 'auto'; } catch (e) {}
+    W.eval("lbIsConfigured = function () { return false; };");
+    W.eval("readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); };");
+    var g = qs.get('g') || 'stroop';
+    if (go === 'hub') {
+      W.openGames(); await sleep(480);
+    } else if (go === 'game') {
+      W.openGames(g);
+      if (g === 'trail') {
+        await waitFor(function () { return !!d.querySelector('#trailGrid .trcell'); }, 6000, 60);
+        await sleep(380);
+        var stg = parseInt(qs.get('stage') || '1', 10);
+        if (stg > 1) { W.eval('trStage = ' + stg + '; buildTrailStage();'); await sleep(420); }
+        if (qs.get('act') === '1') {
+          ['n1', 'l0', 'n2'].forEach(function (k) { var b = d.querySelector('#trailGrid .trcell[data-k="' + k + '"]'); if (b) b.click(); });
+          await sleep(300);
+        }
+      } else if (g === 'diff') {
+        await waitFor(function () { return d.querySelectorAll('#diffGrid .diffcell').length > 0; }, 5000, 60);
+        await sleep(380);
+        var dStg = parseInt(qs.get('stage') || '1', 10);
+        if (dStg > 1) { W.eval('diffStage = ' + dStg + '; diffLock = false; nextDiff();'); await sleep(420); }
+        if (qs.get('act') === '1') {
+          var dcs = Array.prototype.slice.call(d.querySelectorAll('#diffGrid .diffcell'));
+          var hs = dcs.map(function (c) { return c.innerHTML; });
+          var cnt = {}; hs.forEach(function (h) { cnt[h] = (cnt[h] || 0) + 1; });
+          var odd = -1; for (var i = 0; i < hs.length; i++) if (cnt[hs[i]] === 1) odd = i;
+          var wr = dcs.filter(function (_, i) { return i !== odd; });
+          if (wr[0]) wr[0].click();
+          await sleep(520);
+        }
+      } else if (g === 'pattern') {
+        await waitFor(function () { return W.eval('ptInput') === true; }, 8000, 60);
+        await sleep(220);
+        var pStg = parseInt(qs.get('stage') || '1', 10);
+        if (pStg > 1) { W.eval('ptStage = ' + pStg + '; ptLives = 3; ptShow();'); await waitFor(function () { return W.eval('ptInput') === true; }, 6000, 60); await sleep(220); }
+        if (qs.get('act') === '1') {
+          var tg = W.eval('ptTarget.slice()');
+          var pb = Array.prototype.slice.call(d.querySelectorAll('#ptGrid .pt-tile'));
+          for (var pi = 0; pi < tg.length; pi++) { var tb = d.querySelector('#ptGrid .pt-tile[data-i="' + tg[pi] + '"]'); if (tb) { tb.click(); await sleep(60); if (qs.get('miss') === '1' && pi === 0) break; } }
+          if (qs.get('miss') === '1') { var non = pb.filter(function (x) { return tg.indexOf(Number(x.dataset.i)) < 0; })[0]; if (non) non.click(); }
+          await sleep(420);
+        }
+      } else if (g === 'memory') {
+        await sleep(420);
+        if (qs.get('act') === '1') {
+          var mm = W.eval("(function(){ var a=-1,b=-1; for (var i=0;i<gameCards.length;i++) for (var j=i+1;j<gameCards.length;j++) if (gameCards[i].id===gameCards[j].id) { a=i; b=j; break; } return a+'|'+b; })()").split('|');
+          var ca = d.querySelectorAll('#memoryGrid .mcard'); if (ca[+mm[0]]) ca[+mm[0]].click(); await sleep(200); if (ca[+mm[1]]) ca[+mm[1]].click(); await sleep(800);
+        }
+      } else if (g === 'stroop') {
+        await waitFor(function () { return !!d.querySelector('.stroop-word'); }, 8000, 60);
+        await sleep(420);
+        if (qs.get('act') === '1') {
+          var wd = d.querySelector('.stroop-word'); var col = wd ? W.getComputedStyle(wd).color : '';
+          var btns = Array.prototype.slice.call(d.querySelectorAll('#gameAlt .stbtns .swbtn'));
+          var match = btns.filter(function (x) { var dot = x.querySelector('.color-dot'); return dot && W.getComputedStyle(dot).backgroundColor === col; })[0];
+          if (match) match.click(); await sleep(340);
+        }
+      } else { await sleep(parseInt(qs.get('wait') || '4200', 10)); }
+    } else if (go === 'result' || go === 'finish') {
+      W.openGames(g); await sleep(500);
+      W.eval("clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; document.getElementById('gameResult').style.display = 'none'; document.getElementById('gameResult').innerHTML = '';");
+      if (g === 'trail') {
+        W.eval("curGame = 'trail'; trBestBefore = 0; trStart = Date.now() - 42300; trTotalWrong = 2; trStage = 3; finishTrail();");
+      } else if (g === 'diff') {
+        W.eval("curGame = 'diff'; diffBestBefore = 0; diffStart = Date.now() - 52400; diffWrong = 1; diffStage = 11; finishDiff(false);");
+      } else if (g === 'pattern') {
+        W.eval("curGame = 'pattern'; ptBestBefore = 0; ptStart = Date.now() - 33000; ptHits = 12; ptStage = 4; finishPattern(false);");
+      } else if (g === 'memory') {
+        W.eval("curGame = 'memory'; showResult({ title: L('모든 짝을 맞췄어요!', 'All pairs matched!'), stats: [[L('12수', '12 moves', '12步'), L('이동', 'Moves')], [fmt(48), L('시간', 'Time')], [L('12수 · ', '12 moves · ', '12步 · ') + fmt(41), L('최고 기록', 'Best')]], record: true, bench: benchZFor('memory', { moves: 12, sec: 48 }), challenge: { s: 12, t: 48, d: 'normal' } })");
+      } else {
+        W.eval("curGame = 'stroop'; showResult({ title: L('스테이지 6까지 도전했어요!', 'Reached Stage 6!'), stats: [[L('스테이지 6', 'Stage 6', '关卡 6'), L('최고 기록', 'Best')], [L('14개', '14', '14个'), L('정답', 'Correct')], [fmtDec(24.3, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: true, bench: benchZFor('stroop', { stage: 6 }), challenge: { s: 6 } })");
+      }
+      await sleep(1100);
+      try { d.documentElement.style.scrollBehavior = 'auto'; W.eval("document.getElementById('gameScreen').scrollTop = " + (qs.get('scroll') || '0')); } catch (e) {}
+    }
+    if (qs.get('scroll')) { var sv = parseInt(qs.get('scroll'), 10); if (!isNaN(sv)) { try { var gs = d.getElementById('gameScreen'); if (gs && gs.classList.contains('open')) gs.scrollTop = sv; else W.scrollTo(0, sv); } catch (e) {} await sleep(220); } }
+    try { d.querySelectorAll('.toast').forEach(function (t) { t.remove(); }); } catch (e) {}
+    try { d.querySelectorAll('.stage-banner').forEach(function (t) { t.remove(); }); } catch (e) {}
+    var title = 'SHOT131 ' + go + ' ' + g + ' ' + theme + ' ' + lang + ' ' + w0 + 'x' + h0 + (opts.easy ? ' triple' : '');
+    document.title = title;
+    out.style.display = 'none';
+    document.getElementById('f').style.margin = '0';
+    log(title);
+    window.QA.ready = true; window.QA.status = title; window.__done = true;
+  }
+  window.runShot131 = runShot131;
+
+  (async function () {
+    try {
+      await runShot131();
+    } catch (e) {
+      ck('harness exception', false, (e && e.message) || String(e));
+      log((e && e.stack) || '');
+      finish('shot131');
+    }
+  })();
+})();
+</script>
+</body>
+</html>
