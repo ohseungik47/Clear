@@ -4773,7 +4773,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     /* v135: 훈련 영역 줄의 괄호 근거 설명(.gf-sub)은 삼중에서 숨겨요 — 핵심 영역만 보여 줄바꿈 더미(독일어 7줄)를 없앰 (근거는 아래 '왜 이 게임이 도움이 되나요?'에 그대로) */
     html.easy-mode .gscreen #gameFocus .gf-sub, html.fs-large .gscreen #gameFocus .gf-sub { display: none; }
     /* v135: 단어 칸 — 독일어 'Regenschirm'·포르투갈어 'guarda-chuva' 같은 긴 낱말이 칸 안에서 잘리지 않게 글자를 조금 줄이고 하이픈 줄바꿈(칸 높이 44px 이상 유지) → 확인 버튼도 첫 화면 안에 */
-    html.easy-mode .gscreen .wcell, html.fs-large .gscreen .wcell { font-size: 16px !important; padding: 10px 6px !important; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; line-height: 1.15; }
+    html.easy-mode .gscreen .wcell, html.fs-large .gscreen .wcell { font-size: 13.5px !important; padding: 11px 4px !important; white-space: nowrap; line-height: 1.2; }
+    html.easy-mode .gscreen .wgrid, html.fs-large .gscreen .wgrid { gap: 6px; }
     /* v135: 짝 맞추기 16칸 그리드 — 칸 간격을 조금 줄여 마지막 줄이 568px 안에 (칸 크기는 44px 이상) */
     html.easy-mode .gscreen .memory-grid, html.fs-large .gscreen .memory-grid { gap: 7px; max-width: 200px; }
     /* v135: 색깔 맞추기 답 버튼(2×2) 좌우 여백을 줄여 'Yellow' 같은 긴 영어 색 이름도 버튼 안에 여유롭게 */
@@ -4787,6 +4788,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     /* v135: 숫자 기억 키패드 — 버튼 위아래 여백·간격을 줄여 네 줄 전체(확인 ✓ 포함)가 첫 화면 568px 안에 (버튼 46px 이상) */
     html.easy-mode .gscreen .digit-keypad, html.fs-large .gscreen .digit-keypad { gap: 5px; }
     html.easy-mode .gscreen .digit-keypad button, html.fs-large .gscreen .digit-keypad button { padding: 8px 0; font-size: 19px; }
+    html.easy-mode .gscreen .digit-input, html.fs-large .gscreen .digit-input { font-size: 22px; padding: 8px 10px; }
+    html.easy-mode .gscreen .digit-row, html.fs-large .gscreen .digit-row { margin: 2px 0 8px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .stage-banner .sb-combo { animation: none !important; }
