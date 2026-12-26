@@ -4697,14 +4697,17 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .stage-banner .sb-combo { position: relative; display: inline-flex; align-items: center; gap: 4px; margin-top: 5px; padding: 3px 11px 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; line-height: 1.25; letter-spacing: -.01em; color: #3A2600; background: linear-gradient(150deg, #FFF3C4 0%, #FFD166 48%, #F6A723 100%); box-shadow: 0 6px 14px -8px rgba(36, 20, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .75); animation: sbComboIn .42s cubic-bezier(.34, 1.56, .64, 1) .1s both; }
   .stage-banner .sb-combo .ci { width: 15px; height: 15px; vertical-align: 0; flex: none; }
   @keyframes sbComboIn { 0% { opacity: 0; transform: translateY(5px) scale(.78); } 60% { opacity: 1; transform: translateY(-1px) scale(1.06); } 100% { opacity: 1; transform: none; } }
-  /* 2) 결과 카드: 오늘의 미니 목표 달성 / 왕관 획득 축하 필 (한 줄에 나란히, 모자라면 줄바꿈) */
-  .res-ach { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 4px; max-width: 100%; margin: 0 auto 5px; }
+  /* 2) 결과 카드: 오늘의 미니 목표 달성 / 왕관 획득 축하 필 (한 줄에 나란히, 모자라면 줄바꿈)
+        v135: 둘 다 뜨면(.dual) 같은 폭의 두 줄 배지로 가지런히 — 양끝 맞춤·가운데 글자, 줄 간격·위아래 여백 축소로 카드가 화면에 들어와요 */
+  .res-ach { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 4px; max-width: 100%; margin: 0 auto 4px; }
   .res-ach:empty { display: none; }
+  .res-ach.dual { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 2px; }
   .res-ach-pill { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 4px; max-width: 100%; padding: 3px 6px 4px 4px; border-radius: 999px; font-size: 12px; font-weight: 800; line-height: 1.3; letter-spacing: -.02em; word-break: keep-all; overflow-wrap: anywhere; }
   .res-ach-pill .ci { width: 15px; height: 15px; vertical-align: 0; flex: none; }
   .res-ach-pill b { font-family: 'Manrope', 'Noto Sans KR', sans-serif; font-weight: 800; letter-spacing: -.01em; }
   .res-ach-pill.goal { color: #04352F; background: linear-gradient(155deg, #A9F8E8 0%, #5EEAD4 55%, #2DD4BF 100%); border: 1px solid color-mix(in srgb, #14B8A6 58%, transparent); box-shadow: 0 8px 14px -10px #14B8A6, inset 0 1px 0 rgba(255, 255, 255, .6); }
   .res-ach-pill.crown { color: #3A2600; background: linear-gradient(150deg, #FFF3C4 0%, #FFD166 48%, #F2A93B 100%); border: 1px solid color-mix(in srgb, #D99A1E 58%, transparent); box-shadow: 0 8px 14px -10px #D99A1E, inset 0 1px 0 rgba(255, 255, 255, .68); }
+  .res-ach.dual .res-ach-pill { width: 100%; justify-content: center; text-align: center; padding: 2px 9px 2px 9px; line-height: 1.25; }
   /* 3) 벤치마크 칩 줄바꿈: 320px 확대에서 긴 번역(es 'Edad cerebral: entre 35 y 39 años' 등)이 오른쪽에서 잘리지 않게 단어 경계로 줄바꿈 */
   .rb-chip.rb-age { max-width: 100%; white-space: normal; flex-wrap: wrap; justify-content: center; align-items: center; row-gap: 0; }
   .rb-chip.rb-age .rb-age-txt { min-width: 0; max-width: 100%; text-align: center; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.3; }
@@ -4748,8 +4751,24 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html.easy-mode .gscreen .calc-card, html.fs-large .gscreen .calc-card { margin: 6px auto 8px; padding: 16px 14px; }
     html.easy-mode .gscreen .sp-stage.answering, html.fs-large .gscreen .sp-stage.answering { width: min(220px, calc(100vw - 110px), 25vh); }
     html.easy-mode .gscreen .nb-grid, html.fs-large .gscreen .nb-grid { max-width: min(260px, 27vh); gap: 6px; margin: 4px auto 8px; }
-    html.easy-mode .gscreen .nb-answers .game-btn, html.fs-large .gscreen .nb-answers .game-btn { padding: 11px 8px; }
+    html.easy-mode .gscreen .nb-answers .game-btn, html.fs-large .gscreen .nb-answers .game-btn { padding: 10px 8px; }
     html.easy-mode .gscreen .stbtns.cols2, html.fs-large .gscreen .stbtns.cols2 { gap: 8px; }
+    /* v135: 아주 작은 화면(≤360×600) 삼중 — 빠른 암산 답 버튼 3개를 한 줄로(모두 첫 화면 568px 안) · 수식 카드/타이머 여백 축소
+       (버튼 높이·대비는 그대로: HTMLeasy .game-btn 최소 52px, calc-btn 굵은 21px 숫자) */
+    html.easy-mode .gscreen .calc-timer, html.fs-large .gscreen .calc-timer { margin-bottom: 6px; }
+    html.easy-mode .gscreen .calc-card, html.fs-large .gscreen .calc-card { margin: 4px auto 6px; padding: 12px 14px; }
+    html.easy-mode .gscreen .calc-card .calc-expr, html.fs-large .gscreen .calc-card .calc-expr { line-height: 1.15; }
+    html.easy-mode .gscreen .stbtns:has(.calc-btn), html.fs-large .gscreen .stbtns:has(.calc-btn) { flex-wrap: nowrap; gap: 6px; }
+    html.easy-mode .gscreen .stbtns:has(.calc-btn) .game-btn.calc-btn, html.fs-large .gscreen .stbtns:has(.calc-btn) .game-btn.calc-btn { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; }
+    /* v135: HUD 점수 칩(정답 수)은 답 피드백(+1 칩·초록 버튼)으로 대신하고 자리를 비워 타이머 게임 답 버튼을 첫 화면 안에.
+       nback 진행 숫자 칩도 진행 막대로 대신 (같은 정보가 막대에 있어요) */
+    html.easy-mode .gscreen .g-hud .g-score, html.fs-large .gscreen .g-hud .g-score, html.easy-mode .gscreen .g-hud .g-prog, html.fs-large .gscreen .g-hud .g-prog { display: none; }
+    html.easy-mode .gscreen .nb-grid, html.fs-large .gscreen .nb-grid { max-width: min(260px, 23vh); }
+    /* v135: 독일어 긴 합성어(Peripheres…Verarbeitungsgeschwindigkeit)가 좁은 줄에서 오른쪽으로 잘리지 않게 하이픈·아무데서나 줄바꿈 */
+    html.easy-mode .gscreen #gameLabelText, html.fs-large .gscreen #gameLabelText, html.easy-mode .gscreen #gameFocus, html.fs-large .gscreen #gameFocus { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
+    /* v135: 훈련 영역 줄의 괄호 근거 설명(.gf-sub)은 삼중에서 숨겨요 — 핵심 영역만 보여 줄바꿈 더미(독일어 7줄)를 없앰 (근거는 아래 '왜 이 게임이 도움이 되나요?'에 그대로) */
+    html.easy-mode .gscreen #gameFocus .gf-sub, html.fs-large .gscreen #gameFocus .gf-sub { display: none; }
+    html.easy-mode .gscreen .wcell, html.fs-large .gscreen .wcell { font-size: 16px !important; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; line-height: 1.05; }
   }
   @media (prefers-reduced-motion: reduce) {
     .stage-banner .sb-combo { animation: none !important; }
@@ -6770,7 +6789,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const crownNew = masterSnap === 0 && crownAfter > 0;
     const goalHit = doneBefore < HUB_GOAL && doneCount >= HUB_GOAL;
     const achHtml = (goalHit || crownNew)
-      ? '<div class="res-ach">' +
+      ? '<div class="res-ach' + (goalHit && crownNew ? ' dual' : '') + '">' +
           (goalHit ? '<span class="res-ach-pill goal">' + ciIcon('target') + '<span>' + L('오늘 미니 목표 달성!', 'Today’s mini goal complete!', '今日小目标达成！') + ' <b>' + HUB_GOAL + '/' + HUB_GOAL + '</b></span></span>' : '') +
           (crownNew ? '<span class="res-ach-pill crown">' + ciIcon('crown') + '<span>' + L('왕관 획득!', 'Crown unlocked!', '获得王冠！') + ' · ' + pctText(crownAfter, false) + '</span></span>' : '') +
         '</div>'
@@ -8397,7 +8416,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     alt.style.display = mem ? 'none' : 'block';
     alt.innerHTML = '';
     document.getElementById('gameLabelText').textContent = L(GAME_META[g].ko, GAME_META[g].en, GAME_META[g].zh);
-    document.getElementById('gameFocus').innerHTML = icoEmoji(L('🎯 훈련 영역: ', '🎯 Training: ')) + FOCUS[g];
+    /* v135: 괄호 안 근거 설명은 .gf-sub 로 분리 — 320×568 삼중(작은 화면·큰 글자)에서는 핵심 영역만 보여요 (근거는 '왜 이 게임이 도움이 되나요?'에 그대로) */
+    { const fRaw = FOCUS[g] || ''; const fM = fRaw.match(/^([\s\S]*?)\s*([(（][\s\S]*)$/);
+      document.getElementById('gameFocus').innerHTML = icoEmoji(L('🎯 훈련 영역: ', '🎯 Training: ')) + (fM ? fM[1] + ' <span class="gf-sub">' + esc(fM[2]) + '</span>' : fRaw); }
     const noteEl = document.getElementById('gameNote');
     if (noteEl) {
       const nt = GAME_NOTE[g] || '', nb = document.getElementById('gameNoteBody');
@@ -8433,7 +8454,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     // v116: 1~4스테이지 완료 때마다 best를 저장하므로, 시작 시점의 이전 최고를 따로 기억해 '첫 기록'을 정확히 판정
     if (!keepStart) schBestBefore = (getBestRec('touch') || {}).stage || 0;
     const st = TOUCH_STAGES[schStage - 1];
-    schNext = 1; schCombo = 0; schLast = 0; comboReset();
+    /* v135: 스테이지가 올라갈 때(keepStart)는 연속 콤보를 이어가요 — 방금 배너의 'N콤보 유지!'가 사실이 되도록(새 게임은 그대로 0으로 초기화) */
+    schNext = 1;
+    if (!keepStart || schStage <= 1) { schCombo = 0; schLast = 0; comboReset(); }
     if (!keepStart || !schStart) schStart = Date.now();
     if (schTimer) { clearInterval(schTimer); schTimer = null; }
     schTimer = setInterval(() => { const el = document.getElementById('schTime'); if (el) setText(el, fmtDec((Date.now() - schStart) / 1000, 1)); }, 100);
@@ -8449,6 +8472,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '<div class="g-progress"><i id="touchBar"></i></div>' +
       '<p class="alt-hint">' + L('1부터 ' + st.total + '까지 빠르게 순서대로 누르세요', 'Tap 1 to ' + st.total + ' in order, as fast as you can', '按1到' + st.total + '的顺序快速点击') + ' · ' + st.label + '</p>' +
       '<div class="num-grid" id="schGrid" style="grid-template-columns:repeat(' + st.cols + ',1fr)"></div>';
+    { const ccK = document.getElementById('touchComboChip'), cbK = document.getElementById('touchCombo'); if (keepStart && schCombo >= 2 && ccK && cbK) { ccK.style.display = ''; cbK.textContent = '×' + schCombo; } }
     const g = document.getElementById('schGrid');
     shuffle(Array.from({ length: st.total }, (_, i) => i + 1)).forEach(v => {
       const b = document.createElement('button');
@@ -8729,7 +8753,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     return '<div class="g-hud">' +
       '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + stStage + '</b></span>' +
       heartChipHtml(stLives, 3) +
-      '<span class="g-chip">' + L('정답', 'Correct') + ' <b id="stScoreEl">' + stScore + '</b></span>' +
+      '<span class="g-chip g-score">' + L('정답', 'Correct') + ' <b id="stScoreEl">' + stScore + '</b></span>' +
       '<span class="g-chip g-streak">' + ciIcon('fire') + '' + L('연속', 'Streak', '连击') + ' <b>' + stStreak + '</b></span>' +
       // v130: 이 스테이지의 몇 번째 문제인지 HUD 칩으로 또렷하게 (힌트 문장 끝의 작은 1/3과 함께)
       '<span class="g-chip g-round">' + L('문제', 'Question', '题目') + ' <b>' + (Math.min(stQ, 2) + 1) + '/3</b></span>' +
@@ -9076,7 +9100,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     return '<div class="g-hud">' +
       '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + calcStage + '</b></span>' +
       heartChipHtml(calcLives, 3) +
-      '<span class="g-chip">' + L('정답', 'Correct') + ' <b id="calcScoreEl">' + calcOk + '</b></span>' +
+      '<span class="g-chip g-score">' + L('정답', 'Correct') + ' <b id="calcScoreEl">' + calcOk + '</b></span>' +
       '<span class="g-chip g-streak">' + ciIcon('fire') + '' + L('연속', 'Streak', '连击') + ' <b>' + calcStreak + '</b></span>' +
       // v130: 이 스테이지의 몇 번째 문제인지 HUD 칩으로 또렷하게
       '<span class="g-chip g-round">' + L('문제', 'Question', '题目') + ' <b>' + (Math.min(calcQ, 2) + 1) + '/3</b></span>' +
@@ -9198,7 +9222,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     return '<div class="g-hud">' +
       '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + Math.min(spStage, SP_MAX) + '/' + SP_MAX + '</b></span>' +
       heartChipHtml(spLives, 3) +
-      '<span class="g-chip">' + L('정답', 'Correct') + ' <b id="spCorrectEl">' + spCorrect + '</b></span>' +
+      '<span class="g-chip g-score">' + L('정답', 'Correct') + ' <b id="spCorrectEl">' + spCorrect + '</b></span>' +
       '<span class="g-chip">' + L('표시 시간', 'Flash', '显示时间') + ' <b>' + fmtDec(fl / 1000, 2) + L('초', 's') + '</b></span>' +
       (dist ? '<span class="g-chip">' + L('방해 표시', 'Distractors', '干扰标记') + ' <b>' + dist + '</b></span>' : '') +
       '<span class="g-chip">' + ciIcon('timer') + ' ' + L('시간', 'Time') + ' <b id="gTimer">0.0</b></span>' +
@@ -9449,8 +9473,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + Math.min(nbStage, NB_STAGES.length) + '/' + NB_STAGES.length + '</b></span>' +
       heartChipHtml(nbLives, 3) +
       '<span class="g-chip">' + ciIcon('repeat') + '' + L('기억 간격', 'Gap', '间隔') + ' <b>' + st.n + '</b></span>' +
-      '<span class="g-chip">' + L('진행', 'Progress', '进度') + ' <b id="nbProg">' + done + '/' + st.trials + '</b></span>' +
-      '<span class="g-chip">' + L('정답', 'Correct', '正确') + ' <b id="nbHits">' + nbHits + '</b></span>' +
+      '<span class="g-chip g-prog">' + L('진행', 'Progress', '进度') + ' <b id="nbProg">' + done + '/' + st.trials + '</b></span>' +
+      '<span class="g-chip g-score">' + L('정답', 'Correct', '正确') + ' <b id="nbHits">' + nbHits + '</b></span>' +
       '</div><div class="g-progress"><i style="width:' + Math.round(done / st.trials * 100) + '%"></i></div>';
   }
   function nbMakeSeq(n, trials) {
