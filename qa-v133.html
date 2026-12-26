@@ -2439,6 +2439,7 @@
     var dP = WP.document;
     WP.eval("lbIsConfigured = function () { return false; };");
     await sleep(260);
+    ck('audit133 P0 the frame runs the current index build (pbNum + decText + gameMasterPct present — not a stale SW shell)', WP.eval("typeof pbNum === 'function' && typeof decText === 'function' && typeof gameMasterPct === 'function'") === true, 'pbNum=' + WP.eval("typeof pbNum"));
     var pNew = v133PbCase(WP, dP, "{ kind: 'stage', cur: 8, prev: 6 }");
     ck('audit133 P1 new stage: +2 stage delta chip — mint .res-pb.new with icon, text "최고 기록보다 +2 스테이지!", placed between stats and bench, no overflow', !!pNew && /\bnew\b/.test(pNew.cls) && pNew.text === '최고 기록보다 +2 스테이지!' && pNew.ico && pNew.over <= 1 && pNew.afterStats && pNew.beforeBench, JSON.stringify(pNew));
     ck('audit133 P1 new chip text contrast >= 4.5:1 (' + (pNew ? pNew.ctr : 'n/a') + ')', !!pNew && pNew.ctr >= 4.5, pNew ? 'ctr=' + pNew.ctr : 'missing');
@@ -3965,6 +3966,9 @@
       if (qs.get('fresh') === '1' && sessionStorage.getItem('__v133fresh') !== '1') {
         sessionStorage.setItem('__v133fresh', '1');
         try { await v133ResetSw(); } catch (e) {}
+        try { await fetch('./index.html', { cache: 'reload' }); } catch (e) {}
+        try { await fetch('./sw.js', { cache: 'reload' }); } catch (e) {}
+        try { var __L8 = ['de', 'es', 'fr', 'pt', 'ru', 'hi', 'ja', 'zh']; for (var __i8 = 0; __i8 < __L8.length; __i8++) { try { await fetch('./i18n/' + __L8[__i8] + '.js?v=133', { cache: 'reload' }); } catch (e) {} } } catch (e) {}
         location.reload();
         return;
       }
