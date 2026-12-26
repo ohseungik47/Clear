@@ -236,7 +236,7 @@
       }
       await sleep(130);
       // freeze the stage banner + combo pill mid-flight (cancel tracked timers that would advance the stage / remove the banner)
-      W.eval("(function(){ try { gameTimers.forEach(clearTimeout); gameTimers = []; } catch (e) {} try { fxTimers.forEach(clearTimeout); fxTimers = []; } catch (e2) {} try { document.getAnimations().forEach(function (a) { try { a.pause(); a.currentTime = parseInt(qs.get('ct') || '420', 10); } catch (e3) {} }); } catch (e4) {} })()");
+      W.eval("(function(){ try { gameTimers.forEach(clearTimeout); gameTimers = []; } catch (e) {} try { fxTimers.forEach(clearTimeout); fxTimers = []; } catch (e2) {} })()");
       await sleep(100);
     } else if (go === 'start') {
       W.eval("openGames(" + JSON.stringify(g) + ");");
