@@ -1470,6 +1470,7 @@
     return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
   }
   // all gradient color stops in a computed background-image must be opaque (header band must hide text scrolling under it)
+  // (background-color itself is usually transparent because the gradient sits in the background-image layer)
   function a129BgOpaque(cs) {
     var bi = String(cs.backgroundImage || '');
     if (bi.indexOf('gradient(') < 0) return false;
@@ -1481,7 +1482,7 @@
       if (!c || c.a < 0.999) return false;
     }
     var bc = a129Rgb(cs.backgroundColor);
-    if (bc && bc.a < 0.999) return false;
+    if (bc && bc.a > 0.001 && bc.a < 0.999) return false;
     return true;
   }
   // per-line text rects of an element's own text nodes, skipping everything inside skipEl (e.g. the sticky header itself)
@@ -1520,6 +1521,9 @@
     if (card.firstElementChild !== head) out.why.push('head-not-first');
     var cr = card.getBoundingClientRect(), hr = head.getBoundingClientRect(), br = xb.getBoundingClientRect();
     out.cr = cr; out.hr = hr; out.br = br;
+    // the whole card (and its sticky header) must sit inside the viewport — zoom modes used to push 88vh past the screen top
+    if (cr.top < -0.5) out.why.push('card-above-viewport ' + Math.round(cr.top));
+    if (cr.bottom > W.innerHeight + 1) out.why.push('card-below-viewport ' + Math.round(cr.bottom - W.innerHeight));
     if (Math.abs(hr.top - cr.top) > 1.5) out.why.push('head-not-stuck(top ' + Math.round(hr.top - cr.top) + ')');
     if (br.width < 40 || br.height < 40) out.why.push('btn-small');
     if (br.left < cr.left - 1 || br.right > cr.right + 1 || br.top < cr.top - 1 || br.bottom > cr.bottom + 1) out.why.push('btn-outside-card');
@@ -1553,8 +1557,9 @@
       var x = Math.min(Math.max((lines[k].left + lines[k].right) / 2, hr.left + 2), hr.right - 2);
       var y = Math.min(Math.max((lines[k].top + lines[k].bottom) / 2, hr.top + 2), hr.bottom - 2);
       var top = d.elementFromPoint(x, y);
-      if (top && (top === head || head.contains(top))) under++;
-      else if (!(top && (top === xb || xb.contains(top)))) uncovered++;
+      if (!top) { uncovered++; continue; }
+      if (top === head || head.contains(top)) under++;
+      else if (!(top === xb || xb.contains(top))) uncovered++;
     }
     if (uncovered > 0) out.why.push('uncovered-lines ' + uncovered);
     out.linesUnderHead = under;
