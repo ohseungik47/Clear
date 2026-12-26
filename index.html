@@ -3984,8 +3984,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .crs-go { position: relative; overflow: hidden; }
   .crs-item:first-child .crs-go { background: linear-gradient(155deg, color-mix(in srgb, var(--pc) 90%, #000), color-mix(in srgb, var(--pc) 72%, #000)); color: #fff; border-color: transparent; box-shadow: 0 8px 16px -10px var(--pc), inset 0 1px 0 rgba(255, 255, 255, .3); }
   .crs-item:first-child .crs-go:hover { border-color: transparent; color: #fff; filter: brightness(1.06); }
-  .crs-item:first-child .crs-go::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 32%, rgba(255, 255, 255, .44) 50%, transparent 68%); transform: translateX(-130%); animation: ctaSheen 3.6s ease-in-out infinite; }
-  @keyframes ctaSheen { 0%, 58% { transform: translateX(-130%); } 88%, 100% { transform: translateX(130%); } }
+  /* v132: ctaSheen을 transform 이동 대신 배경 위치 이동으로 — 버튼 상자를 벗어나는 변형이 없어 애니메이션 중에도 scrollWidth가 부풀지 않아요 (띠 폭·기울기·주기는 그대로) */
+  .crs-item:first-child .crs-go::after { content: ''; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(105deg, transparent 42.5%, rgba(255, 255, 255, .44) 50%, transparent 57.5%); background-size: 250% 100%; background-repeat: no-repeat; background-position: 100% 0; animation: ctaSheen 3.6s ease-in-out infinite; }
+  @keyframes ctaSheen { 0%, 58% { background-position: 100% 0; } 88%, 100% { background-position: 0% 0; } }
   :root[data-theme="dark"] .crs-item:first-child .crs-go { background: linear-gradient(155deg, color-mix(in srgb, var(--pc) 58%, #000), color-mix(in srgb, var(--pc) 44%, #000)); }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .crs-item:first-child .crs-go { background: linear-gradient(155deg, color-mix(in srgb, var(--pc) 58%, #000), color-mix(in srgb, var(--pc) 44%, #000)); } }
 
@@ -4560,6 +4561,47 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   @media (max-width: 360px) {
     .gscreen .num-grid { gap: 7px; }
     .gscreen .pt-grid { gap: 7px; }
+  }
+  /* =====================================================================
+     v132 · 결과 카드 세로 리듬 · 320 확대 HUD 컴팩션 · 다음 추천 화살표 고정 · 코스 버튼 sheen 정리
+     ===================================================================== */
+  /* 1) 결과 카드 세로 리듬(폰 ≤480px): 보조 동작이 전체 폭 세로 3행이 되며 길어진 카드를 390×844에서 더 편하게 보이도록
+        비상호작용 패딩·여백만 조금 조여요. 버튼은 44px 이상 유지(주 버튼 48px · 보조 행 46px, ≤360px은 44px), 글자 크기·대비는 그대로 */
+  @media (max-width: 480px) {
+    .res-card { padding: 14px 14px 12px; }
+    .res-badge svg { width: 40px; height: 40px; }
+    .res-title { margin: 0 0 8px; line-height: 1.28; }
+    .res-stats { gap: 6px; }
+    .res-stat { padding: 7px 8px; }
+    .res-note { margin-top: 8px; }
+    .res-bench { margin-top: 10px; padding: 8px 12px; }
+    .res-enc { margin-top: 4px; }
+    .res-primary { margin-top: 10px; gap: 7px; }
+    .res-primary .game-btn { min-height: 48px; padding: 9px 12px; }
+    .res-extra { margin-top: 10px; padding-top: 10px; gap: 6px; }
+    .res-rx { padding: 5px 11px; }
+    .res-today { gap: 4px; }
+    .res-extra .res-disc { line-height: 1.4; }
+  }
+  /* 1b) '다음 추천' 긴 게임 이름(독일어 Verarbeitungsgeschwindigkeit 등)이 320px 확대에서도 버튼 밖으로 넘치지 않게 — 단어 경계 유지 + 필요할 때만 단어 안 줄바꿈 */
+  .res-primary .res-next { word-break: keep-all; overflow-wrap: anywhere; }
+  @media (min-width: 361px) and (max-width: 480px) {
+    .gscreen .game-btn.res-act { min-height: 46px; padding: 8px 12px; }
+  }
+  @media (max-width: 360px) {
+    .gscreen .game-btn.res-act { min-height: 44px; }
+  }
+  /* 2) 320px 확대(쉬움·큰 글자 = 줌 1.07~1.16): 게임 화면의 장식 여백·HUD 간격만 조여 판이 첫 화면에 더 들어오게.
+        타일 간격·타일 크기(≥44px 실제 픽셀)와 글자 크기는 건드리지 않아요 */
+  @media (max-width: 360px) {
+    html.easy-mode .gs-bar, html.fs-large .gs-bar { padding-top: calc(8px + env(safe-area-inset-top, 0px)); padding-bottom: 8px; }
+    html.easy-mode .gscreen .game-box, html.fs-large .gscreen .game-box { padding: 12px 10px 14px; }
+    html.easy-mode .gscreen .gpicks, html.fs-large .gscreen .gpicks { margin-bottom: 10px; padding: 5px; }
+    html.easy-mode .gscreen .game-label, html.fs-large .gscreen .game-label { margin-bottom: 8px; font-size: 18px; }
+    html.easy-mode .g-hud, html.fs-large .g-hud { gap: 4px; margin-bottom: 8px; }
+    html.easy-mode .g-chip, html.fs-large .g-chip { padding: 5px 9px; }
+    html.easy-mode .g-progress, html.fs-large .g-progress { height: 8px; margin-bottom: 8px; }
+    html.easy-mode .gscreen .alt-hint, html.fs-large .gscreen .alt-hint { font-size: 13.5px; line-height: 1.4; margin-bottom: 9px; }
   }
 </style>
 <script>
@@ -6505,7 +6547,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '<div class="res-primary">' +
         '<button type="button" class="game-btn primary res-again" onclick="playAgain()">' + L('🔄 다시 하기', '🔄 Play again', '🔄 再玩一次') + '</button>' +
         (nextId
-          ? '<button type="button" class="game-btn res-next" onclick="openGame(\'' + nextId + '\')">' + L('다음 추천 · ', 'Up next · ', '下一个推荐 · ') + L(GAME_META[nextId].ko, GAME_META[nextId].en, GAME_META[nextId].zh) + ' →</button>'
+          ? '<button type="button" class="game-btn res-next" onclick="openGame(\'' + nextId + '\')">' + L('다음 추천 · ', 'Up next · ', '下一个推荐 · ') + L(GAME_META[nextId].ko, GAME_META[nextId].en, GAME_META[nextId].zh) + '\u00A0→</button>'
           : '') +
       '</div>' +
       '<div class="res-extra">' +
