@@ -494,7 +494,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .sheet { display: none; position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.5); align-items: flex-end; justify-content: center; }
   .sheet.open { display: flex; }
   /* v129: 시트 카드 위쪽 여백은 스티키 헤더(.sheet-head)의 안쪽 여백이 맡아요 — 헤더가 카드 맨 위(스크롤포트 top:0)에서 바로 붙어요 */
-  .sheet-card { --sc-pt: 22px; --sc-px: 20px; width: 100%; max-width: 520px; max-height: 88vh; overflow-y: auto; background: var(--bg); border-radius: 24px 24px 0 0; padding: 0 var(--sc-px) calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .sheet-card { --sc-pt: 22px; --sc-px: 20px; width: 100%; max-width: 520px; max-height: var(--sc-mh, 88vh); overflow-y: auto; background: var(--bg); border-radius: 24px 24px 0 0; padding: 0 var(--sc-px) calc(24px + env(safe-area-inset-bottom, 0px)); }
   .sheet-card h3 { font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Pretendard', sans-serif; font-size: 22px; margin: 0 0 6px; }
   .sheet-p { font-size: 14.5px; color: var(--ink-muted); margin: 6px 0 12px; }
   .sheet-btn { width: 100%; padding: 14px; border-radius: 14px; border: 0; background: var(--ink); color: var(--bg); font: inherit; font-size: 16px; cursor: pointer; margin-bottom: 12px; text-align: center; }
@@ -888,7 +888,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
     /* 모달 시트: 데스크톱에서는 중앙 다이얼로그 */
     .sheet { align-items: center; padding: 24px; }
-    .sheet-card { --sc-pt: 28px; --sc-px: 28px; max-width: 640px; border-radius: 28px; max-height: 86vh; padding: 28px 28px calc(28px + env(safe-area-inset-bottom, 0px)); }
+    .sheet-card { --sc-pt: 28px; --sc-px: 28px; --sc-mh: 86vh; max-width: 640px; border-radius: 28px; max-height: 86vh; padding: 28px 28px calc(28px + env(safe-area-inset-bottom, 0px)); }
     .sheet-card h3 { font-size: 24px; }
     .sheet-btn { font-size: 16.5px; }
     .rk-h { font-size: 15px; }
@@ -1327,6 +1327,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
   /* --- 글자 크기(보통/크게): UI 전체를 비율에 맞춰 확대 --- */
   html.fs-large body { zoom: 1.12; }
+  /* v129: 확대(zoom) 모드에서는 시트 카드의 88vh 상한이 배율만큼 커져 카드 위쪽이 화면 밖으로 잘리고 스크롤바가 생겼어요 — 배율로 나눠 화면 안에 들어오게 */
+  html.easy-mode .sheet-card { --sc-mh: calc(88vh / 1.07); }
+  html.fs-large .sheet-card { --sc-mh: calc(88vh / 1.12); }
+  html.easy-mode.fs-large .sheet-card { --sc-mh: calc(88vh / 1.16); }
   html.fs-large .bottombar { width: min(calc(100% - 16px), 560px); }
   html.fs-large .sheet-card { --sc-px: 24px; padding-left: 24px; padding-right: 24px; }
 
