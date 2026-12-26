@@ -2783,8 +2783,9 @@
     // =====================================================================
     var WS = await fresh({ theme: 'light' }, 390, 844, 'ko');
     var dS = WS.document;
-    WS.eval("lbIsConfigured = function () { return false; }; openGames('stroop');");
-    await sleep(420);
+    WS.eval("lbIsConfigured = function () { return false; }; readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; openGames('stroop');");
+    await waitFor(function () { return !!dS.querySelector('.stroop-card .stroop-word'); }, 9000, 60);
+    await sleep(120);
     var s1pre = JSON.parse(WS.eval("(function(){ var sc = document.querySelector('.stroop-card'); var cs = sc ? getComputedStyle(sc, '::before') : null; return JSON.stringify({ card: !!sc, anim: cs ? cs.animationName : '', tf: cs ? cs.transform : '', size: cs ? cs.backgroundSize : '' }); })()"));
     v133ShowPb(WS, "{ kind: 'stage', cur: 8, prev: 6 }");
     await sleep(120);
