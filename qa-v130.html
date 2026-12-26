@@ -123,6 +123,7 @@
   // ============================================================ mode: shot130 (screenshots for before/after)
   function s130Rgb(s) { return s; }
   async function s130Res(W, id) {
+    var d = W.document;
     // sample result card content for a game id (calls the app's real showResult)
     var T = {
       memory: "showResult({ title: L('모든 짝을 맞췄어요!', 'All pairs matched!'), stats: [[L('12수', '12 moves', '12步'), L('이동', 'Moves')], [fmt(48), L('시간', 'Time')], [L('12수 · ', '12 moves · ', '12步 · ') + fmt(41), L('최고 기록', 'Best')]], record: true, bench: benchZFor('memory', { moves: 12, sec: 48 }), challenge: { s: 12, t: 48, d: 'normal' } })",
@@ -130,7 +131,7 @@
       nback: "showResult({ title: L('스테이지 3까지 도전했어요!', 'Reached Stage 3!'), stats: [[L('스테이지 3/5', 'Stage 3/5', '关卡 3/5'), L('최고 기록', 'Best')], [L('21/24개', '21/24', '21/24个'), L('정답', 'Correct')], [fmtDec(62.5, 1) + L('초', 's', '秒'), L('걸린 시간', 'Your time')]], record: true, bench: benchZFor('nback', { stage: 3 }), challenge: { s: 3 } })",
       touch: "showResult({ title: L('5개 스테이지 모두 완료!', 'All 5 stages complete!'), stats: [[L('스테이지 5/5', 'Stage 5/5', '关卡 5/5'), L('달성', 'Cleared')], [fmtDec(58.2, 1) + L('초', 's'), L('걸린 시간', 'Your time')], [L('스테이지 5/5', 'Stage 5/5', '关卡 5/5'), L('최고 기록', 'Best')]], record: true, bench: benchZFor('touch', { sec: 58.2 }), challenge: { s: 58.2, t: 58.2 } })"
     };
-    if (T[id]) { W.eval('curGame=' + JSON.stringify(id) + ';' + T[id]); return true; }
+    if (T[id]) { try { W.clearGameTimers(); } catch (e) {} if (id !== 'memory') { var aEl = d.getElementById('gameAlt'); if (aEl) aEl.innerHTML = ''; } W.eval('curGame=' + JSON.stringify(id) + ';' + T[id]); return true; }
     return false;
   }
   async function runShot130() {
