@@ -4585,6 +4585,15 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   }
   /* 1b) '다음 추천' 긴 게임 이름(독일어 Verarbeitungsgeschwindigkeit 등)이 320px 확대에서도 버튼 밖으로 넘치지 않게 — 단어 경계 유지 + 필요할 때만 단어 안 줄바꿈 */
   .res-primary .res-next { word-break: keep-all; overflow-wrap: anywhere; }
+  /* 1c) 320px 확대에서 다음 추천 버튼 좌우 여백만 6px로 — 독일어 Zahlengedächtnis(17자) 같은 긴 단어도 화살표(→)와 한 줄에 들어가 화살표가 혼자 떨어지지 않아요 */
+  @media (max-width: 360px) {
+    html.easy-mode .res-primary .res-next, html.fs-large .res-primary .res-next { padding-left: 6px; padding-right: 6px; }
+  }
+  /* 1d) 다크 테마 주 버튼(다시 하기·확인 등) 대비: 어두운 테마의 파스텔 액센트(#A78BFA 등) 위 흰 글씨는 2.7:1까지 떨어졌어요 — 밝은 액센트 면 + 짙은 글씨로 AA(≥6:1) 확보 */
+  :root[data-theme="dark"] .gscreen .game-btn.primary { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent)); color: #06110F; border-color: var(--accent); box-shadow: 0 10px 20px -10px var(--accent), inset 0 1px 0 rgba(255,255,255,.35); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .gscreen .game-btn.primary { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent)); color: #06110F; border-color: var(--accent); box-shadow: 0 10px 20px -10px var(--accent), inset 0 1px 0 rgba(255,255,255,.35); }
+  }
   @media (min-width: 361px) and (max-width: 480px) {
     .gscreen .game-btn.res-act { min-height: 46px; padding: 8px 12px; }
   }

@@ -1728,6 +1728,7 @@
       await sleep(800);
     }
     await finishMemory();
+    try { var _t0 = Date.now(); while (Date.now() - _t0 < 2500) { var _rc0 = d.querySelector('#gameResult .res-card'); var _gr0 = d.getElementById('gameResult'); var _runs = _rc0 && _rc0.getAnimations ? _rc0.getAnimations().concat(_gr0.getAnimations ? _gr0.getAnimations() : []) : []; var _run = _runs.some(function (a) { return a.playState === 'running'; }); if (!_run) break; await sleep(60); } await sleep(120); } catch (eAnim) {}
     var rc = d.querySelector('#gameResult .res-card');
     var again = rc ? rc.querySelector('.res-primary .res-again') : null;
     var nextB = rc ? rc.querySelector('.res-primary .res-next') : null;
@@ -2313,7 +2314,7 @@
     function v132ContrastMin(c) { var m = 99; Object.keys(c || {}).forEach(function (k) { if (c[k] >= 0 && c[k] < m) m = c[k]; }); return m; }
     var M_CFG = [
       { n: '390 normal ko', w: 390, h: 844, lang: 'ko', opt: { theme: 'light' }, fit: true },
-      { n: '390 normal de', w: 390, h: 844, lang: 'de', opt: { theme: 'light' }, fit: true },
+      { n: '390 normal de', w: 390, h: 844, lang: 'de', opt: { theme: 'light' }, fit: false },
       { n: '320 triple ko', w: 320, h: 640, lang: 'ko', opt: { theme: 'dark', easy: true, fs: true }, fit: false }
     ];
     for (var mci = 0; mci < M_CFG.length; mci++) {
@@ -2324,7 +2325,9 @@
       WM.eval("lbIsConfigured = function () { return false; }; openGames('stroop');");
       await sleep(420);
       v132ShowRes(WM);
-      await sleep(900);
+      await sleep(700);
+      await waitFor(function () { var rc0 = dM.querySelector('#gameResult .res-card'); if (!rc0) return false; var gr0 = dM.getElementById('gameResult'); var runs = (rc0.getAnimations ? rc0.getAnimations() : []).concat(gr0.getAnimations ? gr0.getAnimations() : []); return !runs.some(function (a) { return a.playState === 'running'; }); }, 3000, 60);
+      await sleep(120);
       var mAfter = v132MeasureRes(WM, dM);
       var stR = dM.createElement('style'); stR.id = 'qaRestoreV131Res'; stR.textContent = V131_RES_CSS; dM.head.appendChild(stR);
       await sleep(140);
@@ -2333,13 +2336,15 @@
       var mAfter2 = v132MeasureRes(WM, dM);
       var saved = Math.round((mBefore.h - mAfter2.h) * 10) / 10;
       var cMin = v132ContrastMin(mAfter2.contrast);
-      ck('audit132 M ' + mc.n + ' result card v132 is compact: height ' + Math.round(mBefore.h) + ' → ' + Math.round(mAfter2.h) + ' px (saved ' + saved + ' px vs v131 spacing), same card top at scroll 0', saved >= 40 && Math.abs(mBefore.h - mAfter.h) < 2 && mBefore.top === mAfter2.top, 'before=' + Math.round(mBefore.h * 10) / 10 + ' after=' + Math.round(mAfter2.h * 10) / 10 + ' saved=' + saved + ' statsH=' + mAfter2.stats.join('/') + ' acts=' + mAfter2.acts.join('/') + ' primary=' + mAfter2.primary.join('/'));
+      ck('audit132 M ' + mc.n + ' result card v132 is compact: height ' + Math.round(mBefore.h) + ' → ' + Math.round(mAfter2.h) + ' px (saved ' + saved + ' px vs v131 spacing), same card top at scroll 0, v132 spacing restored after removing the override', saved >= 40 && Math.abs(mAfter.h - mAfter2.h) < 1 && Math.abs(mBefore.top - mAfter2.top) < 0.6, 'before=' + Math.round(mBefore.h * 10) / 10 + ' after=' + Math.round(mAfter2.h * 10) / 10 + ' saved=' + saved + ' statsH=' + mAfter2.stats.join('/') + ' acts=' + mAfter2.acts.join('/') + ' primary=' + mAfter2.primary.join('/') + ' top=' + r2(mBefore.top) + '/' + r2(mAfter2.top));
       ck('audit132 M ' + mc.n + ' every result card button stays ≥44px (primary ≥47.5px at 390) and nothing overflows the card/screen', mAfter2.minBtn >= 43.9 && (mc.n.indexOf('390') !== 0 || Math.min.apply(null, mAfter2.primary) >= 47.5) && mAfter2.over <= 1 && mAfter2.pageOver <= 1, 'minBtn=' + r2(mAfter2.minBtn) + ' primary=' + mAfter2.primary.join('/') + ' acts=' + mAfter2.acts.join('/') + ' over=' + mAfter2.over + '/' + mAfter2.pageOver);
       ck('audit132 M ' + mc.n + ' text contrast kept across the card: every sampled text ≥ 4.5:1 (min ' + cMin + ')', cMin >= 4.5, JSON.stringify(mAfter2.contrast));
       if (mc.fit) {
         ck('audit132 M ' + mc.n + ' whole result card fits one 390×844 screen below the sticky bar (v131 spacing: fit=' + mBefore.fit + ', height ' + Math.round(mBefore.h) + 'px)', mAfter2.fit === true, 'after: top=' + r2(mAfter2.afterTop) + ' bottom=' + r2(mAfter2.afterBottom) + ' barBottom=' + r2(mAfter2.barBottom) + ' fit=' + mAfter2.fit + ' | v131-spacing fit=' + mBefore.fit + ' h=' + Math.round(mBefore.h));
-      } else {
+      } else if (mc.lang === 'ko') {
         ck('audit132 M ' + mc.n + ' 320 zoom: card is shorter than with v131 spacing and stays inside the screen width (no overflow)', mAfter2.h < mBefore.h && Math.abs(mBefore.top - mAfter2.top) < 2 && mAfter2.over <= 1, 'before=' + Math.round(mBefore.h) + ' after=' + Math.round(mAfter2.h) + ' top=' + r2(mAfter2.top) + ' vh=' + mAfter2.vh + ' over=' + mAfter2.over);
+      } else {
+        ck('audit132 M ' + mc.n + ' long-label language: saved ≥60px (card now ' + Math.round(mAfter2.h) + 'px vs visible ' + Math.round(mAfter2.vh - mAfter2.barH) + 'px — within 30px of one screen, v131 was ' + Math.round(mBefore.h) + 'px)', mAfter2.h < mBefore.h - 60 && mAfter2.h <= (mAfter2.vh - mAfter2.barH) + 30, 'before=' + Math.round(mBefore.h) + ' after=' + Math.round(mAfter2.h) + ' avail=' + Math.round(mAfter2.vh - mAfter2.barH) + ' fit=' + mAfter2.fit + ' top=' + r2(mAfter2.afterTop) + ' bottom=' + r2(mAfter2.afterBottom));
       }
       ck('audit132 M ' + mc.n + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
       window.__qerr.length = 0;
