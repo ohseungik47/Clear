@@ -1935,6 +1935,62 @@
       remKde.textContent + ' ' + remVde.textContent + ' | ' + (dh3 ? dh3.textContent.trim() : 'noh3') + ' | label=' + dk.toFixed(2) + ' chip=' + dn.toFixed(2));
     Wde.eval('closeRoutine()'); await sleep(160);
 
+    // =====================================================================
+    // E. extra surgical v129 fixes (ChatGPT audit overlap): e.repeat · challenge focus · saveStore checks · submitted nickname
+    // =====================================================================
+    var We = await v129LoadLocalized(390, 844, 'ko', v118SeedOpts('ko', { theme: 'light' }));
+    var de = We.document;
+    We.eval("lbIsConfigured = function () { return false; }; readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); };");
+    We.eval("window.__ckClick = 0; (function () { var o = HTMLElement.prototype.click; HTMLElement.prototype.click = function () { window.__ckClick++; return o.apply(this, arguments); }; })();");
+    function ckE() { return Number(We.eval('window.__ckClick') || 0); }
+    function keyE(k, opt) { var init = { key: k, bubbles: true, cancelable: true }; if (opt) for (var p in opt) init[p] = opt[p]; var ev = new We.KeyboardEvent('keydown', init); de.body.dispatchEvent(ev); return ev; }
+    We.eval("openGames('nback')");
+    var tE = Date.now(); while (Date.now() - tE < 5000 && !de.getElementById('nbYes')) await sleep(50);
+    var baseE = ckE();
+    var evRep = keyE('1', { repeat: true });
+    ck('audit129 E1 e.repeat: a held-key repeat on 1 (N-back Match) is ignored — no answer, nothing prevented', !!de.getElementById('nbYes') && ckE() === baseE && evRep.defaultPrevented === false && (de.getElementById('nbFb') || { textContent: '' }).textContent === '', 'clicks=' + (ckE() - baseE) + ' prevented=' + evRep.defaultPrevented);
+    var evFresh = keyE('1');
+    ck('audit129 E1 e.repeat: control — a fresh (non-repeat) keydown right after still answers (1 click, prevented)', ckE() === baseE + 1 && evFresh.defaultPrevented === true, 'clicks=' + (ckE() - baseE) + ' prevented=' + evFresh.defaultPrevented);
+    We.eval('closeGames()'); await sleep(220);
+
+    de.body.focus();
+    We.eval("showChallengeBanner({ g: 'memory', s: 14, d: 'normal', n: '테스터' })"); await sleep(300);
+    var chGo = de.getElementById('chGo');
+    var f1 = de.activeElement === chGo;
+    We.eval('skipChallenge()'); await sleep(240);
+    var activeTab = de.querySelector('.bottombar .tab[aria-pressed="true"]');
+    ck('audit129 E2 skipChallenge (opened from body): banner closes and focus lands on the active bottom tab — never body', f1 && !de.getElementById('challengeBanner') && !!activeTab && de.activeElement === activeTab, 'chGo=' + f1 + ' active=' + (de.activeElement ? (de.activeElement.id || de.activeElement.className || de.activeElement.tagName) : 'null'));
+    var tabEx = de.querySelector('.bottombar .tab[data-tab="exercise"]');
+    if (tabEx) tabEx.focus();
+    We.eval("showChallengeBanner({ g: 'memory', s: 14, d: 'normal', n: '테스터' })"); await sleep(300);
+    var f2 = de.activeElement === de.getElementById('chGo');
+    de.body.dispatchEvent(new We.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(260);
+    ck('audit129 E2 skipChallenge (opened from a focused tab, dismissed with Escape): focus returns to that tab button', f2 && !de.getElementById('challengeBanner') && !!tabEx && de.activeElement === tabEx, 'chGo=' + f2 + ' active=' + (de.activeElement ? (de.activeElement.id || de.activeElement.className || de.activeElement.tagName) : 'null'));
+
+    We.eval("window.__origSaveStore = saveStore; window.confirm = function () { return true; }; saveStore = function () { return false; };");
+    We.eval("document.getElementById('restoreTxt').value = JSON.stringify(store); restoreBackup();");
+    var msgE = We.eval("document.getElementById('sheetMsg').textContent");
+    ck('audit129 E3 restoreBackup with saveStore() false: no false 복원했어요 claim — shows the storage-failure message', typeof msgE === 'string' && msgE.indexOf('복원했어요') < 0 && msgE.indexOf('저장하지 못했어요') >= 0, msgE);
+    We.eval("Array.prototype.slice.call(document.querySelectorAll('.toast')).forEach(function (t) { t.remove(); }); resetAll();");
+    var tstE = Array.prototype.map.call(de.querySelectorAll('.toast'), function (t) { return t.textContent; }).join(' | ');
+    ck('audit129 E3 resetAll with saveStore() false: shows the storage-failure toast instead of 모두 지웠어요', tstE.indexOf('모두 지웠어요') < 0 && tstE.indexOf('저장하지 못했어요') >= 0, tstE.replace(/\s+/g, ' ').slice(0, 90));
+    We.eval("saveStore = window.__origSaveStore;");
+
+    // E4 — lbRecordSent records under the nickname captured before submit (mid-flight nickname edit)
+    Wc.eval("localStorage.removeItem('mindgarden_lb_sent'); setNickname('테스터'); window.__ctl.submitDelay = 140; window.__ctl.topDelay = 60; openGames(); openLeaderboard('stroop', 'global')"); await sleep(460);
+    var subE = dc.querySelector('#lbMyRank .lb-btn.primary');
+    var okSubE = !!subE && /지금 등록/.test(subE.textContent);
+    if (subE) subE.focus();
+    startSample();
+    Wc.eval("document.querySelector('#lbMyRank .lb-btn.primary').click()"); await sleep(30);
+    Wc.eval("setNickname('바뀐이름')");
+    await sleep(640); var sE = stopSample();
+    var sentMap = Wc.eval("localStorage.getItem('mindgarden_lb_sent')") || '{}';
+    var sentObj = {}; try { sentObj = JSON.parse(sentMap); } catch (e) {}
+    ck('audit129 E4 lbRecordSent: a nickname edited mid-submit still records under the submitted nickname (테스터:stroop:normal = 5), not the new one', okSubE && sentObj['테스터:stroop:normal'] === 5 && sentObj['바뀐이름:stroop:normal'] === undefined, sentMap.slice(0, 120));
+    ck('audit129 E4 submit with mid-flight nickname change: focus never drops to body', sE.indexOf('BODY') < 0 && inModal(), 'samples=' + sE.slice(0, 6).join(',') + '… end=' + focusName());
+    Wc.eval("setNickname('테스터'); window.__ctl.submitDelay = 50; closeLeaderboard(); closeGames();"); await sleep(200);
+
     ck('audit129: no console errors across audit scenarios', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
     finish('audit129');
   }
