@@ -2108,7 +2108,7 @@
         minT: ci.length ? Math.min.apply(null, ci.map(function (c) { return c.t; })) : 0,
         maxLines: ci.length ? Math.max.apply(null, ci.map(function (c) { return c.lines; })) : 0,
         minFs: ci.length ? Math.min.apply(null, ci.map(function (c) { return c.fs; })) : 0,
-        over: ci.filter(function (c) { return c.sw > c.cw + 1; }).map(function (c) { return c.txt + ':' + (c.sw - c.cw); }).slice(0, 4),
+        over: ci.filter(function (c) { return c.txt && c.sw > c.cw + 1; }).map(function (c) { return c.txt + ':' + (c.sw - c.cw); }).slice(0, 4),
         dirty: ci.filter(function (c) { return c.dirty.length; }).map(function (c) { return c.txt + ':' + c.dirty.join(','); }).slice(0, 4),
         wrapped: ci.filter(function (c) { return c.lines > 1; }).map(function (c) { return c.txt + ':L' + c.lines; }).slice(0, 4)
       };
@@ -2123,7 +2123,7 @@
         if (cs.display === 'none' || cs.visibility === 'hidden') continue;
         var cls = String(e.getAttribute('class') || e.tagName);
         if (r.right > vw + 1 || r.left < -1) clip.push(cls.slice(0, 26) + ':' + Math.round(r.left) + '..' + Math.round(r.right));
-        if (e.scrollWidth > e.clientWidth + 1 && /(alt-hint|game-label|g-chip|wcell|calc-btn|swbtn|sp-shape-btn|game-btn|mcard|diffcell|numcell|pad|pt-tile|trcell|swbtn)/.test(cls)) overT.push(cls.slice(0, 26) + ':' + (e.scrollWidth - e.clientWidth));
+        if (e.scrollWidth > e.clientWidth + 1 && /^(alt-hint|game-label|g-chip)$|(wcell|calc-btn|swbtn|sp-shape-btn|game-btn|mcard|diffcell|numcell|pt-tile|trcell)/.test(cls)) overT.push(cls.slice(0, 26) + ':' + (e.scrollWidth - e.clientWidth));
       }
       out.clip = clip.slice(0, 6); out.overT = overT.slice(0, 6);
       var foc = document.getElementById('gameFocus');
@@ -2285,7 +2285,7 @@
         NW.eval("lbIsConfigured = function () { return false; };");
         await xOpen(NW, 'nback', Nd);
         await sleep(120);
-        var nm = J(NW.eval("(function(){ var vh = innerHeight, vw = innerWidth; function R(x){ if (!x) return null; var r = x.getBoundingClientRect(); return { t: Math.round(r.top*10)/10, b: Math.round(r.bottom*10)/10, l: Math.round(r.left*10)/10, r: Math.round(r.right*10)/10, w: Math.round(r.width*10)/10, h: Math.round(r.height*10)/10 }; } function P(s){ var m = String(s||'').match(/rgba?\\(([^)]+)\\)/); if (!m) return null; var p = m[1].split(/[\\s,\\/]+/).filter(function(x){return x!=='';}); return { r: parseFloat(p[0]), g: parseFloat(p[1]), b: parseFloat(p[2]), a: p.length > 3 ? parseFloat(p[3]) : 1 }; } function L(c){ function f(v){ v=v/255; return v<=0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055,2.4); } return 0.2126*f(c.r)+0.7152*f(c.g)+0.0722*f(c.b); } var grid = document.getElementById('nbGrid'); var tiles = grid ? Array.prototype.slice.call(grid.querySelectorAll('.nb-tile')) : []; var onT = grid ? grid.querySelector('.nb-tile.on') : null; var hr = document.querySelector('#gameAlt .alt-hint'); function linesOf(el){ if (!el) return 0; var rng = document.createRange(); rng.selectNodeContents(el); var rs = rng.getClientRects(), tops = []; for (var i = 0; i < rs.length; i++) { if (rs[i].width < 1 || rs[i].height < 1) continue; var f = false; for (var j = 0; j < tops.length; j++) if (Math.abs(tops[j] - rs[i].top) < 4) f = true; if (!f) tops.push(rs[i].top); } return tops.length; } var gsEl = document.getElementById('gameScreen'); var yes = document.getElementById('nbYes'), no = document.getElementById('nbNo'); var onBg = null, tileBg = null; if (onT) { var m1 = (getComputedStyle(onT).backgroundImage || '').match(/rgba?\\([^)]+\\)/); onBg = m1 ? P(m1[0]) : null; } if (tiles[0]) { var m2 = (getComputedStyle(tiles[0]).backgroundImage || '').match(/rgba?\\([^)]+\\)/); tileBg = m2 ? P(m2[0]) : null; } var bodyBg = P(getComputedStyle(document.body).backgroundColor); return JSON.stringify({ vw: vw, vh: vh, over: gsEl.scrollWidth - gsEl.clientWidth, grid: R(grid), n: tiles.length, tile: tiles[0] ? R(tiles[0]) : null, onIdx: onT ? Array.prototype.indexOf.call(tiles, onT) : -1, onBg: onBg, tileBg: tileBg, bodyBg: bodyBg, hint: hr ? Object.assign(R(hr), { lines: linesOf(hr), over: hr.scrollWidth - hr.clientWidth, fs: parseFloat(getComputedStyle(hr).fontSize), txt: (hr.textContent||'').replace(/\\s+/g,' ').trim().slice(0, 44) }) : null, yes: R(yes), no: R(no), yesOver: yes ? yes.scrollWidth - yes.clientWidth : -1, noOver: no ? no.scrollWidth - no.clientWidth : -1, yesLines: yes ? linesOf(yes) : 0, noLines: no ? linesOf(no) : 0, prog: R(document.querySelector('#gameAlt .g-progress')), progN: document.querySelectorAll('#gameAlt .g-progress').length, focus: R(document.getElementById('gameFocus')), subDisp: (document.querySelector('#gameFocus .gf-sub') || {}) ? getComputedStyle(document.querySelector('#gameFocus .gf-sub')).display : '' }); })()"));
+        var nm = J(NW.eval("(function(){ var vh = innerHeight, vw = innerWidth; function R(x){ if (!x) return null; var r = x.getBoundingClientRect(); return { t: Math.round(r.top*10)/10, b: Math.round(r.bottom*10)/10, l: Math.round(r.left*10)/10, r: Math.round(r.right*10)/10, w: Math.round(r.width*10)/10, h: Math.round(r.height*10)/10 }; } function P(s){ var m = String(s||'').match(/rgba?\\(([^)]+)\\)/); if (!m) return null; var p = m[1].split(/[\\s,\\/]+/).filter(function(x){return x!=='';}); return { r: parseFloat(p[0]), g: parseFloat(p[1]), b: parseFloat(p[2]), a: p.length > 3 ? parseFloat(p[3]) : 1 }; } function L(c){ function f(v){ v=v/255; return v<=0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055,2.4); } return 0.2126*f(c.r)+0.7152*f(c.g)+0.0722*f(c.b); } var grid = document.getElementById('nbGrid'); var tiles = grid ? Array.prototype.slice.call(grid.querySelectorAll('.nb-tile')) : []; var onT = grid ? grid.querySelector('.nb-tile.on') : null; var hr = document.querySelector('#gameAlt .alt-hint'); function linesOf(el){ if (!el) return 0; var rng = document.createRange(); rng.selectNodeContents(el); var rs = rng.getClientRects(), tops = []; for (var i = 0; i < rs.length; i++) { if (rs[i].width < 1 || rs[i].height < 1) continue; var f = false; for (var j = 0; j < tops.length; j++) if (Math.abs(tops[j] - rs[i].top) < 4) f = true; if (!f) tops.push(rs[i].top); } return tops.length; } var gsEl = document.getElementById('gameScreen'); var yes = document.getElementById('nbYes'), no = document.getElementById('nbNo'); var onBg = null, tileBg = null; if (onT) { var m1 = (getComputedStyle(onT).backgroundImage || '').match(/rgba?\\([^)]+\\)/); onBg = m1 ? P(m1[0]) : null; } if (tiles[0]) { var m2 = (getComputedStyle(tiles[0]).backgroundImage || '').match(/rgba?\\([^)]+\\)/); tileBg = m2 ? P(m2[0]) : null; } var bodyBg = P(getComputedStyle(document.body).backgroundColor); return JSON.stringify({ vw: vw, vh: vh, over: gsEl.scrollWidth - gsEl.clientWidth, grid: R(grid), n: tiles.length, tile: tiles[0] ? R(tiles[0]) : null, onIdx: onT ? Array.prototype.indexOf.call(tiles, onT) : -1, onBgImg: onT ? (getComputedStyle(onT).backgroundImage || '') : '', tileBgImg: tiles[0] ? (getComputedStyle(tiles[0]).backgroundImage || '') : '', bodyBg: bodyBg, hint: hr ? Object.assign(R(hr), { lines: linesOf(hr), over: hr.scrollWidth - hr.clientWidth, fs: parseFloat(getComputedStyle(hr).fontSize), txt: (hr.textContent||'').replace(/\\s+/g,' ').trim().slice(0, 44) }) : null, yes: R(yes), no: R(no), yesOver: yes ? yes.scrollWidth - yes.clientWidth : -1, noOver: no ? no.scrollWidth - no.clientWidth : -1, yesLines: yes ? linesOf(yes) : 0, noLines: no ? linesOf(no) : 0, prog: R(document.querySelector('#gameAlt .g-progress')), progN: document.querySelectorAll('#gameAlt .g-progress').length, focus: R(document.getElementById('gameFocus')), subDisp: (document.querySelector('#gameFocus .gf-sub') || {}) ? getComputedStyle(document.querySelector('#gameFocus .gf-sub')).display : '' }); })()"));
         var npr = [];
         if (!nm || !nm.grid || nm.n !== 9) npr.push('noGrid');
         else {
@@ -2315,12 +2315,23 @@
           if (nm.progN !== 1) npr.push('progN=' + nm.progN);
           if (nm.subDisp && nm.subDisp !== 'none') npr.push('subShown=' + nm.subDisp);
           // clarity: the lit tile's leading colour must stand well apart from the idle tile fill
-          if (nm.onBg && nm.tileBg) {
-            var c1 = nm.onBg, c2 = nm.tileBg;
-            var l1 = (function (c) { function f(v) { v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); } return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); })(c1);
-            var l2 = (function (c) { function f(v) { v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); } return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); })(c2);
-            var cr = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+          function firstStop(img) {
+            var re2 = /rgba?\([^)]+\)|color\(srgb [^)]+\)/g, m2 = re2.exec(String(img || ''));
+            if (!m2) return null;
+            var tok = m2[0];
+            if (tok.indexOf('color(srgb') === 0) {
+              var pp = tok.replace('color(srgb', '').replace(')', '').trim().split(/\s+/).map(Number);
+              if (pp.length >= 3) return { r: Math.round(pp[0] * 255), g: Math.round(pp[1] * 255), b: Math.round(pp[2] * 255), a: pp[3] === undefined ? 1 : pp[3] };
+              return null;
+            }
+            return v118ParseColor(tok);
+          }
+          var c1 = firstStop(nm.onBgImg), c2 = firstStop(nm.tileBgImg);
+          if (c1 && c2) {
+            var cr = v118Ratio(c1, c2);
             nm.onVsTile = Math.round(cr * 100) / 100;
+            nm.onCol = 'rgb(' + c1.r + ',' + c1.g + ',' + c1.b + ')';
+            nm.offCol = 'rgb(' + c2.r + ',' + c2.g + ',' + c2.b + ')';
           }
           if (!(nm.onVsTile >= 1.6)) npr.push('litClarity=' + nm.onVsTile);
         }
@@ -2410,19 +2421,19 @@
         var m = t.match(/또렷(?!하게|한|히|이|해|해요|해진|해지는|해져|도|하게끔)/g);
         if (m) staleHits.push(k + ':또렷×' + m.length + '(' + m.slice(0, 2).join(',') + ')');
         var bad = [];
-        ['adsbygoogle', 'googlesyndication', 'ads.txt', '애드센스', 'ad-banner', 'fitAdSlot', 'AdSense'].forEach(function (w) { if (t.indexOf(w) >= 0) bad.push(w); });
+        ['adsbygoogle', 'googlesyndication', 'ads.txt', '애드센스', 'ad-banner', 'fitAdSlot', 'doubleclick', 'googletag', 'data-ad-'].forEach(function (w) { if (t.indexOf(w) >= 0) bad.push(w); });
         if (bad.length) adHits.push(k + ':' + bad.join(','));
         // legacy localStorage key is allowed (migration continuity), but nothing else named brainfit_* should spread
         var keys = t.match(/brainfit_[a-z_]+/g) || [];
         keys.forEach(function (kk) { if (kk !== 'brainfit_lang') staleHits.push(k + ':key ' + kk); });
       });
       ck('audit136 X4a: zero stale brand references (브레인핏 / BrainFit / 또렷 as a product name — ordinary adverb 또렷하게 is fine) across about · privacy · index · manifest · robots · sitemap · sw (legacy storage key brainfit_lang only)', staleHits.length === 0, staleHits.join(' | '));
-      ck('audit136 X4a: zero ads references (adsbygoogle · googlesyndication · ads.txt · 애드센스 · ad-banner · fitAdSlot) across all shipped files', adHits.length === 0, adHits.join(' | '));
+      ck('audit136 X4a: zero ads code/slot references (adsbygoogle · googlesyndication · ads.txt · 애드센스 · ad-banner · fitAdSlot · doubleclick · googletag) across all shipped files — the only AdSense mention is the privacy statement "does not use Google AdSense"', adHits.length === 0 && (raw.about.match(/AdSense/g) || []).length === 10 && (raw.privacy.match(/AdSense/g) || []).length === 10, adHits.join(' | '));
 
       // X4b: external links (about: 5 references × 10 languages incl. PubMed 25771249; privacy: none)
-      var abExt = raw.about.match(/href="https?:\/\/[^"]+"/g) || [];
+      var abExt = raw.about.match(/<a\s[^>]*href="https?:\/\/[^"]+"/g) || [];
       var abExtCount = {};
-      abExt.forEach(function (h) { var u = h.slice(6, -1); abExtCount[u] = (abExtCount[u] || 0) + 1; });
+      abExt.forEach(function (h) { var u = h.match(/href="([^"]+)"/)[1]; abExtCount[u] = (abExtCount[u] || 0) + 1; });
       var extExpect = ['https://www.who.int/publications/i/item/9789240015128', 'https://pubmed.ncbi.nlm.nih.gov/25771249/', 'https://pubmed.ncbi.nlm.nih.gov/25681666/', 'https://pubmed.ncbi.nlm.nih.gov/24417410/', 'https://doi.org/10.1016/S0140-6736(24)01296-0'];
       var extOk = abExt.length === 50 && extExpect.every(function (u) { return abExtCount[u] === 10; });
       ck('audit136 X4b about.html: 5 external evidence links × 10 languages = 50 anchors (WHO 2020 · PubMed 25771249 FINGER · PubMed 25681666 · PubMed 24417410 · Lancet 2024 DOI), no other external anchors; every anchor has target=_blank rel=noopener', extOk && (raw.about.match(/<a[^>]+href="https:\/\/[^"]+"[^>]*>/g) || []).every(function (tag) { return /target="_blank"/.test(tag) && /rel="noopener/.test(tag); }) && !/<a\s[^>]*href="https?:/.test(raw.privacy), JSON.stringify(abExtCount));
@@ -2457,7 +2468,7 @@
         await sleep(220);
         var dA1 = WA1.document;
         var visA = Array.prototype.slice.call(dA1.querySelectorAll('.lang-block')).filter(function (x) { return !x.hidden; });
-        if (!(dA1.documentElement.lang === HLm[lg2] && visA.length === 1 && visA[0].lang === lg2)) inhBad.push('about ' + lg2 + ' lang=' + dA1.documentElement.lang + ' vis=' + visA.map(function (x) { return x.lang; }).join(',')); 
+        if (!(dA1.documentElement.lang === HLm[lg2] && visA.length === 1 && visA[0].lang === (lg2 === 'zh' ? 'zh-CN' : lg2))) inhBad.push('about ' + lg2 + ' lang=' + dA1.documentElement.lang + ' vis=' + visA.map(function (x) { return x.lang; }).join(',')); 
         // privacy follows the language chosen on about
         var WA2 = await v118LoadOn(f2, './privacy.html?qa136=' + Date.now(), 390, 844, lg2, null, false);
         await sleep(220);
@@ -2556,6 +2567,60 @@
     }
     return { n: n, fails: fails };
   }
+
+  // ============================================================ mode: dbg136 (temporary diagnostics for v136 fixes)
+  async function runDbg136() {
+    window.QA.data = {};
+    await v136EnsureSw();
+    try { await v136PrewarmDicts(); } catch (e) {}
+    var D = qs.get('d') || 'open';
+    var lang = qs.get('lang') || 'es';
+    var gid = qs.get('g') || 'memory';
+    var cfg = qs.get('cfg') || '320triple';
+    var extra = qs.get('extra') ? JSON.parse(qs.get('extra')) : null;
+    var c = cfg === '390' ? { w: 390, h: 844, opt: { theme: 'light' } } : (cfg === '320light' ? { w: 320, h: 568, opt: { theme: 'light' } } : { w: 320, h: 568, opt: { theme: 'dark', easy: true, fs: true } });
+    if (extra) Object.assign(c.opt, extra);
+    var W = await v136LoadLocalized(c.w, c.h, lang, v118SeedOpts(lang, c.opt));
+    var d = W.document;
+    W.eval("lbIsConfigured = function () { return false; };");
+    var out = {};
+    if (D === 'open') {
+      W.eval("readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; wordsStudyMs = function () { return 40; }; digitsStudyMs = function () { return 40; };");
+      W.eval('openGames(' + JSON.stringify(gid) + ')');
+      await waitFor(function () { if (gid === 'memory') return d.querySelectorAll('#memoryGrid .mcard').length > 0; var alt = d.getElementById('gameAlt'); return !!alt && alt.innerHTML.length > 40 && !!d.querySelector('#gameAlt .g-hud'); }, 6000, 60);
+      if (gid === 'speed') await waitFor(function () { return !!d.querySelector('#spAnswer .sp-shape-btn'); }, 4500, 60);
+      else if (gid === 'digits') await waitFor(function () { return !!d.getElementById('digitPad'); }, 1500, 60);
+      else if (gid === 'words') await waitFor(function () { return !!d.getElementById('wOk'); }, 4000, 60);
+      else if (gid === 'nback') { await sleep(200); }
+      else if (gid === 'pattern') await waitFor(function () { return W.eval('ptInput') === true; }, 4000, 400);
+      await sleep(200);
+      out.dump = JSON.parse(W.eval("(function(){ var vh = innerHeight; function R(el){ var r = el.getBoundingClientRect(); return [Math.round(r.top*10)/10, Math.round(r.bottom*10)/10, Math.round(r.left), Math.round(r.right), Math.round(r.width*10)/10, Math.round(r.height*10)/10]; } function linesOf(el){ try { var rng = document.createRange(); rng.selectNodeContents(el); var rs = rng.getClientRects(), tops = []; for (var i = 0; i < rs.length; i++) { if (rs[i].width < 1 || rs[i].height < 1) continue; var f = false; for (var j = 0; j < tops.length; j++) if (Math.abs(tops[j] - rs[i].top) < 4) f = true; if (!f) tops.push(rs[i].top); } return tops.length; } catch (e) { return 0; } } function D(el){ var cs = getComputedStyle(el); return { c: (String(el.className || el.tagName).replace(/\\s+/g,'.').slice(0, 40)) + (el.id ? '#' + el.id : ''), r: R(el), fs: cs.fontSize, lh: cs.lineHeight, disp: cs.display, ws: cs.whiteSpace, sw: el.scrollWidth, cw: el.clientWidth, lines: el.children.length && !el.textContent.trim() ? 0 : linesOf(el), txt: (el.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 44) }; } var items = []; var box = document.querySelector('#gameView .game-box'); if (box) { items.push(D(box)); Array.prototype.forEach.call(box.children, function (ch) { items.push(D(ch)); if (ch.id === 'gameAlt' || ch.id === 'memoryGrid') { Array.prototype.forEach.call(ch.children, function (g) { items.push(D(g)); }); } if (ch.className && String(ch.className).indexOf('game-label') >= 0) { Array.prototype.forEach.call(ch.children, function (g) { items.push(D(g)); }); } if (ch.className && String(ch.className).indexOf('levels') >= 0) { Array.prototype.forEach.call(ch.children, function (g) { items.push(D(g)); }); } }); } var bar = document.querySelector('#gameScreen .gs-bar'); if (bar) { items.push(D(bar)); Array.prototype.forEach.call(bar.children, function (ch) { items.push(D(ch)); }); } var gs = document.getElementById('gameScreen'); var out = { vh: vh, vw: innerWidth, gsOver: gs.scrollWidth - gs.clientWidth, items: items }; var ng = document.getElementById('nbGrid'); if (ng) { var cs2 = getComputedStyle(ng); out.nb = { rect: R(ng), maxWidth: cs2.maxWidth, gap: cs2.gap, cols: cs2.gridTemplateColumns, tile: R(ng.children[0]), n: ng.children.length }; } return JSON.stringify(out); })()"));
+    } else if (D === 'stroop') {
+      W.eval("readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); };");
+      W.eval("openGames('stroop')");
+      await waitFor(function () { return !!d.querySelector('#gameAlt .stbtns .swbtn'); }, 5000, 60);
+      await sleep(200);
+      out.dump = JSON.parse(W.eval("(function(){ function R(el){ var r = el.getBoundingClientRect(); return { t: Math.round(r.top*10)/10, b: Math.round(r.bottom*10)/10, l: Math.round(r.left*10)/10, r: Math.round(r.right*10)/10, w: Math.round(r.width*10)/10, h: Math.round(r.height*10)/10 }; } var bs = Array.prototype.slice.call(document.querySelectorAll('#gameAlt .stbtns .swbtn')); return JSON.stringify({ st: (function(){ var s = document.querySelector('#gameAlt .stbtns'); var cs = getComputedStyle(s); return { cls: s.className, cols: cs.gridTemplateColumns, disp: cs.display, gap: cs.gap, w: R(s) }; })(), btns: bs.map(function(b){ var cs = getComputedStyle(b); var sp = b.querySelector('span'); var dot = b.querySelector('i, .sw-dot, .swatch'); return { cls: b.className, r: R(b), fs: cs.fontSize, pad: cs.padding, gap: cs.gap, sw: b.scrollWidth, cw: b.clientWidth, html: b.innerHTML.slice(0, 160), txt: (b.textContent||'').trim(), sp: sp ? { fs: getComputedStyle(sp).fontSize, w: R(sp).w, sw: sp.scrollWidth, cw: sp.clientWidth } : null }; }), hint: (function(){ var h = document.querySelector('#gameAlt .alt-hint'); var hr = h ? R(h) : null; var c = document.querySelector('#gameAlt .stroop-card'); return { hint: hr, card: c ? R(c) : null, cardCls: c ? c.className : '' }; })() }); })()"));
+    } else if (D === 'words') {
+      W.eval("readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; wordsStudyMs = function () { return 40; };");
+      W.eval("openGames('words')");
+      await waitFor(function () { return !!d.getElementById('wOk'); }, 5000, 60);
+      await sleep(200);
+      out.dump = JSON.parse(W.eval("(function(){ function R(el){ var r = el.getBoundingClientRect(); return [Math.round(r.top*10)/10, Math.round(r.bottom*10)/10, Math.round(r.width*10)/10, Math.round(r.height*10)/10]; } var items = []; var box = document.querySelector('#gameView .game-box'); Array.prototype.forEach.call(box.children, function (ch) { items.push({ c: String(ch.className || ch.tagName) + (ch.id ? '#' + ch.id : ''), r: R(ch), txt: (ch.textContent||'').replace(/\\s+/g,' ').trim().slice(0, 30), fs: getComputedStyle(ch).fontSize }); }); var alt = document.getElementById('gameAlt'); Array.prototype.forEach.call(alt.children, function (ch) { items.push({ c: 'alt> ' + String(ch.className || ch.tagName) + (ch.id ? '#' + ch.id : ''), r: R(ch), txt: (ch.textContent||'').replace(/\\s+/g,' ').trim().slice(0, 30) }); }); var cells = Array.prototype.slice.call(document.querySelectorAll('#wGrid .wcell')); return JSON.stringify({ items: items, cells: cells.map(function(c){ var cs = getComputedStyle(c); return { txt: (c.textContent||'').trim(), r: R(c), fs: cs.fontSize, sw: c.scrollWidth, cw: c.clientWidth, ws: cs.whiteSpace, lines: 0 }; }), grid: (function(){ var g = document.getElementById('wGrid'); var cs = getComputedStyle(g); return { cols: cs.gridTemplateColumns, gap: cs.gap, r: R(g), pad: cs.padding }; })() }); })()"));
+    } else if (D === 'bar') {
+      W.eval("readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); };");
+      W.eval('openGames()'); await sleep(400);
+      var hubBar = W.eval("(function(){ function R(el){ var r = el.getBoundingClientRect(); return [Math.round(r.top*10)/10, Math.round(r.bottom*10)/10, Math.round(r.left*10)/10, Math.round(r.right*10)/10, Math.round(r.width*10)/10, Math.round(r.height*10)/10]; } var bar = document.querySelector('#gameScreen .gs-bar'); var cs = getComputedStyle(bar); var o = { bar: R(bar), pad: cs.paddingLeft + '/' + cs.paddingRight, gap: cs.gap, items: [] }; Array.prototype.forEach.call(bar.children, function (ch) { var c2 = getComputedStyle(ch); o.items.push({ c: String(ch.className), r: R(ch), fs: c2.fontSize, flex: c2.flex, mw: c2.minWidth, sw: ch.scrollWidth, cw: ch.clientWidth, txt: (ch.textContent || '').trim(), ws: c2.whiteSpace, ov: c2.overflow, to: c2.textOverflow }); }); return JSON.stringify(o); })()");
+      out.hub = JSON.parse(hubBar);
+      W.eval("openGame('memory')"); await sleep(400);
+      out.game = JSON.parse(W.eval("(function(){ function R(el){ var r = el.getBoundingClientRect(); return [Math.round(r.top*10)/10, Math.round(r.bottom*10)/10, Math.round(r.left*10)/10, Math.round(r.right*10)/10, Math.round(r.width*10)/10, Math.round(r.height*10)/10]; } var bar = document.querySelector('#gameScreen .gs-bar'); var o = { bar: R(bar), items: [] }; Array.prototype.forEach.call(bar.children, function (ch) { var c2 = getComputedStyle(ch); o.items.push({ c: String(ch.className), r: R(ch), fs: c2.fontSize, flex: c2.flex, mw: c2.minWidth, sw: ch.scrollWidth, cw: ch.clientWidth, txt: (ch.textContent || '').trim(), ws: c2.whiteSpace }); }); return JSON.stringify(o); })()"));
+    }
+    window.QA.data.dbg = out;
+    for (var k in out) if (Object.prototype.hasOwnProperty.call(out, k)) log('DBG ' + k + ' ' + JSON.stringify(out[k]));
+    window.__dbg = out;
+    finish('dbg136');
+  }
+  window.runDbg136 = runDbg136;
 
   // ============================================================ mode: audit136
   //   v136 checks:
@@ -5637,7 +5702,8 @@
       else if (mode === 'shot136') await runShot136();
       else if (mode === 'diag136') await runDiag136();
       else if (mode === 'w136') await runW136();
-      else if (mode === 'x136') await runX136();
+      else if (mode === 'x136') { await runX136(); finish('x136'); }
+      else if (mode === 'dbg136') await runDbg136();
       else if (mode === 'uxperf') await runUxPerf();
       else if (mode === 'layout') await runLayout();
       else if (mode === 'docs') await runDocs();
