@@ -1612,6 +1612,16 @@
     var fstat = dp.fonts ? dp.fonts.status : 'na';
     window.QA.data.crsGo = { gos: gos, fonts: fstat };
     ck('audit127 probe crs-go 390 fs-large ko: course CTA text not clipped (scrollWidth <= clientWidth+3)', gos.length > 0 && gos.every(function (g) { return g.sw <= g.cw + 3; }), JSON.stringify(gos) + ' fonts=' + fstat);
+    // probe B: exact v104 path (load normal → openSettings → click fs-large → 300ms → measure, sheet still open)
+    var Wb = await v127LoadLocalized(390, 844, 'ko', baseLS('ko', 'full', {}));
+    var db = Wb.document;
+    Wb.openSettings(); await sleep(400);
+    var fsB = db.querySelector('[data-fs-btn="large"]'); if (fsB) fsB.click();
+    await sleep(300);
+    var gb = Array.prototype.slice.call(db.querySelectorAll('.crs-go')).map(function (b) { var cs2 = Wb.getComputedStyle(b); return { t: b.textContent, sw: b.scrollWidth, cw: b.clientWidth, ow: b.offsetWidth, fs: cs2.fontSize, ff: cs2.fontFamily.split(',')[0], fw: cs2.fontWeight }; });
+    var chkB = { htmlCls: db.documentElement.className, bodyZoom: Wb.getComputedStyle(db.body).zoom, status: db.fonts ? db.fonts.status : 'na', manrope: db.fonts ? db.fonts.check('700 12.5px Manrope') : 'na', noto: db.fonts ? db.fonts.check('700 12.5px "Noto Sans KR"') : 'na', sheetOpen: !!db.querySelector('.sheet.open'), innerW: Wb.innerWidth, scrollBar: Wb.innerWidth - db.documentElement.clientWidth };
+    window.QA.data.crsGoB = { gb: gb, chk: chkB };
+    ck('audit127 probe B crs-go 390 fs-large ko (v104 path via fs button, settings sheet open): not clipped', gb.length > 0 && gb.every(function (g) { return g.sw <= g.cw + 3; }), JSON.stringify(gb) + ' ' + JSON.stringify(chkB));
 
     ck('audit127: no console errors across audit scenarios', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
     finish('audit127');
