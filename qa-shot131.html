@@ -215,7 +215,9 @@
     var title = 'SHOT131 ' + go + ' ' + g + ' ' + theme + ' ' + lang + ' ' + w0 + 'x' + h0 + (opts.easy ? ' triple' : '');
     document.title = title;
     out.style.display = 'none';
+    out.setAttribute('aria-hidden', 'true');
     document.getElementById('f').style.margin = '0';
+    document.getElementById('f').setAttribute('aria-hidden', 'true');
     log(title);
     window.QA.ready = true; window.QA.status = title; window.__done = true;
   }
