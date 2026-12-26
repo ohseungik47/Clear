@@ -2340,11 +2340,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     color: #fff; box-shadow: 0 18px 32px -18px var(--pine), inset 0 1px 0 rgba(255,255,255,.3);
     animation: rbIn .62s cubic-bezier(.34,1.56,.64,1) both .1s;
   }
+  /* v133: cardSheen을 transform 이동 대신 배경 위치 이동으로 — 버튼 상자를 벗어나는 변형이 없어 애니메이션 중에도 scrollWidth가 부풀지 않아요 (v132 .crs-go ctaSheen과 같은 방식) */
   .res-bench::after {
-    content: ''; position: absolute; inset: -40%; pointer-events: none;
-    background: linear-gradient(115deg, transparent 42%, rgba(255,255,255,.3) 50%, transparent 58%);
-    transform: translateX(-130%); animation: cardSheen 1.15s ease-out .5s both;
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background-image: linear-gradient(115deg, transparent 42.5%, rgba(255,255,255,.3) 50%, transparent 57.5%);
+    background-size: 250% 100%; background-repeat: no-repeat; background-position: 100% 0;
+    animation: resBenchSheen 1.15s ease-out .5s both;
   }
+  @keyframes resBenchSheen { from { background-position: 100% 0; } to { background-position: 0% 0; } }
   .res-bench.rb-hot { box-shadow: 0 18px 34px -16px var(--pine), 0 0 0 2px rgba(242,193,78,.42), inset 0 1px 0 rgba(255,255,255,.34); }
   @media (max-width: 520px) { .rb-div { display: none; } .res-bench { gap: 6px 8px; padding: 10px 12px; } .rb-chip { font-size: 12.5px; } .rb-chip.rb-pct b { font-size: 22px; } }
   .rb-chip { position: relative; z-index: 1; display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; font-size: 13px; font-weight: 700; letter-spacing: -.01em; text-shadow: 0 1px 2px rgba(0,0,0,.28); }
@@ -3896,12 +3899,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .badge.off .ci { filter: grayscale(.75); opacity: .8; }
   .badge.off > span { opacity: .9; }
   .badge.lv { position: relative; overflow: hidden; }
-  .badge:not(.off):not(.lv)::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(105deg, transparent 32%, rgba(255, 255, 255, .38) 48%, transparent 64%); transform: translateX(-130%); animation: badgeSheen 5.4s ease-in-out infinite; }
+  /* v133: badgeSheen도 배경 위치 이동으로 — 배지 밖으로 나가는 변형이 없어 scrollWidth가 부풀지 않아요 */
+  .badge:not(.off):not(.lv)::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background-image: linear-gradient(105deg, transparent 42.5%, rgba(255, 255, 255, .38) 50%, transparent 57.5%); background-size: 250% 100%; background-repeat: no-repeat; background-position: 100% 0; animation: badgeSheen 5.4s ease-in-out infinite; }
   .badge:nth-child(2)::after { animation-delay: .9s; }
   .badge:nth-child(3)::after { animation-delay: 1.8s; }
   .badge:nth-child(4)::after { animation-delay: 2.7s; }
   .badge:nth-child(5)::after { animation-delay: 3.6s; }
-  @keyframes badgeSheen { 0%, 64% { transform: translateX(-130%); } 88%, 100% { transform: translateX(130%); } }
+  @keyframes badgeSheen { 0%, 64% { background-position: 100% 0; } 88%, 100% { background-position: 0% 0; } }
   .hero-go { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; }
   .hero-go .ci { width: 17px; height: 17px; vertical-align: 0; }
   .tool-btn .ci { width: 22px; height: 22px; vertical-align: 0; }
@@ -4612,6 +4616,69 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html.easy-mode .g-progress, html.fs-large .g-progress { height: 8px; margin-bottom: 8px; }
     html.easy-mode .gscreen .alt-hint, html.fs-large .gscreen .alt-hint { font-size: 13.5px; line-height: 1.4; margin-bottom: 9px; }
   }
+  /* =====================================================================
+     v133 · 결과 카드 '내 최고 기록' 델타 · 콤보 마일스톤 · 허브 미니 목표/첫 도전/마스터 왕관 · 320 통계 타일 줄바꿈
+     ===================================================================== */
+  /* 1) 결과 카드: 개인 최고 기록 대비 델타 칩 (새 최고 / 타이 / 최고 기록까지 한 걸음) */
+  .res-pb { display: inline-flex; align-items: center; justify-content: center; gap: 5px; max-width: 100%; margin: 6px auto 0; padding: 3px 12px 4px; border-radius: 999px; font-size: 12.5px; font-weight: 800; line-height: 1.3; letter-spacing: -.01em; word-break: keep-all; overflow-wrap: anywhere; }
+  .res-pb .res-pb-ico { display: inline-flex; flex: none; }
+  .res-pb .res-pb-ico .ci { width: 16px; height: 16px; vertical-align: 0; }
+  .res-pb.new { color: #04352F; background: linear-gradient(155deg, #A9F8E8 0%, #5EEAD4 52%, #2DD4BF 100%); border: 1px solid color-mix(in srgb, #14B8A6 62%, transparent); box-shadow: 0 8px 14px -10px #14B8A6, inset 0 1px 0 rgba(255,255,255,.6); }
+  .res-pb.tie { color: var(--ink); background: color-mix(in srgb, var(--accent) 15%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--line)); }
+  .res-pb.near { color: var(--ink); background: color-mix(in srgb, #F2C14E 20%, var(--surface)); border: 1px solid color-mix(in srgb, #D99A1E 46%, var(--line)); }
+  /* 1b) 델타 칩이 생겨도 결과 카드가 390×844 한 화면에 계속 들어가도록 — 비상호작용 여백·줄 간격만 조금 더 조여요 (버튼 ≥44px 유지) */
+  .res-stat b { line-height: 1.22; }
+  .res-stat small { line-height: 1.3; }
+  @media (max-width: 480px) {
+    .res-badge svg { width: 36px; height: 36px; }
+    .res-title { margin-bottom: 6px; }
+    .res-stat { padding: 6px 8px; }
+    .res-bench { margin-top: 8px; padding: 7px 12px; }
+    .res-primary { margin-top: 8px; }
+    .res-extra { margin-top: 8px; padding-top: 8px; gap: 5px; }
+    .res-rx { padding: 4px 11px; }
+    .res-today { gap: 3px; }
+    .res-extra .res-disc { line-height: 1.36; }
+  }
+  /* 2) 결과 카드 통계 타일 값: '스테이지 6'이 '스테이 / 지 6'처럼 단어 중간에서 끊기지 않게 — 단어 경계 유지 + 320px 확대에서는 값 글자만 살짝 줄여 타일 안에 넣어요 */
+  .res-stat b { word-break: keep-all; overflow-wrap: anywhere; }
+  .res-stat small { word-break: keep-all; }
+  @media (max-width: 360px) {
+    .res-stat b { font-size: 17px; }
+  }
+  /* 3) 콤보 마일스톤 (×3 · ×5 · ×10…) — 콤보 필이 탄력 있게 한 번 더 튀고, 짧은 축하 칩이 떠올라요 */
+  #gComboPill.ms3 { animation: comboMs3 .5s cubic-bezier(.34,1.56,.64,1); box-shadow: 0 0 0 3px rgba(242,193,78,.55), 0 16px 32px -12px rgba(45,212,191,.8), inset 0 1px 0 rgba(255,255,255,.5); }
+  #gComboPill.ms5 { animation: comboMs5 .56s cubic-bezier(.34,1.56,.64,1); box-shadow: 0 0 0 3px rgba(253,230,138,.65), 0 16px 34px -10px rgba(245,158,11,.95), inset 0 1px 0 rgba(255,255,255,.55); }
+  #gComboPill.ms10 { animation: comboMs10 .62s cubic-bezier(.34,1.56,.64,1); box-shadow: 0 0 0 3px rgba(255,255,255,.45), 0 18px 40px -10px rgba(244,63,94,.95), inset 0 1px 0 rgba(255,255,255,.55); }
+  @keyframes comboMs3 { 0% { transform: translate(-50%, 0) scale(.98); } 40% { transform: translate(-50%, -4px) scale(1.18); } 100% { transform: translate(-50%, 0) scale(1.05); } }
+  @keyframes comboMs5 { 0% { transform: translate(-50%, 0) scale(1); } 38% { transform: translate(-50%, -5px) scale(1.26) rotate(-2deg); } 70% { transform: translate(-50%, -1px) scale(1.08) rotate(1deg); } 100% { transform: translate(-50%, 0) scale(1.1); } }
+  @keyframes comboMs10 { 0% { transform: translate(-50%, 0) scale(1.05); } 30% { transform: translate(-50%, -7px) scale(1.38) rotate(3deg); } 60% { transform: translate(-50%, -2px) scale(1.14) rotate(-2deg); } 100% { transform: translate(-50%, 0) scale(1.16); } }
+  .float-chip.ms3 { color: #2B2109; background: linear-gradient(150deg, #FFF3C4 0%, #FFD166 45%, #F6A723 100%); box-shadow: 0 12px 24px -10px rgba(246,167,35,.95), inset 0 1px 0 rgba(255,255,255,.75); z-index: 98; }
+  .float-chip.ms5 { color: #FFFFFF; background: linear-gradient(150deg, #FFB648 0%, #FB7A2A 48%, #EF4B3A 100%); box-shadow: 0 12px 26px -10px rgba(239,75,58,.95), inset 0 1px 0 rgba(255,255,255,.5); z-index: 98; }
+  .float-chip.ms10 { color: #FFFFFF; background: linear-gradient(150deg, #FB7185 0%, #F43F5E 46%, #F59E0B 100%); box-shadow: 0 14px 30px -10px rgba(244,63,94,.95), inset 0 1px 0 rgba(255,255,255,.55); z-index: 98; }
+  /* 4) 허브 진행도: 오늘의 미니 목표(3게임) · 첫 도전 배지 · 마스터(상위 10%·전체 클리어) 왕관 */
+  #hubProg.hub-prog { flex-direction: column; align-items: stretch; gap: 7px; margin: 12px 2px 16px; }
+  .hub-goal { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 8px 12px; border-radius: 16px; background: color-mix(in srgb, var(--surface) 78%, var(--bg)); border: 1px solid color-mix(in srgb, var(--line) 88%, transparent); font-size: 12.5px; font-weight: 800; color: var(--ink); line-height: 1.3; }
+  .hub-goal-dots { display: inline-flex; gap: 4px; flex: none; }
+  .hub-goal-dots i { width: 12px; height: 12px; border-radius: 50%; background: color-mix(in srgb, var(--line) 80%, var(--bg)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink-muted) 35%, transparent); transition: background .3s ease, box-shadow .3s ease, transform .3s cubic-bezier(.34,1.56,.64,1); }
+  .hub-goal-dots i.on { background: linear-gradient(155deg, #5EEAD4, #14B8A6); box-shadow: 0 0 0 2px color-mix(in srgb, #14B8A6 26%, transparent), inset 0 1px 0 rgba(255,255,255,.5); transform: scale(1.08); }
+  .hub-goal-txt { flex: 1 1 auto; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+  .hub-goal-n { flex: none; font-variant-numeric: tabular-nums; color: var(--ink-muted); font-size: 12px; }
+  .hub-goal.hit { background: linear-gradient(150deg, color-mix(in srgb, #2DD4BF 26%, var(--surface)), color-mix(in srgb, #F2C14E 18%, var(--surface))); border-color: color-mix(in srgb, #14B8A6 46%, var(--line)); }
+  .hub-goal.hit .hub-goal-dots i { background: linear-gradient(155deg, #FDE68A, #F2A93B); box-shadow: 0 0 0 2px color-mix(in srgb, #F2A93B 30%, transparent), inset 0 1px 0 rgba(255,255,255,.6); }
+  .hub-prog-row { display: flex; align-items: center; gap: 10px; }
+  .hub-ico { position: relative; }
+  .hub-crown { position: absolute; top: -7px; right: -8px; width: 21px; height: 21px; display: inline-flex; align-items: center; justify-content: center; pointer-events: none; filter: drop-shadow(0 3px 5px rgba(120,84,16,.45)); }
+  .hub-crown .ci { width: 21px; height: 21px; vertical-align: 0; }
+  .hub-first { position: absolute; top: 12px; right: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 3px; padding: 3px 9px 3px 6px; border-radius: 999px; font-size: 11px; font-weight: 800; line-height: 1.35; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); white-space: nowrap; }
+  .hub-first .ci { width: 13px; height: 13px; vertical-align: 0; }
+  /* 5) 단어 기억: 이미 n개를 다 골랐을 때 다른 단어를 누르면 흔들어 알려줘요 (조용히 무시하지 않음) */
+  .wcell.wfull { animation: shake2 .26s; }
+  /* 6) 모션 감소 설정: 새 연출은 모두 끔 */
+  @media (prefers-reduced-motion: reduce) {
+    #gComboPill.ms3, #gComboPill.ms5, #gComboPill.ms10, .wcell.wfull { animation: none !important; }
+    .hub-goal-dots i { transition: none; }
+  }
 </style>
 <script>
   /* v87: 언어 미선택(1단계)이거나 앱 소개 미완료(2단계)일 때 홈 화면이 잠깐 비치지 않도록 시작 화면만 먼저 보여줌 */
@@ -4624,7 +4691,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '130';};
+    window.__i18nV=function(x){return '133';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -6158,6 +6225,16 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
   const LEVELS = { easy: 6, normal: 8, hard: 10, master: 12 };
   const HUB_ORDER = ['memory', 'touch', 'digits', 'diff', 'stroop', 'seq', 'words', 'calc', 'speed', 'trail', 'nback', 'pattern'];
+  const HUB_GOAL = 3; // v133: 오늘의 미니 목표 — 하루 3게임 도전
+  // v133: 게임별 '마스터' 판정 — 추정 상위 10% 안에 들었거나, 최고 스테이지까지 모두 클리어했을 때 (허브 카드에 왕관)
+  function gameMasterPct(id) {
+    const bm = getBenchMap(), v = bm[id];
+    if (typeof v === 'number' && isFinite(v) && v >= 1 && v <= 10) return Math.round(v);
+    if (id === 'memory') { try { if (localStorage.getItem('mindgarden_best_master')) return 10; } catch (e) {} }
+    const max = { touch: 5, diff: 25, words: 5, speed: 25, trail: 3, nback: 5, pattern: 10 }[id];
+    if (max) { const b = getBestRec(id) || {}; if ((b.stage || 0) >= max) return 10; }
+    return 0;
+  }
   const GAME_META = {
     memory: { ko: '짝 맞추기', en: 'Memory Match', descKo: '스테이지별 난이도로 카드를 뒤집어 같은 그림을 모두 찾아요', descEn: 'Flip cards and match pairs on levels from Easy to Master', descZh: '翻开卡片，从简单到大师找出所有配对', diff: 2, tagKo: '시각 기억', tagEn: 'Visual memory', color: 'cognitive' },
     touch: { ko: '숫자 터치', en: 'Number Tap', descKo: '스테이지 1~5를 올라가며 숫자를 빠르게 순서대로 눌러요', descEn: 'Climb 5 stages, tapping numbers in order as fast as you can', descZh: '挑战5个关卡，按顺序快速点击数字', diff: 2, tagKo: '처리 속도', tagEn: 'Processing speed', color: 'exercise' },
@@ -6274,13 +6351,35 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function comboReset() {
     gCombo = 0;
     const p = document.getElementById('gComboPill');
-    if (p) p.classList.remove('on', 'hit', 'c3', 'hot', 'blaze');
+    if (p) p.classList.remove('on', 'hit', 'c3', 'hot', 'blaze', 'ms3', 'ms5', 'ms10');
+  }
+  // v133: 콤보 마일스톤 — ×3 · ×5 · ×10(그리고 그 뒤 10의 배수)마다 짧은 축하 칩 + 상승 3음 차임.
+  //   시각 연출(필 팝·플로팅 칩)은 모션 감소 설정에서 생략하고, 소리는 효과음 설정(sfxOn)을 그대로 따라요.
+  function comboMilestone(k) {
+    const p = document.getElementById('gComboPill');
+    const cls = k >= 10 ? 'ms10' : k >= 5 ? 'ms5' : 'ms3';
+    if (p) {
+      p.classList.remove('ms3', 'ms5', 'ms10'); void p.offsetWidth; p.classList.add(cls);
+      if (!reduceMotion()) {
+        const msg = k >= 10 ? L(k + '콤보! 대단해요!', k + ' combo — amazing!', k + ' 连击！太厉害了！')
+          : k >= 5 ? L('5콤보! 불꽃이에요!', '5 combo — on fire!', '5 连击！火热！')
+          : L('3콤보 달성!', '3 combo!', '3 连击！');
+        floatChip(p, '', { html: ciIcon('fire') + ' ' + msg, variant: cls, big: true, dy: 6, cls: 'ms-chip' });
+        if (k >= 10) { rippleRing(p, '#F43F5E'); sparkBurst(p, 16, ['#F43F5E', '#F59E0B', '#FDE68A', '#FFFFFF']); }
+        else sparkBurst(p, 10, ['#2DD4BF', '#F2C14E', '#FDE68A', '#FFFFFF']);
+      }
+    }
+    const base = k >= 10 ? 880 : k >= 5 ? 784 : 698;
+    beep(base, .09, 0); beep(base * 1.25, .09, .07); beep(base * 1.5, .12, .14);
+    if (navigator.vibrate) { try { navigator.vibrate([10, 22, 14]); } catch (e) {} }
   }
   function comboHit(n) {
+    const prevCombo = gCombo;
     gCombo = (typeof n === 'number') ? Math.max(0, n) : gCombo + 1;
     if (gCombo >= 2) {
       const p = document.getElementById('gComboPill');
       if (p) {
+        p.classList.remove('ms3', 'ms5', 'ms10');
         p.innerHTML = ciIcon('fire') + ' ' + L('콤보', 'COMBO', '连击') + ' <b>×' + gCombo + '</b>';
         p.classList.toggle('c3', gCombo >= 3 && gCombo < 5);
         p.classList.toggle('hot', gCombo >= 5 && gCombo < 10);
@@ -6289,6 +6388,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         p.classList.remove('hit'); void p.offsetWidth; p.classList.add('hit');
       }
       haptic(gCombo >= 5 ? [8, 18, 8] : 8);
+      if (gCombo > prevCombo && (gCombo === 3 || gCombo === 5 || (gCombo >= 10 && gCombo % 10 === 0))) comboMilestone(gCombo);
     }
     return gCombo;
   }
@@ -6492,6 +6592,70 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     }
     return '';
   }
+  // ===== v133: 결과 카드 '내 최고 기록 대비' 델타 =====
+  //   pb = { kind: 'stage' | 'steps' | 'digits' | 'sec' | 'moves', cur, prev }
+  //   prev = 이번 판 이전의 최고 기록(없으면 표시하지 않음). 새 최고는 +델타, 같으면 타이, 한 걸음 모자라면 '최고 기록까지 …'.
+  function pbCmp(pb) {
+    if (!pb || !pb.kind) return null;
+    const k = pb.kind;
+    if (k === 'stage' || k === 'steps' || k === 'digits') {
+      const cur = Number(pb.cur) || 0, prev = Number(pb.prev) || 0;
+      if (prev <= 0) return null;
+      const gap = cur - prev;
+      if (gap > 0) return { s: 'new', k: k, n: String(gap) };
+      if (gap === 0) return { s: 'tie', k: k };
+      if (gap === -1) return { s: 'near', k: k, n: '1' };
+      return null;
+    }
+    if (k === 'sec') {
+      const cur = Number(pb.cur), prev = Number(pb.prev);
+      if (!isFinite(cur) || !isFinite(prev) || prev <= 0) return null;
+      const d = prev - cur;
+      if (d >= 0.05) return { s: 'new', k: k, n: fmtDec(d, 1) };
+      if (Math.abs(d) < 0.05) return { s: 'tie', k: k };
+      const nearMax = (typeof pb.nearMax === 'number' && pb.nearMax > 0) ? pb.nearMax : 2;
+      if (-d <= nearMax) return { s: 'near', k: k, n: fmtDec(-d, 1) };
+      return null;
+    }
+    if (k === 'moves') {
+      const c = pb.cur || {}, p = pb.prev || {};
+      const cm = Number(c.moves), cs = Number(c.sec), pm = Number(p.moves), ps = Number(p.sec);
+      if (!isFinite(pm) || pm <= 0) return null;
+      if (cm < pm) return { s: 'new', k: k, n: String(pm - cm) };
+      if (cm === pm) {
+        const ds = ps - cs;
+        if (isFinite(ds) && ds >= 0.5) return { s: 'new', k: 'sec', n: fmtDec(ds, 1) };
+        if (!isFinite(ds) || Math.abs(ds) < 0.5) return { s: 'tie', k: k };
+        if (-ds <= 5) return { s: 'near', k: 'sec', n: fmtDec(-ds, 1) };
+      }
+      if (cm - pm === 1) return { s: 'near', k: k, n: '1' };
+      return null;
+    }
+    return null;
+  }
+  function pbHtml(pb) {
+    const c = pbCmp(pb);
+    if (!c) return '';
+    let txt = '';
+    if (c.s === 'new') {
+      if (c.k === 'stage') txt = L('최고 기록보다 +' + c.n + ' 스테이지!', '+' + c.n + ' stages over your best!', '比最高纪录多 +' + c.n + ' 关！');
+      else if (c.k === 'steps') txt = L('최고 기록보다 +' + c.n + ' 단계!', '+' + c.n + ' steps over your best!', '比最高纪录多 +' + c.n + ' 步！');
+      else if (c.k === 'digits') txt = L('최고 기록보다 +' + c.n + '자리!', '+' + c.n + ' digits over your best!', '比最高纪录多 +' + c.n + ' 位！');
+      else if (c.k === 'sec') txt = L('최고 기록보다 ' + c.n + '초 빨라요!', c.n + 's faster than your best!', '比最高纪录快 ' + c.n + ' 秒！');
+      else if (c.k === 'moves') txt = L('최고 기록보다 ' + c.n + '수 적어요!', c.n + ' moves fewer than your best!', '比最高纪录少 ' + c.n + ' 步！');
+    } else if (c.s === 'tie') {
+      txt = L('최고 기록과 타이!', 'Tied with your best!', '与最高纪录持平！');
+    } else if (c.s === 'near') {
+      if (c.k === 'stage') txt = L('최고 기록까지 ' + c.n + '스테이지!', c.n + ' stage to your best!', '距最高纪录只差 ' + c.n + ' 关！');
+      else if (c.k === 'steps') txt = L('최고 기록까지 ' + c.n + '단계!', c.n + ' step to your best!', '距最高纪录只差 ' + c.n + ' 步！');
+      else if (c.k === 'digits') txt = L('최고 기록까지 ' + c.n + '자리!', c.n + ' digit to your best!', '距最高纪录只差 ' + c.n + ' 位！');
+      else if (c.k === 'sec') txt = L('최고 기록까지 ' + c.n + '초!', c.n + 's from your best!', '距最高纪录只差 ' + c.n + ' 秒！');
+      else if (c.k === 'moves') txt = L('최고 기록까지 ' + c.n + '수!', c.n + ' move from your best!', '距最高纪录只差 ' + c.n + ' 步！');
+    }
+    if (!txt) return '';
+    const ico = c.s === 'new' ? ciIcon('trend') : c.s === 'tie' ? ciIcon('medal') : ciIcon('sparkle');
+    return '<div class="res-pb ' + c.s + '"><span class="res-pb-ico" aria-hidden="true">' + ico + '</span><span class="res-pb-txt">' + txt + '</span></div>';
+  }
   // v131: 결과 카드 보조 동작 타일의 속 — 앞머리 이모지(📋·⚔️·🏆)는 떼고 같은 뜻의 아이콘 타일을 위에, 라벨은 아래에 둬요
   function resActInner(ico, label) {
     const txt = String(label == null ? '' : label).replace(/^(?:📋|⚔️?|🏆)\s*/u, '');
@@ -6545,6 +6709,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '<div class="res-title">' + opts.title + (opts.record ? ' <span class="res-new">' + ciIcon('sparkle') + L('새 기록', 'New best') + '</span>' : '') + '</div>' +
       chVsHtml +
       '<div class="res-stats">' + opts.stats.map(s => '<div class="res-stat"><b>' + s[0] + '</b><small>' + s[1] + '</small></div>').join('') + '</div>' +
+      pbHtml(opts.pb) +
       // v123: #gameResult(aria-live) 안에 겹쳐 있던 res-bench의 role=status 속성을 뺐어요 — 결과 카드가 스크린리더에서 두 번 읽히지 않게
       '<div class="res-bench' + (hi ? ' rb-hot' : '') + '">' +
         '<span class="rb-chip rb-pct">' + benchLang().pct + '<b>' + pct + ((lang === 'fr' || lang === 'de') ? ' %' : '%') + '</b></span>' +
@@ -6603,14 +6768,18 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function renderHub() {
     const grid = document.getElementById('hubGrid');
     if (!grid) return;
+    /* v133: 플레이한 적 없는 게임은 '첫 도전' 배지, 마스터(상위 10%·전체 클리어) 게임은 왕관 — 오늘 완료·안 한 게임·잘하는 게임이 한눈에 구분돼요 */
+    const playsMap = getPlays();
     grid.innerHTML = HUB_ORDER.map((id, hi) => {
       const m = GAME_META[id];
       const done = isGameDoneToday(id);
-      return '<button type="button" class="hub-card' + (done ? ' done' : '') + '" data-game="' + id + '" style="--accent: var(--' + m.color + ');--i:' + hi + '">' +
+      const never = !(Number(playsMap[id]) > 0);
+      const mp = gameMasterPct(id);
+      return '<button type="button" class="hub-card' + (done ? ' done' : '') + (never && !done ? ' first' : '') + '" data-game="' + id + '" style="--accent: var(--' + m.color + ');--i:' + hi + '">' +
         '<span class="tilt-sheen" aria-hidden="true"></span>' +
-        (done ? '<span class="hub-done">' + L('✓ 오늘 완료', '✓ Done today') + '</span>' : '') +
+        (done ? '<span class="hub-done">' + L('✓ 오늘 완료', '✓ Done today') + '</span>' : (never ? '<span class="hub-first">' + ciIcon('sparkle') + L('첫 도전', 'First try', '首次挑战') + '</span>' : '')) +
         '<span class="hub-no" aria-hidden="true">' + String(hi + 1).padStart(2, '0') + '</span>' +
-        '<span class="hub-ico">' + GAME_ICON[id] + '</span>' +
+        '<span class="hub-ico">' + GAME_ICON[id] + (mp ? '<span class="hub-crown" role="img" aria-label="' + esc(pctText(mp, false)) + '">' + ciIcon('crown') + '</span>' : '') + '</span>' +
         '<span class="hub-name">' + L(m.ko, m.en, m.zh) + '</span>' +
         '<span class="hub-desc">' + L(m.descKo, m.descEn, m.descZh) + '</span>' +
         '<span class="hub-meta"><span class="hub-diff" aria-hidden="true">' + [1, 2, 3].map(k => '<i' + (k <= m.diff ? ' class="on"' : '') + '></i>').join('') + '</span>' +
@@ -6621,8 +6790,16 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const prog = document.getElementById('hubProg');
     if (prog) {
       const dn = HUB_ORDER.filter(id => isGameDoneToday(id)).length, tot = HUB_ORDER.length;
+      const gN = Math.min(dn, HUB_GOAL), gHit = dn >= HUB_GOAL;
       prog.className = 'hub-prog' + (dn >= tot ? ' all' : '');
-      prog.innerHTML = '<span class="hub-prog-txt">' + L('오늘 ' + dn + '/' + tot + ' 게임 완료', 'Today ' + dn + '/' + tot + ' games done', '今日 ' + dn + '/' + tot + ' 个游戏完成') + '</span><span class="hub-prog-track" aria-hidden="true"><i style="width:' + Math.round(dn / tot * 100) + '%"></i></span>';
+      /* v133: 오늘의 미니 목표(3게임 도전) — 점 3개가 하나씩 채워지고, 다 채우면 달성 배너로 바뀌어요 */
+      prog.innerHTML =
+        '<div class="hub-goal' + (gHit ? ' hit' : '') + '">' +
+          '<span class="hub-goal-dots" aria-hidden="true">' + Array.from({ length: HUB_GOAL }, (_, i) => '<i' + (i < gN ? ' class="on"' : '') + '></i>').join('') + '</span>' +
+          '<span class="hub-goal-txt">' + (gHit ? L('오늘 미니 목표 달성!', 'Today’s mini goal complete!', '今日小目标达成！') : L('오늘의 미니 목표', 'Today’s mini goal', '今日小目标') + ' · ' + L('오늘 ' + HUB_GOAL + '게임 도전', 'Play ' + HUB_GOAL + ' games today', '今天挑战 ' + HUB_GOAL + ' 个游戏')) + '</span>' +
+          (gHit ? '' : '<span class="hub-goal-n">' + gN + '/' + HUB_GOAL + '</span>') +
+        '</div>' +
+        '<div class="hub-prog-row"><span class="hub-prog-txt">' + L('오늘 ' + dn + '/' + tot + ' 게임 완료', 'Today ' + dn + '/' + tot + ' games done', '今日 ' + dn + '/' + tot + ' 个游戏完成') + '</span><span class="hub-prog-track" aria-hidden="true"><i style="width:' + Math.round(dn / tot * 100) + '%"></i></span></div>';
     }
     const sp = document.getElementById('hubSpot');
     if (sp) {
@@ -6784,6 +6961,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       title: L('모든 짝을 맞췄어요!', 'All pairs matched!'),
       stats: [[L(moveCount + '수', moveCount + ' moves', moveCount + '步'), L('이동', 'Moves')], [fmt(sec), L('시간', 'Time')], [L(bestNow.moves + '수 · ', bestNow.moves + ' moves · ', bestNow.moves + '步 · ') + fmt(bestNow.sec), L('최고 기록', 'Best')]],
       record: better && !!best,
+      pb: best ? { kind: 'moves', cur: { moves: moveCount, sec: sec }, prev: best } : null,
       note: better && !best ? L('첫 기록이에요. 다음엔 더 빠르게!', 'Your first record — go even faster next time!') : '',
       bench: benchZFor('memory', { moves: moveCount, sec: sec }),
       challenge: { s: moveCount, t: sec, d: level }
@@ -8151,7 +8329,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       b.type = 'button'; b.className = 'numcell'; b.textContent = v;
       if (cellFont) b.style.cssText = cellFont;
       b.addEventListener('click', () => {
-        if (v !== schNext) { b.classList.remove('wrongnum'); void b.offsetWidth; b.classList.add('wrongnum'); beep(212, .1, 0); schCombo = 0; comboReset(); const cc0 = document.getElementById('touchComboChip'); if (cc0) cc0.style.display = 'none'; wrongFx(b); haptic(16); srFeedback(false); return; }
+        if (v !== schNext) { b.classList.remove('wrongnum'); void b.offsetWidth; b.classList.add('wrongnum'); beep(212, .1, 0); schCombo = 0; comboReset(); const cc0 = document.getElementById('touchComboChip'); if (cc0) cc0.style.display = 'none'; wrongFx(b); haptic(16); srFeedback(false);
+          /* v133: 틀린 숫자를 눌렀을 때 '다음 숫자' 칩을 살짝 튀겨 무엇을 눌러야 하는지 다시 보여줘요 */
+          const nxChip = document.getElementById('touchNext'); if (nxChip && nxChip.parentElement) { const ncp = nxChip.parentElement; ncp.classList.remove('bump'); void ncp.offsetWidth; ncp.classList.add('bump'); }
+          return; }
         b.classList.add('done', 'pop'); b.disabled = true; srFeedback(true);
         floatChip(b, '+1', { variant: 'mint' });
         const nowTs = Date.now();
@@ -8168,7 +8349,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         if (v === st.total) {
           const sec = (Date.now() - schStart) / 1000;
           const prev = getBestRec('touch') || {};
-          if (schStage > (prev.stage || 0)) setBestRec('touch', { stage: schStage, sec: sec });
+          const prevStageT = prev.stage || 0, prevSecT = Number(prev.sec);
+          /* v133: 5/5 완주 기록이 이미 있으면 더 빠른 완주 시간으로도 최고 기록을 갱신해요 */
+          const fasterT = prevStageT >= TOUCH_STAGES.length && isFinite(prevSecT) && prevSecT > 0 && sec < prevSecT;
+          if (schStage > prevStageT || fasterT) setBestRec('touch', { stage: schStage, sec: sec });
           if (schStage < TOUCH_STAGES.length) {
             stageBanner(L('스테이지 ' + schStage + ' 클리어!', 'Stage ' + schStage + ' Clear!', '第' + schStage + '关通过！'), L('다음: 스테이지 ' + (schStage + 1) + '/5', 'Next: Stage ' + (schStage + 1) + '/5', '下一关：第' + (schStage + 1) + '关'));
             const hint = box.querySelector('.alt-hint');
@@ -8177,13 +8361,18 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
             gLater(() => startTouch(schStage + 1, true), 560);
           } else {
             clearInterval(schTimer); schTimer = null;
-            const bestStage = Math.max(prev.stage || 0, TOUCH_STAGES.length);
+            const bestStage = Math.max(prevStageT, TOUCH_STAGES.length);
+            const hadFull = prevStageT >= TOUCH_STAGES.length && isFinite(prevSecT) && prevSecT > 0;
+            const bestSecT = hadFull ? Math.min(prevSecT, sec) : sec;
+            /* v133: 이미 5/5 완주 기록이 있으면 최고 기록 타일에 최고 시간을 보여주고, 더 빠른 완주면 새 기록으로 안내해요 */
+            const pbTouch = hadFull ? { kind: 'sec', cur: sec, prev: prevSecT, nearMax: 1.5 } : (schBestBefore > 0 ? { kind: 'stage', cur: TOUCH_STAGES.length, prev: schBestBefore } : null);
             gLater(() => {
               showResult({
                 title: L('5개 스테이지 모두 완료!', 'All 5 stages complete!', '5个关卡全部完成！'),
-                stats: [[L('스테이지 5/5', 'Stage 5/5', '关卡 5/5'), L('달성', 'Cleared', '达成')], [fmtDec(sec, 1) + L('초', 's'), L('걸린 시간', 'Your time')], [L('스테이지 ' + bestStage + '/5', 'Stage ' + bestStage + '/5', '关卡 ' + bestStage + '/5'), L('최고 기록', 'Best')]],
-                record: TOUCH_STAGES.length > schBestBefore && schBestBefore > 0,
+                stats: [[L('스테이지 5/5', 'Stage 5/5', '关卡 5/5'), L('달성', 'Cleared', '达成')], [fmtDec(sec, 1) + L('초', 's'), L('걸린 시간', 'Your time')], hadFull ? [fmtDec(bestSecT, 1) + L('초', 's'), L('최고 기록', 'Best')] : [L('스테이지 ' + bestStage + '/5', 'Stage ' + bestStage + '/5', '关卡 ' + bestStage + '/5'), L('최고 기록', 'Best')]],
+                record: (TOUCH_STAGES.length > schBestBefore && schBestBefore > 0) || (hadFull && sec < prevSecT - 0.05),
                 firstRecord: TOUCH_STAGES.length > schBestBefore && !schBestBefore,
+                pb: pbTouch,
                 bench: benchZFor('touch', { sec: sec }),
                 challenge: { s: sec, t: sec }
               });
@@ -8269,6 +8458,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') document.getElementById('digitOk').click(); });
       document.getElementById('digitOk').onclick = () => {
         if (done) return;
+        /* v133: 아직 다 입력하지 않았는데 확인을 눌러 오답 처리되던 문제 — 자리 수가 모자라면 가볍게 알려주고 계속 입력하게 해요 */
+        if (inp.value.length < len) {
+          rowEl.classList.remove('ok', 'bad'); void rowEl.offsetWidth; rowEl.classList.add('bad');
+          beep(320, .05, 0);
+          const hint0 = box.querySelector('.alt-hint'); if (hint0) hint0.textContent = L(len + '자리를 모두 입력한 뒤 확인을 누르세요', 'Enter all ' + len + ' digits, then tap Check', '请输入全部 ' + len + ' 位数字后再点确认');
+          gLater(() => { if (!done) rowEl.classList.remove('bad'); }, 420);
+          return;
+        }
         if (inp.value.trim() === seq) {
           done = true;
           rowEl.classList.remove('bad'); rowEl.classList.add('ok');
@@ -8297,6 +8494,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
             stats: [[L('스테이지 ' + reachedStage, 'Stage ' + reachedStage, '关卡 ' + reachedStage), L('도전', 'Reached', '挑战')], [remembered + L('자리', ' digits'), L('기억한 자리', 'Remembered')], [bestNow + L('자리', ' digits'), L('최고 기록', 'Best')]],
             record: isNew && prevBestSpan > 0,
             firstRecord: isNew && !prevBestSpan,
+            pb: prevBestSpan > 0 ? { kind: 'digits', cur: remembered, prev: prevBestSpan } : null,
             bench: benchZFor('digits', { span: remembered }),
             challenge: { s: remembered }
           }), 420);
@@ -8386,6 +8584,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       stats: [[L('스테이지 ' + bestStage + '/25', 'Stage ' + bestStage + '/25', '关卡 ' + bestStage + '/25'), L('최고 기록', 'Best')], [fmtDec(sec, 1) + L('초', 's'), L('걸린 시간', 'Your time')], [diffWrong + timesUnit(diffWrong), L('실수', 'Mistakes')]],
       record: bestStage > diffBestBefore && diffBestBefore > 0,
       firstRecord: bestStage > diffBestBefore && !diffBestBefore,
+      pb: { kind: 'stage', cur: reached, prev: diffBestBefore },
       bench: benchZFor('diff', { stage: reached }),
       challenge: { s: reached }
     });
@@ -8484,6 +8683,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       stats: [[L('스테이지 ' + bestStage, 'Stage ' + bestStage, '关卡 ' + bestStage), L('최고 기록', 'Best')], [stScore + cntUnit(stScore), L('정답', 'Correct')], [fmtDec(sec, 1) + L('초', 's'), L('시간', 'Time')]],
       record: bestStage > stBestBefore && stBestBefore > 0,
       firstRecord: bestStage > stBestBefore && !stBestBefore,
+      pb: { kind: 'stage', cur: stStage, prev: stBestBefore },
       bench: benchZFor('stroop', { stage: stStage }),
       challenge: { s: stStage }
     });
@@ -8560,6 +8760,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         stats: [[L('스테이지 ' + reachedStage, 'Stage ' + reachedStage, '关卡 ' + reachedStage), L('도전', 'Reached', '挑战')], [remembered + L('단계', ' steps'), L('기억한 단계', 'Remembered')], [bestNow + L('단계', ' steps'), L('최고 기록', 'Best')]],
         record: isNew && prevBest > 0,
         firstRecord: isNew && !prevBest,
+        pb: prevBest > 0 ? { kind: 'steps', cur: remembered, prev: prevBest } : null,
         bench: benchZFor('seq', { steps: remembered }),
         challenge: { s: remembered }
       });
@@ -8627,12 +8828,15 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const wTick = gEvery(() => { const el = document.getElementById('wTimer'); if (el) setText(el, fmtDec(Math.max(0, studyMs / 1000 - (Date.now() - wStart) / 1000), 1)); }, 100);
     gLater(() => {
       clearInterval(wTick); { const wi = gameIntervals.indexOf(wTick); if (wi >= 0) gameIntervals.splice(wi, 1); }
+      /* v133: n개를 다 고르면 다음 할 일(확인)을 힌트에 바로 알려줘요 */
+      const wBaseHint = L('봤던 단어 ' + n + '개를 고르세요', 'Choose the ' + n + ' words you saw', '请选出刚才看到的 ' + n + ' 个单词');
+      const wReadyHint = L('다 골랐어요! 확인을 누르세요', 'All picked! Tap Check', '已选好！请点确认');
       box.innerHTML = '<div class="g-hud">' +
           '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + st + '</b></span>' +
           '<span class="g-chip">' + L('단어 고르기', 'Pick words', '选出单词') + ' <b id="wCount">0/' + n + '</b></span>' +
           '<span class="g-chip">' + L('최고', 'Best') + ' <b>' + L('스테이지 ', 'Stage ', '关卡 ') + bestStage + '</b></span>' +
         '</div>' +
-        '<p class="alt-hint">' + L('봤던 단어 ' + n + '개를 고르세요', 'Choose the ' + n + ' words you saw', '请选出刚才看到的 ' + n + ' 个单词') + '</p>' +
+        '<p class="alt-hint" id="wPickHint">' + wBaseHint + '</p>' +
         '<div class="wgrid" id="wGrid"></div>' +
         '<div class="game-footer" style="margin-top:12px"><button type="button" class="game-btn primary" id="wOk">' + L('확인', 'Check', '确定') + '</button></div>';
       const g = box.querySelector('#wGrid'), chosen = new Set();
@@ -8642,7 +8846,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         b.onclick = () => {
           if (chosen.has(w)) { chosen.delete(w); b.classList.remove('sel'); }
           else if (chosen.size < n) { chosen.add(w); b.classList.add('sel'); beep(600, .04, 0); }
+          else {
+            /* v133: 이미 n개를 다 골랐을 때 다른 단어를 누르면 조용히 무시하지 않고 가볍게 흔들어 알려줘요 */
+            b.classList.remove('wfull'); void b.offsetWidth; b.classList.add('wfull'); beep(320, .05, 0);
+            if (!b.__wfBound) { b.__wfBound = true; b.addEventListener('animationend', () => b.classList.remove('wfull')); }
+          }
           const cEl = document.getElementById('wCount'); if (cEl) { cEl.textContent = chosen.size + '/' + n; cEl.parentElement.classList.remove('bump'); void cEl.parentElement.offsetWidth; cEl.parentElement.classList.add('bump'); }
+          const hEl = document.getElementById('wPickHint'); if (hEl) hEl.textContent = (chosen.size === n) ? wReadyHint : wBaseHint;
         };
         g.appendChild(b);
       });
@@ -8667,6 +8877,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
               stats: [[L('스테이지 5/5', 'Stage 5/5', '关卡 5/5'), L('달성', 'Cleared', '达成')], [hit + '/' + n, L('맞힌 단어', 'Correct')], [L('스테이지 ' + st, 'Stage ' + st, '关卡 ' + st), L('최고 기록', 'Best', '最高纪录')]],
               record: wordsBestBefore > 0 && wordsBestBefore < WORD_STAGES.length,
               firstRecord: !wordsBestBefore,
+              pb: wordsBestBefore > 0 ? { kind: 'stage', cur: WORD_STAGES.length, prev: wordsBestBefore } : null,
               bench: benchZFor('words', { total: WORD_STAGES.reduce((a, b) => a + b, 0) }),
               challenge: { s: WORD_STAGES.reduce((a, b) => a + b, 0) }
             }), 320);
@@ -8693,6 +8904,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
           title: L('스테이지 ' + st + ' 도전! ' + n + '개 중 ' + hit + '개를 기억했어요', 'Reached Stage ' + st + ' — you remembered ' + hit + ' of ' + n + ' words', '挑战第' + st + '关：' + n + ' 个中记住了 ' + hit + ' 个'),
           stats: [[L('스테이지 ' + st, 'Stage ' + st, '关卡 ' + st), L('도전', 'Reached', '挑战')], [hit + '/' + n, L('맞힌 단어', 'Correct')], [L('스테이지 ' + bestStage, 'Stage ' + bestStage, '关卡 ' + bestStage), L('최고 기록', 'Best')]],
           record: isNew,
+          pb: wordsBestBefore > 0 ? { kind: 'stage', cur: Math.max(0, st - 1), prev: wordsBestBefore } : null,
           // v121: 0개를 기억하면 도전 점수(최소 1) 미만이라 도전장 버튼이 없어요 — 왜 없는지 조용히 안내해요
           note: (priorWords + hit) < CH_META.words.min ? L('한 개 이상 기억하면 친구에게 도전장을 보낼 수 있어요', 'Remember at least one word to send a friend a challenge') : '',
           bench: benchZFor('words', { total: priorWords + hit }),
@@ -8838,6 +9050,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       stats: [[L('스테이지 ' + bestStage, 'Stage ' + bestStage, '关卡 ' + bestStage), L('최고 기록', 'Best')], [calcOk + cntUnit(calcOk), L('정답', 'Correct')], [fmtDec(sec, 1) + L('초', 's'), L('시간', 'Time')]],
       record: bestStage > calcBestBefore && calcBestBefore > 0,
       firstRecord: bestStage > calcBestBefore && !calcBestBefore,
+      pb: { kind: 'stage', cur: calcStage, prev: calcBestBefore },
       bench: benchZFor('calc', { stage: calcStage }),
       challenge: { s: calcStage }
     });
@@ -8974,6 +9187,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       stats: [[L('스테이지 ' + bestStage + '/25', 'Stage ' + bestStage + '/25', '关卡 ' + bestStage + '/25'), L('최고 기록', 'Best')], [spCorrect + cntUnit(spCorrect), L('정답', 'Correct')], [fmtDec(sec, 1) + L('초', 's'), L('시간', 'Time')]],
       record: bestStage > spBestBefore && spBestBefore > 0,
       firstRecord: bestStage > spBestBefore && !spBestBefore,
+      pb: { kind: 'stage', cur: reached, prev: spBestBefore },
       note: spFlashFor(Math.max(1, bestStage)) <= 300 ? L('아주 빠른 표시 속도까지 구분했어요!', 'You distinguished targets even at very fast flashes!', '极快的闪现速度也能分辨！') : '',
       bench: benchZFor('speed', { stage: reached }),
       challenge: { s: reached }
@@ -9086,6 +9300,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       stats: [[L('스테이지 3/3', 'Stage 3/3', '关卡 3/3'), L('달성', 'Cleared', '达成')], [fmtDec(sec, 1) + L('초', 's'), L('걸린 시간', 'Your time')], [trTotalWrong + timesUnit(trTotalWrong), L('실수', 'Mistakes')]],
       record: newRecord && trBestBefore > 0,
       firstRecord: newRecord && !trBestBefore,
+      pb: (trBestBefore >= TR_STAGES.length && isFinite(Number(prev.sec)) && Number(prev.sec) > 0) ? { kind: 'sec', cur: sec, prev: Number(prev.sec), nearMax: 2 } : (trBestBefore > 0 ? { kind: 'stage', cur: TR_STAGES.length, prev: trBestBefore } : null),
       bench: benchZFor('trail', { sec: sec, wrong: trTotalWrong }),
       challenge: { s: sec, t: sec }
     });
@@ -9238,6 +9453,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       stats: [[L('스테이지 ' + bestStage + '/5', 'Stage ' + bestStage + '/5', '关卡 ' + bestStage + '/5'), L('최고 기록', 'Best', '最高纪录')], [nbHits + '/' + nbTotal + cntUnit(nbTotal), L('정답', 'Correct', '正确')], [fmtDec(sec, 1) + L('초', 's', '秒'), L('걸린 시간', 'Your time', '用时')]],
       record: bestStage > nbBestBefore && nbBestBefore > 0,
       firstRecord: bestStage > nbBestBefore && !nbBestBefore,
+      pb: { kind: 'stage', cur: reached, prev: nbBestBefore },
       bench: benchZFor('nback', { stage: bestStage }),
       challenge: { s: reached }
     });
@@ -9361,6 +9577,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       stats: [[L('스테이지 ' + bestStage + '/10', 'Stage ' + bestStage + '/10', '关卡 ' + bestStage + '/10'), L('최고 기록', 'Best', '最高纪录')], [ptHits + cntUnit(ptHits), L('맞힌 칸', 'Tiles matched', '点对格子')], [fmtDec(sec, 1) + L('초', 's', '秒'), L('걸린 시간', 'Your time', '用时')]],
       record: bestStage > ptBestBefore && ptBestBefore > 0,
       firstRecord: bestStage > ptBestBefore && !ptBestBefore,
+      pb: { kind: 'stage', cur: reached, prev: ptBestBefore },
       bench: benchZFor('pattern', { stage: reached }),
       challenge: { s: reached }
     });
