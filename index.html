@@ -5992,7 +5992,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     Object.keys(d).forEach(k => {
       if (/^\d{4}-\d{2}-\d{2}$/.test(k)) {
         if (!okDate(k) || k > todayS) return;
-        const e = (d[k] && typeof d[k] === 'object' && !Array.isArray(d[k])) ? d[k] : {};
+        if (!d[k] || typeof d[k] !== 'object' || Array.isArray(d[k])) return; // v148: 날짜 키 값이 객체가 아니면 빈 기록을 만들지 않고 버려요
+        const e = d[k];
         const ne = {
           exercise: Math.max(0, Math.min(1440, Math.round(Number(e.exercise) || 0))),
           diet: strArr(e.diet, 32, 32),
@@ -12428,6 +12429,19 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     renderSfx();
     if (sfxOn) chime();
   }
+  // v148: 카드 글자가 캔버스 밖으로 잘리지 않게 — 넘치면 현재 글꼴 크기를 비율로 줄여 최대 폭 안에 맞춰요
+  function cardFitText(g, text, y, maxW) {
+    maxW = maxW || 1000;
+    let s = String(text), w = g.measureText(s).width;
+    if (w > maxW) {
+      const m = String(g.font).match(/^(.*?)(\d+(?:\.\d+)?)px(.*)$/);
+      if (m) {
+        const fs = Math.max(18, Math.floor(parseFloat(m[2]) * maxW / w * 10) / 10);
+        g.font = m[1] + fs + 'px' + m[3];
+      }
+    }
+    g.fillText(s, 540, y);
+  }
   function makeCard() {
     const c = document.createElement('canvas');
     c.width = 1080; c.height = 1350;
@@ -12443,17 +12457,17 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     // v148: 앱이 실제로 불러오는 웹폰트만 지정해요 (없는 Gowun/Noto Serif SC를 찾느라 첫 카드가 폴백 글꼴로 그려지지 않게)
     const CF_SERIF = lang === 'zh' ? '"Noto Sans SC", "Noto Sans KR", sans-serif' : lang === 'ja' ? '"Noto Sans JP", "Noto Sans KR", sans-serif' : '"Manrope", "Noto Sans KR", sans-serif';
     const CF_SANS = CF_SERIF;
-    g.font = '700 120px ' + CF_SERIF; g.fillText(L('클리어', 'Clear'), 540, 210);
-    g.font = '400 40px ' + CF_SANS; g.fillStyle = '#D9D3BE'; g.fillText(L('하루 한 걸음, 생각이 맑아지는 습관', 'One step a day — a habit for a clearer mind'), 540, 280);
+    g.font = '700 120px ' + CF_SERIF; cardFitText(g, L('클리어', 'Clear'), 210);
+    g.font = '400 40px ' + CF_SANS; g.fillStyle = '#D9D3BE'; cardFitText(g, L('하루 한 걸음, 생각이 맑아지는 습관', 'One step a day — a habit for a clearer mind'), 280);
     g.lineWidth = 46; g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.16)';
     g.beginPath(); g.arc(540, 700, 250, 0, Math.PI * 2); g.stroke();
     g.strokeStyle = '#F2C14E';
     if (pct > 0) { g.beginPath(); g.arc(540, 700, 250, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct / 100); g.stroke(); }
-    g.fillStyle = '#F6F0E0'; g.font = '700 170px ' + CF_SERIF; g.fillText(pct + '%', 540, 745);
-    g.font = '400 40px ' + CF_SANS; g.fillStyle = '#D9D3BE'; g.fillText(L('오늘의 달성도', "Today’s Progress"), 540, 830);
-    g.fillStyle = '#F2C14E'; g.font = '700 54px ' + CF_SANS; g.fillText(L('🔥 연속 ' + streak + '일', '🔥 ' + streak + '-day streak', '🔥 连续 ' + streak + ' 天'), 540, 1080);
+    g.fillStyle = '#F6F0E0'; g.font = '700 170px ' + CF_SERIF; cardFitText(g, pct + '%', 745);
+    g.font = '400 40px ' + CF_SANS; g.fillStyle = '#D9D3BE'; cardFitText(g, L('오늘의 달성도', "Today’s Progress"), 830);
+    g.fillStyle = '#F2C14E'; g.font = '700 54px ' + CF_SANS; cardFitText(g, L('🔥 연속 ' + streak + '일', '🔥 ' + streak + '-day streak', '🔥 连续 ' + streak + ' 天'), 1080);
     g.fillStyle = '#F6F0E0'; g.font = '400 42px ' + CF_SANS;
-    g.fillText(lang === 'en'
+    cardFitText(g, (lang === 'en'
       ? MONTH_SHORT[todayD.getMonth()] + ' ' + todayD.getDate() + ' · Exercise ' + (e.exercise || 0) + ' min · Cognitive ' + (e.cognitive || []).length + ((e.cognitive || []).length === 1 ? ' time' : ' times')
       : lang === 'zh'
       ? (todayD.getMonth() + 1) + '月' + todayD.getDate() + '日 · 运动 ' + (e.exercise || 0) + '分钟 · 认知 ' + (e.cognitive || []).length + '次'
@@ -12471,8 +12485,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       ? todayD.getDate() + ' ' + PT_MONTHS_SHORT[todayD.getMonth()] + ' · Exercício ' + (e.exercise || 0) + ' min · Cognitivo ' + (e.cognitive || []).length
       : lang === 'hi'
       ? todayD.getDate() + ' ' + HI_MONTHS_SHORT[todayD.getMonth()] + ' · व्यायाम ' + (e.exercise || 0) + ' मि. · संज्ञानात्मक ' + (e.cognitive || []).length
-      : (todayD.getMonth() + 1) + '월 ' + todayD.getDate() + '일 · 운동 ' + (e.exercise || 0) + '분 · 인지 ' + (e.cognitive || []).length + '회', 540, 1160);
-    g.fillStyle = 'rgba(246,240,224,.55)'; g.font = '400 34px ' + CF_SANS; g.fillText(L('#클리어 #뇌건강습관', '#Clear #BrainHealthHabits', '#清朗 #脑健康习惯'), 540, 1260);
+      : (todayD.getMonth() + 1) + '월 ' + todayD.getDate() + '일 · 운동 ' + (e.exercise || 0) + '분 · 인지 ' + (e.cognitive || []).length + '회'), 1160);
+    g.fillStyle = 'rgba(246,240,224,.55)'; g.font = '400 34px ' + CF_SANS; cardFitText(g, L('#클리어 #뇌건강습관', '#Clear #BrainHealthHabits', '#清朗 #脑健康习惯'), 1260);
     return c;
   }
   // v148: 카드 이미지를 Blob으로 — toBlob이 없거나 null을 돌려주면 toDataURL로 이어가요

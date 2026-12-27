@@ -7861,6 +7861,22 @@
       window.QA.data['card_' + lg] = { texts: texts.map(function (x) { return x.t; }), tight: tight, over: over };
     }
 
+    // extreme values: 1440 exercise min + 32 cognitive items in English date line still fit
+    window.__qerr.length = 0;
+    var LSx = baseLS('en', 'full', { theme: 'light' }), sx = JSON.parse(LSx.mindgarden_v1);
+    sx[keyFor(0)] = { exercise: 1440, diet: [], social: false, cognitive: Array.from({ length: 32 }, function (_, k) { return 'cog' + k; }), health: [] };
+    LSx.mindgarden_v1 = JSON.stringify(sx);
+    var Wx = await v148LoadLocalized(390, 844, 'en', LSx);
+    try { await Promise.race([Wx.document.fonts.ready, sleep(2500)]); } catch (e) {}
+    await sleep(250);
+    Wx.eval("(function(){ window.__cardTexts = []; var p = CanvasRenderingContext2D.prototype; if (!p.__v148orig) p.__v148orig = p.fillText; p.fillText = function (t, x, y) { try { var m = this.measureText(String(t)); window.__cardTexts.push({ t: String(t), x: Number(x), y: Number(y), w: Math.round(m.width * 100) / 100, font: String(this.font) }); } catch (e) {} return p.__v148orig.apply(this, arguments); }; })()");
+    Wx.makeCard();
+    var tx = JSON.parse(Wx.eval('JSON.stringify(window.__cardTexts)'));
+    var ovx = tx.filter(function (x) { return x.x - x.w / 2 < 20 || x.x + x.w / 2 > 1060; });
+    var dateLine = tx.filter(function (x) { return /Exercise/.test(x.t); })[0] || null;
+    ck('shareCard extreme: en 1440 min + 32 cognitive items date line shrinks to fit (0 clipped, no text outside 20px edge)', tx.length >= 6 && ovx.length === 0 && !!dateLine && /Exercise 1440 min/.test(dateLine.t) && /Cognitive 32 times/.test(dateLine.t), JSON.stringify({ over: ovx, date: dateLine ? { t: dateLine.t, w: dateLine.w, font: dateLine.font } : null }));
+    ck('shareCard extreme: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+
     // ---------- fallback / export edge cases (ko) ----------
     window.__qerr.length = 0;
     var W = await v148LoadGood(390, 844, 'ko', { theme: 'light' });
@@ -7944,7 +7960,7 @@
     var d = W.document;
     await sleep(240);
     function st() {
-      return JSON.parse(W.eval("(function(){ var b = store._brain || null; var ev = brainEval(); var pv = brainEval(collectBrainCheck()); var sh = document.getElementById('brainSheet'); var chk = [].slice.call(document.querySelectorAll('#brainSheet input[data-bid]:checked')).map(function(x){return x.dataset.bid;}); var hist = Array.isArray(store._brainHist) ? store._brainHist.slice() : []; return JSON.stringify({ hasBrain: !!b, brain: b, checkedIds: chk, sheetOpen: !!(sh && sh.classList.contains('open')), bsScore: (document.getElementById('bsScore')||{}).textContent || '', bsGrade: (document.getElementById('bsGrade')||{}).textContent || '', bsMsg: (document.getElementById('bsMsg')||{}).textContent || '', evScore: ev.score, evChecked: ev.checked, grade: ev.grade[0], gradeLabel: ev.grade[1], gradeMsg: ev.grade[2], pvScore: pv.score, pvGrade: pv.grade[1], pvMsg: pv.grade[2], improve: ev.improve.length, check: ev.check.length, keep: ev.keep.length, hist: hist, rxHtml: (document.getElementById('rxScore')||{}).innerText || '', rxQ: ((document.querySelector('#rxScore .rx-score-row b')||{}).textContent || ''), bcDate: (document.getElementById('bcDate')||{}).innerText || '', bcRecheck: (document.getElementById('bcRecheck')||{}).innerText || '', toast: [].slice.call(document.querySelectorAll('.toast span')).map(function(e){return e.textContent;}).join('|'), rep: reportSummaryText(), dayOffset: dayOffset, today: keyFor(0), histCount: hist.length }); })()"));
+      return JSON.parse(W.eval("(function(){ var b = store._brain || null; var ev = brainEval(); var pv = brainEval(collectBrainCheck()); var sh = document.getElementById('brainSheet'); var chk = [].slice.call(document.querySelectorAll('#brainSheet input[data-bid]:checked')).map(function(x){return x.dataset.bid;}); var hist = Array.isArray(store._brainHist) ? store._brainHist.slice() : []; return JSON.stringify({ hasBrain: !!b, brain: b, checkedIds: chk, sheetOpen: !!(sh && sh.classList.contains('open')), bsScore: (document.getElementById('bsScore')||{}).textContent || '', bsGrade: (document.getElementById('bsGrade')||{}).textContent || '', bsMsg: (document.getElementById('bsMsg')||{}).textContent || '', evScore: ev.score, evChecked: ev.checked, grade: ev.grade[0], gradeLabel: ev.grade[1], gradeMsg: ev.grade[2], pvScore: pv.score, pvGrade: pv.grade[1], pvMsg: pv.grade[2], improve: ev.improve.length, check: ev.check.length, keep: ev.keep.length, hist: hist, rxHtml: (document.getElementById('rxScore')||{}).innerText || '', rxQ: ((document.querySelector('#rxScore .rx-score-row b')||{}).textContent || ''), bcDate: (document.getElementById('bcDate')||{}).innerText || '', bcRecheck: (document.getElementById('bcRecheck')||{}).innerText || '', toast: [].slice.call(document.querySelectorAll('.toast span')).map(function(e){return e.textContent;}).join('|'), rep: reportSummaryText(), dayOffset: dayOffset, today: realTodayKey(), histCount: hist.length }); })()"));
     }
     function fire(el, type) { try { el.dispatchEvent(new W.Event(type, { bubbles: true })); } catch (e) {} }
     var s0 = st();
@@ -8063,7 +8079,7 @@
     // 25 emoji → 20 complete emoji (not 10, not split)
     setInp('😀'.repeat(25)); add(); await sleep(100); var g = snap();
     var emo = g.hs[g.hs.length - 1].t;
-    ck('habits length: 25 emoji clipped to 20 whole emoji (UTF-16 40 units, no broken surrogate)', emo === '😀'.repeat(20) && graphemes(emo).length === 20 && !/[\uD800-\uDFFF](?![\uDC00-\uDFFF])/.test(emo), 'len=' + graphemes(emo).length + ' u16=' + emo.length);
+    ck('habits length: 25 emoji clipped to 20 whole emoji (UTF-16 40 units, no broken surrogate)', emo === '😀'.repeat(20) && graphemes(emo).length === 20 && Array.from(emo).every(function (ch) { return ch.codePointAt(0) === 0x1F600; }), 'len=' + graphemes(emo).length + ' u16=' + emo.length);
 
     // combining sequence 25× e+U+0301 → 20 complete graphemes
     setInp('e\u0301'.repeat(25)); add(); await sleep(100); var h = snap();
@@ -8091,7 +8107,7 @@
     ck('habits delete: ✕ removes the habit from store/list · shows Undo toast ("습관을 삭제했어요")', l.n === 7 && l.list === 7 && l.toasts.indexOf('습관을 삭제했어요') >= 0 && l.undo, JSON.stringify({ n: l.n, toasts: l.toasts, undo: l.undo }));
     d.querySelector('.toast .toast-btn').click(); await sleep(140);
     var m = snap();
-    ck('habits delete undo: restores deleted habit with same id/text and render', m.n === 8 && m.list === 8 && m.hs[7].t === '여덟 번째 습관' && m.hs[7].id === beforeDel.hs[7].id && m.on.indexOf(beforeDel.hs[7].id) >= 0, JSON.stringify({ n: m.n, tail: m.hs[7] }));
+    ck('habits delete undo: restores deleted habit with same id/text, keeps today.custom unchanged', m.n === 8 && m.list === 8 && m.hs[7].t === '여덟 번째 습관' && m.hs[7].id === beforeDel.hs[7].id && JSON.stringify(m.on) === JSON.stringify(beforeDel.on), JSON.stringify({ n: m.n, tail: m.hs[7], on: m.on }));
 
     // check / uncheck + Undo toast
     var cb0 = d.querySelector('#habitList input[data-h="' + firstId + '"]');
@@ -8199,7 +8215,7 @@
     try { st3 = JSON.parse(W3.eval("JSON.stringify({ store: store, goals: goals, corrupt: storeCorrupt, save: saveStore(), rep: reportSummaryText() })")); } catch (e6) { st3 = null; }
     ck('corrupt mixed: boots cleanly (zero uncaught errors) · not corrupt-paused · saveStore() succeeds', perr(W3).length === 0 && !!st3 && st3.corrupt === false && st3.save === true, JSON.stringify(perr(W3)));
     var S = st3 ? st3.store : {};
-    ck('corrupt mixed: future date keys dropped (30 future days ignored — stored days=3 only)', !Object.keys(S).some(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k) && k > keyFor(0); }) && Object.keys(S).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k); }).length === 3 && !('2026-02-31' in S) && !('not-a-date' in S), Object.keys(S).filter(function (k) { return /^\d{4}/.test(k); }).join(','));
+    ck('corrupt mixed: future date keys dropped (30 future days ignored) · non-object garbage day dropped · stored dates=3 (today,y1,y2)', !Object.keys(S).some(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k) && k > keyFor(0); }) && Object.keys(S).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k); }).length === 3 && !(y3 in S) && !('2026-02-31' in S) && !('not-a-date' in S), Object.keys(S).filter(function (k) { return /^\d{4}/.test(k); }).join(','));
     var sY1 = S[y1] || {};
     ck('corrupt mixed: valid past entry preserved (exercise 30, dedup diet ["leafy"], social, cognitive, health, custom, sleep 7.5, mood 4, note)', sY1.exercise === 30 && JSON.stringify(sY1.diet) === '["leafy"]' && sY1.social === true && JSON.stringify(sY1.cognitive) === '["reading"]' && JSON.stringify(sY1.health) === '["bp"]' && JSON.stringify(sY1.custom) === '["h1"]' && sY1.sleepH === 7.5 && sY1.mood === 4 && sY1.note === 'good', JSON.stringify(sY1));
     var sT = S[keyFor(0)] || {};
@@ -8213,7 +8229,7 @@
     ck('corrupt mixed: _brainHist cleaned (string score 88, 200→100, bad date/null dropped)', Array.isArray(S._brainHist) && S._brainHist.length === 2 && S._brainHist[0].d === y1 && S._brainHist[0].s === 88 && S._brainHist[1].d === y2 && S._brainHist[1].s === 100, JSON.stringify(S._brainHist));
     ck('corrupt mixed: _body cleaned (only valid 170/70/std who/age 40/waist 85/sbp 130; bad date and h=999 dropped)', Array.isArray(S._body) && S._body.length === 1 && S._body[0].d === y1 && S._body[0].h === 170 && S._body[0].w === 70 && S._body[0].std === 'who' && S._body[0].age === 40 && S._body[0].waist === 85 && S._body[0].sbp === 130 && isFinite(S._body[0].bmi), JSON.stringify(S._body));
     ck('corrupt mixed: _checkups/_risk cleaned · _unknown dropped · UI functions work (reportSummaryText non-empty)', S._checkups && JSON.stringify(S._checkups) === JSON.stringify({ checkup: '2026-01-01' }) && JSON.stringify(S._risk) === '["x"]' && !('_unknown' in S) && st3 && st3.rep.length > 100, JSON.stringify({ c: S._checkups, r: S._risk, unknown: '_unknown' in S }));
-    ck('corrupt mixed: activity days count = 2 (valid yesterday+2days ago only; future dates did not inflate totals/badges)', W3.eval("(function(){ var n=0; Object.keys(store).forEach(function(k){ if(/^\\d{4}-/.test(k) && hasActivity(store[k])) n++; }); return n; })()") === 2 && W3.eval("computeStreak()") === 2, 'days=' + W3.eval("(function(){ var n=0; Object.keys(store).forEach(function(k){ if(/^\\d{4}-/.test(k) && hasActivity(store[k])) n++; }); return n; })()") + ' streak=' + W3.eval('computeStreak()'));
+    ck('corrupt mixed: activity days count = 3 (today custom h1 + yesterday + 2 days ago; future dates did not inflate totals/badges)', W3.eval("(function(){ var n=0; Object.keys(store).forEach(function(k){ if(/^\\d{4}-/.test(k) && hasActivity(store[k])) n++; }); return n; })()") === 3 && W3.eval("computeStreak()") === 3, 'days=' + W3.eval("(function(){ var n=0; Object.keys(store).forEach(function(k){ if(/^\\d{4}-/.test(k) && hasActivity(store[k])) n++; }); return n; })()") + ' streak=' + W3.eval('computeStreak()'));
     var outLS = JSON.parse(lsVal('mindgarden_v1') || '{}');
     ck('corrupt mixed: saving cleaned localStorage — future keys + _unknown gone while valid _habits/_brain/_body stay', !Object.keys(outLS).some(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k) && k > keyFor(0); }) && !('_unknown' in outLS) && (outLS._habits || []).length === 8 && !!outLS._brain && (outLS._body || []).length === 1 && (outLS[y1] || {}).exercise === 30, 'keys=' + Object.keys(outLS).length);
 
@@ -8222,13 +8238,13 @@
     sparse[keyFor(0)] = { exercise: 15 };
     var W4 = await boot({ mindgarden_v1: JSON.stringify(sparse) });
     var S4 = null; try { S4 = JSON.parse(W4.eval("JSON.stringify({ store: store, goals: goals, corrupt: storeCorrupt, rep: reportSummaryText() })")); } catch (e7) {}
-    ck('corrupt missing nested keys: boots cleanly, drops empty/invalid fragments, keeps valid exercise 15, defaults goals, zero errors', perr(W4).length === 0 && S4 && S4.corrupt === false && S4.store[keyFor(0)].exercise === 15 && !S4.store._brain && !S4.store._habits && !S4.store._checkups && !S4.store._goals && !S4.store._body && !S4.store._brainHist && JSON.stringify(S4.goals) === JSON.stringify({ aerobic: 150, socialDays: 3, diet: 5, cognitive: 2, health: 4 }) && S4.rep.length > 100, S4 ? JSON.stringify({ storeKeys: Object.keys(S4.store), goals: S4.goals }) : 'null');
+    ck('corrupt missing nested keys: boots cleanly, drops empty/invalid fragments, keeps valid exercise 15, defaults goals, zero errors', perr(W4).length === 0 && !!S4 && S4.corrupt === false && S4.store[keyFor(0)].exercise === 15 && !S4.store._brain && !S4.store._habits && !S4.store._checkups && !S4.store._goals && !S4.store._body && !S4.store._brainHist && JSON.stringify(S4.goals) === JSON.stringify({ aerobic: 150, socialDays: 3, diet: 5, cognitive: 2, health: 4 }) && S4.rep.length > 100, S4 ? JSON.stringify({ perr: perr(W4), corrupt: S4.corrupt, ex: S4.store[keyFor(0)] ? S4.store[keyFor(0)].exercise : 'missing', storeKeys: Object.keys(S4.store), goals: S4.goals, repLen: S4.rep.length, bits: [!!S4.store._brain, !!S4.store._habits, !!S4.store._checkups, !!S4.store._goals, !!S4.store._body, !!S4.store._brainHist] }) : 'null');
 
     // 5) corrupt preference JSON alongside a valid store → defaults, valid data preserved, no errors
     var goodStore = {}; goodStore[keyFor(0)] = { exercise: 22, diet: ['leafy'], social: false, cognitive: [], health: [] };
     var W5 = await boot({ mindgarden_v1: JSON.stringify(goodStore), mindgarden_prefs: '{bad json', mindgarden_easy_mode: 'maybe', mindgarden_theme: 'neon', mindgarden_sfx: '?' });
-    var S5 = null; try { S5 = JSON.parse(W5.eval("JSON.stringify({ ex: store[keyFor(0)] && store[keyFor(0)].exercise, prefs: { fs: document.documentElement.classList.contains('fs-large'), hc: document.documentElement.classList.contains('hc'), easy: document.documentElement.classList.contains('easy-mode') }, sfx: sfxOn, theme: document.documentElement.getAttribute('data-theme'), errs: window.__perr || [] })")); } catch (e8) {}
-    ck('corrupt prefs JSON: app boots with defaults (no fs-large/hc/easy · sfx on) · valid store exercise 22 kept · zero errors', !!S5 && S5.ex === 22 && !S5.prefs.fs && !S5.prefs.hc && !S5.prefs.easy && S5.sfx === true && perr(W5).length === 0, JSON.stringify(S5));
+    var S5 = null, e8msg = ''; try { S5 = JSON.parse(W5.eval("JSON.stringify({ ex: (store[realTodayKey()] || {}).exercise, prefs: { fs: document.documentElement.classList.contains('fs-large'), hc: document.documentElement.classList.contains('hc'), easy: document.documentElement.classList.contains('easy-mode') }, sfx: sfxOn, theme: document.documentElement.getAttribute('data-theme'), errs: window.__perr || [] })")); } catch (e8) { e8msg = String(e8 && e8.message || e8); }
+    ck('corrupt prefs JSON: app boots with defaults (no fs-large/hc/easy · sfx on) · valid store exercise 22 kept · zero errors', !!S5 && S5.ex === 22 && !S5.prefs.fs && !S5.prefs.hc && !S5.prefs.easy && S5.sfx === true && perr(W5).length === 0, JSON.stringify(S5) + ' err=' + e8msg);
     ck('corrupt: no uncaught errors in any recovery scenario', perr(W).length === 0 && perr(W3).length === 0 && perr(W4).length === 0 && perr(W5).length === 0, JSON.stringify({ a: perr(W), b: perr(W3), c: perr(W4), d: perr(W5) }));
   }
   window.runCorrupt148 = runCorrupt148;
