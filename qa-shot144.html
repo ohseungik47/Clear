@@ -186,6 +186,8 @@
       if (g === 'stroop' && qs.get('color') !== null) {
         var ci = parseInt(qs.get('color'), 10) || 0;
         W.eval("(function(){ var w=document.querySelector('#gameAlt .stroop-word'); var c=document.querySelector('#gameAlt .stroop-card'); if(w&&c){ w.style.color=stcHex(" + ci + "); c.style.setProperty('--tintc', stcHex(" + ci + ")); } })()");
+        try { W.eval("clearGameTimers();"); } catch (et) {}
+        await sleep(1200); // let the card sheen sweep finish so the shot is crisp
       }
       await sleep(parseInt(qs.get('wait') || '300', 10));
     }
