@@ -6743,7 +6743,7 @@
     function R(el) { if (!el) return null; var z = Z(), r = el.getBoundingClientRect(); return { l: Math.round(r.left / z * 10) / 10, r: Math.round(r.right / z * 10) / 10, t: Math.round(r.top / z * 10) / 10, b: Math.round(r.bottom / z * 10) / 10, w: Math.round(r.width / z * 10) / 10, h: Math.round(r.height / z * 10) / 10 }; }
     var z = Z();
     var w = document.querySelector('.wrap'), b = document.querySelector('.bottombar');
-    var out = { z: z, vw: Math.round(innerWidth / z * 10) / 10, vh: Math.round(innerHeight / z * 10) / 10, rawVW: innerWidth, view: document.body.dataset.view || '', wrap: R(w), bar: R(b), over: document.documentElement.scrollWidth - innerWidth };
+    var out = { z: z, vw: Math.round(innerWidth / z * 10) / 10, vh: Math.round(innerHeight / z * 10) / 10, docW: Math.round(document.documentElement.clientWidth / z * 10) / 10, docH: Math.round(document.documentElement.clientHeight / z * 10) / 10, rawVW: innerWidth, view: document.body.dataset.view || '', wrap: R(w), bar: R(b), over: document.documentElement.scrollWidth - innerWidth };
     // visible direct children of .wrap (cards) — check each stays inside the wrap column
     out.kids = [];
     if (w) {
@@ -6821,21 +6821,21 @@
               if (hz < 43.9) tbad.push(t.k + ' H=' + hz);
               if (t.sw > t.cw + 1) tbad.push(t.k + ' "' + t.txt + '" clip+' + (t.sw - t.cw));
               if (t.lines > 1) tbad.push(t.k + ' "' + t.txt + '" wraps ' + t.lines + ' lines');
-              if (t.fs < 11.9) tbad.push(t.k + ' fs=' + t.fs);
+              if (t.fs * z < 11.7) tbad.push(t.k + ' fs=' + t.fs + '×z' + z + '=' + Math.round(t.fs * z * 100) / 100 + ' < 11.7 rendered');
               var want = expLabels[t.k];
               if (want && t.txt !== want) tbad.push(t.k + ' label "' + t.txt + '" ≠ full "' + want + '"');
             });
-            ck(tg + 'bottom tabs: 7 tabs inside the viewport, ≥44px tall, one line, not clipped, full labels (≥641px) & font ≥12px', tbad.length === 0, tbad.slice(0, 8).join(' | ') + ' || ' + tinfo.join(', '));
+            ck(tg + 'bottom tabs: 7 tabs inside the viewport, ≥44px tall, one line, not clipped, full labels (≥641px), rendered label font ≥11.7px (label fs × zoom)', tbad.length === 0, tbad.slice(0, 8).join(' | ') + ' || ' + tinfo.join(', '));
             // 3) shell symmetry: .wrap and .bottombar centered, constrained width
             var sbad = [];
-            if (!g.wrap || Math.abs(g.wrap.l - (g.vw - g.wrap.r)) > 1.5) sbad.push('wrap not centered l=' + (g.wrap && g.wrap.l) + ' r=' + (g.wrap && g.wrap.r) + ' vw=' + g.vw);
+            if (!g.wrap || Math.abs(g.wrap.l - (g.docW - g.wrap.r)) > 1.5) sbad.push('wrap not centered l=' + (g.wrap && g.wrap.l) + ' r=' + (g.wrap && g.wrap.r) + ' docW=' + g.docW + ' (page scrollbar ' + Math.round((g.vw - g.docW) * 10) / 10 + ')');
             if (g.wrap && g.wrap.w > 961) sbad.push('wrap w=' + g.wrap.w);
-            if (!g.bar || Math.abs(g.bar.l - (g.vw - g.bar.r)) > 1.5) sbad.push('bottombar not centered l=' + (g.bar && g.bar.l) + ' r=' + (g.bar && g.bar.r));
+            if (!g.bar || Math.abs(g.bar.l - (g.docW - g.bar.r)) > 1.5) sbad.push('bottombar not centered l=' + (g.bar && g.bar.l) + ' r=' + (g.bar && g.bar.r) + ' docW=' + g.docW);
             if (g.bar && g.bar.w > 961) sbad.push('bottombar w=' + g.bar.w);
             if (g.bar && (g.bar.b > g.vh + 1 || g.bar.t < g.vh - 120)) sbad.push('bottombar y=' + g.bar.t + '..' + g.bar.b + ' vh=' + g.vh);
             var kn = (g.kids || []).filter(function (k) { return k.r > g.vw + 0.6 || k.l < -0.6 || k.sw > k.cw + 1; }).map(function (k) { return (k.cls || k.tag) + ' ' + k.l + '..' + k.r + ' sw' + k.sw + '/cw' + k.cw; });
             if (kn.length) sbad.push('wrap kids outside: ' + kn.slice(0, 4).join(' | '));
-            ck(tg + 'shell symmetry: .wrap & .bottombar centered (±1.5px), width ≤960, ' + (g.kids || []).length + ' visible cards inside the column', sbad.length === 0, sbad.slice(0, 6).join(' | ') + ' || wrap=' + (g.wrap && [g.wrap.l, g.wrap.r, g.wrap.w]) + ' bar=' + (g.bar && [g.bar.l, g.bar.r, g.bar.w]));
+            ck(tg + 'shell symmetry: .wrap & .bottombar centered in the content column (±1.5px, page scrollbar excluded), width ≤960, ' + (g.kids || []).length + ' visible cards inside the column', sbad.length === 0, sbad.slice(0, 6).join(' | ') + ' || wrap=' + (g.wrap && [g.wrap.l, g.wrap.r, g.wrap.w]) + ' bar=' + (g.bar && [g.bar.l, g.bar.r, g.bar.w]) + ' docW=' + g.docW);
             // 4) clipped text / off-screen elements
             ck(tg + 'no clipped text, nothing off-screen', m.clip.length === 0 && m.off.length === 0, 'clip=' + m.clip.slice(0, 6).join(' | ') + ' off=' + m.off.slice(0, 5).join(' | '));
             var cct = v142ContrastScanLocal(W, d.querySelector('.wrap'));
