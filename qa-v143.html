@@ -7337,7 +7337,7 @@
                   if (hasPill) {
                     var cr = CT.scan(W, '#gameAlt', { spec: [{ sel: '.calc-timer-pill', name: 'calc-timer-pill' }] });
                     var cs2 = cr && cr.spec && cr.spec[0];
-                    ck(tg0 + 'game:calc timer [' + cstates[csi] + ']: AA contrast ' + (cs2 ? cs2.r : '?') + ' ≥ ' + (cs2 ? cs2.need : 4.5) + (cs2 ? ' (' + cs2.fg + ' on ' + cs2.bg + ')' : ''), !!cs2 && cs2.r >= cs2.need - 0.005, cs2 ? ('t=' + cs2.t + ' ' + cs2.px + 'px') : ('missing ' + JSON.stringify(cr).slice(0, 200)));
+                    ck(tg0 + 'game:calc timer [' + cstates[csi] + ']: AA contrast ' + (cs2 ? cs2.r : '?') + ' ≥ ' + (cs2 ? cs2.need : 4.5) + (cs2 ? ' (' + cs2.fg + ' on ' + cs2.bg + ')' : ''), !!cs2 && cs2.r >= cs2.need - 0.005, cs2 ? ('t=' + cs2.t + ' ' + cs2.px + 'px') : ('missing ' + JSON.stringify(cr).slice(0, 120) + ' html=' + String(W.eval("(function(){ var b=document.getElementById('gameAlt'); return b ? (b.querySelectorAll('.calc-timer-pill').length + ':' + b.className + ':' + b.innerHTML.replace(/\\s+/g,' ').slice(0,240)) : 'nob'; })()")).slice(0, 300)));
                   } else ck(tg0 + 'game:calc timer [' + cstates[csi] + ']: pill visible for probe', false, 'missing');
                   W.eval("(function(){ var tb=document.querySelector('#gameAlt .calc-timer'); if(tb) tb.classList.remove('" + cstates[csi] + "'); var p=document.getElementById('__ctProbeC'); if(p) p.removeAttribute('id'); })()");
                 }
