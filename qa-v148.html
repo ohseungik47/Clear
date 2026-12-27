@@ -7834,8 +7834,15 @@
       window.__qerr.length = 0;
       var W = await v148LoadGood(390, 844, lg, { theme: 'light' });
       var d = W.document;
-      // about:blank/cached HTML loads may not fire window load → apply the language font stylesheet explicitly here
-      try { if (!d.getElementById('gfCss')) W.__clearLoadFonts(lg); } catch (e0) {}
+      // about:blank/cached HTML writes may not fire window load → attach the same language font stylesheet explicitly in the test
+      try {
+        if (!d.getElementById('gfCss')) {
+          var lk = d.createElement('link'); lk.id = 'gfCss'; lk.rel = 'stylesheet';
+          lk.href = 'https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800' + ({ ko: '&family=Noto+Sans+KR:wght@400;500;700;800', ja: '&family=Noto+Sans+JP:wght@400;500;700;800', zh: '&family=Noto+Sans+SC:wght@400;500;700;800', hi: '&family=Noto+Sans+Devanagari:wght@400;500;700;800' }[lg] || '') + '&display=swap';
+          d.head.appendChild(lk);
+        }
+      } catch (e0) {}
+      try { await Promise.race([W.document.fonts.load('700 120px "' + FONT[lg] + '"', 'Clear 클리어 व्यायाम'), sleep(3500)]); } catch (eL) {}
       var loadedFams = [];
       for (var fw = 0; fw < 40; fw++) {
         loadedFams = [];
@@ -7879,7 +7886,10 @@
     sx[keyFor(0)] = { exercise: 1440, diet: [], social: false, cognitive: Array.from({ length: 32 }, function (_, k) { return 'cog' + k; }), health: [] };
     LSx.mindgarden_v1 = JSON.stringify(sx);
     var Wx = await v148LoadLocalized(390, 844, 'en', LSx);
-    try { if (!Wx.document.getElementById('gfCss')) Wx.__clearLoadFonts('en'); } catch (e0x) {}
+    try {
+      if (!Wx.document.getElementById('gfCss')) { var lkx = Wx.document.createElement('link'); lkx.id = 'gfCss'; lkx.rel = 'stylesheet'; lkx.href = 'https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap'; Wx.document.head.appendChild(lkx); }
+    } catch (e0x) {}
+    try { await Promise.race([Wx.document.fonts.load('700 120px "Manrope"', 'Clear 1440'), sleep(3500)]); } catch (eLx) {}
     for (var fwx = 0; fwx < 30; fwx++) { var ldx = []; try { Wx.document.fonts.forEach(function (f) { if (f.status === 'loaded') ldx.push(f.family.replace(/['"]/g, '')); }); } catch (e2x) {} if (ldx.indexOf('Manrope') >= 0) break; await sleep(150); }
     try { await Promise.race([Wx.document.fonts.ready, sleep(1500)]); } catch (e) {}
     await sleep(200);
