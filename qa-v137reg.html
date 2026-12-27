@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><title>Clear v136 Regression Harness (temporary)</title>
+<html lang="ko"><head><meta charset="utf-8"><title>Clear v137 Regression Harness (temporary)</title>
 <meta name="robots" content="noindex">
 <style>
   html, body { margin: 0; padding: 0; background: #0b1114; }
@@ -106,11 +106,11 @@
       if (setupLS !== undefined) ls(setupLS);
       if (url === './index.html') {
         try {
-          if (!window.__v136Html) {
+          if (!window.__v137Html) {
             const r = await fetch('./index.html');
-            if (r && r.ok) { const t = await r.text(); if (t && t.length > 500000) window.__v136Html = t; }
+            if (r && r.ok) { const t = await r.text(); if (t && t.length > 500000) window.__v137Html = t; }
           }
-          if (window.__v136Html) {
+          if (window.__v137Html) {
             let lang = 'ko';
             try { lang = localStorage.getItem('brainfit_lang') || localStorage.getItem('ttoryeot_lang') || 'ko'; } catch (e) {}
             const dcode = { zh: 'ZH', ja: 'JA', es: 'ES', pt: 'PT', fr: 'FR', de: 'DE', ru: 'RU', hi: 'HI' };
@@ -119,7 +119,7 @@
             if (code) { try { const dr = await fetch('./i18n/' + lang + '.js?v=134'); if (dr && dr.ok) { const dt = await dr.text(); if (dt && dt.length > 10000) dict = dt; } } catch (e) {} }
             await new Promise(res => { f.onload = () => res(); f.src = 'about:blank'; });
             const od = f.contentDocument;
-            const html0 = window.__v136Html;
+            const html0 = window.__v137Html;
             const html_in = html0;
             const h2 = html_in.replace('<head>', '<head><base href="' + location.origin + '/Clear/">' + (dict ? '<script>' + dict + '<\/script>' : ''));
             html = html.replace("document.write('<script src=\"'+src+'\"><\\/script>');", "if(!(window.__CLEAR_I18N&&window.__CLEAR_I18N[(\{zh:'ZH',ja:'JA',es:'ES',pt:'PT',fr:'FR',de:'DE',ru:'RU',hi:'HI'\})[l]]))document.write('<script src=\"'+src+'\"><\\/script>');");
@@ -384,11 +384,11 @@
       await sleep(1200);
       const swTxt = await (await fetch('./sw.js', { cache: 'no-store' })).text();
       const cacheName = (swTxt.match(/const CACHE_NAME = '([^']+)'/) || [])[1] || '';
-      ck('sw CACHE_NAME v136', cacheName === 'mindgarden-v136', cacheName);
+      ck('sw CACHE_NAME v137', cacheName === 'mindgarden-v137', cacheName);
       const assetMatches = Array.from(swTxt.matchAll(/'(\.\/[^']+)'/g)).map(m => m[1]);
       const keys = await caches.keys();
-      ck('cache mindgarden-v136 exists', keys.indexOf('mindgarden-v136') >= 0, keys.join(','));
-      const cache = await caches.open('mindgarden-v136');
+      ck('cache mindgarden-v137 exists', keys.indexOf('mindgarden-v137') >= 0, keys.join(','));
+      const cache = await caches.open('mindgarden-v137');
       const missing = [];
       for (const a of assetMatches) {
         const r = await cache.match(a).catch(() => null);

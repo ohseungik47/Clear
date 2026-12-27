@@ -4823,6 +4823,20 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html.easy-mode .gs-bar, html.fs-large .gs-bar { gap: 3px; padding-inline: 6px; }
     html.easy-mode .gs-back, html.fs-large .gs-back { flex: 0 0 auto; padding: 7px 7px; font-size: 12px; }
   }
+  /* =====================================================================
+     v137 · 320×568 삼중 게임 머리글(.gs-bar) — 게임 화면에서도 제목 ≤2줄 보장(단어 중간 줄바꿈 0) + 색깔 맞추기 문제 단어 넘침 보정
+     ===================================================================== */
+  @media (max-width: 360px) and (max-height: 600px) {
+    /* 1) v136b에서 뒤로 버튼을 줄이지 않게(flex 0 0 auto) 바꾼 뒤, 게임 화면의 '← 게임 목록' 번역이 긴 언어(es·fr·ru·pt·de)에서
+          제목 자리가 43~64px밖에 남지 않아 단어 중간에서 3~4줄로 끊기고 머리글이 89.5px로 커져 게임 내용을 18.9px 밀어냈어요
+          (X1 fr digits/speed/nback · es/fr pattern · X3a fr digits · X3b fr nback · X3c es/fr/ru/pt).
+          버튼 터치 영역은 44px 이상 유지(39px CSS × 1.16 = 45.2px)하면서 간격·여백을 줄여 제목에 +24px를 돌려줘요 */
+    html.easy-mode .gs-bar, html.fs-large .gs-bar { gap: 2px; padding-inline: 4px; }
+    html.easy-mode .gs-back, html.fs-large .gs-back { flex: 0 0 auto; padding: 7px 5px; font-size: 12px; }
+    html.easy-mode .gs-sfx, html.fs-large .gs-sfx, html.easy-mode .gs-bar .x-close, html.fs-large .gs-bar .x-close { width: 39px; height: 39px; min-width: 39px; min-height: 39px; }
+    /* 2) 색깔 맞추기(stroop) 문제 단어: 48px(clamp 하한) × 1.16 줌에서 pt 'Vermelho'·es 'Amarillo'·ru 'Зелёный'이 카드 밖으로 잘리던 것 — 삼중에서만 34px(렌더 39px) */
+    html.easy-mode .gscreen .stroop-word, html.fs-large .gscreen .stroop-word { font-size: 34px; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .stage-banner .sb-combo { animation: none !important; }
   }
