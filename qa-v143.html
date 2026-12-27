@@ -7042,6 +7042,10 @@
     var flds = root.querySelectorAll ? root.querySelectorAll('input, textarea') : [];
     for (var fi = 0; fi < flds.length; fi++) {
       var fe = flds[fi];
+      if (fe.tagName === 'INPUT') {
+        var ityp = String(fe.type || 'text').toLowerCase();
+        if (['text', 'search', 'number', 'email', 'tel', 'url', 'password'].indexOf(ityp) < 0) { skipped++; continue; } // checkbox/radio/range render native UI, not `color` text
+      }
       var fvi = visInfo(fe);
       if (!fvi) { skipped++; continue; }
       var fcs = fvi.cs;
@@ -7140,7 +7144,7 @@
       var w = res.worst || {};
       var detail = fs.length ? CT.summarize(res).slice(0, 14).join(' || ') : ('worst ' + w.ratio + ' "' + w.txt + '" ' + w.el);
       ck(tg + ': AA contrast 0 fails (n=' + res.n + ' · worst ratio ' + w.ratio + ' · need 4.5 normal / 3.0 large)', fs.length === 0, detail);
-      if (fs.length) window.QA.data.fails.push({ tg: tg, n: fs.length });
+      if (fs.length) window.QA.data.fails.push({ tg: tg, n: fs.length, sig: CT.summarize(res) });
       return fs.length;
     }
 
