@@ -2861,6 +2861,7 @@
     var vw = innerWidth, vh = innerHeight;
     var out = { vw: vw, vh: vh, docOver: document.documentElement.scrollWidth - vw };
     var gs = document.getElementById('gameScreen');
+    out.gsCW = gs.clientWidth;
     var card = document.querySelector('#gameResult .res-card');
     if (!card) { out.missing = true; return JSON.stringify(out); }
     out.card = R(card);
@@ -3122,8 +3123,8 @@
           }
           ck(tg + 'result: dual achievement pills (goal + crown) and PB delta chip inside the card, not clipped', pbad.length === 0, pbad.slice(0, 6).join(' | ') + ' || pill0=' + (rc.pills[0] ? rc.pills[0].txt : '-') + ' pb=' + (rc.pb ? rc.pb.txt : '-') + ' pbL=' + (rc.pb ? rc.pb.lines : '-') + ' pbW=' + (rc.pb ? rc.pb.w : '-'));
           ck(tg + 'result: card has no horizontal overflow and nothing pokes off-screen', rc.cardOver <= 1 && rc.docOver <= 1 && rc.off.length === 0, 'cardOver=' + rc.cardOver + ' docOver=' + rc.docOver + ' off=' + rc.off.slice(0, 4).join(','));
-          // v141: tablet/desktop — result card sits centered inside the 760px game column; phone — card spans the column
-          ck(tg + 'result: ' + (rc.vw >= 760 ? 'tablet/desktop card centered inside the 760px game column (width ≤760)' : 'phone card spans the game column width'), rc.vw >= 760 ? (rc.card.w <= 761 && Math.abs((rc.card.l + rc.card.r) / 2 - rc.vw / 2) <= 2) : (rc.card.w >= rc.vw - 40), 'vw=' + rc.vw + ' w=' + rc.card.w + ' l=' + rc.card.l + ' r=' + rc.card.r + ' gsCH=' + rc.gsCH);
+          // v141: tablet/desktop — result card sits centered inside the game column (game-box ≤760); phone — card fills the game-box content width
+          ck(tg + 'result: ' + (rc.vw >= 760 ? 'tablet/desktop card centered inside the game column (game-box ≤760)' : 'phone card spans the game-box content width'), rc.vw >= 760 ? (rc.card.w <= 761 && Math.abs((rc.card.l + rc.card.r) / 2 - rc.gsCW / 2) <= 2) : (Math.abs((rc.card.l + rc.card.r) / 2 - rc.gsCW / 2) <= 2 && rc.card.w >= rc.gsCW - 80), 'vw=' + rc.vw + ' gsCW=' + rc.gsCW + ' w=' + rc.card.w + ' l=' + rc.card.l + ' r=' + rc.card.r + ' gsCH=' + rc.gsCH);
           ck(tg + 'result: card content not clipped (overflow hidden — scrollHeight equals clientHeight)', rc.cardSH <= rc.cardCH + 2, 'cardSH=' + rc.cardSH + ' cardCH=' + rc.cardCH);
           // inner scroll: scroll #gameScreen to bottom → last button + disclaimer visible
           W.eval("var gs=document.getElementById('gameScreen'); gs.scrollTop = gs.scrollHeight;");
