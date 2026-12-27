@@ -2139,6 +2139,7 @@
         return !!alt && alt.innerHTML.length > 40 && !!d.querySelector('#gameAlt .g-hud');
       }, 6000, 60);
       if (id === 'speed') await waitFor(function () { return !!d.querySelector('#spAnswer .sp-shape-btn'); }, 4500, 60);
+      if (id === 'speed') await sleep(420); // v137 harness: let the .sp-stage.answering width transition (.26s) settle before measuring (X2 pt/fr speed measured 851.7 mid-transition)
       else if (id === 'digits') await waitFor(function () { return !!d.getElementById('digitPad'); }, 1500, 60);
       else if (id === 'words') await waitFor(function () { return !!d.getElementById('wOk'); }, 4000, 60);
       else if (id === 'pattern') await waitFor(function () { return W.eval('ptInput') === true; }, 4000, 60);
