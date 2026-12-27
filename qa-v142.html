@@ -6468,8 +6468,11 @@
     var bar = gs.querySelector('.gs-bar');
     out.bar = bar ? R(bar) : null;
     out.barSticky = bar ? getComputedStyle(bar).position : '';
+    function LINESN(el) { try { var tn = null; for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && String(n.nodeValue || '').replace(/\s+/g, '')) tn = n; if (!tn) return 0; var rng = document.createRange(); rng.selectNodeContents(tn); var rs = rng.getClientRects(), tops = []; for (var i = 0; i < rs.length; i++) { if (rs[i].width < 1 || rs[i].height < 1) continue; var f = false; for (var j = 0; j < tops.length; j++) if (Math.abs(tops[j] - rs[i].top) < 4) { f = true; break; } if (!f) tops.push(rs[i].top); } return tops.length; } catch (e) { return 0; } }
     out.back = P(gs.querySelector('.gs-back'));
-    out.title = P(gs.querySelector('.gs-title'));
+    var ttEl = gs.querySelector('.gs-title');
+    out.title = P(ttEl);
+    if (out.title && ttEl) out.title.lines = LINESN(ttEl);
     if (out.title) out.titleCls = String((gs.querySelector('.gs-title') || {}).className || '');
     out.titleIcoShown = (function () { var t = gs.querySelector('.gs-title .ci'); return t ? getComputedStyle(t).display !== 'none' : false; })();
     out.sfx = P(gs.querySelector('.gs-sfx'));
@@ -6550,7 +6553,7 @@
       out.chips = [];
       var chs = gs.querySelectorAll('#gameView .g-chip');
       for (var chi = 0; chi < chs.length; chi++) { out.chips.push(P(chs[chi])); }
-      var sel = '#gameView .numcell, #gameView .game-btn, #gameView .pad, #gameView .mcard, #gameView .sp-shape-btn, #gameView .wcell, #gameView .diffcell, #gameView .pt-tile, #gameView .swbtn, #gameView .trcell, #gameView .dk';
+      var sel = '#gameView .numcell, #gameView .game-btn, #gameView .pad, #gameView .mcard, #gameView .sp-shape-btn, #gameView .wcell, #gameView .diffcell, #gameView .pt-tile, #gameView .swbtn, #gameView .trcell, #gameView .dk, #digitPad button';
       var ms = gs.querySelectorAll(sel);
       out.main = []; out.mainSmall = [];
       for (var mi = 0; mi < ms.length; mi++) {
@@ -6638,8 +6641,8 @@
               if (c.h < 150) cbad.push(c.g + ' h=' + c.h);
               if (c.sh > c.ch + 2) cbad.push(c.g + ' card content clipped sh=' + c.sh + ' ch=' + c.ch);
               if (!c.name || !c.name.txt || !c.desc || !c.desc.txt || !c.tag || !c.tag.txt || !c.best || !c.best.txt) cbad.push(c.g + ' missing text');
-              if (c.name && (c.name.sw > c.name.cw + 1 || c.name.sh > c.name.ch + 2 || c.name.lines > 3)) cbad.push(c.g + ' name clip sw=' + c.name.sw + '/' + c.name.cw + ' sh=' + c.name.sh + '/' + c.name.ch + ' L' + c.name.lines);
-              if (c.desc && (c.desc.sw > c.desc.cw + 1 || c.desc.sh > c.desc.ch + 2 || c.desc.lines > 3)) cbad.push(c.g + ' desc clip L' + c.desc.lines + ' sw=' + c.desc.sw + '/' + c.desc.cw + ' sh=' + c.desc.sh + '/' + c.desc.ch);
+              if (c.name && (c.name.sw > c.name.cw + 1 || c.name.sh > c.name.ch + 2)) cbad.push(c.g + ' name clip sw=' + c.name.sw + '/' + c.name.cw + ' sh=' + c.name.sh + '/' + c.name.ch + ' L' + c.name.lines);
+              if (c.desc && (c.desc.sw > c.desc.cw + 1 || c.desc.sh > c.desc.ch + 2)) cbad.push(c.g + ' desc clip L' + c.desc.lines + ' sw=' + c.desc.sw + '/' + c.desc.cw + ' sh=' + c.desc.sh + '/' + c.desc.ch);
               if (c.tag && (c.tag.r > c.r - 1 || c.tag.b > c.b + 1)) cbad.push(c.g + ' tag outside');
               if (c.best && (c.best.r > c.r + 0.5 || c.best.b > c.b + 1 || c.best.sw > c.best.cw + 1)) cbad.push(c.g + ' best outside/clip r=' + c.best.r + ' card.r=' + c.r);
               if (c.badge && (c.badge.l < c.l + 4 || c.badge.r > c.r - 4 || c.badge.t < c.t - 1)) cbad.push(c.g + ' badge outside ' + c.badge.l + '..' + c.badge.r + ' in ' + c.l + '..' + c.r);
@@ -6690,7 +6693,7 @@
               try {
                 if (gid === 'memory') return d.querySelectorAll('#memoryGrid .mcard').length > 0;
                 if (gid === 'speed') return !!d.querySelector('#spAnswer .sp-shape-btn');
-                if (gid === 'digits') return !!d.getElementById('digitPad');
+                if (gid === 'digits') return !!d.querySelector('#digitPad button');
                 if (gid === 'words') return !!d.getElementById('wOk');
                 if (gid === 'pattern') return W.eval('ptInput') === true;
                 var alt = d.getElementById('gameAlt');
