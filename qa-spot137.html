@@ -180,6 +180,38 @@
       st.s2b = s2b;
       ck('spot137 S2b (5.2s rAF sample): bench/card overflow 0, background-position sweeps (posN >= 3)', s2b.max === 0 && s2b.maxCard === 0 && s2b.sw === s2b.cw && s2b.posN >= 3, JSON.stringify(s2b));
     }
+
+    if (which.indexOf('seq') >= 0) {
+      var WQ = await load(390, 844, lang, baseLS(lang, 'full', {}));
+      await sleep(320);
+      var dQ = WQ.document;
+      try { var sb3 = dQ.getElementById('swLaterBtn'); if (sb3) sb3.click(); } catch (e4) {}
+      WQ.eval("lbIsConfigured = function () { return false; };");
+      await sleep(320);
+      WQ.eval("try { closeGames(); } catch (e) {} try { clearGameTimers(); } catch (e) {}");
+      await sleep(160);
+      WQ.eval("openGames()");
+      await sleep(340);
+      var cardQ = dQ.querySelector('#gamesHub .hub-card[data-game="seq"]');
+      if (cardQ) cardQ.click(); else WQ.eval("openGame('seq')");
+      await sleep(380);
+      var tq = Date.now();
+      var okq = await waitFor(function () { return WQ.eval('seqLock === false') && dQ.querySelectorAll('#seqPads .pad').length === 4; }, 25000, 50);
+      var tLock = Date.now() - tq;
+      var seqQ = okq ? JSON.parse(WQ.eval('JSON.stringify(seqArr)')) : null;
+      var wrongQ = okq ? ((seqQ[1] + 1) % 4) : -1;
+      var collide = okq ? (wrongQ === seqQ[0]) : null;
+      var resSeen = false;
+      if (okq) {
+        var padsQ = Array.prototype.slice.call(dQ.querySelectorAll('#seqPads .pad'));
+        padsQ[seqQ[0]].click(); await sleep(90);
+        padsQ[wrongQ].click();
+        resSeen = await waitFor(function () { var r = dQ.getElementById('gameResult'); return !!(r && r.style.display !== 'none' && (r.innerText || '').trim().length > 8); }, 4000, 60);
+      }
+      st.seq = { ok: okq, lockMs: tLock, seq: seqQ, wrongIdx: wrongQ, collide: collide, resSeen: resSeen };
+      log('SPOT seq ' + JSON.stringify(st.seq));
+      try { WQ.clearGameTimers(); WQ.closeGames(); } catch (e5) {}
+    }
     for (var k in st) if (Object.prototype.hasOwnProperty.call(st, k)) log('SPOT ' + k + ' ' + JSON.stringify(st[k]));
     finish('spot137');
   }
