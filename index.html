@@ -5038,6 +5038,45 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   @media (prefers-reduced-motion: reduce) {
     .stage-banner .sb-combo { animation: none !important; }
   }
+  /* =====================================================================
+     v143 · WCAG AA 대비 하드 게이트(실제 합성 배경 · color-mix 파서) + DE 허브 합성어 타이포 점검에서 찾은 수정
+     ===================================================================== */
+  /* ① 순위표 하단 「내 기록」 바(.lb-myrank-in) 안의 퍼센트 칩·버튼: 민트 그라데이션 끝(#0F7A6A) 위에 흰색 16~18% 반투명 배경을 얹어
+        흰 글자가 3.73~3.87:1 이었어요 — 어두운 스크림으로 바꿔 8:1 이상 (라이트·다크 공통) */
+  .lb-foot-pct { background: rgba(0,0,0,.30); border-color: rgba(255,255,255,.36); }
+  .lb-myrank .lb-btn { background: rgba(0,0,0,.30); border-color: rgba(255,255,255,.42); }
+  /* ② 순위표 설정 안내문(.lb-setup-note): opacity .85가 흰 배경 위 4.35:1까지 떨어뜨렸어요 — 불투명으로(6.07:1) */
+  .lb-setup-note { opacity: 1; }
+  /* ③ 뇌 건강 점수 등급 배지: 라이트에서 g-caution #B45309가 22% 식단 틴트 위 3.71:1 · g-care var(--health)가 16% 틴트 위 4.1:1
+        — 더 진한 값으로 (다크의 #FBBF24 등은 v117의 :root[data-theme="dark"] 규칙이 특이도로 그대로 유지) */
+  .rx-grade.g-caution { color: #854D0E !important; }
+  .rx-grade.g-care { color: color-mix(in srgb, var(--health) 64%, var(--ink)) !important; }
+  /* ④ BMI 분류 칩(라이트): --bmi-* 색이 20% 틴트 위에서 3.6~4.4:1 (과체중 3.74 · 비만 4.13 · 정상 3.58 · 저체중 3.65) → 4.5:1 이상인 값으로 */
+  :root { --bmi-under: #1D4ED8; --bmi-normal: #116A33; --bmi-over: #92400E; --bmi-obese: #A8123A; }
+  /* ⑤ 게임 허브 「첫 도전」 배지: var(--accent)가 12% 틴트 위에서 4.23~4.37:1(health·diet·social, 11px) → 잉크와 섞어 6.2:1 이상 (다크도 6.9:1 이상) */
+  .hub-first { color: color-mix(in srgb, var(--accent) 72%, var(--ink)); }
+  /* ⑥ 빠른 암산 타이머 알약: var(--accent)가 16% 틴트 위 4.31:1 → 잉크와 섞어 6.3:1 이상 · 시간 초과 안내(#B3401F → #9A2E14: 30% 틴트 위 3.99 → 5.28) */
+  .calc-timer-pill { color: color-mix(in srgb, var(--accent) 68%, var(--ink)); }
+  .calc-timeout-txt { color: #9A2E14; }
+  /* ⑦ 색깔 맞추기(스트룹): 노랑 잉크 #C48F12가 자기 18% 틴트 카드 위에서 2.43:1(초록 글자·노랑 잉크, 48px 큰 글자 기준 3:1 미달) —
+        잉크 HEX는 JS STC의 라이트 값(stcHex)이 더 진하게; 다크는 원래 값 유지 */
+  /* ⑧ 다크 테마 게임 HUD 스테이지 칩(.g-chip.g-stage)·N-백 「같아요」(.game-btn.match): 밝은 accent 위 흰 글자 2.72:1
+        — v117의 .gpick/.level[aria-pressed] 다크 처리와 같은 55%/45% 어두운 그라데이션으로 */
+  :root[data-theme="dark"] .g-chip.g-stage,
+  :root[data-theme="dark"] .nb-answers .game-btn.match { background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 55%, #000), color-mix(in srgb, var(--accent) 45%, #000)); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .g-chip.g-stage,
+    :root:not([data-theme="light"]) .nb-answers .game-btn.match { background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 55%, #000), color-mix(in srgb, var(--accent) 45%, #000)); }
+  }
+  /* ⑨ ≥760px 확대 모드(다크+쉬움+큰글자) 게임 허브: 4열 카드 폭 140px에서 독일어 합성어가 단어 중간에서 끊겼어요
+        (Zahlengedä/chtnis · abweichend/e · Verarbeitungsgesc/hwindigkeit) — 카드를 3열로 넓히고(≈190px), 제목은 16px·
+        설명·태그는 한 단계 작게, 아주 긴 합성어만 안전하게 줄바꿈(넘칠 때만 anywhere, 클리핑 0) */
+  @media (min-width: 760px) {
+    html.easy-mode .hub-grid, html.fs-large .hub-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    html.easy-mode .hub-name, html.fs-large .hub-name { font-size: 16px; overflow-wrap: break-word; overflow-wrap: anywhere; word-break: normal; }
+    html.easy-mode .hub-desc, html.fs-large .hub-desc { overflow-wrap: break-word; overflow-wrap: anywhere; word-break: normal; }
+    html.easy-mode .hub-tag, html.fs-large .hub-tag { overflow-wrap: break-word; overflow-wrap: anywhere; word-break: normal; }
+  }
 </style>
 <script>
   /* v87: 언어 미선택(1단계)이거나 앱 소개 미완료(2단계)일 때 홈 화면이 잠깐 비치지 않도록 시작 화면만 먼저 보여줌 */
@@ -9043,11 +9082,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   // ---- 색깔 맞추기 (Stroop · 무한 스테이지 · 3목숨 · 빠르게) ----
   let stStage = 1, stLives = 3, stQ = 0, stScore = 0, stStreak = 0, stStart = 0, stBestBefore = 0;
   const STC = [
-    { ko: '빨강', en: 'Red', c: '#D6453A' },
-    { ko: '파랑', en: 'Blue', c: '#3B72C4' },
-    { ko: '초록', en: 'Green', c: '#3E8E5A' },
-    { ko: '노랑', en: 'Yellow', c: '#C48F12' }
+    { ko: '빨강', en: 'Red', c: '#B5362C', cd: '#D6453A' },
+    { ko: '파랑', en: 'Blue', c: '#2A5CA8', cd: '#3B72C4' },
+    { ko: '초록', en: 'Green', c: '#2C7345', cd: '#3E8E5A' },
+    { ko: '노랑', en: 'Yellow', c: '#775300', cd: '#C48F12' }
   ];
+  // v143: 색깔 맞추기 잉크색이 자기 18% 틴트 카드 위에서도 WCAG AA(큰 글자 3:1)를 넘도록 — 라이트는 더 진한 값, 다크는 밝은 원래 값
+  function stcHex(i) { const s = STC[i]; return (typeof effectiveTheme === 'function' && effectiveTheme() === 'dark') ? s.cd : s.c; }
   function stroopLimit(st) { return Math.max(1250, 4600 - Math.min(st - 1, 30) * 110); }
   function stroopHud() {
     return '<div class="g-hud">' +
@@ -9077,8 +9118,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     box.innerHTML = stroopHud() +
       '<p class="alt-hint" id="stHint" aria-live="polite">' + L('글자의 <strong>색깔</strong>을 고르세요 (글자 뜻이 아니에요)', 'Pick the <strong>ink color</strong> of the word (not its meaning)') + ' · ' + (stQ + 1) + '/3</p>' +
       '<div class="g-progress g-count" style="margin-top:-4px"><i id="stTimerBar" style="width:100%"></i></div>' +
-      '<div class="stroop-card" style="--tintc:' + STC[c].c + '"><div class="stroop-word" style="color:' + STC[c].c + '">' + L(STC[w].ko, STC[w].en) + '</div></div>' +
-      '<div class="stbtns cols2">' + STC.map((x, i) => '<button type="button" class="game-btn swbtn" data-c="' + i + '" style="--swc:' + x.c + '"><span class="color-dot" style="background:' + x.c + '"></span>' + L(x.ko, x.en) + '</button>').join('') + '</div>';
+      '<div class="stroop-card" style="--tintc:' + stcHex(c) + '"><div class="stroop-word" style="color:' + stcHex(c) + '">' + L(STC[w].ko, STC[w].en) + '</div></div>' +
+      '<div class="stbtns cols2">' + STC.map((x, i) => '<button type="button" class="game-btn swbtn" data-c="' + i + '" style="--swc:' + stcHex(i) + '"><span class="color-dot" style="background:' + stcHex(i) + '"></span>' + L(x.ko, x.en) + '</button>').join('') + '</div>';
     const tb = document.getElementById('stTimerBar');
     if (tb) requestAnimationFrame(() => { tb.style.transition = 'width ' + limit + 'ms linear'; tb.style.width = '0%'; });
     let stLock = false, stGuard = 0;
@@ -9090,7 +9131,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (ok) {
         stScore++; stStreak++; srFeedback(true);
         comboHit(); comboBeep(880, .09);
-        if (btn) { btn.classList.add('ok'); rippleRing(btn, STC[c].c); shockRing(btn, STC[c].c); sparkBurst(btn, 10, [STC[c].c, '#F2C14E', '#FFFFFF']); floatChip(btn, '+1', { variant: 'mint' }); comboChipFloat(btn); }
+        if (btn) { btn.classList.add('ok'); rippleRing(btn, stcHex(c)); shockRing(btn, stcHex(c)); sparkBurst(btn, 10, [stcHex(c), '#F2C14E', '#FFFFFF']); floatChip(btn, '+1', { variant: 'mint' }); comboChipFloat(btn); }
         beep(880, .09, 0); beep(1175, .12, .06);
         const sc = document.getElementById('stScoreEl');
         if (sc) { sc.textContent = stScore; sc.parentElement.classList.remove('bump'); void sc.parentElement.offsetWidth; sc.parentElement.classList.add('bump'); }

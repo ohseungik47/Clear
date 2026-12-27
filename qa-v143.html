@@ -6614,6 +6614,7 @@
         var W = await v143LoadLocalized(CM.w, CM.h, lang, v118SeedOpts(lang, CM.opt));
         var d = W.document;
         await sleep(520);
+        var zoomCfg = (cfg === 'ttab768' || cfg === 'tdesk1280');
         var tg0 = 'hub143 ' + cfg + ' ' + lang + ' ';
         W.eval('lbIsConfigured = function () { return false; };');
         W.eval('window.__hub143 = ' + hub143Scan.toString() + ';');
@@ -6630,7 +6631,7 @@
           var hm = J(W.eval('window.__hub143("hub")'));
           var tg = tg0 + 'hub ';
           if (hm && hm.open && hm.hubActive && hm.cards && hm.cards.length === 12) {
-            ck(tg + 'opens: gameScreen.open, #gamesHub active, 12 hub cards + today pick, 4-col grid at ≥760', hm.gridCols === 4 && hm.spot.visible && hm.cards.every(function (c) { return !!c.g; }) && hm.cards.length === 12, 'cols=' + hm.gridCols + ' gridGap=' + hm.gridGap + ' cards=' + hm.cards.length + ' spot=' + hm.spot.visible + ' z=' + hm.z + ' vw=' + hm.vw + ' vh=' + hm.vh);
+            ck(tg + 'opens: gameScreen.open, #gamesHub active, 12 hub cards + today pick, grid at ≥760 (4-col light · 3-col zoom)', hm.gridCols === (zoomCfg ? 3 : 4) && hm.spot.visible && hm.cards.every(function (c) { return !!c.g; }) && hm.cards.length === 12, 'cols=' + hm.gridCols + ' gridGap=' + hm.gridGap + ' cards=' + hm.cards.length + ' spot=' + hm.spot.visible + ' z=' + hm.z + ' vw=' + hm.vw + ' vh=' + hm.vh);
             barChecks(tg, hm, hm.vw, hm.vh);
             // cards geometry: inside grid, equal widths per row, no clipping, text present
             var cbad = [], cinfo = [];
@@ -6655,9 +6656,12 @@
               var ws = arr.map(function (c) { return c.w; }), hs = arr.map(function (c) { return c.h; });
               if (Math.max.apply(null, ws) - Math.min.apply(null, ws) > 1.5) cbad.push('row ' + rk + ' widths differ ' + ws.join('/'));
               if (Math.max.apply(null, hs) - Math.min.apply(null, hs) > 1.5) cbad.push('row ' + rk + ' heights differ ' + hs.join('/'));
-              if (arr.length !== 4) cbad.push('row ' + rk + ' has ' + arr.length + ' cards (expected 4)');
+              if (arr.length !== (zoomCfg ? 3 : 4)) cbad.push('row ' + rk + ' has ' + arr.length + ' cards (expected ' + (zoomCfg ? 3 : 4) + ')');
             });
-            ck(tg + '12 cards: inside the 4-col grid with equal row sizing, no clipped card/name/desc, badges & meta inside, min-height ≥150', cbad.length === 0 && Object.keys(rows).length === 3, cbad.slice(0, 8).join(' | ') + ' || ' + cinfo.join(', '));
+            ck(tg + '12 cards: inside the ' + (zoomCfg ? '3-col' : '4-col') + ' grid with equal row sizing, no clipped card/name/desc, badges & meta inside, min-height ≥150', cbad.length === 0 && Object.keys(rows).length === (zoomCfg ? 4 : 3), cbad.slice(0, 8).join(' | ') + ' || ' + cinfo.join(', '));
+            W.eval('window.__hub143mw = ' + hub143MidWords.toString() + ';');
+            var mw = JSON.parse(W.eval('window.__hub143mw()'));
+            ck(tg + 'hub cards: 0 mid-word breaks without a hyphen in name/desc/tag (longest compounds stay whole at this width)', mw.length === 0, mw.slice(0, 10).join(' | ') + ' (n=' + mw.length + ')');
             // hub head + spot + prog inside viewport width, not clipped
             var hbad = [];
             if (hm.head && (hm.head.r > grid.r + 1 || hm.head.l < grid.l - 1 || hm.head.sw > hm.head.cw + 1)) hbad.push('head ' + hm.head.l + '..' + hm.head.r + ' sw=' + hm.head.sw + '/' + hm.head.cw);
@@ -7073,7 +7077,10 @@
     if (opts.spec && root.querySelectorAll) {
       for (var si = 0; si < opts.spec.length; si++) {
         var sp = opts.spec[si];
-        var els = root.querySelectorAll(sp.sel);
+        var els = [];
+        if (root.matches && root.matches(sp.sel)) els.push(root);
+        var qels = root.querySelectorAll(sp.sel);
+        for (var qe = 0; qe < qels.length && els.length < 4; qe++) els.push(qels[qe]);
         for (var ei = 0; ei < els.length && ei < 4; ei++) {
           var se = els[ei];
           var svi = visInfo(se);
@@ -7088,6 +7095,39 @@
       }
     }
     return JSON.stringify({ n: n, skipped: skipped, fails: fails, worst: worst, spec: spec, root: cssTag(root) });
+  }
+
+  // runs inside the frame: words split across lines WITHOUT a hyphen at the break (hub cards · v143 typography)
+  function hub143MidWords() {
+    var res = [];
+    var els = document.querySelectorAll('#gamesHub .hub-name, #gamesHub .hub-desc, #gamesHub .hub-tag, #gamesHub .hub-first, #gamesHub .hub-best');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (!el.getClientRects().length) continue;
+      var tn = null;
+      for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && String(n.nodeValue || '').trim()) { tn = n; break; }
+      if (!tn) continue;
+      var txt = tn.nodeValue;
+      var re = /[^\s]+/g, m;
+      while ((m = re.exec(txt))) {
+        var w = m[0], s = m.index, e = m.index + w.length;
+        if (w.length < 4) continue;
+        var rng = document.createRange();
+        var lastTop = null, broke = -1;
+        for (var k = s; k < e; k++) {
+          rng.setStart(tn, k); rng.setEnd(tn, k + 1);
+          var r = rng.getBoundingClientRect();
+          if (!r.width && !r.height) continue;
+          if (lastTop !== null && Math.abs(r.top - lastTop) > 4) { broke = k; break; }
+          lastTop = r.top;
+        }
+        if (broke > s) {
+          var before = w.charAt(broke - s - 1);
+          if (before !== '-' && before !== '\u2010' && before !== '\u00AD') res.push(String(el.className || '').split(' ')[0] + ':"' + w + '"');
+        }
+      }
+    }
+    return JSON.stringify(res);
   }
 
   function ct143Client() {
@@ -7174,6 +7214,29 @@
             sh143Settle(W); await sleep(90);
             var tr = CT.scan(W, '.wrap', {});
             gate(tg0 + 'tab:' + tkey, tr);
+            if (tkey === 'health') {
+              // v143 state probes: BMI category pill (4 vars) + score grade pill (4 classes) — only the current state renders by default
+              var bmis = ['under', 'normal', 'over', 'obese'];
+              var hasBmi = W.eval("(function(){ var els=document.querySelectorAll('.bmi-cat'); for (var i=0;i<els.length;i++){ if (els[i].getClientRects().length){ els[i].id='__ctProbe'; var p=els[i].parentElement; var nb=p&&p.querySelector('.bmi-num b'); if(nb) nb.id='__ctProbeB'; return true; } } return false; })()");
+              if (hasBmi) {
+                for (var bi2 = 0; bi2 < bmis.length; bi2++) {
+                  W.eval("(function(){ var el=document.getElementById('__ctProbe'); if(el) el.style.setProperty('--bc','var(--bmi-" + bmis[bi2] + ")'); var nb=document.getElementById('__ctProbeB'); if(nb) nb.style.setProperty('--bc','var(--bmi-" + bmis[bi2] + ")'); })()");
+                  var pr = CT.scan(W, '#__ctProbe', { spec: [{ sel: '#__ctProbe', name: 'bmi-cat' }] });
+                  var sp = pr && pr.spec && pr.spec[0];
+                  ck(tg0 + 'health bmi-cat [' + bmis[bi2] + ']: AA contrast ' + (sp ? sp.r : '?') + ' ≥ ' + (sp ? sp.need : 4.5) + (sp ? ' (' + sp.fg + ' on ' + sp.bg + ')' : ''), !!sp && sp.r >= sp.need - 0.005, sp ? ('t=' + sp.t + ' ' + sp.px + 'px') : 'missing');
+                }
+              }
+              var hasRx = W.eval("(function(){ var els=document.querySelectorAll('.rx-grade'); for (var i=0;i<els.length;i++){ if (els[i].getClientRects().length){ els[i].id='__ctProbeR'; return true; } } return false; })()");
+              if (hasRx) {
+                var grs = ['g-great', 'g-good', 'g-caution', 'g-care'];
+                for (var gi2 = 0; gi2 < grs.length; gi2++) {
+                  W.eval("(function(){ var el=document.getElementById('__ctProbeR'); if(el) el.className='rx-grade " + grs[gi2] + "'; })()");
+                  var gr = CT.scan(W, '#__ctProbeR', { spec: [{ sel: '#__ctProbeR', name: 'rx-grade' }] });
+                  var gs = gr && gr.spec && gr.spec[0];
+                  ck(tg0 + 'health rx-grade [' + grs[gi2] + ']: AA contrast ' + (gs ? gs.r : '?') + ' ≥ ' + (gs ? gs.need : 4.5) + (gs ? ' (' + gs.fg + ' on ' + gs.bg + ')' : ''), !!gs && gs.r >= gs.need - 0.005, gs ? ('t=' + gs.t + ' ' + gs.px + 'px') : 'missing');
+                }
+              }
+            }
           }
           var br = CT.scan(W, '.bottombar', {});
           gate(tg0 + 'bottombar', br);
@@ -7265,6 +7328,18 @@
               await sleep(240);
               sh143Settle(W); await sleep(40);
               gate(tg0 + 'game:' + gid, CT.scan(W, '#gameScreen', {}));
+              if (gid === 'calc') {
+                var cstates = ['hurry', 'timeout'];
+                for (var csi = 0; csi < cstates.length; csi++) {
+                  var hasPill = W.eval("(function(){ var tb=document.querySelector('.calc-timer'); if(!tb) return false; var pill=tb.querySelector('.calc-timer-pill'); if(!pill || !pill.getClientRects().length) return false; tb.classList.add('" + cstates[csi] + "'); pill.id='__ctProbeC'; return true; })()");
+                  if (hasPill) {
+                    var cr = CT.scan(W, '#__ctProbeC', { spec: [{ sel: '#__ctProbeC', name: 'calc-timer-pill' }] });
+                    var cs2 = cr && cr.spec && cr.spec[0];
+                    ck(tg0 + 'game:calc timer [' + cstates[csi] + ']: AA contrast ' + (cs2 ? cs2.r : '?') + ' ≥ ' + (cs2 ? cs2.need : 4.5) + (cs2 ? ' (' + cs2.fg + ' on ' + cs2.bg + ')' : ''), !!cs2 && cs2.r >= cs2.need - 0.005, cs2 ? ('t=' + cs2.t + ' ' + cs2.px + 'px') : 'missing');
+                  }
+                  W.eval("(function(){ var tb=document.querySelector('.calc-timer'); if(tb) tb.classList.remove('" + cstates[csi] + "'); var p=document.getElementById('__ctProbeC'); if(p) p.removeAttribute('id'); })()");
+                }
+              }
               window.__qerr.length = 0;
               W.eval('try { clearGameTimers(); } catch (e) {}');
             }
