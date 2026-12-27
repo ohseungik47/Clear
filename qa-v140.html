@@ -3020,6 +3020,11 @@
     return JSON.stringify(out);
   }
 
+  function sh140Settle(W) {
+    try {
+      W.eval("(function(){ try { document.getAnimations().forEach(function(a){ try { var t = a.effect && a.effect.getComputedTiming && a.effect.getComputedTiming(); if (t && isFinite(t.endTime)) a.finish(); } catch (e) {} }); } catch (e) {} })()");
+    } catch (e) {}
+  }
   async function runSheet140() {
     window.QA.data = {};
     await v140EnsureSw();
@@ -3057,6 +3062,7 @@
         W.eval("openGames('stroop');"); await sleep(420);
         W.eval("store[todayKey()].games = ['calc', 'words']; saveStore(); clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; showResult({ title: L('집중력이 대단해요! 스테이지 12 도전!', 'Amazing focus! Reached Stage 12!', '专注力惊人！挑战到第12关！'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('36개', '36', '36个'), L('정답', 'Correct')], [fmtDec(48.5, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: false, bench: benchZFor('stroop', { stage: 12 }), challenge: { s: 12 }, pb: { kind: 'stage', cur: 12, prev: 10 } });");
         await sleep(700);
+        sh140Settle(W); await sleep(40);
         var rc = J(W.eval('window.__sh140Res()'));
         if (rc && rc.card) {
           var bn = (rc.btns || []).map(function (b) { return b.name; });
@@ -3092,7 +3098,7 @@
             if (rc.pb.lines > 2) pbad.push('pb lines=' + rc.pb.lines);
             if (!rc.pb.txt) pbad.push('pb empty');
           }
-          ck(tg + 'result: dual achievement pills (goal + crown) and PB delta chip inside the card, not clipped', pbad.length === 0, pbad.slice(0, 6).join(' | ') + ' || pill0=' + (rc.pills[0] ? rc.pills[0].txt : '-') + ' pb=' + (rc.pb ? rc.pb.txt : '-'));
+          ck(tg + 'result: dual achievement pills (goal + crown) and PB delta chip inside the card, not clipped', pbad.length === 0, pbad.slice(0, 6).join(' | ') + ' || pill0=' + (rc.pills[0] ? rc.pills[0].txt : '-') + ' pb=' + (rc.pb ? rc.pb.txt : '-') + ' pbL=' + (rc.pb ? rc.pb.lines : '-') + ' pbW=' + (rc.pb ? rc.pb.w : '-'));
           ck(tg + 'result: card has no horizontal overflow and nothing pokes off-screen', rc.cardOver <= 1 && rc.docOver <= 1 && rc.off.length === 0, 'cardOver=' + rc.cardOver + ' docOver=' + rc.docOver + ' off=' + rc.off.slice(0, 4).join(','));
           ck(tg + 'result: card content not clipped (overflow hidden — scrollHeight equals clientHeight)', rc.cardSH <= rc.cardCH + 2, 'cardSH=' + rc.cardSH + ' cardCH=' + rc.cardCH);
           // inner scroll: scroll #gameScreen to bottom → last button + disclaimer visible
@@ -3115,6 +3121,7 @@
         // B. SETTINGS SHEET (#settings)
         // ================================================================
         W.eval('openSettings()'); await sleep(540);
+        sh140Settle(W); await sleep(40);
         var s1 = J(W.eval('window.__sh140Sheet()'));
         if (s1 && s1.card) {
           ck(tg + 'settings: sheet-card inside the viewport (top ≥ 0, bottom ≤ vh) and width, no horizontal overflow, nothing off-screen', s1.card.t >= -1 && s1.card.b <= s1.vh + 1 && s1.cardOver <= 1 && s1.docOver <= 1 && s1.off.length === 0 && s1.card.l >= -1 && s1.card.r <= s1.vw + 1, 'card t=' + s1.card.t + ' b=' + s1.card.b + ' vh=' + s1.vh + ' over=' + s1.cardOver + ' doc=' + s1.docOver + ' off=' + s1.off.slice(0, 4).join(','));
@@ -3154,6 +3161,7 @@
         // C. DOCTOR SUMMARY (#rpSheet)
         // ================================================================
         W.eval("showReportFallback(reportSummaryText())"); await sleep(520);
+        sh140Settle(W); await sleep(40);
         var r1 = J(W.eval('window.__sh140Sheet()'));
         if (r1 && r1.card) {
           ck(tg + 'rpSheet: opens, card fits inside the viewport (top ≥ 0, bottom ≤ vh), no horizontal overflow', r1.card.t >= -1 && r1.card.b <= r1.vh + 1 && r1.cardOver <= 1 && r1.docOver <= 1 && r1.off.length === 0, 't=' + r1.card.t + ' b=' + r1.card.b + ' vh=' + r1.vh + ' over=' + r1.cardOver + ' off=' + r1.off.slice(0, 3).join(','));
@@ -3179,6 +3187,7 @@
         // ================================================================
         W.eval("openGames('stroop');"); await sleep(300);
         W.eval("openLeaderboard('stroop', 'mine');"); await sleep(520);
+        sh140Settle(W); await sleep(40);
         var l1 = J(W.eval('window.__sh140Lb()'));
         if (l1 && l1.sheet) {
           ck(tg + 'lb: sheet fits the viewport (top ≥ 0, bottom ≤ vh), no horizontal overflow, nothing off-screen', l1.sheet.t >= -1 && l1.sheet.b <= l1.vh + 1 && l1.sheetOver <= 1 && l1.docOver <= 1 && l1.off.length === 0, 't=' + l1.sheet.t + ' b=' + l1.sheet.b + ' vh=' + l1.vh + ' over=' + l1.sheetOver + ' off=' + l1.off.slice(0, 4).join(',') + ' kids=' + (l1.kids || []).join(' | '));
@@ -3207,6 +3216,7 @@
           ck(tg + 'lb: inner scroll usable — .lb-body scrolls to the end and the last row clears the footer', l2b.length === 0, l2b.join(' | ') + ' st=' + l2.st + '/' + l2.max);
           // global tab (not configured → setup panel)
           W.eval("lbSwitchTab('global')"); await sleep(320);
+          sh140Settle(W); await sleep(40);
           var l3 = J(W.eval('window.__sh140Lb()'));
           ck(tg + 'lb: global tab (setup panel) also fits — no clip, footer visible, nothing off-screen', l3 && l3.sheet && l3.clip.length === 0 && l3.off.length === 0 && l3.foot && l3.foot.b <= l3.vh + 1 && l3.sheetOver <= 1, l3 ? ('clip=' + l3.clip.slice(0, 3).join(',') + ' off=' + l3.off.slice(0, 3).join(',')) : 'missing');
           ck(tg + 'lb: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));

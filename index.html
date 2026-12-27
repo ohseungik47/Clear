@@ -2983,7 +2983,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .lb-hero-main small { font-size: 11px; font-weight: 800; color: var(--ink-muted); line-height: 1.3; overflow-wrap: anywhere; }
   .lb-hero-main > b { font-size: 19px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); line-height: 1.25; overflow-wrap: anywhere; }
   .lb-hero-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
-  .lb-chip { font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 72%, var(--bg)); border: 1px solid var(--line); color: var(--ink-muted); white-space: nowrap; }
+  .lb-chip { font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 72%, var(--bg)); border: 1px solid var(--line); color: var(--ink-muted); max-width: 100%; white-space: normal; overflow-wrap: anywhere; } /* v140: wrap safety global (was ≤380 only) */
   .lb-hero-acts { flex: 1 1 100%; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
   .lb-btn { min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--line) 88%, transparent); background: var(--surface); color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 800; line-height: 1.2; cursor: pointer; }
   .lb-btn.primary { border-color: transparent; background: linear-gradient(155deg, #5EEAD4, #14B8A6); color: #06251C; box-shadow: 0 10px 18px -12px var(--mint); }
@@ -4931,27 +4931,55 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   }
   /* =====================================================================
      v139 · 모달·시트 내부 점검(360×640 · 9개 언어 light/triple)에서 찾은 잘림 수정
+     v140: 확대(zoom) 모드 순위표 보정은 화면 폭 제한(≤380)을 떼고 확대 모드 전역으로,
+           .lb-chip 줄바꿈은 기본 규칙으로 올리고, 목표 프리셋 3버튼 1열은 ≤430px로 넓혔어요
      ===================================================================== */
-  @media (max-width: 380px) {
-    /* 순위표 시트: 확대(zoom 1.07/1.12/1.16)에서 90vh가 배율만큼 커져 시트 위쪽이 -28px 화면 밖으로 나가던 것 — 시트 카드처럼 배율로 나눠요
-       (v139b: 90vh/z ⇒ 576 device px에 de 내용이 3.5px 넘쳐 푸터가 잘렸음 → 화면 높이에 맞춰 100vh/z − 6px) */
-    html.easy-mode .lb-sheet { height: min(calc(100vh / 1.07 - 6px), 790px); }
-    html.fs-large .lb-sheet { height: min(calc(100vh / 1.12 - 6px), 790px); }
-    html.easy-mode.fs-large .lb-sheet { height: min(calc(100vh / 1.16 - 6px), 790px); }
-    /* 확대 모드에서 순위표 머리글·푸터 여백을 조금 줄여 .lb-body(목록 스크롤)에 높이를 남겨요 (de triple: body 14px → 사용 불가였음) */
-    html.easy-mode .lb-top, html.fs-large .lb-top { padding-top: calc(8px + env(safe-area-inset-top, 0px)); padding-bottom: 2px; }
-    html.easy-mode .lb-tabs, html.fs-large .lb-tabs { margin-top: 4px; margin-bottom: 5px; }
-    html.easy-mode .lb-nickbar, html.fs-large .lb-nickbar { margin-bottom: 4px; padding: 6px 8px; }
-    html.easy-mode .lb-flags, html.fs-large .lb-flags { margin-bottom: 4px; gap: 4px 8px; }
-    html.easy-mode .lb-pills, html.fs-large .lb-pills { padding-bottom: 4px; }
-    html.easy-mode .lb-levels, html.fs-large .lb-levels { padding-bottom: 4px; }
-    html.easy-mode .lb-myrank, html.fs-large .lb-myrank { padding-top: 6px; padding-bottom: calc(7px + env(safe-area-inset-bottom, 0px)); }
-    html.easy-mode .lb-myrank-in, html.fs-large .lb-myrank-in { padding: 6px 9px; }
-    /* 순위표 '내 기록' 히어로 칩: fr 등 긴 문구가 nowrap이라 시트 밖(365px+)으로 나가던 것 — 줄바꿈 허용 */
-    .lb-chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-    /* 설정 시트 목표 프리셋·요일 3버튼: 'Standard (recommended)' 등 긴 번역어가 버튼 폭(86px·삼중 68px)을 넘어 잘리던 것 — 1열로 쌓아 전체 표시 */
+  /* 순위표 시트: 확대(zoom 1.07/1.12/1.16)에서 90vh가 배율만큼 커져 시트 위쪽이 화면 밖으로 나가던 것 — 시트 카드처럼 배율로 나눠요
+     (v139b: 90vh/z ⇒ 576 device px에 de 내용이 3.5px 넘쳐 푸터가 잘렸음 → 화면 높이에 맞춰 100vh/z − 6px)
+     (v140: ≤380 전용에서 확대 모드 전역으로 → 390×844 삼중에서도 시트 top ≥ 0) */
+  html.easy-mode .lb-sheet { height: min(calc(100vh / 1.07 - 6px), 790px); }
+  html.fs-large .lb-sheet { height: min(calc(100vh / 1.12 - 6px), 790px); }
+  html.easy-mode.fs-large .lb-sheet { height: min(calc(100vh / 1.16 - 6px), 790px); }
+  /* 확대 모드에서 순위표 머리글·푸터 여백을 조금 줄여 .lb-body(목록 스크롤)에 높이를 남겨요 (de triple: body 14px → 사용 불가였음) */
+  html.easy-mode .lb-top, html.fs-large .lb-top { padding-top: calc(8px + env(safe-area-inset-top, 0px)); padding-bottom: 2px; }
+  html.easy-mode .lb-tabs, html.fs-large .lb-tabs { margin-top: 4px; margin-bottom: 5px; }
+  html.easy-mode .lb-nickbar, html.fs-large .lb-nickbar { margin-bottom: 4px; padding: 6px 8px; }
+  html.easy-mode .lb-flags, html.fs-large .lb-flags { margin-bottom: 4px; gap: 4px 8px; }
+  html.easy-mode .lb-pills, html.fs-large .lb-pills { padding-bottom: 4px; }
+  html.easy-mode .lb-levels, html.fs-large .lb-levels { padding-bottom: 4px; }
+  html.easy-mode .lb-myrank, html.fs-large .lb-myrank { padding-top: 6px; padding-bottom: calc(7px + env(safe-area-inset-bottom, 0px)); }
+  html.easy-mode .lb-myrank-in, html.fs-large .lb-myrank-in { padding: 6px 9px; }
+  /* 설정 시트 목표 프리셋·요일 3버튼: 'Standard (recommended)' 등 긴 번역어가 버튼 폭을 넘어 잘리던 것 — 1열로 쌓아 전체 표시
+     (v140: ≤380 → ≤430 으로 넓혀 390×844 라이트·삼중에서도 잘림 0) */
+  @media (max-width: 430px) {
     .goal-block .tsel.tsel-3 { flex-direction: column; }
     .goal-block .tsel.tsel-3 button { flex: none; width: 100%; }
+  }
+  /* =====================================================================
+     v140 · 멀티 뷰포트 시트 점검(320×568 삼중 · 390×844 라이트/삼중 · 430×932 라이트 · 10개 언어)에서 찾은 수정
+     ===================================================================== */
+  /* ① 320×568 삼중 설정 시트: 목표 스테퍼(.gstep = 52px 버튼 ×2 + 숫자 + 단위)가 행 폭(185px)보다 넓어
+        es·fr·de·en·pt·hi·ru 에서 오른쪽으로 15~45px 넘치던 것(es 는 카드 밖 5px) — 확대 모드 320px 이하에서
+        단위 라벨을 아래 줄로 내리고 버튼을 44px 로 */
+  @media (max-width: 330px) {
+    html.easy-mode .goal-block .gstep, html.fs-large .goal-block .gstep { flex-wrap: wrap; justify-content: center; row-gap: 2px; max-width: 100%; }
+    html.easy-mode .goal-block .gstep span, html.fs-large .goal-block .gstep span { flex: 0 0 100%; text-align: center; }
+    html.easy-mode .goal-block .gstep button, html.fs-large .goal-block .gstep button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+    html.easy-mode .goal-block .gstep b, html.fs-large .goal-block .gstep b { min-width: 2em; font-size: 18px; }
+  }
+  /* ② 320×568 삼중 순위표: 52px easy-mode 버튼(탭·게임 칩·푸터 버튼)과 여백 때문에 푸터(#lbMyRank)가
+        시트 아래로 14px 잘리던 것(ru·pt, .lb-body 14px) — 확대 모드 320px 이하에서 44px 기준과 여백으로 압축 */
+  @media (max-width: 330px) {
+    html.easy-mode .lb-tab, html.fs-large .lb-tab { min-height: 44px; }
+    html.easy-mode .lb-pill, html.fs-large .lb-pill { min-height: 44px; }
+    html.easy-mode .lb-myrank .lb-btn, html.fs-large .lb-myrank .lb-btn { min-height: 44px; }
+    html.easy-mode .lb-sheet .lb-top, html.fs-large .lb-sheet .lb-top { padding-top: calc(4px + env(safe-area-inset-top, 0px)); }
+    html.easy-mode .lb-sheet .lb-tabs, html.fs-large .lb-sheet .lb-tabs { margin-top: 3px; margin-bottom: 3px; }
+    html.easy-mode .lb-sheet .lb-nickbar, html.fs-large .lb-sheet .lb-nickbar { margin-bottom: 2px; }
+    html.easy-mode .lb-sheet .lb-flags, html.fs-large .lb-sheet .lb-flags { margin-bottom: 2px; }
+    html.easy-mode .lb-sheet .lb-pills, html.fs-large .lb-sheet .lb-pills { padding-bottom: 2px; }
+    html.easy-mode .lb-sheet .lb-myrank, html.fs-large .lb-sheet .lb-myrank { padding-top: 3px; padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
+    html.easy-mode .lb-sheet .lb-myrank-in, html.fs-large .lb-sheet .lb-myrank-in { padding: 5px 8px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .stage-banner .sb-combo { animation: none !important; }
