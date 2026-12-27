@@ -13,6 +13,7 @@
   #out { font: 12px/1.4 monospace; white-space: pre-wrap; padding: 8px; }
   body.clean #out { display: none; }
   body.clean #d1, body.clean #d2 { display: none; }
+  body.quiet #f { visibility: hidden; }
 </style>
 </head>
 <body>
@@ -23,6 +24,7 @@
   var qs = new URLSearchParams(location.search);
   var mode = qs.get('mode') || 'langfix';
   if (qs.get('clean') === '1') document.body.classList.add('clean');
+  if (qs.get('quiet') === '1') document.body.classList.add('quiet');
   var f = document.getElementById('f'), out = document.getElementById('out');
   var lines = [], fails = 0, passes = 0;
   window.QA = { ready: false, result: null, status: '' };
