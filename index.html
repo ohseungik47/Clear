@@ -5035,7 +5035,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html[lang].easy-mode .bottombar .tab span:last-child, html[lang].fs-large .bottombar .tab span:last-child { font-size: 12px; }
     html[lang="en"].easy-mode .bottombar .tab span:last-child, html[lang="en"].fs-large .bottombar .tab span:last-child { font-size: 11.5px; }
   }
-  /* v143: v142 블록 첫 `@media (min-width: 760px) {` 의 닫는 중괄호가 빠져(열림 4·닫힘 3) 그 뒤의 규칙(⑤ 하단 탭 라벨 · prefers-reduced-motion · v143 블록 전체)이
+  /* v143: v142 블록 첫 ≥760px 미디어 쿼리의 닫는 중괄호가 빠져(열림 4·닫힘 3) 그 뒤의 규칙(⑤ 하단 탭 라벨 · prefers-reduced-motion · v143 블록 전체)이
         조건 안에 갇혀 있었어요 — 폰(<760)에서는 v143 대비 수정이 전혀 적용되지 않던 원인. 누락된 닫는 중괄호를 여기서 복구(내용·순서는 그대로) */
   }
   @media (prefers-reduced-motion: reduce) {

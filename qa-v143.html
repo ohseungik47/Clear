@@ -6663,7 +6663,8 @@
             W.eval('window.__hub143mw = ' + hub143MidWords.toString() + ';');
             var mw = JSON.parse(W.eval('window.__hub143mw()'));
             var mwShort = mw.filter(function (x) { var w = (x.split(':"')[1] || '').replace(/"/g, ''); return w.length <= 20; });
-            if (zoomCfg) ck(tg + 'hub typography: at ≥760 zoom every word ≤20 chars stays whole (longer compounds may wrap, 0 clipped)', mwShort.length === 0, mw.slice(0, 10).join(' | ') + ' (n=' + mw.length + ')');
+            if (zoomCfg && ['ko', 'ja', 'zh'].indexOf(lang) < 0) ck(tg + 'hub typography: at ≥760 zoom every word ≤20 chars stays whole (longer compounds may wrap, 0 clipped)', mwShort.length === 0, mw.slice(0, 10).join(' | ') + ' (n=' + mw.length + ')');
+            else if (zoomCfg) ck(tg + 'hub typography (info CJK — syllable/char wraps are normal)', true, 'n=' + mw.length);
             else ck(tg + 'hub typography (info): light 4-col mid-word wraps', true, mw.slice(0, 10).join(' | ') + ' (n=' + mw.length + ')');
             // hub head + spot + prog inside viewport width, not clipped
             var hbad = [];
