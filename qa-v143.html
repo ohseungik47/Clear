@@ -6936,6 +6936,13 @@
       var cn = el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '';
       return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + cn;
     }
+    function emojiOnly(t) {
+      // pictographs in the SMP (💡 🥗 🛰️ …) render as colour bitmaps and ignore `color` — not a contrast subject
+      var str = String(t).replace(/[\uFE0E\uFE0F\u200D\u20E3\u200B]/g, '').replace(/\s+/g, '');
+      if (!str) return true;
+      for (var i = 0; i < str.length; i++) { if (str.charCodeAt(i) < 0xD800) return false; }
+      return true;
+    }
     function bgCands(el) {
       var chain = [], cur = el;
       while (cur && cur.nodeType === 1) { chain.push(cur); cur = cur.parentElement; }
@@ -7005,7 +7012,7 @@
     var tn;
     while ((tn = walker.nextNode())) {
       var txt = (tn.nodeValue || '').replace(/\s+/g, ' ').trim();
-      if (!txt) continue;
+      if (!txt || emojiOnly(txt)) continue;
       var el = tn.parentElement;
       if (!el || seen.indexOf(el) >= 0) continue;
       seen.push(el);
@@ -7156,16 +7163,18 @@
         if (CPART === 'all' || CPART === 'tabs') {
           for (var ti = 0; ti < TABS.length; ti++) {
             var tkey = TABS[ti][0], cat = TABS[ti][1];
-            W.showCat(cat || 'home'); await sleep(360);
+            W.showCat(cat || 'home'); await sleep(140);
+            sh143Settle(W);
             try { d.querySelectorAll('.wrap details').forEach(function (x) { x.open = true; }); } catch (e1) {}
-            await sleep(220);
+            await sleep(160);
+            sh143Settle(W); await sleep(90);
             var tr = CT.scan(W, '.wrap', {});
             gate(tg0 + 'tab:' + tkey, tr);
           }
           var br = CT.scan(W, '.bottombar', {});
           gate(tg0 + 'bottombar', br);
           // home tab again for the sheet part
-          W.showCat('home'); await sleep(200);
+          W.showCat('home'); await sleep(140); sh143Settle(W); await sleep(60);
         }
 
         // ================================================================
