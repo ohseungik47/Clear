@@ -2962,6 +2962,7 @@
     if (!sheet) { out.noSheet = true; return JSON.stringify(out); }
     out.sheet = R(sheet);
     out.sheetOver = sheet.scrollWidth - sheet.clientWidth;
+    out.kids = Array.prototype.map.call(sheet.children, function (c) { var r = c.getBoundingClientRect(); return String(c.className || c.tagName).split(' ')[0] + ':' + Math.round(r.top) + '..' + Math.round(r.bottom) + '(h' + Math.round(r.height) + ')'; });
     out.top = sheet.querySelector('.lb-top') ? R(sheet.querySelector('.lb-top')) : null;
     out.tabs = sheet.querySelector('.lb-tabs') ? R(sheet.querySelector('.lb-tabs')) : null;
     out.nickbar = sheet.querySelector('.lb-nickbar') ? R(sheet.querySelector('.lb-nickbar')) : null;
@@ -3143,7 +3144,7 @@
         W.eval("openLeaderboard('stroop', 'mine');"); await sleep(520);
         var l1 = J(W.eval('window.__sh139Lb()'));
         if (l1 && l1.sheet) {
-          ck(tg + 'lb: sheet fits the viewport (top ≥ 0, bottom ≤ vh), no horizontal overflow, nothing off-screen', l1.sheet.t >= -1 && l1.sheet.b <= l1.vh + 1 && l1.sheetOver <= 1 && l1.docOver <= 1 && l1.off.length === 0, 't=' + l1.sheet.t + ' b=' + l1.sheet.b + ' vh=' + l1.vh + ' over=' + l1.sheetOver + ' off=' + l1.off.slice(0, 4).join(','));
+          ck(tg + 'lb: sheet fits the viewport (top ≥ 0, bottom ≤ vh), no horizontal overflow, nothing off-screen', l1.sheet.t >= -1 && l1.sheet.b <= l1.vh + 1 && l1.sheetOver <= 1 && l1.docOver <= 1 && l1.off.length === 0, 't=' + l1.sheet.t + ' b=' + l1.sheet.b + ' vh=' + l1.vh + ' over=' + l1.sheetOver + ' off=' + l1.off.slice(0, 4).join(',') + ' kids=' + (l1.kids || []).join(' | '));
           ck(tg + 'lb: header · tabs · nickname bar · flags · pill row · footer all inside the sheet', [l1.top, l1.tabs, l1.nickbar, l1.flags, l1.pills, l1.foot].every(function (x) { return x && x.t >= -1 && x.b <= l1.vh + 1 && x.l >= -1 && x.r <= l1.vw + 1; }), JSON.stringify([l1.top && l1.top.b, l1.tabs && l1.tabs.b, l1.foot && l1.foot.t, l1.foot && l1.foot.b, l1.vh]));
           ck(tg + 'lb: footer (#lbMyRank) visible with its action button ≥40px and fully inside the sheet', l1.foot.b <= l1.vh + 1 && l1.foot.h >= 40 && l1.foot.b >= l1.vh - 120, 'footH=' + l1.foot.h + ' footB=' + l1.foot.b + ' vh=' + l1.vh);
           ck(tg + 'lb: no clipped text inside the sheet', l1.clip.length === 0, l1.clip.slice(0, 5).join(' | '));
