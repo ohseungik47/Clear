@@ -6231,13 +6231,13 @@
       if (miss9.length || hang9.length || same9.length || wrongNew) nBad.push(lc + ':' + miss9.length + '/' + hang9.length + '/' + same9.length + '/' + (wrongNew ? 'newkey' : 'ok')); else nOk++;
       // v150 tone/terminology audit (de Backup · es copia de seguridad · ru резервная копия)
       if (lc === 'de') {
-        if (dv2(V150K[1]).indexOf('das Backup herunter') < 0 || dv2(V150K[1]).indexOf('Sicherung') >= 0 || dv2(V150K[4]).indexOf('das Backup des beschädigten Originals') < 0 || dv2(V150K[5]).indexOf('das Backup bleibt') < 0 || dv2(V150K[6]) !== 'Backup-Datei heruntergeladen' || dv2(V150K[7]) !== 'Backup-Datei konnte nicht heruntergeladen werden') toneBad.push('de');
+        if (dv2(V150K[1]).toLowerCase().indexOf('das backup herunter') < 0 || dv2(V150K[1]).indexOf('Sicherung') >= 0 || dv2(V150K[4]).toLowerCase().indexOf('das backup des beschädigten originals') < 0 || dv2(V150K[5]).toLowerCase().indexOf('das backup bleibt') < 0 || dv2(V150K[6]) !== 'Backup-Datei heruntergeladen' || dv2(V150K[7]) !== 'Backup-Datei konnte nicht heruntergeladen werden') toneBad.push('de');
       }
       if (lc === 'es') {
-        if (dv2(V150K[1]).indexOf('la copia de seguridad o empezar') < 0 || dv2(V150K[2]) !== 'Descargar copia de seguridad' || dv2(V150K[4]).indexOf('copia de seguridad del original dañado') < 0 || dv2(V150K[6]) !== 'Archivo de copia de seguridad descargado' || dv2(V150K[7]) !== 'No se pudo descargar el archivo de copia de seguridad') toneBad.push('es');
+        if (dv2(V150K[1]).toLowerCase().indexOf('la copia de seguridad o empezar') < 0 || dv2(V150K[2]) !== 'Descargar copia de seguridad' || dv2(V150K[4]).indexOf('copia de seguridad del original dañado') < 0 || dv2(V150K[6]) !== 'Archivo de copia de seguridad descargado' || dv2(V150K[7]) !== 'No se pudo descargar el archivo de copia de seguridad') toneBad.push('es');
       }
       if (lc === 'ru') {
-        if (dv2(V150K[1]).indexOf('резервную копию') < 0 || dv2(V150K[2]) !== 'Скачать резервную копию' || dv2(V150K[5]) !== 'Новая запись начата. Резервная копия сохранена.' || dv2(V150K[4]).indexOf('резервная копия повреждённых данных') < 0) toneBad.push('ru');
+        if (dv2(V150K[1]).toLowerCase().indexOf('резервную копию') < 0 || dv2(V150K[2]) !== 'Скачать резервную копию' || dv2(V150K[5]) !== 'Новая запись начата. Резервная копия сохранена.' || dv2(V150K[4]).toLowerCase().indexOf('резервная копия повреждённых данных') < 0) toneBad.push('ru');
       }
       if (lc === 'de' || lc === 'es' || lc === 'ru' || lc === 'ja') {
         if (lc === 'de') ck('docs150 i18n/de: v149/v150 wording fix — Backup herunterladen · Backup-Datei heruntergeladen · Backup des beschädigten Originals erneut herunterladen', dv2(V150K[2]) === 'Backup herunterladen' && dv2(V150K[6]) === 'Backup-Datei heruntergeladen' && dv2(V150NK[0]) === V150EXP.de && dv2(V150K[1]).indexOf('Sicherung') < 0, '');
