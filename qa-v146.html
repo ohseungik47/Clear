@@ -5777,12 +5777,12 @@
     var W, d, i, j;
     var HL = { en: 'en', zh: 'zh-CN', hi: 'hi', es: 'es', fr: 'fr', pt: 'pt', ru: 'ru', de: 'de', ja: 'ja', ko: 'ko' };
     var raw = {};
-    raw.privacy = await (await fetch('./privacy.html')).text();
-    raw.about = await (await fetch('./about.html')).text();
+    raw.privacy = await (await fetch('./privacy.html?qa146d=' + Date.now())).text();
+    raw.about = await (await fetch('./about.html?qa146d=' + Date.now())).text();
     raw.index = await (await fetch('./index.html?qa146f=' + Date.now())).text();
-    raw.manifest = await (await fetch('./manifest.json')).text();
-    raw.robots = await (await fetch('./robots.txt')).text();
-    raw.sitemap = await (await fetch('./sitemap.xml')).text();
+    raw.manifest = await (await fetch('./manifest.json?qa146d=' + Date.now())).text();
+    raw.robots = await (await fetch('./robots.txt?qa146d=' + Date.now())).text();
+    raw.sitemap = await (await fetch('./sitemap.xml?qa146d=' + Date.now())).text();
     raw.sw = await (await fetch('./sw.js?raw=' + Date.now())).text();
 
     // ---------------- A1. privacy raw source ----------------
@@ -5986,7 +5986,7 @@
       return us.every(function (u) { return d146Ab.split('href="' + u + '"').length - 1 === 10; });
     })() && d146ExtPv.length === 0, '');
     var d146HrefAb = d146Ab.match(/href="[^"]*"/g) || [], d146HrefPv = d146Pv.match(/href="[^"]*"/g) || [];
-    ck('docs146 deep internal links: no empty / "#" / javascript: hrefs; about ./ ×30 + ./privacy.html ×30, privacy ./ ×10 + ./about.html ×10 (all resolve 200 live)', d146HrefAb.concat(d146HrefPv).every(function (h) { var v = h.slice(6, -1); return v.length > 0 && v !== '#' && v.indexOf('javascript') !== 0; }) && d146Ab.split('href="./"').length - 1 === 30 && d146Ab.split('href="./privacy.html"').length - 1 === 30 && d146Pv.split('href="./"').length - 1 === 10 && d146Pv.split('href="./about.html"').length - 1 === 10 && (await v145FetchStatus('./about.html')) === 200 && (await v145FetchStatus('./privacy.html')) === 200 && (await v145FetchStatus('./')) === 200, 'aboutHrefs=' + d146HrefAb.length + ' privacyHrefs=' + d146HrefPv.length);
+    ck('docs146 deep internal links: no empty / "#" / javascript: hrefs; about ./ ×30 + ./privacy.html ×30, privacy ./ ×10 + ./about.html ×10 (all resolve 200 live)', d146HrefAb.concat(d146HrefPv).every(function (h) { var v = h.slice(6, -1); return v.length > 0 && v !== '#' && v.indexOf('javascript') !== 0; }) && d146Ab.split('href="./"').length - 1 === 30 && d146Ab.split('href="./privacy.html"').length - 1 === 30 && d146Pv.split('href="./"').length - 1 === 10 && d146Pv.split('href="./about.html"').length - 1 === 10 && (await v146FetchStatus('./about.html')) === 200 && (await v146FetchStatus('./privacy.html')) === 200 && (await v146FetchStatus('./')) === 200, 'aboutHrefs=' + d146HrefAb.length + ' privacyHrefs=' + d146HrefPv.length);
     var d146BlkOk = true, d146BlkBad = '';
     (function () {
       var bl = d146Ab.split(/<div class="lang-block" id="([a-z]{2})"/);
@@ -6082,7 +6082,7 @@
       d146SmLocs[0] === 'https://ohseungik47.github.io/Clear/' && d146SmLocs[1] === 'https://ohseungik47.github.io/Clear/about.html' && d146SmLocs[2] === 'https://ohseungik47.github.io/Clear/privacy.html' &&
       d146SmMods.join(',') === '2026-12-28,2026-12-28,2026-12-28' && d146SmOk, d146SmLocs.join(' | ') + ' :: ' + d146SmMods.join(','));
     ck('docs146 deep robots/manifest/sitemap/index agree: robots Allow / no Disallow + Sitemap = /Clear/sitemap.xml (200) · manifest id=start_url=scope=/Clear/ = sitemap root path · theme_color #0F4C3A = light theme-color · manifest name = index <title> · shortcuts /Clear/#games,#braincheck,#exercise all handled by index hash router',
-      /User-agent: \*/.test(raw.robots) && /Allow: \//.test(raw.robots) && !/Disallow:/i.test(raw.robots) && raw.robots.indexOf('Sitemap: https://ohseungik47.github.io/Clear/sitemap.xml') >= 0 && (await v145FetchStatus('./robots.txt')) === 200 && (await v145FetchStatus('./sitemap.xml')) === 200 &&
+      /User-agent: \*/.test(raw.robots) && /Allow: \//.test(raw.robots) && !/Disallow:/i.test(raw.robots) && raw.robots.indexOf('Sitemap: https://ohseungik47.github.io/Clear/sitemap.xml') >= 0 && (await v146FetchStatus('./robots.txt')) === 200 && (await v146FetchStatus('./sitemap.xml')) === 200 &&
       !!mf && mf.id === '/Clear/' && mf.start_url === '/Clear/' && mf.scope === '/Clear/' && d146SmLocs[0] === 'https://ohseungik47.github.io' + mf.start_url && mf.theme_color === '#0F4C3A' && mf.background_color === '#0F4C3A' &&
       mf.name === (d146Ix.match(/<title>([^<]*)<\/title>/) || [])[1] && mf.short_name === '클리어' && mf.lang === 'ko' &&
       (mf.shortcuts || []).length === 3 && mf.shortcuts.every(function (sc2) { return sc2.url.indexOf(mf.start_url + '#') === 0; }) && mf.shortcuts[0].url === '/Clear/#games' && mf.shortcuts[1].url === '/Clear/#braincheck' && mf.shortcuts[2].url === '/Clear/#exercise' &&
