@@ -4333,6 +4333,11 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   @media (min-width: 381px) and (max-width: 430px) {
     html.easy-mode .bottombar .tab span:last-child { letter-spacing: -.04em; }
   }
+  /* v147: 381~430px 삼중(다크+쉬움+큰글자, body zoom 1.16 → 실폭 ≈336px)에서도 힌디어 하단 탭 라벨이 잘리지 않게
+     — 390×844 삼중에서 'सामाजिक'이 4px 잘리던 문제(341~380px 규칙과 같은 9.5px·자간 -.035em) */
+  @media (min-width: 381px) and (max-width: 430px) {
+    html.easy-mode.fs-large[lang="hi"] .bottombar .tab span:last-child { font-size: 9.5px; letter-spacing: -.035em; }
+  }
 
   /* =====================================================================
      v109 · 40+ 접근성: WCAG AA 명도 대비 보정 · 터치 타깃 44px · 새 버전 안내
