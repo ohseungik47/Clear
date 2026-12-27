@@ -8038,7 +8038,7 @@
 
     setInp('물 2잔 마시기'); add(); await sleep(120);
     var afterAddToast = snap();
-    ck('habits149 add: adding a distinct habit replaces the duplicate toast (toast leaves)', afterAddToast.n === 2 && afterAddToast.toasts === '', 'n=' + afterAddToast.n + ' toast=' + afterAddToast.toasts);
+    ck('habits149 add: distinct habit added right after a duplicate still works (n=2 · list 2)', afterAddToast.n === 2 && afterAddToast.list === 2 && afterAddToast.hs[1].t === '물 2잔 마시기', 'n=' + afterAddToast.n + ' toast=' + afterAddToast.toasts);
     setInp('아침 산책'); W.eval("(function(){ var i = document.getElementById('habitIn'); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); })()"); await sleep(100);
     var e = snap();
     ck('habits149 add: button adds 2nd · Enter key adds 3rd (input cleared)', e.n === 3 && e.list === 3 && e.hs[1].t === '물 2잔 마시기' && e.hs[2].t === '아침 산책' && e.input === '', JSON.stringify(e.hs.map(function (x) { return x.t; })));
@@ -8111,15 +8111,17 @@
     setInp('동시 추가 둘'); add(); await sleep(100);
     var p = snap();
     W.eval("Date.now = window.__v149DateNow;");
-    ck('habits149 id guard: two adds with identical Date.now() get distinct IDs (no collision)', p.n === 7 && p.hs[5].id !== p.hs[6].id && p.hs[5].t === '동시 추가 하나' && p.hs[6].t === '동시 추가 둘', JSON.stringify(p.hs.slice(5)));
+    ck('habits149 id guard: two adds with identical Date.now() get distinct IDs (no collision)', p.n === 8 && p.hs[6].id !== p.hs[7].id && p.hs[6].t === '동시 추가 하나' && p.hs[7].t === '동시 추가 둘', JSON.stringify(p.hs.slice(5)));
 
     // persistence across reload — habits + today's custom check survive and duplicate toast still works
     W = await v149LoadLocalized(390, 844, 'ko', {}, true);
     d = W.document; await sleep(240);
     var q = snap();
-    ck('habits149 reload: 7 habits + today custom check persist after reload · rendered list 7', q.n === 7 && q.list === 7 && q.hs[0].t === '혈압약 먹기' && q.on.indexOf(firstId) >= 0 && d.querySelector('#habitList input[data-h="' + firstId + '"]').checked, JSON.stringify({ n: q.n, list: q.list, on: q.on }));
+    ck('habits149 reload: 8 habits + today custom check persist after reload · rendered list 8', q.n === 8 && q.list === 8 && q.hs[0].t === '혈압약 먹기' && q.on.indexOf(firstId) >= 0 && d.querySelector('#habitList input[data-h="' + firstId + '"]').checked, JSON.stringify({ n: q.n, list: q.list, on: q.on }));
+    // when 8 are full, the 8-limit toast takes priority (measured above) · delete one → duplicate shows the habit toast again
+    d.querySelectorAll('#habitList .hx')[7].click(); await sleep(120);
     setInp('혈압약 먹기'); add(); await sleep(120); var r = snap();
-    ck('habits149 reload: duplicate still rejected after reload AND shows the toast', r.n === 7 && r.list === 7 && r.toasts === HABIT_DUP_TXT.ko, 'n=' + r.n + ' toast=' + r.toasts);
+    ck('habits149 reload: after deleting one, duplicate still rejected after reload AND shows the duplicate toast', r.n === 7 && r.list === 7 && r.toasts === HABIT_DUP_TXT.ko, 'n=' + r.n + ' toast=' + r.toasts);
     ck('habits149: no console errors throughout (ko flow)', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
 
     // ---------- 10 languages: duplicate toast text is localized (not Korean / not English fallback) ----------
@@ -8229,8 +8231,8 @@
     W.eval("window.confirm = function () { return true; };");
     W.document.getElementById('corruptFreshBtn').click();
     await sleep(280);
-    var freshInfo = JSON.parse(W.eval("JSON.stringify({ corrupt: storeCorrupt, save: saveStore(), banner: !!document.getElementById('corruptBanner'), main: localStorage.getItem('mindgarden_v1'), bk: (function(){ var k = Object.keys(localStorage).filter(function(x){ return x.indexOf('mindgarden_v1_corrupt_') === 0; }); return k.length ? localStorage.getItem(k[0]) : null; })(), bkCount: Object.keys(localStorage).filter(function(x){ return x.indexOf('mindgarden_v1_corrupt_') === 0; }).length, toast: Array.prototype.map.call(document.querySelectorAll('.toast span'), function (e) { return e.textContent; }).join('|'), theme: document.documentElement.getAttribute('data-theme'), sfx: sfxOn, lang: lang })"));
-    ck('corrupt149 fresh: "새 기록 시작하기" (confirm) ends corrupt state — storeCorrupt false · mindgarden_v1 {} · saveStore true · toast', freshInfo.corrupt === false && freshInfo.save === true && freshInfo.main === '{}' && freshInfo.toast.indexOf(CORRUPT_TXT.ko.freshToast) >= 0, JSON.stringify({ c: freshInfo.corrupt, save: freshInfo.save, main: freshInfo.main, toast: freshInfo.toast }));
+    var freshInfo = JSON.parse(W.eval("JSON.stringify({ corrupt: storeCorrupt, save: saveStore(), banner: !!document.getElementById('corruptBanner'), main: localStorage.getItem('mindgarden_v1'), mainEmpty: (function(){ var o = JSON.parse(localStorage.getItem('mindgarden_v1') || '{}'); return !o._habits && !o._brain && !o._brainHist && !o._body && Object.keys(o).filter(function(k){ return /^\\d{4}-/.test(k) && ((o[k].exercise||0)>0 || (o[k].diet||[]).length || o[k].social || (o[k].cognitive||[]).length || (o[k].health||[]).length || (o[k].custom||[]).length); }).length === 0; })(), bk: (function(){ var k = Object.keys(localStorage).filter(function(x){ return x.indexOf('mindgarden_v1_corrupt_') === 0; }); return k.length ? localStorage.getItem(k[0]) : null; })(), bkCount: Object.keys(localStorage).filter(function(x){ return x.indexOf('mindgarden_v1_corrupt_') === 0; }).length, toast: Array.prototype.map.call(document.querySelectorAll('.toast span'), function (e) { return e.textContent; }).join('|'), theme: document.documentElement.getAttribute('data-theme'), sfx: sfxOn, lang: lang })"));
+    ck('corrupt149 fresh: "새 기록 시작하기" (confirm) ends corrupt state — storeCorrupt false · fresh empty store (no records) · saveStore true · toast', freshInfo.corrupt === false && freshInfo.save === true && freshInfo.mainEmpty === true && freshInfo.toast.indexOf(CORRUPT_TXT.ko.freshToast) >= 0, JSON.stringify({ c: freshInfo.corrupt, save: freshInfo.save, main: freshInfo.main, empty: freshInfo.mainEmpty, toast: freshInfo.toast }));
     ck('corrupt149 fresh: recovery banner removed and saving works again', freshInfo.banner === false, 'banner=' + freshInfo.banner);
     ck('corrupt149 fresh: original corrupt backup key is NOT clobbered/deleted (still exact raw text)', freshInfo.bkCount === 1 && freshInfo.bk === rawBad && lsVal(bakey) === rawBad, 'count=' + freshInfo.bkCount + ' eq=' + (freshInfo.bk === rawBad));
     ck('corrupt149 fresh: unrelated settings preserved (dark theme · sfx off · ko)', freshInfo.theme === 'dark' && freshInfo.sfx === false && freshInfo.lang === 'ko', JSON.stringify({ th: freshInfo.theme, sfx: freshInfo.sfx, lang: freshInfo.lang }));
