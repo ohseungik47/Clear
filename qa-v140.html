@@ -6359,7 +6359,7 @@
     await v140EnsureSw();
     try { await v140PrewarmDicts(); } catch (e) {}
     var dkind = qs.get('sd') || 'settings';
-    var lang = qs.get('lang') || 'es';
+    var langs = (qs.get('langs') || qs.get('lang') || 'es').split(',');
     var cfg = qs.get('cfg') || 't320';
     var CFG = ({
       t320: { w: 320, h: 568, opt: { theme: 'dark', easy: true, fs: true } },
@@ -6367,19 +6367,34 @@
       t390: { w: 390, h: 844, opt: { theme: 'dark', easy: true, fs: true } },
       l430: { w: 430, h: 932, opt: { theme: 'light' } }
     })[cfg];
-    var W = await v140LoadLocalized(CFG.w, CFG.h, lang, v118SeedOpts(lang, CFG.opt));
-    var d = W.document;
-    await sleep(520);
-    W.eval("lbIsConfigured = function () { return false; };");
-    if (dkind === 'settings') {
-      W.eval('openSettings()'); await sleep(640);
-      var res = W.eval("(function(){ var card=document.querySelector('#settings .sheet-card'); var cr=card.getBoundingClientRect(); function R(e){ var r=e.getBoundingClientRect(); return [Math.round(r.left*10)/10, Math.round(r.right*10)/10, Math.round(r.top*10)/10, Math.round(r.bottom*10)/10, Math.round(r.width*10)/10, Math.round(r.height*10)/10]; } var out={ card:R(card), csw:card.scrollWidth, ccw:card.clientWidth, wide:[], over:[] }; var all=card.querySelectorAll('*'); for (var i=0;i<all.length;i++){ var el=all[i]; if (el.closest('[hidden]')) continue; var cs=getComputedStyle(el); if (cs.display==='none'||cs.visibility==='hidden') continue; var r=el.getBoundingClientRect(); if (r.width<1||r.height<1) continue; if (el.scrollWidth > el.clientWidth+1) out.wide.push({ c:String(el.className||el.tagName).slice(0,34), id:el.id||'', sw:el.scrollWidth, cw:el.clientWidth, r:R(el), ov:cs.overflowX, ws:cs.whiteSpace, txt:(el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,50) }); if (r.right > cr.right+0.5 || r.left < cr.left-0.5) out.over.push({ c:String(el.className||el.tagName).slice(0,34), id:el.id||'', r:R(el), txt:(el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,40) }); } return JSON.stringify(out); })()");
-      log('SDBG settings ' + lang + ' ' + cfg + ' ' + res);
-    } else if (dkind === 'lb') {
-      W.eval("openGames('stroop');"); await sleep(300);
-      W.eval("openLeaderboard('stroop', 'mine');"); await sleep(700);
-      var res2 = W.eval("(function(){ var sheet=document.querySelector('#lbModal .lb-sheet'); function R(e){ var r=e.getBoundingClientRect(); return [Math.round(r.left*10)/10, Math.round(r.right*10)/10, Math.round(r.top*10)/10, Math.round(r.bottom*10)/10, Math.round(r.width*10)/10, Math.round(r.height*10)/10]; } function D(e){ var cs=getComputedStyle(e); return { c:String(e.className||e.tagName).replace(/\\s+/g,'.').slice(0,30)+(e.id?'#'+e.id:''), r:R(e), fs:cs.fontSize, lh:cs.lineHeight, ws:cs.whiteSpace, sw:e.scrollWidth, cw:e.clientWidth, sh:e.scrollHeight, ch:e.clientHeight, pad:cs.padding, gap:cs.gap, txt:(e.textContent||'').replace(/\\s+/g,' ').trim().slice(0,44) }; } var out={ sheet:R(sheet), kids:[], inner:[] }; Array.prototype.forEach.call(sheet.children, function(c){ out.kids.push(D(c)); if ('lb-nickbar lb-flags lb-pills lb-myrank lb-top lb-tabs lb-body'.indexOf(String(c.className))>=0) Array.prototype.forEach.call(c.querySelectorAll('*'), function(g){ if (g.children.length<2) out.inner.push(D(g)); }); }); return JSON.stringify(out); })()");
-      log('SDBG lb ' + lang + ' ' + cfg + ' ' + res2);
+
+    var SET_EXPR = "(function(){ var card=document.querySelector('#settings .sheet-card'); var cr=card.getBoundingClientRect(); function R(e){ var r=e.getBoundingClientRect(); return [Math.round(r.left*10)/10, Math.round(r.right*10)/10, Math.round(r.top*10)/10, Math.round(r.bottom*10)/10, Math.round(r.width*10)/10, Math.round(r.height*10)/10]; } var out={ card:R(card), csw:card.scrollWidth, ccw:card.clientWidth, wide:[], over:[] }; var all=card.querySelectorAll('*'); for (var i=0;i<all.length;i++){ var el=all[i]; if (el.closest('[hidden]')) continue; var cs=getComputedStyle(el); if (cs.display==='none'||cs.visibility==='hidden') continue; var r=el.getBoundingClientRect(); if (r.width<1||r.height<1) continue; if (el.scrollWidth > el.clientWidth+1) out.wide.push({ c:String(el.className||el.tagName).slice(0,34), id:el.id||'', sw:el.scrollWidth, cw:el.clientWidth, r:R(el), ov:cs.overflowX, ws:cs.whiteSpace, txt:(el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,44) }); if (r.right > cr.right+0.5 || r.left < cr.left-0.5) out.over.push({ c:String(el.className||el.tagName).slice(0,34), id:el.id||'', r:R(el), txt:(el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,40) }); } return JSON.stringify(out); })()";
+    var LB_EXPR = "(function(){ var sheet=document.querySelector('#lbModal .lb-sheet'); function R(e){ var r=e.getBoundingClientRect(); return [Math.round(r.left*10)/10, Math.round(r.right*10)/10, Math.round(r.top*10)/10, Math.round(r.bottom*10)/10, Math.round(r.width*10)/10, Math.round(r.height*10)/10]; } function D(e){ var cs=getComputedStyle(e); return { c:String(e.className||e.tagName).replace(/\\s+/g,'.').slice(0,26)+(e.id?'#'+e.id:''), r:R(e), fs:cs.fontSize, lh:cs.lineHeight, ws:cs.whiteSpace, sw:e.scrollWidth, cw:e.clientWidth, sh:e.scrollHeight, ch:e.clientHeight, pad:cs.padding, gap:cs.gap, txt:(e.textContent||'').replace(/\\s+/g,' ').trim().slice(0,40) }; } var out={ sheet:R(sheet), kids:[], foot:[] }; Array.prototype.forEach.call(sheet.children, function(c){ if (c.offsetHeight < 1) return; out.kids.push(D(c)); }); var f=document.getElementById('lbMyRank'); if (f) { out.foot.push(D(f)); Array.prototype.forEach.call(f.querySelectorAll('*'), function(g){ if (!g.offsetHeight) return; out.foot.push(D(g)); }); } var nb=document.querySelector('.lb-nickbar'); var nk=[]; if (nb) Array.prototype.forEach.call(nb.querySelectorAll('*'), function(g){ if (g.offsetHeight) nk.push(D(g)); }); out.nk=nk; var fl=document.querySelector('.lb-flags'); var ff=[]; if (fl) Array.prototype.forEach.call(fl.children, function(g){ if (g.offsetHeight) ff.push(D(g)); }); out.ff=ff; var tb=document.querySelector('.lb-tabs'); var tt=[]; if (tb) Array.prototype.forEach.call(tb.children, function(g){ if (g.offsetHeight) tt.push(D(g)); }); out.tt=tt; return JSON.stringify(out); })()";
+
+    for (var li = 0; li < langs.length; li++) {
+      var lang = langs[li];
+      var W = await v140LoadLocalized(CFG.w, CFG.h, lang, v118SeedOpts(lang, CFG.opt));
+      var d = W.document;
+      await sleep(520);
+      W.eval("lbIsConfigured = function () { return false; };");
+      if (dkind === 'settings') {
+        W.eval('openSettings()'); await sleep(640);
+        log('SDBG settings ' + lang + ' ' + cfg + ' ' + W.eval(SET_EXPR));
+      } else if (dkind === 'lb') {
+        W.eval("openGames('stroop');"); await sleep(300);
+        W.eval("openLeaderboard('stroop', 'mine');"); await sleep(700);
+        log('SDBG lb ' + lang + ' ' + cfg + ' ' + W.eval(LB_EXPR));
+      } else if (dkind === 'lba') {
+        // same state as the sheet140 audit: showResult with challenge → best exists → footer shows score + challenge button
+        W.eval("openGames('stroop');"); await sleep(420);
+        W.eval("store[todayKey()].games = ['calc', 'words']; saveStore(); clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; showResult({ title: L('집중력이 대단해요! 스테이지 12 도전!', 'Amazing focus! Reached Stage 12!', '专注力惊人！挑战到第12关！'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('36개', '36', '36个'), L('정답', 'Correct')], [fmtDec(48.5, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: false, bench: benchZFor('stroop', { stage: 12 }), challenge: { s: 12 }, pb: { kind: 'stage', cur: 12, prev: 10 } });");
+        await sleep(700);
+        W.clearGameTimers(); W.closeGames(); await sleep(120);
+        W.eval("openGames('stroop');"); await sleep(300);
+        W.eval("openLeaderboard('stroop', 'mine');"); await sleep(760);
+        log('SDBG lba ' + lang + ' ' + cfg + ' ' + W.eval(LB_EXPR));
+        W.eval('closeLeaderboard(); closeGames();'); await sleep(100);
+      }
     }
     finish('sheetdbg140');
   }
