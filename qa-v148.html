@@ -7833,12 +7833,24 @@
       var lg = LANGS[li];
       window.__qerr.length = 0;
       var W = await v148LoadGood(390, 844, lg, { theme: 'light' });
-      try { await Promise.race([W.document.fonts.ready, sleep(3500)]); } catch (e) {}
-      await sleep(400);
       var d = W.document;
-      // fonts actually loaded (FontFace entries)
+      // about:blank/cached HTML loads may not fire window load → apply the language font stylesheet explicitly here
+      try { if (!d.getElementById('gfCss')) W.__clearLoadFonts(lg); } catch (e0) {}
       var loadedFams = [];
-      try { W.document.fonts.forEach(function (f) { if (f.status === 'loaded') loadedFams.push(f.family.replace(/['"]/g, '')); }); } catch (e2) {}
+      for (var fw = 0; fw < 40; fw++) {
+        loadedFams = [];
+        try { W.document.fonts.forEach(function (f) { if (f.status === 'loaded') loadedFams.push(f.family.replace(/['"]/g, '')); }); } catch (e2) {}
+        if (loadedFams.indexOf(FONT[lg]) >= 0) break;
+        await sleep(150);
+      }
+      try { await Promise.race([W.document.fonts.ready, sleep(1500)]); } catch (e) {}
+      for (var fw2 = 0; fw2 < 20; fw2++) {
+        loadedFams = [];
+        try { W.document.fonts.forEach(function (f) { if (f.status === 'loaded') loadedFams.push(f.family.replace(/['"]/g, '')); }); } catch (e2b) {}
+        if (loadedFams.indexOf(FONT[lg]) >= 0) break;
+        await sleep(150);
+      }
+      await sleep(120);
       ck('shareCard ' + lg + ': expected web font loaded (' + FONT[lg] + ') · fonts.ready settled', loadedFams.indexOf(FONT[lg]) >= 0 && W.document.fonts.status === 'loaded', loadedFams.slice(0, 6).join(',') + ' status=' + W.document.fonts.status);
       // capture every fillText with measured width on the real 1080×1350 canvas
       W.eval("(function(){ window.__cardTexts = []; var p = CanvasRenderingContext2D.prototype; if (!p.__v148orig) p.__v148orig = p.fillText; p.fillText = function (t, x, y) { try { var m = this.measureText(String(t)); window.__cardTexts.push({ t: String(t), x: Number(x), y: Number(y), w: Math.round(m.width * 100) / 100, font: String(this.font), align: String(this.textAlign) }); } catch (e) {} return p.__v148orig.apply(this, arguments); }; })()");
@@ -7867,8 +7879,10 @@
     sx[keyFor(0)] = { exercise: 1440, diet: [], social: false, cognitive: Array.from({ length: 32 }, function (_, k) { return 'cog' + k; }), health: [] };
     LSx.mindgarden_v1 = JSON.stringify(sx);
     var Wx = await v148LoadLocalized(390, 844, 'en', LSx);
-    try { await Promise.race([Wx.document.fonts.ready, sleep(2500)]); } catch (e) {}
-    await sleep(250);
+    try { if (!Wx.document.getElementById('gfCss')) Wx.__clearLoadFonts('en'); } catch (e0x) {}
+    for (var fwx = 0; fwx < 30; fwx++) { var ldx = []; try { Wx.document.fonts.forEach(function (f) { if (f.status === 'loaded') ldx.push(f.family.replace(/['"]/g, '')); }); } catch (e2x) {} if (ldx.indexOf('Manrope') >= 0) break; await sleep(150); }
+    try { await Promise.race([Wx.document.fonts.ready, sleep(1500)]); } catch (e) {}
+    await sleep(200);
     Wx.eval("(function(){ window.__cardTexts = []; var p = CanvasRenderingContext2D.prototype; if (!p.__v148orig) p.__v148orig = p.fillText; p.fillText = function (t, x, y) { try { var m = this.measureText(String(t)); window.__cardTexts.push({ t: String(t), x: Number(x), y: Number(y), w: Math.round(m.width * 100) / 100, font: String(this.font) }); } catch (e) {} return p.__v148orig.apply(this, arguments); }; })()");
     Wx.makeCard();
     var tx = JSON.parse(Wx.eval('JSON.stringify(window.__cardTexts)'));
@@ -7986,7 +8000,7 @@
     ck('brainCheck save: sheet closes · store._brain saved with today + 3 answers · score/grade persisted', !s3.sheetOpen && s3.hasBrain && s3.brain.date === s3.today && Object.keys(s3.brain.a).sort().join(',') === 'bp,sleep,smoke' && s3.evChecked && s3.evScore === Number(s2.bsScore) && s3.rxHtml.indexOf(String(s3.evScore)) >= 0 && s3.toast.indexOf('뇌 건강 점검을 저장했어요') >= 0, JSON.stringify({ open: s3.sheetOpen, brain: s3.brain, ev: s3.evScore, toast: s3.toast }));
     var savedScore3 = s3.evScore, savedGrade3 = s3.gradeLabel;
     ck('brainCheck save: _brainHist gets one today record with the score · localStorage persisted', s3.histCount === 1 && s3.hist[0].d === s3.today && s3.hist[0].s === savedScore3 && JSON.parse(localStorage.getItem('mindgarden_v1'))._brain.a.bp === 1 && JSON.parse(localStorage.getItem('mindgarden_v1'))._brainHist[s3.histCount - 1].s === savedScore3, JSON.stringify(s3.hist));
-    ck('brainCheck save: brainCard date "' + s3.today + '" · 다시 점검 · groups match brainEval', s3.bcDate.indexOf(s3.today) >= 0 && s3.bcRecheck.indexOf('다시 점검') >= 0 && s3.improve === d.getElementById('bcImp').children.length && s3.check === d.getElementById('bcChk').children.length && s3.keep === d.getElementById('bcKeep').children.length, JSON.stringify({ date: s3.bcDate, re: s3.bcRecheck, groups: [s3.improve, s3.check, s3.keep] }));
+    ck('brainCheck save: brainCard date "' + s3.today + '" · 다시 점검 · group counts match brainEval', s3.bcDate.indexOf(s3.today) >= 0 && s3.bcRecheck.indexOf('다시 점검') >= 0 && Number(d.getElementById('bcImpN').textContent) === s3.improve && Number(d.getElementById('bcChkN').textContent) === s3.check && Number(d.getElementById('bcKeepN').textContent) === s3.keep, JSON.stringify({ date: s3.bcDate, re: s3.bcRecheck, groups: [s3.improve, s3.check, s3.keep], dom: [d.getElementById('bcImpN').textContent, d.getElementById('bcChkN').textContent, d.getElementById('bcKeepN').textContent] }));
     ck('brainCheck doctor summary: reportSummaryText includes "뇌 건강 점수: ' + savedScore3 + '/100 (' + savedGrade3 + ')" + date', s3.rep.indexOf('뇌 건강 점수: ' + savedScore3 + '/100 (' + savedGrade3 + ')') >= 0 && s3.rep.indexOf(s3.today.replace(/-/g, '.')) >= 0, s3.rep.split('\n').filter(function (x) { return x.indexOf('뇌 건강 점수') >= 0; }).join(' / '));
     W.showReportFallback(s3.rep); await sleep(120);
     var rpTxt = W.eval("(document.getElementById('rpText') || {}).value || ''");
