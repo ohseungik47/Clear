@@ -3036,7 +3036,7 @@
         W.eval("openGames('stroop');"); await sleep(420);
         W.eval("store[todayKey()].games = ['calc', 'words']; saveStore(); clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; showResult({ title: L('집중력이 대단해요! 스테이지 12 도전!', 'Amazing focus! Reached Stage 12!', '专注力惊人！挑战到第12关！'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('36개', '36', '36个'), L('정답', 'Correct')], [fmtDec(48.5, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: false, bench: benchZFor('stroop', { stage: 12 }), challenge: { s: 12 }, pb: { kind: 'stage', cur: 12, prev: 10 } });");
         await sleep(700);
-        var rc = J(W.eval('JSON.stringify(window.__sh139Res())'));
+        var rc = J(W.eval('window.__sh139Res()'));
         if (rc && rc.card) {
           var bn = (rc.btns || []).map(function (b) { return b.name; });
           var need = ['res-again', 'res-next', 'res-share', 'res-ch-btn', 'res-lb'];
@@ -3092,7 +3092,7 @@
         // B. SETTINGS SHEET (#settings)
         // ================================================================
         W.eval('openSettings()'); await sleep(540);
-        var s1 = J(W.eval('JSON.stringify(window.__sh139Sheet())'));
+        var s1 = J(W.eval('window.__sh139Sheet()'));
         if (s1 && s1.card) {
           ck(tg + 'settings: sheet-card inside 360 width, no horizontal overflow, nothing off-screen', s1.cardOver <= 1 && s1.docOver <= 1 && s1.off.length === 0 && s1.card.l >= -1 && s1.card.r <= s1.vw + 1, 'over=' + s1.cardOver + ' doc=' + s1.docOver + ' off=' + s1.off.slice(0, 4).join(','));
           ck(tg + 'settings: sticky header visible (h3 + x-close inside card width)', s1.head && s1.head.t >= -1 && s1.head.t < s1.vh && s1.x && s1.x.r <= s1.vw + 1 && s1.headSticky === 'sticky', 'headTop=' + (s1.head && s1.head.t) + ' sticky=' + s1.headSticky);
@@ -3117,7 +3117,7 @@
         // C. DOCTOR SUMMARY (#rpSheet)
         // ================================================================
         W.eval("showReportFallback(reportSummaryText())"); await sleep(520);
-        var r1 = J(W.eval('JSON.stringify(window.__sh139Sheet())'));
+        var r1 = J(W.eval('window.__sh139Sheet()'));
         if (r1 && r1.card) {
           ck(tg + 'rpSheet: opens, card fits inside the 640 viewport (top ≥ 0, bottom ≤ vh), no horizontal overflow', r1.card.t >= -1 && r1.card.b <= r1.vh + 1 && r1.cardOver <= 1 && r1.docOver <= 1 && r1.off.length === 0, 't=' + r1.card.t + ' b=' + r1.card.b + ' vh=' + r1.vh + ' over=' + r1.cardOver + ' off=' + r1.off.slice(0, 3).join(','));
           ck(tg + 'rpSheet: textarea + copy button + x-close visible inside the viewport, not clipped', (function () {
@@ -3140,7 +3140,7 @@
         // ================================================================
         W.eval("openGames('stroop');"); await sleep(300);
         W.eval("openLeaderboard('stroop', 'mine');"); await sleep(520);
-        var l1 = J(W.eval('JSON.stringify(window.__sh139Lb())'));
+        var l1 = J(W.eval('window.__sh139Lb()'));
         if (l1 && l1.sheet) {
           ck(tg + 'lb: sheet fits the viewport (top ≥ 0, bottom ≤ vh), no horizontal overflow, nothing off-screen', l1.sheet.t >= -1 && l1.sheet.b <= l1.vh + 1 && l1.sheetOver <= 1 && l1.docOver <= 1 && l1.off.length === 0, 't=' + l1.sheet.t + ' b=' + l1.sheet.b + ' vh=' + l1.vh + ' over=' + l1.sheetOver + ' off=' + l1.off.slice(0, 4).join(','));
           ck(tg + 'lb: header · tabs · nickname bar · flags · pill row · footer all inside the sheet', [l1.top, l1.tabs, l1.nickbar, l1.flags, l1.pills, l1.foot].every(function (x) { return x && x.t >= -1 && x.b <= l1.vh + 1 && x.l >= -1 && x.r <= l1.vw + 1; }), JSON.stringify([l1.top && l1.top.b, l1.tabs && l1.tabs.b, l1.foot && l1.foot.t, l1.foot && l1.foot.b, l1.vh]));
@@ -3155,7 +3155,7 @@
           ck(tg + 'lb: inner scroll usable — .lb-body scrolls to the end and the last row clears the footer', l2b.length === 0, l2b.join(' | ') + ' st=' + l2.st + '/' + l2.max);
           // global tab (not configured → setup panel)
           W.eval("lbSwitchTab('global')"); await sleep(320);
-          var l3 = J(W.eval('JSON.stringify(window.__sh139Lb())'));
+          var l3 = J(W.eval('window.__sh139Lb()'));
           ck(tg + 'lb: global tab (setup panel) also fits — no clip, footer visible, nothing off-screen', l3 && l3.sheet && l3.clip.length === 0 && l3.off.length === 0 && l3.foot && l3.foot.b <= l3.vh + 1 && l3.sheetOver <= 1, l3 ? ('clip=' + l3.clip.slice(0, 3).join(',') + ' off=' + l3.off.slice(0, 3).join(',')) : 'missing');
           ck(tg + 'lb: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
         } else ck(tg + 'lb: leaderboard sheet open', false, 'missing');
