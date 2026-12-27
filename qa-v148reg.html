@@ -7,6 +7,8 @@
   #status { padding: 10px 14px; font: 12px/1.5 monospace; color: #e6f7f2; white-space: pre-wrap; word-break: break-word; }
   body.clean #status { display: none; }
   body.clean { overflow: hidden; }
+  body.quiet #f { visibility: hidden; }
+  body.quiet #status { display: none; }
 </style></head>
 <body>
 <iframe id="f" title="Clear app QA frame" aria-hidden="true"></iframe>
@@ -23,6 +25,7 @@
   f.style.width = wpx + 'px'; f.style.height = hpx + 'px';
   const setSize = (w, h) => { wpx = w; hpx = h; f.style.width = w + 'px'; f.style.height = h + 'px'; };
   if (qs.get('clean') === '1') document.body.classList.add('clean');
+  if (qs.get('quiet') === '1') document.body.classList.add('quiet');
   window.__qerr = [];
   const pad2 = n => String(n).padStart(2, '0');
   function keyFor(off) { const d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
