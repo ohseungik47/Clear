@@ -5081,7 +5081,24 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html.easy-mode .hub-tag, html.fs-large .hub-tag { overflow-wrap: break-word; overflow-wrap: anywhere; word-break: normal; text-wrap: balance; }
     html.easy-mode .hub-name, html.fs-large .hub-name { text-wrap: balance; }
   }
+  /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 head 스크립트가 html에 먼저 붙여요 — 본 스크립트 실행 전 body 확대율도 같은 값으로 바로 맞춰 깜빡임 0
+     (applyFs()가 같은 값의 인라인 zoom을 다시 넣으므로 값이 어긋나지 않아요) */
+  html.fs-large:not(.easy-mode) body { zoom: 1.12; }
+  html.easy-mode:not(.fs-large) body { zoom: 1.07; }
+  html.easy-mode.fs-large body { zoom: 1.16; }
 </style>
+<script>
+  /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
+     본 스크립트의 applyTheme()·applyPrefs()가 같은 저장값을 다시 확인하므로, 저장값이 없거나 손상돼도 기본값 그대로 동작해요. */
+  (function(){try{
+    var t=localStorage.getItem('mindgarden_theme')||'auto';
+    if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);
+    var p={};try{p=JSON.parse(localStorage.getItem('mindgarden_prefs'))||{};}catch(e){}
+    if(p&&p.fs>=1)document.documentElement.classList.add('fs-large');
+    if(p&&p.hc)document.documentElement.classList.add('hc');
+    if(localStorage.getItem('mindgarden_easy_mode')==='1')document.documentElement.classList.add('easy-mode');
+  }catch(e){}})();
+</script>
 <script>
   /* v87: 언어 미선택(1단계)이거나 앱 소개 미완료(2단계)일 때 홈 화면이 잠깐 비치지 않도록 시작 화면만 먼저 보여줌 */
   (function(){try{var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');if(['en','zh','hi','es','fr','pt','ru','de','ja','ko'].indexOf(l)<0||!localStorage.getItem('mindgarden_intro')){document.documentElement.classList.add('boot-gate');}}catch(e){}})();
@@ -6226,7 +6243,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
   function computeStreak() {
     let streak = 0, rests = [];
-    for (let i = 0; i < 365; i++) {
+    // v147: 1년(365일) 상한 제거 — 365일을 넘긴 연속 기록도 이어서 세요(하루 1회만 통과하므로 실제 반복은 연속 일수만큼)
+    for (let i = 0; i < 36600; i++) {
       const d = new Date(todayD);
       d.setDate(d.getDate() - i);
       if (hasActivity(store[dateKey(d)])) { streak++; continue; }
@@ -10170,6 +10188,54 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const curTab = document.body.dataset.view || 'home';
     document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === curTab ? 'true' : 'false'));
   }
+  // v147: PWA 단축키·딥링크(#games · #braincheck · #exercise · #diet …) — 첫 로드와 앱이 이미 열린 뒤의 해시 변경(hashchange)을 모두 처리해요.
+  //       처리한 해시는 주소에서 지워(history.replaceState) 같은 단축키를 다시 눌러도 동작하고, 게임을 닫은 뒤 새로고침해도 그 화면이 남지 않아요.
+  //       모르는 해시는 무시하고, 언어 선택·앱 소개(.intro)가 떠 있는 동안에는 보류했다가 '시작하기' 뒤에 적용해요.
+  function clearHashRoute() {
+    try { if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
+    catch (e) { try { if (location.hash) location.hash = ''; } catch (e2) {} }
+  }
+  // 해시 이동 직전에 떠 있던 시트(설정·점검·따라하기 등)·순위표를 정리해요 — 따라하기는 closeRoutine으로 타이머까지 멈춤
+  function closeHashOverlays(except) {
+    try { document.querySelectorAll('.sheet.open').forEach(sh => { if (sh !== except && !sh.classList.contains('closing')) closeSheetNode(sh); }); } catch (e) {}
+    try { const lb = document.getElementById('lbModal'); if (lb && lb.classList.contains('open')) closeLeaderboard(); } catch (e2) {}
+  }
+  function routeHash() {
+    let hs = '';
+    try { hs = String(location.hash || '').replace(/^#/, ''); try { hs = decodeURIComponent(hs); } catch (e) {} } catch (e0) {}
+    if (!hs) return false;
+    const gsEl = document.getElementById('gameScreen');
+    const gsOpen = !!(gsEl && gsEl.classList.contains('open'));
+    if (hs === 'games') {
+      closeHashOverlays();
+      if (!gsOpen || !document.getElementById('gamesHub').classList.contains('active')) openGames();
+      clearHashRoute();
+      try { if (gsEl) gsEl.focus({ preventScroll: true }); } catch (e) {}
+      return true;
+    }
+    if (hs === 'braincheck') {
+      closeHashOverlays(document.getElementById('brainSheet'));
+      if (gsOpen) closeGames();
+      showCat('health');
+      openBrainCheck();
+      clearHashRoute();
+      const bs = document.getElementById('brainSheet');
+      try { if (bs) bs.focus({ preventScroll: true }); } catch (e) {}
+      return true;
+    }
+    if (['exercise', 'diet', 'social', 'cognitive', 'health'].indexOf(hs) >= 0) {
+      closeHashOverlays();
+      if (gsOpen) closeGames();
+      showCat(hs);
+      clearHashRoute();
+      return true;
+    }
+    return false;
+  }
+  function initHashRoute() {
+    if (!document.querySelector('.intro')) { try { routeHash(); } catch (e) {} }
+    window.addEventListener('hashchange', () => { try { if (document.querySelector('.intro')) return; routeHash(); } catch (e) {} });
+  }
 
   // ---- 식품별 효과 (MIND 식단 가이드 기준) ----
   const WHY = {
@@ -10818,7 +10884,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       li.querySelector('small').textContent = feats[i][1];
     });
     q('.ob-cta-txt').textContent = L('시작하기', 'Get Started');
-    q('.ob-cta').addEventListener('click', () => { finishStartGate(); ov.remove(); try { if (window.__modalSyncInert) window.__modalSyncInert(); } catch (e) {} });
+    q('.ob-cta').addEventListener('click', () => { finishStartGate(); ov.remove(); try { if (window.__modalSyncInert) window.__modalSyncInert(); } catch (e) {} try { routeHash(); } catch (e) {} });
     document.body.appendChild(ov);
     document.body.style.overflow = 'hidden';
     try { ov.setAttribute('tabindex', '-1'); ov.focus({ preventScroll: true }); } catch (e) {}
@@ -12029,7 +12095,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     // v106: 지난 날짜를 보는 중에도 운동 타이머는 항상 '오늘' 기록에 더해져요 — 버튼에 그 사실을 함께 표시
     const todayHint = dayOffset !== 0 ? ' · ' + L('오늘 기록에 저장', 'saves to today’s record', '保存到今天的记录') : '';
     if (!s) { setText(b, L('⏱ 운동 타이머 시작', '⏱ Start exercise timer') + todayHint); if (b.classList.contains('on')) b.classList.remove('on'); return; }
-    const sec = Math.floor((Date.now() - s) / 1000);
+    // v147: 기기 시계가 뒤로 돌아가 시작 시각이 미래가 돼도 경과 시간이 음수(-1:-5)로 보이지 않게 0에서 멈춰요
+    const sec = Math.max(0, Math.floor((Date.now() - s) / 1000));
     setText(b, L('⏹ 운동 중 ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') + ' · 눌러서 끝내기', '⏹ Exercising ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') + ' · tap to stop', '⏹ 运动中 ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') + ' · 点击结束') + todayHint);
     if (!b.classList.contains('on')) b.classList.add('on');
   }
@@ -15004,7 +15071,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   buildGoalEntry();
   renderReminder79();
   showCat('home');
-  { const hs = location.hash.replace('#', ''); if (hs === 'games') openGames(); else if (hs === 'braincheck') { showCat('health'); openBrainCheck(); } else if (['exercise', 'diet', 'social', 'cognitive', 'health'].includes(hs)) showCat(hs); }
   initStorageSync();
   initBack();
   addXButtons();
@@ -15016,6 +15082,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   maybeShowChallengeBanner();
   STATS_ARMED = true;
   maybeStatsSession();
+  // v147: PWA 단축키·딥링크 라우팅 — 모달 접근성(initModalA11y: tabindex·inert) 준비 뒤에 실행하고, 앱 소개(.intro)가 떠 있으면 '시작하기'에서 이어서 적용해요.
+  initHashRoute();
 
   // ---- 하단 탭 바 높이에 맞춰 위치(--nav-h) 동기화 ----
   function fitNavHeight() {
