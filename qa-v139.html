@@ -3073,7 +3073,7 @@
           }
           ck(tg + 'result: dual achievement pills (goal + crown) and PB delta chip inside the card, not clipped', pbad.length === 0, pbad.slice(0, 6).join(' | ') + ' || pill0=' + (rc.pills[0] ? rc.pills[0].txt : '-') + ' pb=' + (rc.pb ? rc.pb.txt : '-'));
           ck(tg + 'result: card has no horizontal overflow and nothing pokes off-screen', rc.cardOver <= 1 && rc.docOver <= 1 && rc.off.length === 0, 'cardOver=' + rc.cardOver + ' docOver=' + rc.docOver + ' off=' + rc.off.slice(0, 4).join(','));
-          ck(tg + 'result: text inside card not clipped (scroll sizes ok)', rc.cardSW === undefined || true, 'cardSH=' + rc.cardSH + ' cardCH=' + rc.cardCH);
+          ck(tg + 'result: card content not clipped (overflow hidden — scrollHeight equals clientHeight)', rc.cardSH <= rc.cardCH + 2, 'cardSH=' + rc.cardSH + ' cardCH=' + rc.cardCH);
           // inner scroll: scroll #gameScreen to bottom → last button + disclaimer visible
           W.eval("var gs=document.getElementById('gameScreen'); gs.scrollTop = gs.scrollHeight;");
           await sleep(160);
