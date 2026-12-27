@@ -5765,7 +5765,7 @@
       + "score: curGame === 'stroop' ? stScore : -1, ok: curGame === 'calc' ? calcOk : -1, correct: curGame === 'speed' ? spCorrect : -1, hits: curGame === 'nback' ? nbHits : curGame === 'pattern' ? ptHits : -1, len: curGame === 'seq' ? seqArr.length : -1, "
       + "ready: !!document.querySelector('#gameAlt .ready-count') || !!document.querySelector('#seqPads') || !!document.querySelector('#nbGrid') || !!document.querySelector('#ptGrid') || !!document.querySelector('.word-show'), expr: !!document.querySelector('#gameAlt .calc-expr') })";
 
-    var IDS = ['memory', 'touch', 'digits', 'diff', 'stroop', 'seq', 'words', 'calc', 'speed', 'trail', 'nback', 'pattern'];
+    var IDS = (qs.get('sgames') || 'memory,touch,digits,diff,stroop,seq,words,calc,speed,trail,nback,pattern').split(',').filter(function (x) { return x && x.length > 1; });
     var players = { memory: playMemory, touch: playTouch, digits: playDigits, diff: playDiff, stroop: playStroop, seq: playSeq, words: playWords, calc: playCalc, speed: playSpeed, trail: playTrail, nback: playNBack, pattern: playPattern };
 
     for (var swli = 0; swli < SWEEP_LANGS.length; swli++) {
