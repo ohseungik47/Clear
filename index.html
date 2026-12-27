@@ -4984,6 +4984,15 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   /* ③ 결과 카드 PB 델타 칩이 2줄로 접힐 때(390×844 삼중 fr '+2 étapes de plus que votre record !' · pt)
         마지막 줄에 'record !'만 남지 않도록 줄을 고르게 나눠요 */
   .res-pb .res-pb-txt { text-wrap: balance; }
+  /* =====================================================================
+     v141 · 태블릿·데스크톱(768×1024 · 1280×800) 시트 점검에서 찾은 수정
+     ===================================================================== */
+  /* ① ≥760px 중앙 모달(.sheet-card): v129에서 상단 여백을 스티키 헤더(.sheet-head --sc-pt 28px)로 옮겼는데
+        데스크톱 규칙(v129 이전)의 padding 28px 이 남아 제목 위에 28px 빈 띠가 겹치던 것 — top padding 0
+        (최대폭 640·중앙 정렬·좌우/아래 28px·둥근 모서리 28px는 그대로) */
+  @media (min-width: 760px) {
+    .sheet-card { padding-top: 0; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .stage-banner .sb-combo { animation: none !important; }
   }
