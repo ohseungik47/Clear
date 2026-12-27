@@ -2873,7 +2873,7 @@
     out.dual = !!card.querySelector('.res-ach.dual');
     out.pills = pills.map(function (p) { var r = R(p); return { cls: p.className, t: r.t, b: r.b, l: r.l, r: r.r, h: r.h, w: r.w, sw: p.scrollWidth, cw: p.clientWidth, sh: p.scrollHeight, ch: p.clientHeight, lines: sh139Lines(p), txt: (p.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40) }; });
     var pb = card.querySelector('.res-pb');
-    out.pb = pb ? (function () { var r = R(pb); return { cls: pb.className, t: r.t, b: r.b, l: r.l, r: r.r, h: r.h, w: r.w, sw: pb.scrollWidth, cw: pb.clientWidth, lines: sh139Lines(pb), txt: (pb.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40) }; })() : null;
+    out.pb = pb ? (function () { var r = R(pb); return { cls: pb.className, t: r.t, b: r.b, l: r.l, r: r.r, h: r.h, w: r.w, sw: pb.scrollWidth, cw: pb.clientWidth, lines: sh139Lines(pb.querySelector('.res-pb-txt') || pb), txt: (pb.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40) }; })() : null;
     var disc = card.querySelector('.res-disc');
     out.disc = disc ? R(disc) : null;
     out.gsSH = gs.scrollHeight; out.gsCH = gs.clientHeight; out.gsST = gs.scrollTop;
@@ -2932,7 +2932,7 @@
       if (cs.display === 'none' || cs.visibility === 'hidden') continue;
       var rr = el.getBoundingClientRect();
       if (rr.width < 2 || rr.height < 1) continue;
-      if (rr.right > vw + 1 || rr.left < -1) out.off.push((el.className || el.tagName).toString().slice(0, 30));
+      if (rr.right > vw + 1 || rr.left < -1) out.off.push(String(el.className || el.tagName).slice(0, 30) + ' ' + Math.round(rr.left) + '..' + Math.round(rr.right));
     }
     // clipped text (own text + overflow hidden and scrollWidth > clientWidth)
     out.clip = [];
@@ -2993,7 +2993,7 @@
       if (rr.width < 2 || rr.height < 1) continue;
       // skip horizontally scrollable pills row (by design)
       if (el.closest('.lb-pills')) continue;
-      if (rr.right > vw + 1 || rr.left < -1) out.off.push((el.className || el.tagName).toString().slice(0, 30));
+      if (rr.right > vw + 1 || rr.left < -1) out.off.push(String(el.className || el.tagName).slice(0, 30) + ' ' + Math.round(rr.left) + '..' + Math.round(rr.right));
       var own = '';
       for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3) own += n.nodeValue;
       own = own.replace(/\s+/g, ' ').trim();
@@ -3098,7 +3098,8 @@
           ck(tg + 'settings: sticky header visible (h3 + x-close inside card width)', s1.head && s1.head.t >= -1 && s1.head.t < s1.vh && s1.x && s1.x.r <= s1.vw + 1 && s1.headSticky === 'sticky', 'headTop=' + (s1.head && s1.head.t) + ' sticky=' + s1.headSticky);
           ck(tg + 'settings: no clipped text inside the sheet', s1.clip.length === 0, s1.clip.slice(0, 5).join(' | '));
           var sbt = (s1.btns || []).filter(function (b) { return b.vis && b.h < 43.9; }).map(function (b) { return (b.id || b.txt).slice(0, 20) + ' h=' + b.h; });
-          ck(tg + 'settings: every visible button inside the sheet ≥44px tall and not clipped', sbt.length === 0 && (s1.btns || []).every(function (b) { return b.sw <= b.cw + 1 || !b.vis; }), sbt.slice(0, 8).join(' | '));
+          var scx = (s1.btns || []).filter(function (b) { return b.vis && b.sw > b.cw + 1; }).map(function (b) { return (b.id || b.txt).slice(0, 24) + ' sw' + b.sw + ' cw' + b.cw; });
+          ck(tg + 'settings: every visible button inside the sheet ≥44px tall and not clipped', sbt.length === 0 && scx.length === 0, ('small: ' + sbt.slice(0, 6).join(' | ') + ' || clip: ' + scx.slice(0, 6).join(' | ')));
           // scroll to bottom
           W.eval("var sc=document.querySelector('#settings .sheet-card'); sc.scrollTop = sc.scrollHeight;");
           await sleep(180);
