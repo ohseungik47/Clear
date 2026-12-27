@@ -4981,6 +4981,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html.easy-mode .lb-sheet .lb-myrank, html.fs-large .lb-sheet .lb-myrank { padding-top: 3px; padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
     html.easy-mode .lb-sheet .lb-myrank-in, html.fs-large .lb-sheet .lb-myrank-in { padding: 5px 8px; }
   }
+  /* ③ 결과 카드 PB 델타 칩이 2줄로 접힐 때(390×844 삼중 fr '+2 étapes de plus que votre record !' · pt)
+        마지막 줄에 'record !'만 남지 않도록 줄을 고르게 나눠요 */
+  .res-pb .res-pb-txt { text-wrap: balance; }
   @media (prefers-reduced-motion: reduce) {
     .stage-banner .sb-combo { animation: none !important; }
   }
