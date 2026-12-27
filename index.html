@@ -5103,6 +5103,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .corrupt-banner .cb-btn { flex: 1 1 auto; min-height: 44px; padding: 8px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-size: 14px; font-weight: 800; line-height: 1.3; cursor: pointer; overflow-wrap: anywhere; }
   .corrupt-banner .cb-btn.primary { border-color: transparent; background: var(--pine); color: #FFFFFF; }
   .corrupt-banner .cb-btn:active { transform: scale(.97); }
+  /* =====================================================================
+     v150 · 설정 시트 — 손상된 원본 백업 다시 내려받기 링크(원본 백업 키가 있을 때만)
+     ===================================================================== */
+  .corrupt-backup-link { display: inline-flex; align-items: center; justify-content: flex-start; min-height: 44px; margin: 0 0 4px; padding: 8px 2px; border: 0; background: none; color: var(--ink-muted); font: inherit; font-size: 14.5px; line-height: 1.4; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; overflow-wrap: anywhere; }
+  .corrupt-backup-link[hidden] { display: none; }
+  .corrupt-backup-link:active { opacity: .7; }
+  html.easy-mode .corrupt-backup-link { min-height: 52px; font-size: 16.5px; }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -5127,7 +5134,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '149';};
+    window.__i18nV=function(x){return '150';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -6085,6 +6092,15 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function hideCorruptBanner() {
     const el = document.getElementById('corruptBanner');
     if (el) el.remove();
+  }
+  // v150: 설정 시트의 "손상된 원본 백업 다시 내려받기" 링크 — 원본 백업 키(mindgarden_v1_corrupt_*)가 저장소에 있을 때만 보여요.
+  //       배너에서 "새 기록 시작하기"를 누르거나 새로고침·초기화·복원 뒤에도 백업 키는 남아 있으므로 설정에서 언제든 다시 내려받을 수 있어요.
+  function renderCorruptBackupRow() {
+    const b = document.getElementById('corruptBackupDlBtn');
+    if (!b) return;
+    const has = !!findCorruptBackupKey();
+    b.setAttribute('data-backup', has ? '1' : '0');
+    if (has) b.removeAttribute('hidden'); else b.setAttribute('hidden', '');
   }
   function ensureCorruptBanner() {
     if (!storeCorrupt) return;
@@ -11341,13 +11357,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '<button type="button" class="sheet-btn" onclick="restoreBackup()">' + icoEmoji(L('♻️ 복원하기', '♻️ Restore')) + '</button>' +
       '<button type="button" class="sheet-btn file-btn" id="backupLoadBtn" onclick="pickBackupFile()">' + icoEmoji(L('📂 백업 파일에서 불러오기', '📂 Load from a backup file', '📂 从备份文件导入')) + '</button>' +
       '<input type="file" id="backupFile" accept="application/json,.json" hidden aria-hidden="true" tabindex="-1" onchange="loadBackupFile(this)">' +
+      '<button type="button" class="corrupt-backup-link" id="corruptBackupDlBtn" onclick="downloadCorruptBackup()" data-backup="0" hidden><span aria-hidden="true">⚠️</span> ' + esc(L('손상된 원본 백업 다시 내려받기', 'Download the damaged original backup again')) + '</button>' +
       '<p class="sheet-p" id="sheetMsg"></p>' +
       '<a class="sheet-link" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('클리어 소개 · 근거 기반 뇌 건강 가이드', 'About Clear · Evidence-Based Brain Health Guide', '关于清朗 · 基于证据的脑健康指南') + '</a>' +
       '<a class="sheet-link" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보처리방침', 'Privacy Policy') + '</a>' +
       '<p class="sheet-p">' + L('클리어 v1.0', 'Clear v1.0') + '</p></div>';
     document.body.appendChild(ov);
     applyLangButtons();
-    try { renderGoalSettings(); renderRemUI(); renderStatsUI(); renderEasyButtons(); renderInstallCard(); } catch (e) {}
+    try { renderGoalSettings(); renderRemUI(); renderStatsUI(); renderEasyButtons(); renderInstallCard(); renderCorruptBackupRow(); } catch (e) {}
   }
   function applyLangButtons() {
     document.querySelectorAll('[data-lang-btn]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.langBtn === lang)));
@@ -11379,7 +11396,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const s = document.getElementById('settings');
     if (!s) return;
     s.classList.add('open'); applyLangButtons();
-    try { renderGoalSettings(); renderRemUI(); renderStatsUI(); renderEasyButtons(); renderInstallCard(); } catch (e) {}
+    try { renderGoalSettings(); renderRemUI(); renderStatsUI(); renderEasyButtons(); renderInstallCard(); renderCorruptBackupRow(); } catch (e) {}
     if (section) {
       const blk = document.getElementById(section === 'goals' ? 'goalsBlock' : 'remBlock');
       if (blk) setTimeout(() => { try { blk.scrollIntoView({ block: 'start', behavior: scrollBehavior() }); } catch (e) { try { blk.scrollIntoView(); } catch (e2) {} } }, 90);
