@@ -4963,7 +4963,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         단위 라벨을 아래 줄로 내리고 버튼을 44px 로 */
   @media (max-width: 330px) {
     html.easy-mode .goal-block .gstep, html.fs-large .goal-block .gstep { flex-wrap: wrap; justify-content: center; row-gap: 2px; max-width: 100%; }
-    html.easy-mode .goal-block .gstep span, html.fs-large .goal-block .gstep span { flex: 0 0 100%; text-align: center; }
+    html.easy-mode .goal-block .gstep span, html.fs-large .goal-block .gstep span { order: 5; flex: 0 0 100%; text-align: center; }
     html.easy-mode .goal-block .gstep button, html.fs-large .goal-block .gstep button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
     html.easy-mode .goal-block .gstep b, html.fs-large .goal-block .gstep b { min-width: 2em; font-size: 18px; }
   }
