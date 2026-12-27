@@ -2768,6 +2768,59 @@
   }
   window.runS360 = runS360;
 
+  // ============================================================ mode: geom (v138 debug) — vertical geometry of the game screen pieces
+  function gGeomDump() {
+    function R(x) { if (!x) return null; var r = x.getBoundingClientRect(); var cs = getComputedStyle(x); return { t: Math.round(r.top * 10) / 10, b: Math.round(r.bottom * 10) / 10, h: Math.round(r.height * 10) / 10, w: Math.round(r.width * 10) / 10, mt: cs.marginTop, mb: cs.marginBottom, pt: cs.paddingTop, pb: cs.paddingBottom, fs: cs.fontSize, disp: cs.display }; }
+    var gs = document.getElementById('gameScreen');
+    var out = { vh: innerHeight, vw: innerWidth, items: [] };
+    var sels = ['#gameScreen .gs-bar', '.gs-body', '.game-box', '.gpicks', '.game-label', '.g-hud', '.g-progress', '.alt-hint', '#gameAlt', '#memoryGrid', '.levels', '.game-stats', '.game-footer', '#gameFocus', '#gameNote', '#gameResult'];
+    sels.forEach(function (s) { var e = document.querySelector(s); if (e) out.items.push([s, R(e)]); });
+    var alt = document.getElementById('gameAlt');
+    if (alt && alt.style.display !== 'none') {
+      Array.prototype.slice.call(alt.children).forEach(function (c) { var tag = c.tagName.toLowerCase() + (c.id ? '#' + c.id : '') + (c.className ? '.' + String(c.className).split(/\s+/).slice(0, 3).join('.') : ''); out.items.push(['alt>' + tag, R(c)]); });
+    }
+    if (curGame === 'memory') { Array.prototype.slice.call(document.getElementById('memoryGrid').children).slice(0, 20).forEach(function (c, i) { if (i % 4 === 0 || i === document.getElementById('memoryGrid').children.length - 1) out.items.push(['mcard' + i, R(c)]); }); }
+    return out;
+  }
+  async function runGeom() {
+    window.__geom = {};
+    await v138EnsureSw();
+    try { await v138PrewarmDicts(); } catch (e) {}
+    var qsg = new URLSearchParams(location.search);
+    var GL = (qsg.get('glangs') || 'de').split(',').filter(Boolean);
+    var GC = (qsg.get('gcfg') || 'light,triple').split(',').filter(Boolean);
+    var GG = (qsg.get('ggames') || 'memory,touch,digits,diff,stroop,seq,words,calc,speed,trail,nback,pattern').split(',').filter(Boolean);
+    var OPTS = { light: { theme: 'light' }, triple: { theme: 'dark', easy: true, fs: true } };
+    function J(x) { try { return JSON.parse(x); } catch (e) { return null; } }
+    for (var ci = 0; ci < GC.length; ci++) {
+      var cfg = GC[ci], opt = OPTS[cfg];
+      for (var li = 0; li < GL.length; li++) {
+        var lang = GL[li];
+        var W = await v138LoadLocalized(360, 640, lang, v138SeedOpts(lang, opt));
+        var d = W.document;
+        W.eval("lbIsConfigured = function () { return false; };");
+        for (var gi = 0; gi < GG.length; gi++) {
+          var gid = GG[gi];
+          W.eval("readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; wordsStudyMs = function () { return 40; }; digitsStudyMs = function () { return 40; };");
+          W.eval('openGames(' + JSON.stringify(gid) + ')');
+          await waitFor(function () { if (gid === 'memory') return d.querySelectorAll('#memoryGrid .mcard').length > 0; var alt = d.getElementById('gameAlt'); return !!alt && alt.innerHTML.length > 40 && !!d.querySelector('#gameAlt .g-hud'); }, 6000, 60);
+          if (gid === 'speed') { await waitFor(function () { return !!d.querySelector('#spAnswer .sp-shape-btn'); }, 4500, 60); await sleep(420); }
+          else if (gid === 'digits') await waitFor(function () { return !!d.getElementById('digitPad'); }, 1500, 60);
+          else if (gid === 'words') await waitFor(function () { return !!d.getElementById('wOk'); }, 4000, 60);
+          else if (gid === 'pattern') await waitFor(function () { return W.eval('ptInput') === true; }, 4000, 60);
+          await sleep(150);
+          W.eval('window.__gd = ' + gGeomDump.toString() + ';');
+          window.__geom[cfg + '|' + lang + '|' + gid] = J(W.eval('JSON.stringify(window.__gd())'));
+          W.clearGameTimers();
+        }
+        W.closeGames(); await sleep(60);
+      }
+    }
+    window.QA.data.geom = Object.keys(window.__geom);
+    ck('geom138 dumped ' + Object.keys(window.__geom).length + ' game layouts', Object.keys(window.__geom).length > 0, '');
+  }
+  window.runGeom = runGeom;
+
   // ============================================================ mode: dbg138 (temporary diagnostics for v138 fixes)
   async function runDbg138() {
     window.QA.data = {};
@@ -5916,6 +5969,7 @@
       else if (mode === 'w138') await runW138();
       else if (mode === 'x138') { await runX138(); finish('x138'); }
       else if (mode === 's360') { await runS360(); finish('s360'); }
+      else if (mode === 'geom') { await runGeom(); finish('geom'); }
       else if (mode === 'dbg138') await runDbg138();
       else if (mode === 'uxperf') await runUxPerf();
       else if (mode === 'layout') await runLayout();
