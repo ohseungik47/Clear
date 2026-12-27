@@ -5973,15 +5973,25 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   // v108: 날짜 이동(dayOffset)과 무관하게 '실제 오늘' 키 — 게임·타이머·점검·약속처럼 오늘에만 남아야 하는 기록용
   function realTodayKey() { todayKey(); return dateKey(todayD); }
 
+  // v148: 이모지(ZWJ·결합 문자)와 CJK를 한 글자씩 세어 20자로 안전하게 잘라요 (서로게이트 쌍 중간 절단 방지)
+  function clipHabitText(s) {
+    const t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    try {
+      if (window.Intl && Intl.Segmenter) return Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(t), x => x.segment).slice(0, 20).join('').trim();
+    } catch (e) {}
+    return Array.from(t).slice(0, 20).join('').trim();
+  }
   function sanitizeStore(d) {
     if (!d || typeof d !== 'object' || Array.isArray(d)) return {};
     const okDate = v => { if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false; const dt = new Date(v + 'T00:00:00'); return !isNaN(dt.getTime()) && dateKey(dt) === v; };
+    // v148: 미래 날짜 키는 손상·시계 오류로 간주해 버려요 — 누적 일수·배지·XP가 미래 기록으로 부풀지 않게요
+    const todayS = dateKey(new Date());
     // v111: 같은 항목이 중복되면 달성도·개수 계산이 부풀려지므로 중복 제거 (C-6)
     const strArr = (a, maxLen, maxItems) => { if (!Array.isArray(a)) return []; const outA = [], seenA = new Set(); for (let i = 0; i < a.length && outA.length < maxItems; i++) { const x = a[i]; if (typeof x !== 'string') continue; const v = x.slice(0, maxLen); if (!v || seenA.has(v)) continue; seenA.add(v); outA.push(v); } return outA; };
     const out = {};
     Object.keys(d).forEach(k => {
       if (/^\d{4}-\d{2}-\d{2}$/.test(k)) {
-        if (!okDate(k)) return;
+        if (!okDate(k) || k > todayS) return;
         const e = (d[k] && typeof d[k] === 'object' && !Array.isArray(d[k])) ? d[k] : {};
         const ne = {
           exercise: Math.max(0, Math.min(1440, Math.round(Number(e.exercise) || 0))),
@@ -6002,7 +6012,15 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       }
     });
     if (Array.isArray(d._habits)) {
-      const hs = d._habits.filter(x => x && typeof x.id === 'string' && typeof x.t === 'string').slice(0, 8).map(x => ({ id: x.id.slice(0, 32), t: x.t.slice(0, 40) }));
+      // v148: 손상된 습관 목록도 정리 — 빈 이름·중복 id·중복 이름을 버리고, 20글자(그래핌)로 자르고 8개까지만 유지해요
+      const hs = [], seenId = new Set(), seenTxt = new Set();
+      for (let i = 0; i < d._habits.length && hs.length < 8; i++) {
+        const x = d._habits[i];
+        if (!x || typeof x.id !== 'string' || typeof x.t !== 'string') continue;
+        const id = x.id.trim().slice(0, 32), t = clipHabitText(x.t);
+        if (!id || !t || seenId.has(id) || seenTxt.has(t)) continue;
+        seenId.add(id); seenTxt.add(t); hs.push({ id: id, t: t });
+      }
       if (hs.length) out._habits = hs;
     }
     if (d._checkups && typeof d._checkups === 'object' && !Array.isArray(d._checkups)) {
@@ -11870,7 +11888,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     setText(el, late.length ? L('🔔 검진할 시기가 지났을 수 있어요: ', '🔔 A checkup may be due: ') + late.join(', ') : '');
   }
   function buildHabits() {
-    document.querySelector('#moodCard').insertAdjacentHTML('afterend', '<div class="hcard" id="habitCard"><b>' + L('✅ 나만의 습관', '✅ My Own Habits') + '</b><div id="habitList"></div><div class="hadd"><input type="text" id="habitIn" maxlength="20" aria-label="' + L('나만의 습관 추가', 'Add my own habit', '添加我的习惯') + '" placeholder="' + L('예: 혈압약 먹기', 'e.g. Take blood pressure meds') + '"><button type="button" onclick="addHabit()">' + L('추가', 'Add') + '</button></div></div>');
+    document.querySelector('#moodCard').insertAdjacentHTML('afterend', '<div class="hcard" id="habitCard"><b>' + L('✅ 나만의 습관', '✅ My Own Habits') + '</b><div id="habitList"></div><div class="hadd"><input type="text" id="habitIn" maxlength="80" aria-label="' + L('나만의 습관 추가', 'Add my own habit', '添加我的习惯') + '" placeholder="' + L('예: 혈압약 먹기', 'e.g. Take blood pressure meds') + '"><button type="button" onclick="addHabit()">' + L('추가', 'Add') + '</button></div></div>');
     const box = document.getElementById('habitList');
     box.addEventListener('change', ev => {
       const id = ev.target.dataset.h;
@@ -11911,12 +11929,16 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     } });
   }
   function addHabit() {
-    const inp = document.getElementById('habitIn'), t = inp.value.replace(/\s+/g, ' ').trim();
+    const inp = document.getElementById('habitIn'), t = clipHabitText(inp.value);
     if (!t) return;
     const hs = store._habits = store._habits || [];
     if (hs.length >= 8) { toast(L('습관은 8개까지 추가할 수 있어요', 'You can add up to 8 habits')); return; }
-    // v118: 이모지(서로게이트 쌍)가 잘리지 않도록 코드 포인트 기준 20자로 잘라요
-    hs.push({ id: Date.now().toString(36), t: Array.from(t).slice(0, 20).join('') });
+    // v148: 같은 이름은 두 번 추가하지 않아요 (공백 정리 후 비교)
+    if (hs.some(x => clipHabitText(x.t) === t)) { try { inp.select(); } catch (e) {} return; }
+    // v148: 이모지 ZWJ·결합 문자도 중간에서 잘리지 않게 그래핌 기준 20자 + 같은 ms 추가에도 id 충돌 없게
+    let id = Date.now().toString(36), n = 0;
+    while (hs.some(x => x.id === id)) id = Date.now().toString(36) + (++n);
+    hs.push({ id: id, t: t });
     inp.value = '';
     saveStore(); render();
   }
@@ -12418,8 +12440,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     g.strokeStyle = 'rgba(246,240,224,.09)'; g.lineWidth = 3;
     for (let r = 140; r < 1000; r += 64) { g.beginPath(); g.arc(1020, 120, r, 0, 7); g.stroke(); }
     g.fillStyle = '#F6F0E0'; g.textAlign = 'center';
-    const CF_SERIF = lang === 'zh' ? '"Noto Serif SC", "Noto Sans SC", "Noto Sans KR", serif' : lang === 'ja' ? '"Noto Sans JP", "Noto Sans KR", sans-serif' : lang === 'ru' || lang === 'es' || lang === 'fr' || lang === 'de' || lang === 'pt' || lang === 'hi' ? '"Manrope", "Noto Sans KR", sans-serif' : '"Gowun Batang", "Noto Sans KR", serif';
-    const CF_SANS = lang === 'zh' ? '"Noto Sans SC", "Noto Sans KR", sans-serif' : lang === 'ja' ? '"Noto Sans JP", "Noto Sans KR", sans-serif' : lang === 'ru' || lang === 'es' || lang === 'fr' || lang === 'de' || lang === 'pt' || lang === 'hi' ? '"Manrope", "Noto Sans KR", sans-serif' : '"Gowun Dodum", "Noto Sans KR", sans-serif';
+    // v148: 앱이 실제로 불러오는 웹폰트만 지정해요 (없는 Gowun/Noto Serif SC를 찾느라 첫 카드가 폴백 글꼴로 그려지지 않게)
+    const CF_SERIF = lang === 'zh' ? '"Noto Sans SC", "Noto Sans KR", sans-serif' : lang === 'ja' ? '"Noto Sans JP", "Noto Sans KR", sans-serif' : '"Manrope", "Noto Sans KR", sans-serif';
+    const CF_SANS = CF_SERIF;
     g.font = '700 120px ' + CF_SERIF; g.fillText(L('클리어', 'Clear'), 540, 210);
     g.font = '400 40px ' + CF_SANS; g.fillStyle = '#D9D3BE'; g.fillText(L('하루 한 걸음, 생각이 맑아지는 습관', 'One step a day — a habit for a clearer mind'), 540, 280);
     g.lineWidth = 46; g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.16)';
@@ -12452,12 +12475,54 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     g.fillStyle = 'rgba(246,240,224,.55)'; g.font = '400 34px ' + CF_SANS; g.fillText(L('#클리어 #뇌건강습관', '#Clear #BrainHealthHabits', '#清朗 #脑健康习惯'), 540, 1260);
     return c;
   }
-  function shareCard() {
-    makeCard().toBlob(b => {
-      const f = new File([b], 'clear.png', { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: L('클리어', 'Clear') }).catch(() => {});
-      else { const a = document.createElement('a'); const u = URL.createObjectURL(b); a.href = u; a.download = 'clear.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => { try { URL.revokeObjectURL(u); } catch (e) {} }, 4000); toast(L('이미지를 저장했어요', 'Image saved')); }
+  // v148: 카드 이미지를 Blob으로 — toBlob이 없거나 null을 돌려주면 toDataURL로 이어가요
+  function cardBlob(c) {
+    return new Promise(resolve => {
+      let settled = false, timer = setTimeout(() => dataUrlBlob(), 1200);
+      const done = b => { clearTimeout(timer); if (!settled) { settled = true; resolve(b || null); } };
+      try {
+        if (c.toBlob) { c.toBlob(b => { if (b) done(b); else dataUrlBlob(); }, 'image/png'); return; }
+      } catch (e) {}
+      dataUrlBlob();
+      function dataUrlBlob() {
+        if (settled) return;
+        try {
+          const u = c.toDataURL('image/png');
+          if (!u || u.indexOf('data:image/png') !== 0) { done(null); return; }
+          const bin = atob(u.split(',')[1] || '');
+          const arr = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          done(new Blob([arr], { type: 'image/png' }));
+        } catch (e2) { done(null); }
+      }
     });
+  }
+  function downloadCardBlob(b) {
+    try {
+      const a = document.createElement('a'), u = URL.createObjectURL(b);
+      a.href = u; a.download = 'clear.png'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => { try { URL.revokeObjectURL(u); } catch (e) {} }, 4000);
+      toast(L('이미지를 저장했어요', 'Image saved'));
+      return true;
+    } catch (e) { return false; }
+  }
+  async function shareCard() {
+    try { if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+    let c = null;
+    try { c = makeCard(); } catch (e) { return; }
+    const b = await cardBlob(c);
+    if (!b) return;
+    try {
+      const f = (typeof File === 'function') ? new File([b], 'clear.png', { type: 'image/png' }) : null;
+      if (f && navigator.share && navigator.canShare && navigator.canShare({ files: [f] })) {
+        await navigator.share({ files: [f], title: L('클리어', 'Clear') });
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return; // 사용자가 공유를 취소한 경우는 조용히 끝내요
+      // 공유 실패(권한·미지원)는 이미지 저장으로 이어가요
+    }
+    downloadCardBlob(b);
   }
   function buildInsight() {
     document.getElementById('homeQuick').insertAdjacentHTML('afterend', '<div class="insight" id="insight"></div>');
