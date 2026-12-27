@@ -6353,6 +6353,38 @@
   window.runDiag140 = runDiag140;
 
 
+  // ============================================================ mode: sheetdbg140 (temporary diagnostics for v140 sheet fixes)
+  async function runSheetDbg140() {
+    window.QA.data = {};
+    await v140EnsureSw();
+    try { await v140PrewarmDicts(); } catch (e) {}
+    var dkind = qs.get('sd') || 'settings';
+    var lang = qs.get('lang') || 'es';
+    var cfg = qs.get('cfg') || 't320';
+    var CFG = ({
+      t320: { w: 320, h: 568, opt: { theme: 'dark', easy: true, fs: true } },
+      l390: { w: 390, h: 844, opt: { theme: 'light' } },
+      t390: { w: 390, h: 844, opt: { theme: 'dark', easy: true, fs: true } },
+      l430: { w: 430, h: 932, opt: { theme: 'light' } }
+    })[cfg];
+    var W = await v140LoadLocalized(CFG.w, CFG.h, lang, v118SeedOpts(lang, CFG.opt));
+    var d = W.document;
+    await sleep(520);
+    W.eval("lbIsConfigured = function () { return false; };");
+    if (dkind === 'settings') {
+      W.eval('openSettings()'); await sleep(640);
+      var res = W.eval("(function(){ var card=document.querySelector('#settings .sheet-card'); var cr=card.getBoundingClientRect(); function R(e){ var r=e.getBoundingClientRect(); return [Math.round(r.left*10)/10, Math.round(r.right*10)/10, Math.round(r.top*10)/10, Math.round(r.bottom*10)/10, Math.round(r.width*10)/10, Math.round(r.height*10)/10]; } var out={ card:R(card), csw:card.scrollWidth, ccw:card.clientWidth, wide:[], over:[] }; var all=card.querySelectorAll('*'); for (var i=0;i<all.length;i++){ var el=all[i]; if (el.closest('[hidden]')) continue; var cs=getComputedStyle(el); if (cs.display==='none'||cs.visibility==='hidden') continue; var r=el.getBoundingClientRect(); if (r.width<1||r.height<1) continue; if (el.scrollWidth > el.clientWidth+1) out.wide.push({ c:String(el.className||el.tagName).slice(0,34), id:el.id||'', sw:el.scrollWidth, cw:el.clientWidth, r:R(el), ov:cs.overflowX, ws:cs.whiteSpace, txt:(el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,50) }); if (r.right > cr.right+0.5 || r.left < cr.left-0.5) out.over.push({ c:String(el.className||el.tagName).slice(0,34), id:el.id||'', r:R(el), txt:(el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,40) }); } return JSON.stringify(out); })()");
+      log('SDBG settings ' + lang + ' ' + cfg + ' ' + res);
+    } else if (dkind === 'lb') {
+      W.eval("openGames('stroop');"); await sleep(300);
+      W.eval("openLeaderboard('stroop', 'mine');"); await sleep(700);
+      var res2 = W.eval("(function(){ var sheet=document.querySelector('#lbModal .lb-sheet'); function R(e){ var r=e.getBoundingClientRect(); return [Math.round(r.left*10)/10, Math.round(r.right*10)/10, Math.round(r.top*10)/10, Math.round(r.bottom*10)/10, Math.round(r.width*10)/10, Math.round(r.height*10)/10]; } function D(e){ var cs=getComputedStyle(e); return { c:String(e.className||e.tagName).replace(/\\s+/g,'.').slice(0,30)+(e.id?'#'+e.id:''), r:R(e), fs:cs.fontSize, lh:cs.lineHeight, ws:cs.whiteSpace, sw:e.scrollWidth, cw:e.clientWidth, sh:e.scrollHeight, ch:e.clientHeight, pad:cs.padding, gap:cs.gap, txt:(e.textContent||'').replace(/\\s+/g,' ').trim().slice(0,44) }; } var out={ sheet:R(sheet), kids:[], inner:[] }; Array.prototype.forEach.call(sheet.children, function(c){ out.kids.push(D(c)); if ('lb-nickbar lb-flags lb-pills lb-myrank lb-top lb-tabs lb-body'.indexOf(String(c.className))>=0) Array.prototype.forEach.call(c.querySelectorAll('*'), function(g){ if (g.children.length<2) out.inner.push(D(g)); }); }); return JSON.stringify(out); })()");
+      log('SDBG lb ' + lang + ' ' + cfg + ' ' + res2);
+    }
+    finish('sheetdbg140');
+  }
+  window.runSheetDbg140 = runSheetDbg140;
+
   (async function () {
     try {
       if (qs.get('fresh') === '1' && sessionStorage.getItem('__v140fresh') !== '1') {
@@ -6378,6 +6410,7 @@
       else if (mode === 'x140') { await runX140(); finish('x140'); }
       else if (mode === 's360') { await runS360(); finish('s360'); }
       else if (mode === 'sheet140') { await runSheet140(); finish('sheet140'); }
+      else if (mode === 'sheetdbg140') await runSheetDbg140();
       else if (mode === 'geom') { await runGeom(); finish('geom'); }
       else if (mode === 'dbg140') await runDbg140();
       else if (mode === 'uxperf') await runUxPerf();
