@@ -8341,6 +8341,8 @@
     }
 
     // ============================================================ 1b) v150 Settings-area corrupt-backup re-download link
+    // NOTE: every harness iframe shares one localStorage, and boot()/v118LoadHtml() clear+reseed it.
+    //       Each scenario below therefore boots its own window and checks the link right after the transition.
     function linkInfo(W) {
       try {
         return JSON.parse(W.eval("(function(){ var b = document.getElementById('corruptBackupDlBtn'); if (!b) return JSON.stringify({ exists: false }); var r = b.getBoundingClientRect(); var cs = getComputedStyle(b); var sh = document.getElementById('settings'); return JSON.stringify({ exists: true, hidden: b.hasAttribute('hidden'), dataBackup: b.getAttribute('data-backup'), text: (b.textContent || '').replace(/\\s+/g, ' ').trim(), type: b.getAttribute('type'), cls: b.className, h: Math.round(r.height), w: Math.round(r.width), right: Math.round(r.right), vis: r.width > 0 && r.height > 0 && cs.display !== 'none' && r.height >= 44, display: cs.display, settingsOpen: !!sh && sh.classList.contains('open'), overflowX: document.documentElement.scrollWidth > window.innerWidth + 1, vw: window.innerWidth, aria: b.getAttribute('aria-hidden') }); })()"));
@@ -8352,25 +8354,35 @@
     function dlResult(W) {
       try { return JSON.parse(W.eval("JSON.stringify({ dl: window.__dl3, parts: window.__blobParts3, type: window.__blobType3, toast: Array.prototype.map.call(document.querySelectorAll('.toast span'), function (e) { return e.textContent; }).join('|') })")); } catch (e) { return { dl: [] }; }
     }
+    function snapLS() { var o = {}; for (var si = 0; si < localStorage.length; si++) { var sk = localStorage.key(si); o[sk] = localStorage.getItem(sk); } return o; }
+    function corruptKeyCount() { return Object.keys(localStorage).filter(function (k) { return k.indexOf('mindgarden_v1_corrupt_') === 0; }).length; }
     // (i) clean user with NO corrupt backup: settings link exists but stays hidden
     var Wclean = await boot({}, 'ko', { theme: 'light' });
     Wclean.eval('openSettings()'); await sleep(360);
     var liClean = linkInfo(Wclean);
-    var cleanBk = Object.keys(localStorage).filter(function (k) { return k.indexOf('mindgarden_v1_corrupt_') === 0; }).length;
-    ck('corrupt150 settings link (no backup): button exists in Settings but hidden (hidden attr + display none + not visible) · data-backup 0 · no corrupt keys', liClean.exists && liClean.hidden === true && liClean.dataBackup === '0' && liClean.vis === false && liClean.display === 'none' && liClean.settingsOpen && cleanBk === 0, JSON.stringify(liClean));
-    Wclean.eval('closeSettings()'); await sleep(200);
-    // (ii) after "새 기록 시작하기" + reload (banner gone, backup key kept) → Settings link is visible and downloads the exact raw backup
-    W2.eval('openSettings()'); await sleep(360);
-    var liFresh = linkInfo(W2);
-    ck('corrupt150 settings link (after start fresh + reload): visible in Settings · text "' + CORRUPT_TXT.ko.link + '" · type=button · 44px+ · data-backup 1 · no overflow', liFresh.exists && liFresh.hidden === false && liFresh.vis === true && liFresh.dataBackup === '1' && liFresh.type === 'button' && liFresh.text === CORRUPT_TXT.ko.link && liFresh.h >= 44 && liFresh.settingsOpen && !liFresh.overflowX, JSON.stringify(liFresh));
-    ck('corrupt150 settings link: no recovery banner reappears after opening Settings (fresh state stays clean)', !W2.document.getElementById('corruptBanner') && W2.eval('storeCorrupt === false'), '');
-    hookDl(W2);
-    W2.document.getElementById('corruptBackupDlBtn').click();
+    ck('corrupt150 settings link (no backup): button exists in Settings but hidden (hidden attr + display none + not visible) · data-backup 0 · no corrupt keys', liClean.exists && liClean.hidden === true && liClean.dataBackup === '0' && liClean.vis === false && liClean.display === 'none' && liClean.settingsOpen && corruptKeyCount() === 0, JSON.stringify(liClean));
+    Wclean.eval('closeSettings()'); await sleep(160);
+    // (ii) after "새 기록 시작하기" → record → reload (banner gone, backup key kept) → Settings link is visible and downloads the exact raw backup
+    var Wf = await boot({ mindgarden_v1: rawBad, mindgarden_theme: 'light' }, 'ko', { theme: 'light' });
+    await waitBanner(Wf, 3000);
+    Wf.eval("window.confirm = function () { return true; };");
+    Wf.eval('startFreshAfterCorrupt()'); await sleep(260);
+    Wf.eval("setExercise(15)"); await sleep(160);
+    var snapF = snapLS(); var keyF = Object.keys(snapF).filter(function (k) { return k.indexOf('mindgarden_v1_corrupt_') === 0; })[0] || '';
+    var W2f = await v118LoadHtml(html, 'ko', snapF);
+    await sleep(820);
+    W2f.eval('openSettings()'); await sleep(380);
+    var liFresh = linkInfo(W2f);
+    var txtKo = '⚠ ' + CORRUPT_TXT.ko.link;
+    ck('corrupt150 settings link (after start fresh + reload): visible in Settings · text "⚠️ ' + CORRUPT_TXT.ko.link + '" · type=button · 44px+ · data-backup 1 · no overflow', liFresh.exists && liFresh.hidden === false && liFresh.vis === true && liFresh.dataBackup === '1' && liFresh.type === 'button' && /^⚠\uFE0F? /.test(liFresh.text) && liFresh.text.indexOf(CORRUPT_TXT.ko.link) >= 0 && liFresh.text.indexOf('\u26A0') === 0 && liFresh.h >= 44 && liFresh.settingsOpen && !liFresh.overflowX, JSON.stringify(liFresh));
+    ck('corrupt150 settings link: no recovery banner reappears after opening Settings (fresh state stays clean)', !W2f.document.getElementById('corruptBanner') && W2f.eval('storeCorrupt === false') && W2f.eval('(store[realTodayKey()] || {}).exercise') === 15, '');
+    hookDl(W2f);
+    W2f.document.getElementById('corruptBackupDlBtn').click();
     await sleep(260);
-    var dliFresh = dlResult(W2);
+    var dliFresh = dlResult(W2f);
     ck('corrupt150 settings link download: saves clear-recovery-backup-YYYY-MM-DD.json with the exact corrupt raw text (application/json) + toast', dliFresh.dl && dliFresh.dl.length === 1 && /^clear-recovery-backup-\d{4}-\d{2}-\d{2}\.json$/.test(dliFresh.dl[0].download) && dliFresh.parts === rawBad && String(dliFresh.type).indexOf('application/json') >= 0 && dliFresh.toast.indexOf(CORRUPT_TXT.ko.dlToast) >= 0, JSON.stringify({ d: dliFresh.dl, type: dliFresh.type, toast: dliFresh.toast }));
-    ck('corrupt150 settings link download: storage untouched (backup key exact raw · fresh store kept · still no banner · link still shown)', lsVal(bakey) === rawBad && W2.eval('storeCorrupt === false') && !W2.document.getElementById('corruptBanner') && linkInfo(W2).vis === true, 'bk=' + (lsVal(bakey) === rawBad));
-    W2.eval('closeSettings()'); await sleep(200);
+    ck('corrupt150 settings link download: storage untouched (backup key exact raw · fresh store kept with exercise 15 · no banner · link still shown)', lsVal(keyF) === rawBad && W2f.eval('storeCorrupt === false') && W2f.eval('(store[realTodayKey()] || {}).exercise') === 15 && !W2f.document.getElementById('corruptBanner') && linkInfo(W2f).vis === true, 'bk=' + (lsVal(keyF) === rawBad));
+    W2f.eval('closeSettings()'); await sleep(160);
     // (iii) while still in corrupt state (banner present): Settings link also works and does not resolve the corrupt state
     var Wcor = await boot({ mindgarden_v1: rawBad, mindgarden_theme: 'light' }, 'ko', { theme: 'light' });
     await waitBanner(Wcor, 3000);
@@ -8381,27 +8393,39 @@
     await sleep(260);
     var dliCor = dlResult(Wcor);
     ck('corrupt150 settings link (corrupt state): visible while banner is up · downloads exact raw backup · corrupt state + banner + paused save unchanged', liCor.exists && liCor.vis === true && liCor.dataBackup === '1' && dliCor.dl.length === 1 && dliCor.parts === rawBad && Wcor.eval('storeCorrupt === true') && Wcor.eval('saveStore() === false') && !!Wcor.document.getElementById('corruptBanner'), JSON.stringify({ vis: liCor.vis, n: dliCor.dl && dliCor.dl.length }));
-    Wcor.eval('closeSettings()'); await sleep(200);
     // (iv) link is recomputed on every open: removing the backup key externally hides it again
     Wcor.eval("(function(){ Object.keys(localStorage).filter(function(k){ return k.indexOf('mindgarden_v1_corrupt_') === 0; }).forEach(function(k){ localStorage.removeItem(k); }); storeCorruptBackupKey = ''; })()");
+    Wcor.eval('closeSettings()'); await sleep(200);
     Wcor.eval('openSettings()'); await sleep(320);
     var liGone = linkInfo(Wcor);
     ck('corrupt150 settings link: when the backup key is gone the link hides again on next open (hidden attr + display none)', liGone.exists && liGone.hidden === true && liGone.vis === false && liGone.dataBackup === '0' && liGone.display === 'none', JSON.stringify(liGone));
-    Wcor.eval('closeSettings()'); await sleep(200);
-    // (v) resetAll path (settings "전체 기록 초기화") keeps the backup key → link still available
-    Wr.eval('openSettings()'); await sleep(320);
-    var liReset = linkInfo(Wr);
-    ck('corrupt150 settings link (after resetAll): backup key kept → link visible in Settings and downloads exact raw text', liReset.exists && liReset.vis === true && liReset.dataBackup === '1' && lsVal(rk[0]) === rawBad, JSON.stringify({ vis: liReset.vis, db: liReset.dataBackup }));
-    hookDl(Wr); Wr.document.getElementById('corruptBackupDlBtn').click(); await sleep(220);
-    var dliReset = dlResult(Wr);
-    ck('corrupt150 settings link (after resetAll): click downloads the exact corrupt raw text (clear-recovery-backup-*.json)', dliReset.dl && dliReset.dl.length === 1 && dliReset.parts === rawBad, JSON.stringify(dliReset.dl));
-    Wr.eval('closeSettings()'); await sleep(200);
+    Wcor.eval('closeSettings()'); await sleep(160);
+    // (v) resetAll path (settings "전체 기록 초기화") keeps the backup key → link still available + downloads exact raw text
+    var Wq = await boot({ mindgarden_v1: rawBad, mindgarden_theme: 'light' }, 'ko', { theme: 'light' });
+    await waitBanner(Wq, 3000);
+    Wq.eval("window.confirm = function () { return true; };");
+    Wq.eval('resetAll()'); await sleep(260);
+    var keyQ = Object.keys(localStorage).filter(function (k) { return k.indexOf('mindgarden_v1_corrupt_') === 0; })[0] || '';
+    Wq.eval('openSettings()'); await sleep(360);
+    var liReset = linkInfo(Wq);
+    ck('corrupt150 settings link (after resetAll): backup key kept → link visible in Settings and downloads exact raw text', liReset.exists && liReset.vis === true && liReset.dataBackup === '1' && keyQ && lsVal(keyQ) === rawBad && Wq.eval('storeCorrupt === false') && !Wq.document.getElementById('corruptBanner'), JSON.stringify({ vis: liReset.vis, db: liReset.dataBackup }));
+    hookDl(Wq); Wq.document.getElementById('corruptBackupDlBtn').click(); await sleep(220);
+    var dliReset = dlResult(Wq);
+    ck('corrupt150 settings link (after resetAll): click downloads the exact corrupt raw text (clear-recovery-backup-*.json) + backup still kept', dliReset.dl && dliReset.dl.length === 1 && dliReset.parts === rawBad && lsVal(keyQ) === rawBad, JSON.stringify(dliReset.dl));
+    Wq.eval('closeSettings()'); await sleep(160);
     // (vi) restore path keeps the backup key → link still visible
-    Wt.eval('openSettings()'); await sleep(320);
-    var liRest = linkInfo(Wt);
-    ck('corrupt150 settings link (after restore): backup key kept → link still visible in Settings', liRest.exists && liRest.vis === true && liRest.dataBackup === '1' && tk.length === 1 && lsVal(tk[0]) === rawBad, JSON.stringify({ vis: liRest.vis }));
-    Wt.eval('closeSettings()'); await sleep(200);
-    // (vii) 320×568: Settings link fits (no horizontal overflow · inside viewport · 44px+ tall)
+    var Wrt = await boot({ mindgarden_v1: rawBad, mindgarden_theme: 'light' }, 'ko', { theme: 'light' });
+    await waitBanner(Wrt, 3000);
+    Wrt.eval("window.confirm = function () { return true; };");
+    var good6 = {}; good6[keyFor(0)] = { exercise: 25, diet: ['leafy'], social: false, cognitive: [], health: [] };
+    Wrt.eval("document.getElementById('restoreTxt').value = " + JSON.stringify(JSON.stringify(good6)) + "; restoreBackup();");
+    await sleep(300);
+    var keyT = Object.keys(localStorage).filter(function (k) { return k.indexOf('mindgarden_v1_corrupt_') === 0; })[0] || '';
+    Wrt.eval('openSettings()'); await sleep(360);
+    var liRest = linkInfo(Wrt);
+    ck('corrupt150 settings link (after restore): backup key kept → link still visible in Settings', liRest.exists && liRest.vis === true && liRest.dataBackup === '1' && keyT && lsVal(keyT) === rawBad && Wrt.eval('storeCorrupt === false'), JSON.stringify({ vis: liRest.vis }));
+    Wrt.eval('closeSettings()'); await sleep(160);
+    // (vii) 320×568: Settings link fits (no horizontal overflow · inside viewport · text wrapped · 44px+ tall)
     var W320s = await boot({ mindgarden_v1: rawBad, mindgarden_theme: 'light' }, 'ko', { theme: 'light' });
     try { document.getElementById('v118SandboxF').style.width = '320px'; document.getElementById('v118SandboxF').style.height = '568px'; } catch (e) {}
     await waitBanner(W320s, 3000); await sleep(150);
@@ -8411,7 +8435,7 @@
     var li320 = linkInfo(W320s);
     ck('corrupt150 settings link 320×568: no horizontal overflow · link inside viewport · text wrapped · 44px+ tall', li320.exists && li320.vis === true && !li320.overflowX && li320.right <= li320.vw && li320.h >= 44 && li320.w > 120, JSON.stringify(li320));
     try { document.getElementById('v118SandboxF').style.width = '390px'; document.getElementById('v118SandboxF').style.height = '844px'; } catch (e) {}
-    W320s.eval('closeSettings()'); await sleep(200);
+    W320s.eval('closeSettings()'); await sleep(160);
     // (viii) link localization in the 8 dict languages (after fresh start: no banner, backup kept → Settings link) + no Hangul leak
     var LNK = ['de', 'es', 'ja', 'zh', 'ru', 'fr', 'pt', 'hi'];
     for (var lni = 0; lni < LNK.length; lni++) {
@@ -8423,8 +8447,8 @@
       Wl.eval('openSettings()'); await sleep(420);
       var lil = linkInfo(Wl);
       var hangL = /[\uAC00-\uD7A3]/.test(lil.text || '');
-      ck('corrupt150 settings link [' + ll + ']: localized label "' + CORRUPT_TXT[ll].link + '" · visible · no Hangul leak · console errors 0', lil.exists && lil.vis === true && lil.text === CORRUPT_TXT[ll].link && !hangL && perr(Wl).length === 0, (lil.text || '').slice(0, 60) + ' hang=' + hangL + ' err=' + JSON.stringify(perr(Wl)));
-      Wl.eval('closeSettings()'); await sleep(160);
+      ck('corrupt150 settings link [' + ll + ']: localized label "' + CORRUPT_TXT[ll].link + '" · visible · no Hangul leak · console errors 0', lil.exists && lil.vis === true && lil.text.indexOf('\u26A0') === 0 && lil.text.indexOf(CORRUPT_TXT[ll].link) >= 0 && !hangL && perr(Wl).length === 0, (lil.text || '').slice(0, 60) + ' hang=' + hangL + ' err=' + JSON.stringify(perr(Wl)));
+      Wl.eval('closeSettings()'); await sleep(140);
     }
     // (ix) contrast of the Settings link (light / dark / triple) — scan the button itself
     var CT0 = window.__ct150Client();
@@ -8441,7 +8465,7 @@
       var wlc = (rlc && rlc.worst) || {};
       ck('corrupt150 contrast ' + lcn + ': Settings corrupt-backup link AA 0 fails (n=' + (rlc && rlc.n) + ' · worst ' + wlc.ratio + ' "' + wlc.txt + '" ' + wlc.el + ')', !!rlc && !rlc.missing && rlc.fails.length === 0 && !(rlc.unparsed > 0), rlc && rlc.fails ? CT0.summarize(rlc).slice(0, 6).join(' || ') : JSON.stringify(rlc));
       ck('corrupt150 contrast ' + lcn + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
-      WLc.eval('closeSettings()'); await sleep(160);
+      WLc.eval('closeSettings()'); await sleep(140);
     }
 
     // ============================================================ 5) layout at narrow 320px + banner contrast (light/dark/triple)
