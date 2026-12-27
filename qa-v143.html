@@ -7048,7 +7048,7 @@
     var root = typeof sel === 'string' ? doc.querySelector(sel) : sel;
     if (!root) return JSON.stringify({ missing: true, n: 0, skipped: 0, fails: [], spec: [] });
     var zoom = parseFloat(win.getComputedStyle(doc.body).zoom) || 1;
-    var fails = [], n = 0, skipped = 0, worst = { ratio: 99 };
+    var fails = [], n = 0, skipped = 0, unparsed = 0, worst = { ratio: 99 };
     var seen = [];
     var walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
     var tn;
@@ -7062,7 +7062,8 @@
       if (!vi) { skipped++; continue; }
       var cs = vi.cs;
       var fg = parseCol(cs.color);
-      if (!fg || fg.a < 0.001) { skipped++; continue; } // transparent (e.g. background-clip:text)
+      if (!fg) { unparsed++; skipped++; continue; } // v143: never silently skip an unparsed colour (counts as gate failure)
+      if (fg.a < 0.001) { skipped++; continue; } // transparent (e.g. background-clip:text)
       var fs = parseFloat(cs.fontSize) || 14;
       var fw = cs.fontWeight; fw = fw === 'bold' ? 700 : fw === 'normal' ? 400 : parseInt(fw, 10) || 400;
       var rpx = fs * zoom;
@@ -7123,7 +7124,7 @@
           var se = els[ei];
           var svi = visInfo(se);
           if (!svi) { spec.push({ name: sp.name || sp.sel, skip: 'vis', rect: (function () { var rr = se.getBoundingClientRect(); return Math.round(rr.width) + 'x' + Math.round(rr.height); })(), opa: (function () { var o = 1, c = se; while (c && c.nodeType === 1) { var q = parseFloat(win.getComputedStyle(c).opacity); if (!isNaN(q)) o *= q; c = c.parentElement; } return Math.round(o * 100) / 100; })() }); continue; }
-          var sfg = parseCol(svi.cs.color); if (!sfg) { spec.push({ name: sp.name || sp.sel, skip: 'fg', raw: String(svi.cs.color).slice(0, 80) }); continue; }
+          var sfg = parseCol(svi.cs.color); if (!sfg) { unparsed++; spec.push({ name: sp.name || sp.sel, skip: 'fg', raw: String(svi.cs.color).slice(0, 80) }); continue; }
           var sfs = parseFloat(svi.cs.fontSize) || 14, sfw = parseInt(svi.cs.fontWeight, 10) || 400, srpx = sfs * zoom;
           var sneed = (srpx >= 24 || (srpx >= 18.66 && sfw >= 700)) ? 3.0 : 4.5;
           var sbg = bgCands(se);
@@ -7132,7 +7133,7 @@
         }
       }
     }
-    return JSON.stringify({ n: n, skipped: skipped, fails: fails, worst: worst, spec: spec, root: cssTag(root) });
+    return JSON.stringify({ n: n, skipped: skipped, unparsed: unparsed, fails: fails, worst: worst, spec: spec, root: cssTag(root) });
   }
 
   // runs inside the frame: words split across lines WITHOUT a hyphen at the break (hub cards · v143 typography)
@@ -7221,8 +7222,8 @@
       var fs = res.fails || [];
       var w = res.worst || {};
       var detail = fs.length ? CT.summarize(res).slice(0, 14).join(' || ') : ('worst ' + w.ratio + ' "' + w.txt + '" ' + w.el);
-      ck(tg + ': AA contrast 0 fails (n=' + res.n + ' · worst ratio ' + w.ratio + ' · need 4.5 normal / 3.0 large)', fs.length === 0, detail);
-      if (fs.length) window.QA.data.fails.push({ tg: tg, n: fs.length, sig: CT.summarize(res) });
+      ck(tg + ': AA contrast 0 fails (n=' + res.n + ' · worst ratio ' + w.ratio + ' · need 4.5 normal / 3.0 large · unparsed ' + (res.unparsed || 0) + ')', fs.length === 0 && !(res.unparsed > 0), detail + (res.unparsed > 0 ? ' || unparsed colours: ' + res.unparsed : ''));
+      if (fs.length || res.unparsed > 0) window.QA.data.fails.push({ tg: tg, n: fs.length, sig: CT.summarize(res) });
       return fs.length;
     }
 
