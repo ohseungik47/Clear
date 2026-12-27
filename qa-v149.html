@@ -1432,7 +1432,7 @@
     var aD = await envA.text('mindgarden-v149', 'i18n/de.js?v=149');
     ck('sw149 SW-1a: v148→v149 dict upgrade — fresh ?v=149 fetched from network (contains fresh:149, NOT the stale ?v=134 bytes)', aD.indexOf('"fresh":149') >= 0 && aD.indexOf('"stale":134') < 0 && aD.indexOf('"old":1') < 0, aD.slice(0, 40));
     var aStale = envA.has('mindgarden-v149', 'i18n/de.js?v=134') || envA.has('mindgarden-v149', 'i18n/de.js?v=128');
-    ck('sw149 SW-1a: stale ?v=134 / old ?v=128 dict addresses are NOT carried into the new cache (only ?v=149)', !aStale && envA.map['mindgarden-v149'].order.filter(function (u) { return /i18n\//.test(u); }).length === 1, 'stale=' + aStale + ' n=' + envA.map['mindgarden-v149'].order.filter(function (u) { return /i18n\//.test(u); }).length);
+    ck('sw149 SW-1a: stale ?v=134 / old ?v=128 dict addresses are NOT carried into the new cache (only ?v=149)', !aStale && envA.map['mindgarden-v149'].order.filter(function (u) { return u.indexOf('/i18n/') >= 0; }).length === 1, 'stale=' + aStale + ' n=' + envA.map['mindgarden-v149'].order.filter(function (u) { return u.indexOf('/i18n/') >= 0; }).length);
     ck('sw149 SW-1a: old caches deleted only after verification — and before clients.claim()', !envA.map['mindgarden-v148'] && !envA.map['mindgarden-v110'] && envA.order.indexOf('del:mindgarden-v148') >= 0 && envA.order.indexOf('del:mindgarden-v148') < envA.order.indexOf('claim') && envA.claimT > 0, '');
 
     //   (b) network down for docs/dicts: old cached copies are carried over (offline legal pages never disappear)
