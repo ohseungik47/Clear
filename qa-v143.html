@@ -7327,19 +7327,21 @@
               }, 6000, 60);
               await sleep(240);
               sh143Settle(W); await sleep(40);
-              gate(tg0 + 'game:' + gid, CT.scan(W, '#gameScreen', {}));
               if (gid === 'calc') {
                 var cstates = ['hurry', 'timeout'];
+                try { await waitFor(function () { try { var pl = d.querySelector('#gameAlt .calc-timer-pill'); return !!pl && pl.getClientRects().length > 0; } catch (e) { return false; } }, 3000, 50); } catch (eW) {}
+                sh143Settle(W); await sleep(30);
                 for (var csi = 0; csi < cstates.length; csi++) {
-                  var hasPill = W.eval("(function(){ var tb=document.querySelector('.calc-timer'); if(!tb) return false; var pill=tb.querySelector('.calc-timer-pill'); if(!pill || !pill.getClientRects().length) return false; tb.classList.add('" + cstates[csi] + "'); pill.id='__ctProbeC'; return true; })()");
+                  var hasPill = W.eval("(function(){ var tb=document.querySelector('#gameAlt .calc-timer'); if(!tb) return false; var pill=tb.querySelector('.calc-timer-pill'); if(!pill || !pill.getClientRects().length) return false; tb.classList.add('" + cstates[csi] + "'); pill.id='__ctProbeC'; return true; })()");
                   if (hasPill) {
                     var cr = CT.scan(W, '#__ctProbeC', { spec: [{ sel: '#__ctProbeC', name: 'calc-timer-pill' }] });
                     var cs2 = cr && cr.spec && cr.spec[0];
                     ck(tg0 + 'game:calc timer [' + cstates[csi] + ']: AA contrast ' + (cs2 ? cs2.r : '?') + ' ≥ ' + (cs2 ? cs2.need : 4.5) + (cs2 ? ' (' + cs2.fg + ' on ' + cs2.bg + ')' : ''), !!cs2 && cs2.r >= cs2.need - 0.005, cs2 ? ('t=' + cs2.t + ' ' + cs2.px + 'px') : 'missing');
-                  }
-                  W.eval("(function(){ var tb=document.querySelector('.calc-timer'); if(tb) tb.classList.remove('" + cstates[csi] + "'); var p=document.getElementById('__ctProbeC'); if(p) p.removeAttribute('id'); })()");
+                  } else ck(tg0 + 'game:calc timer [' + cstates[csi] + ']: pill visible for probe', false, 'missing');
+                  W.eval("(function(){ var tb=document.querySelector('#gameAlt .calc-timer'); if(tb) tb.classList.remove('" + cstates[csi] + "'); var p=document.getElementById('__ctProbeC'); if(p) p.removeAttribute('id'); })()");
                 }
               }
+              gate(tg0 + 'game:' + gid, CT.scan(W, '#gameScreen', {}));
               window.__qerr.length = 0;
               W.eval('try { clearGameTimers(); } catch (e) {}');
             }
