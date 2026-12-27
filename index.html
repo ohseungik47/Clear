@@ -5009,6 +5009,16 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html.easy-mode .lb-sheet { height: min(calc(84vh / 1.07), 780px); }
     html.fs-large .lb-sheet { height: min(calc(84vh / 1.12), 780px); }
     html.easy-mode.fs-large .lb-sheet { height: min(calc(84vh / 1.16), 780px); }
+  /* ③ ≥760px N-백 첫 화면: 데스크톱 그리드 380px 정사각형 때문에 1280×800 라이트에서도 답 버튼(같아요/달라요)이 접힌 화면 아래(y≈857)에
+        있었어요(768×1024 삼중은 899.9 vs 접힘 882.8, 1280×800 삼중은 ~200px 아래 · 첫 판 타이머는 바로 시작).
+        화면 높이 기준(28vh)으로 그리드를 줄이고, 확대 모드에서는 폰 삼중처럼 게임 전환 칩 줄(.gpicks)을 숨겨 답 버튼 두 개가 첫 화면 안에 들어오게 */
+  @media (min-width: 760px) {
+    .gscreen .nb-grid { max-width: min(380px, 28vh); }
+    html.easy-mode .gscreen .gpicks, html.fs-large .gscreen .gpicks { display: none; }
+    html.easy-mode .gscreen .nb-grid, html.fs-large .gscreen .nb-grid { max-width: min(380px, 28vh); gap: 8px; margin: 6px auto 10px; }
+    html.easy-mode .gscreen .nb-answers, html.fs-large .gscreen .nb-answers { gap: 10px; }
+    html.easy-mode .gscreen .nb-answers .game-btn, html.fs-large .gscreen .nb-answers .game-btn { padding: 12px 10px; }
+    html.easy-mode .gscreen .nb-timer, html.fs-large .gscreen .nb-timer { margin-bottom: 8px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .stage-banner .sb-combo { animation: none !important; }
