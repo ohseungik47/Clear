@@ -7848,18 +7848,18 @@
   //               original backup key preserved, reset/restore paths, AA contrast on banner + toast
   //   shareShot : render the real 1080×1350 share card in the harness page for crisp screenshots (ko/de/es/ja)
 
-  function v149LoadGood(w, h, lang, opt) {
+  function v149xLoadGood(w, h, lang, opt) {
     return v149LoadLocalized(w || 390, h || 844, lang || 'ko', v118SeedOpts(lang || 'ko', opt || { theme: 'light' }));
   }
 
   // ------------------------------------------------------------ share149
-  async function runShare149() {
+  async function runShareV149() {
     var LANGS = ['ko', 'en', 'de', 'ru', 'hi', 'es', 'ja', 'zh'];
     var FONT = { ko: 'Noto Sans KR', en: 'Manrope', de: 'Manrope', ru: 'Manrope', hi: 'Noto Sans Devanagari', es: 'Manrope', ja: 'Noto Sans JP', zh: 'Noto Sans SC' };
     for (var li = 0; li < LANGS.length; li++) {
       var lg = LANGS[li];
       window.__qerr.length = 0;
-      var W = await v149LoadGood(390, 844, lg, { theme: 'light' });
+      var W = await v149xLoadGood(390, 844, lg, { theme: 'light' });
       var d = W.document;
       try {
         if (!d.getElementById('gfCss')) {
@@ -7928,7 +7928,7 @@
 
     // ---------- fallback / export edge cases (ko) ----------
     window.__qerr.length = 0;
-    var W = await v149LoadGood(390, 844, 'ko', { theme: 'light' });
+    var W = await v149xLoadGood(390, 844, 'ko', { theme: 'light' });
     try { await Promise.race([W.document.fonts.ready, sleep(2500)]); } catch (e) {}
     function stubExports(W) {
       W.eval("(function(){ window.__dl = []; window.__blobs = []; window.__shared = []; var oc = HTMLAnchorElement.prototype.click; if (!HTMLAnchorElement.prototype.__v149origClick) HTMLAnchorElement.prototype.__v149origClick = oc; HTMLAnchorElement.prototype.click = function () { if (this && this.download === 'clear.png') { window.__dl.push({ href: String(this.href || ''), download: String(this.download) }); return; } return HTMLAnchorElement.prototype.__v149origClick.apply(this, arguments); }; try { URL.createObjectURL = function (b) { window.__blobs.push({ size: b && b.size || 0, type: b && b.type || '' }); return 'blob:qa-card'; }; URL.revokeObjectURL = function () {}; } catch (e) {} })()");
@@ -7992,7 +7992,7 @@
     ck('share149 edge: toBlob unavailable AND toDataURL throws → graceful no-op, no uncaught errors', !err && o.dl.length === 0 && window.__qerr.length === 0, JSON.stringify({ dl: o.dl.length, err: err, qerr: window.__qerr.slice(0,2) }));
     ck('share149 fallback: console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
   }
-  window.runShare149 = runShare149;
+  window.runShareV149 = runShareV149;
 
   // ------------------------------------------------------------ habits149
   var HABIT_DUP_TXT = {
@@ -8007,7 +8007,7 @@
     ru: 'Эта привычка у вас уже есть.',
     hi: 'यह आदत आपके पास पहले से है।'
   };
-  async function runHabits149() {
+  async function runHabitsV149() {
     window.__qerr.length = 0;
     var W = await v149LoadLocalized(390, 844, 'ko', baseLS('ko', false, { theme: 'light' }));
     var d = W.document;
@@ -8140,7 +8140,7 @@
       }
     }
   }
-  window.runHabits149 = runHabits149;
+  window.runHabitsV149 = runHabitsV149;
 
   // ------------------------------------------------------------ corrupt149
   var CORRUPT_TXT = {
@@ -8155,7 +8155,7 @@
     ru: { title: 'Не удалось прочитать сохранённые записи', body: 'Скачайте резервную копию или начните заново', dl: 'Скачать копию', fresh: 'Начать заново', freshToast: 'Начато заново', dlToast: 'Файл резервной копии скачан' },
     hi: { title: 'सहेजे गए रिकॉर्ड पढ़े नहीं जा सके', body: 'बैकअप डाउनलोड करें या नई शुरुआत करें', dl: 'बैकअप डाउनलोड करें', fresh: 'नई शुरुआत करें', freshToast: 'नई शुरुआत हो गई', dlToast: 'बैकअप फ़ाइल डाउनलोड हो गई' }
   };
-  async function runCorrupt149() {
+  async function runCorruptV149() {
     var html = '';
     try { html = await (await fetch('./index.html?qa149corrupt=' + Date.now(), { cache: 'no-store' })).text(); } catch (e) {}
     if (!html || html.length < 500000) { ck('corrupt149: could not fetch index.html', false, 'len=' + html.length); finish('corrupt149'); return; }
@@ -8372,10 +8372,10 @@
       ck('corrupt149 contrast ' + cn + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
     }
   }
-  window.runCorrupt149 = runCorrupt149;
+  window.runCorruptV149 = runCorruptV149;
 
   // ------------------------------------------------------------ shareShot (crisp share card screenshots)
-  async function runShareShot149() {
+  async function runShareShotV149() {
     var lang = qs.get('lang') || 'ko';
     var dw = parseInt(qs.get('dw') || '640', 10);
     var FONT = { ko: 'Noto Sans KR', en: 'Manrope', de: 'Manrope', ru: 'Manrope', hi: 'Noto Sans Devanagari', es: 'Manrope', ja: 'Noto Sans JP', zh: 'Noto Sans SC' };
@@ -8415,7 +8415,7 @@
     window.QA.ready = true; window.QA.status = st; window.QA.result = { pass: 1, fail: 0, qerr: window.__qerr.slice(0, 4) };
     window.__done = true;
   }
-  window.runShareShot149 = runShareShot149;
+  window.runShareShotV149 = runShareShotV149;
 
   // ============================================================ v149 modes
   //   shareCard : canvas card render across ko/en/de/ru/hi/es/ja/zh (text clipping · fonts · pixels)
@@ -9619,10 +9619,10 @@
       else if (mode === 'streak149') { await runStreak149(); finish('streak149'); }
       else if (mode === 'timer149') { await runTimer149(); finish('timer149'); }
       else if (mode === 'set149') { await runSet149(); finish('set149'); }
-      else if (mode === 'share149') { await runShare149(); finish('share149'); }
-      else if (mode === 'habits149') { await runHabits149(); finish('habits149'); }
-      else if (mode === 'corrupt149') { await runCorrupt149(); finish('corrupt149'); }
-      else if (mode === 'shareShot') { await runShareShot149(); }
+      else if (mode === 'share149') { await runShareV149(); finish('share149'); }
+      else if (mode === 'habits149') { await runHabitsV149(); finish('habits149'); }
+      else if (mode === 'corrupt149') { await runCorruptV149(); finish('corrupt149'); }
+      else if (mode === 'shareShot') { await runShareShotV149(); }
       else if (mode === 'shareCard') { await runShareCard149(); finish('shareCard'); }
       else if (mode === 'brainCheck') { await runBrainCheck149(); finish('brainCheck'); }
       else if (mode === 'habits') { await runHabits149(); finish('habits'); }
