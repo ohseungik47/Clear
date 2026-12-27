@@ -5820,7 +5820,7 @@
     W.closeGames(); await sleep(80);
     } // end SWEEP_LANGS
     window.QA.data.sweep.forEach(function (x) { x.lang = x.lang || ''; });
-    ck('sweep138: all 12 games completed the sweep in every language (' + SWEEP_LANGS.join(',') + ')', window.QA.data.sweep.length === 12 * SWEEP_LANGS.length, window.QA.data.sweep.map(function (x) { return x.id + ':' + x.ms + 'ms'; }).join(' '));
+    ck('sweep138: all ' + IDS.length + ' games completed the sweep in every language (' + SWEEP_LANGS.join(',') + ')', window.QA.data.sweep.length === IDS.length * SWEEP_LANGS.length, window.QA.data.sweep.map(function (x) { return x.id + ':' + x.ms + 'ms'; }).join(' '));
     finish('sweep138');
   }
   window.runSweep138 = runSweep138;
