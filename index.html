@@ -5020,6 +5020,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html.easy-mode .gscreen .nb-answers .game-btn, html.fs-large .gscreen .nb-answers .game-btn { padding: 12px 10px; }
     html.easy-mode .gscreen .nb-timer, html.fs-large .gscreen .nb-timer { margin-bottom: 8px; }
   }
+  /* ④ ≥760px · 확대 모드 단어 기억: 4열 단어 칸이 135px(레이아웃)로 좁아 19px 굵은 글자가 칸을 넘어 잘렸어요
+        (768×1024 삼중 de 'Regenschirm' sw156/cw135 · ru 'календарь' sw137/cw135 · 라이트 768도 144/145로 아슬아슬) —
+        폰 삼중처럼 글자를 15.5px 로 줄이고, 아주 긴 번역어는 하이픈·어디서나 줄바꿈으로 안전하게 */
+  @media (min-width: 760px) {
+    html.easy-mode .gscreen .wcell, html.fs-large .gscreen .wcell { font-size: 15.5px !important; padding: 14px 4px !important; line-height: 1.2; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
+    html.easy-mode .gscreen .wgrid, html.fs-large .gscreen .wgrid { gap: 8px; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .stage-banner .sb-combo { animation: none !important; }
   }
