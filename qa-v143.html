@@ -1004,7 +1004,7 @@
   async function v143GetCachedIndex() {
     if (v143Html) return v143Html;
     try {
-      var r = await fetch('./index.html');
+      var r = await fetch('./index.html?qa143f=' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)); // query → SW skips cache → fresh network copy
       if (r && r.ok) { var t = await r.text(); if (t && t.length > 500000) v143Html = t; }
     } catch (e) {}
     return v143Html || '';
@@ -2461,7 +2461,7 @@
       var raw = {};
       raw.privacy = await (await fetch('./privacy.html')).text();
       raw.about = await (await fetch('./about.html')).text();
-      raw.index = await (await fetch('./index.html')).text();
+      raw.index = await (await fetch('./index.html?qa143f=' + Date.now())).text();
       raw.manifest = await (await fetch('./manifest.json')).text();
       raw.robots = await (await fetch('./robots.txt')).text();
       raw.sitemap = await (await fetch('./sitemap.xml')).text();
@@ -5779,7 +5779,7 @@
     var raw = {};
     raw.privacy = await (await fetch('./privacy.html')).text();
     raw.about = await (await fetch('./about.html')).text();
-    raw.index = await (await fetch('./index.html')).text();
+    raw.index = await (await fetch('./index.html?qa143f=' + Date.now())).text();
     raw.manifest = await (await fetch('./manifest.json')).text();
     raw.robots = await (await fetch('./robots.txt')).text();
     raw.sitemap = await (await fetch('./sitemap.xml')).text();
