@@ -7860,8 +7860,8 @@
 
   async function runDeep147() {
     window.QA.data = {};
-    await v146EnsureSw();
-    try { await v146PrewarmDicts(); } catch (e) {}
+    await v147EnsureSw();
+    try { await v147PrewarmDicts(); } catch (e) {}
     function loadHash(w, h, lang, extra, hash) {
       f.style.width = (w || 390) + 'px'; f.style.height = (h || 844) + 'px';
       seed(lang, extra, true);
@@ -7986,8 +7986,8 @@
 
   async function runAudio147() {
     window.QA.data = {};
-    await v146EnsureSw();
-    try { await v146PrewarmDicts(); } catch (e) {}
+    await v147EnsureSw();
+    try { await v147PrewarmDicts(); } catch (e) {}
     function installSpy(W) {
       // deterministic fake AudioContext — counts every oscillator a beep() creates (beep.ctx is created lazily on first beep)
       W.eval("(function(){ window.__osc = 0; function Fake(){ this.currentTime = 0; this.destination = {}; } Fake.prototype.createOscillator = function(){ window.__osc++; return { type:'', frequency:{ value:0 }, connect:function(){}, start:function(){}, stop:function(){} }; }; Fake.prototype.createGain = function(){ return { gain:{ setValueAtTime:function(){}, exponentialRampToValueAtTime:function(){} }, connect:function(){} }; }; window.AudioContext = Fake; window.webkitAudioContext = undefined; })()");
@@ -8072,8 +8072,8 @@
 
   async function runStreak147() {
     window.QA.data = {};
-    await v146EnsureSw();
-    try { await v146PrewarmDicts(); } catch (e) {}
+    await v147EnsureSw();
+    try { await v147PrewarmDicts(); } catch (e) {}
     var LIGHT = baseLS('ko', 'full', { theme: 'light' });
     window.__qerr.length = 0;
     var W = await load(390, 844, 'ko', LIGHT);
@@ -8170,8 +8170,8 @@
 
   async function runTimer147() {
     window.QA.data = {};
-    await v146EnsureSw();
-    try { await v146PrewarmDicts(); } catch (e) {}
+    await v147EnsureSw();
+    try { await v147PrewarmDicts(); } catch (e) {}
     var LIGHT = baseLS('ko', 'full', { theme: 'light' });
     var W, d;
 
@@ -8345,8 +8345,8 @@
 
   async function runSet147() {
     window.QA.data = {};
-    await v146EnsureSw();
-    try { await v146PrewarmDicts(); } catch (e) {}
+    await v147EnsureSw();
+    try { await v147PrewarmDicts(); } catch (e) {}
     var W, d, q;
 
     // ---------- 1) early-boot probe page (the exact v147 head script + CSS, NO body script) ----------
