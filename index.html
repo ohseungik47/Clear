@@ -4993,6 +4993,23 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   @media (min-width: 760px) {
     .sheet-card { padding-top: 0; }
   }
+  /* =====================================================================
+     v142 · 태블릿·데스크톱 삼중(다크+쉬움+큰글자, body zoom 1.16) 시트 점검에서 찾은 수정
+     ===================================================================== */
+  /* ① ≥760px 중앙 모달: 데스크톱 규칙의 max-height: 86vh 는 zoom(1.16)에서도 그대로라 86vh × 1.16 = 99.8vh —
+        화면 상·하에 1px 만 남고 가장자리에 붙었어요(설정 시트 ttab768 gapT 1.1 · td1280 1px 미만).
+        v129의 --sc-mh(zoom으로 나눈 값)를 ≥760에서도 쓰고, 데스크톱 설계값 86vh를 배율로 나눠 화면 안에 들어오게 */
+  @media (min-width: 760px) {
+    .sheet-card { max-height: var(--sc-mh, 86vh); }
+    html.easy-mode .sheet-card { --sc-mh: calc(86vh / 1.07); }
+    html.fs-large .sheet-card { --sc-mh: calc(86vh / 1.12); }
+    html.easy-mode.fs-large .sheet-card { --sc-mh: calc(86vh / 1.16); }
+  /* ② ≥760px 순위표 시트: 확대 모드의 100vh/z − 6px 규칙(폰 바닥 시트용)이 데스크톱에도 덮어 1280×800 삼중에서 높이 99vh · 상하 3px 여백이었어요 —
+        데스크톱 설계값 84vh(최대 780px)를 배율로 나눠 라이트와 같은 여유(1280×800: 상하 64px, 768×1024: 상하 82px)를 유지 */
+    html.easy-mode .lb-sheet { height: min(calc(84vh / 1.07), 780px); }
+    html.fs-large .lb-sheet { height: min(calc(84vh / 1.12), 780px); }
+    html.easy-mode.fs-large .lb-sheet { height: min(calc(84vh / 1.16), 780px); }
+  }
   @media (prefers-reduced-motion: reduce) {
     .stage-banner .sb-combo { animation: none !important; }
   }
