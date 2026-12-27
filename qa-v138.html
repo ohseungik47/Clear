@@ -5613,14 +5613,23 @@
       return false;
     }
     async function playSeq(W, d) {
-      var ok = await waitFor(function () { return ev(W, 'seqLock === false') && QA(d, '#seqPads .pad').length === 4; }, 25000, 50);
+      // v138 harness stability: background timer throttling on the remote browser stretched the flash sequence past 25s (v137 ko seq S2/S3 flake)
+      var ok = await waitFor(function () { return ev(W, 'seqLock === false') && QA(d, '#seqPads .pad').length === 4; }, 60000, 50);
       if (!ok) return false;
-      var seq = JSON.parse(ev(W, 'JSON.stringify(seqArr)'));
-      var pads = QA(d, '#seqPads .pad');
-      pads[seq[0]].click(); await sleep(90);
-      var wrongIdx = (seq[1] + 1) % 4; if (wrongIdx === seq[1]) wrongIdx = (wrongIdx + 1) % 4;
-      pads[wrongIdx].click();
-      return await waitFor(function () { return resShown(d); }, 4000, 60);
+      for (var at = 0; at < 2; at++) {
+        var seq = JSON.parse(ev(W, 'JSON.stringify(seqArr)'));
+        var pads = QA(d, '#seqPads .pad');
+        if (pads.length === 4 && seq && seq.length >= 2) {
+          pads[seq[0]].click(); await sleep(140);
+          var wrongIdx = (seq[1] + 1) % 4; if (wrongIdx === seq[1]) wrongIdx = (wrongIdx + 1) % 4;
+          var pads2 = QA(d, '#seqPads .pad');
+          if (pads2[wrongIdx]) pads2[wrongIdx].click();
+        }
+        if (await waitFor(function () { return resShown(d); }, 12000, 60)) return true;
+        await waitFor(function () { return ev(W, 'seqLock === false'); }, 20000, 50);
+        if (resShown(d)) return true;
+      }
+      return resShown(d);
     }
     async function playWords(W, d) {
       var shown = await waitFor(function () { return !!d.querySelector('#gameAlt .word-show'); }, 20000, 50);
@@ -5785,7 +5794,7 @@
       ck('sweep138[' + SLANG + '] ' + id + ' S1 start: hub card click opens the game view with its HUD/board, no horizontal overflow, no NaN/undefined in view text', !!card && hubN === 12 && s1.cur === id && s1.open === true && s1.view === true && s1.hub === false && s1.over <= 1 && hasBoard && !BADTXT.test(viewTxt) && viewTxt.length > 20, 'cur=' + s1.cur + ' over=' + s1.over + ' card=' + !!card + ' hubCards=' + hubN + ' board=' + hasBoard + ' title=' + s1.title);
       var played = false;
       try { played = await players[id](W, d); } catch (e) { ck('sweep138[' + SLANG + '] ' + id + ' player threw', false, String(e && e.message)); }
-      var resOk = played && await waitFor(function () { return resShown(d); }, 5000, 60);
+      var resOk = played && await waitFor(function () { return resShown(d); }, 9000, 60); // v138: 5s → 9s (throttle margin)
       await sleep(720);
       var r = JSON.parse(W.eval("JSON.stringify({ title: (document.querySelector('#gameResult .res-title') || {}).textContent || '', card: (document.querySelector('#gameResult .res-card') || {}).innerText || '', bench: !!document.querySelector('#gameResult .res-bench'), statsN: document.querySelectorAll('#gameResult .res-stat').length, again: !!document.querySelector('#gameResult .res-primary .res-again'), next: !!document.querySelector('#gameResult .res-primary .res-next'), acts: document.querySelectorAll('#gameResult .res-actions .res-act').length, h: (document.querySelector('#gameResult .res-card') || { getBoundingClientRect: function () { return { height: 0 }; } }).getBoundingClientRect().height, clock: gTimerId !== null, over: document.getElementById('gameScreen').scrollWidth - document.getElementById('gameScreen').clientWidth, view: (document.getElementById('gameView').innerText || '') })"));
       var rtxt = norm(r.card), vtxt = norm(r.view);
