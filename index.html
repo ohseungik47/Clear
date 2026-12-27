@@ -4743,7 +4743,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     .gscreen .nb-grid { max-width: 260px; }
   }
   /* v134e: 아주 작은 화면(≤360×600) + 쉬운 화면·큰 글자(삼중) — 첫 화면에 문제와 답 버튼이 함께 보이도록 게임 전환 칩 줄을 숨기고 장식 여백·HUD 칩만 조여요 (버튼·타일 ≥44px 유지) */
-  @media (max-width: 360px) and (max-height: 600px) {
+  @media (max-width: 360px) and (max-height: 640px) { /* v138: 600→640 — 360×640 삼중 포함 */
     html.easy-mode .gscreen .gpicks, html.fs-large .gscreen .gpicks { display: none; }
     html.easy-mode .gscreen .game-box, html.fs-large .gscreen .game-box { padding: 10px 10px 10px; }
     html.easy-mode .gscreen .game-label, html.fs-large .gscreen .game-label { margin: 0 0 6px; font-size: 17px; }
@@ -4795,7 +4795,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   /* =====================================================================
      v136 · 나머지 7개 언어(es·pt·fr·ru·hi·ja·zh) 320×568 삼중 마감 — 짝 맞추기 난이도 줄·HUD 칩·색깔·N-백 화면이 568px 첫 화면 안에
      ===================================================================== */
-  @media (max-width: 360px) and (max-height: 600px) {
+  @media (max-width: 360px) and (max-height: 640px) { /* v138: 600→640 — 360×640 삼중 포함 */
     /* 1) 짝 맞추기: 난이도 줄이 긴 번역(es 'Difícil'·fr 'Difficile'·ja 'むずかしい'·hi 'सामान्य')에서 2~3줄로 접혀 그리드를 밀어내던 것 —
           버튼 최소 높이 40px(렌더 46px ≥ 44px)·글자 12.5px·간격 4px, 보조 통계(.game-stats)는 12.5px로 한 줄에 */
     html.easy-mode .gscreen .levels, html.fs-large .gscreen .levels { gap: 4px; padding: 3px; margin: 0 0 8px; }
@@ -4826,7 +4826,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   /* =====================================================================
      v137 · 320×568 삼중 게임 머리글(.gs-bar) — 게임 화면에서도 제목 ≤2줄 보장(단어 중간 줄바꿈 0) + 색깔 맞추기 문제 단어 넘침 보정
      ===================================================================== */
-  @media (max-width: 360px) and (max-height: 600px) {
+  @media (max-width: 360px) and (max-height: 640px) { /* v138: 600→640 — 360×640 삼중 포함 */
     /* 1) v136b에서 뒤로 버튼을 줄이지 않게(flex 0 0 auto) 바꾼 뒤, 게임 화면의 '← 게임 목록' 번역이 긴 언어(es·fr·ru·pt·de)에서
           제목 자리가 43~64px밖에 남지 않아 단어 중간에서 3~4줄로 끊기고 머리글이 89.5px로 커져 게임 내용을 18.9px 밀어냈어요
           (X1 fr digits/speed/nback · es/fr pattern · X3a fr digits · X3b fr nback · X3c es/fr/ru/pt).
@@ -4836,6 +4836,82 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html.easy-mode .gs-sfx, html.fs-large .gs-sfx, html.easy-mode .gs-bar .x-close, html.fs-large .gs-bar .x-close { width: 39px; height: 39px; min-width: 39px; min-height: 39px; }
     /* 2) 색깔 맞추기(stroop) 문제 단어: 48px(clamp 하한) × 1.16 줌에서 pt 'Vermelho'·es 'Amarillo'·ru 'Зелёный'이 카드 밖으로 잘리던 것 — 삼중에서만 34px(렌더 39px) */
     html.easy-mode .gscreen .stroop-word, html.fs-large .gscreen .stroop-word { font-size: 34px; }
+  }
+  /* =====================================================================
+     v138 · 보급형 안드로이드 360×640 (기본 모드) — 게임 화면의 머리글·제목·안내·판·답 버튼이 스크롤 없이 640px 안에 들어오도록
+     여백·간격·판 크기만 압축해요 (글자 12px 이상 · 터치 44px 이상 · 대비 유지). 확대(쉬움·큰 글자) 모드는 위 v135~v137 삼중 규칙이 맡아요.
+     ===================================================================== */
+  @media (max-width: 360px) and (max-height: 640px) {
+    html:not(.easy-mode):not(.fs-large) .gs-bar { padding-top: 8px; padding-bottom: 8px; }
+    html:not(.easy-mode):not(.fs-large) .gs-body { padding-top: 8px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .game-box { padding-top: 12px; }
+    /* 게임 전환 칩: 칩 터치 높이(44px)는 그대로, 바깥 여백만 줄여 76→58px */
+    html:not(.easy-mode):not(.fs-large) .gscreen .gpicks { margin-bottom: 8px; padding: 3px; gap: 4px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .gpick { padding: 8px 10px; }
+    /* 게임 이름 19→17px, 아래 여백 12→6px */
+    html:not(.easy-mode):not(.fs-large) .gscreen .game-label { font-size: 17px; margin-bottom: 6px; }
+    /* HUD 칩: 여백 6/11→3/8px·간격 6→4px·글자 12→11.5px(굵은 숫자 14→13px) → 3줄이던 HUD가 2줄로 */
+    html:not(.easy-mode):not(.fs-large) .g-hud { gap: 4px; margin-bottom: 6px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .g-chip { padding: 3px 8px; font-size: 11.5px; gap: 4px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .g-chip b { font-size: 13px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .g-progress { height: 8px; margin-bottom: 8px; }
+    /* 안내 문장 15→13px·줄높이 1.32·아래 여백 12→8px */
+    html:not(.easy-mode):not(.fs-large) .gscreen .alt-hint { font-size: 13px; line-height: 1.32; margin-bottom: 8px; }
+
+    /* 짝 맞추기: 난이도 줄 여백 축소 + 16칸 판 228px(칸 53px, 44px+) */
+    html:not(.easy-mode):not(.fs-large) .gscreen .levels { padding: 2px; gap: 4px; margin-bottom: 8px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .level { padding: 6px 10px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .memory-grid { max-width: 228px; gap: 6px; margin-bottom: 10px; }
+
+    /* 숫자 기억: 입력칸 26→24px·여백 축소, 키패드 간격 9→6px·버튼 여백 14→8px (높이 50px, 44px+) */
+    html:not(.easy-mode):not(.fs-large) .gscreen .digit-row { margin: 2px 0 6px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .digit-input { font-size: 24px; padding: 8px 12px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .digit-keypad { gap: 6px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .digit-keypad button { padding: 8px 0; font-size: 20px; }
+
+    /* 색깔 맞추기: 카드 여백 28→16px·문제 단어 48→38px·아래 여백 22→10px, 답 버튼 여백 축소(pt Vermelho·es Amarillo도 한 줄에) */
+    html:not(.easy-mode):not(.fs-large) .gscreen .stroop-card { margin: 4px auto 10px; padding: 16px 14px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .stroop-word { font-size: 38px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .stbtns.cols2 { gap: 8px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .stbtns.cols2 .game-btn { padding: 12px 8px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .stbtns.cols2 .game-btn.swbtn { padding: 12px 6px; gap: 6px; font-size: 16px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .stbtns.cols2 .color-dot { width: 14px; height: 14px; }
+
+    /* 단어 기억: 칸 여백 15→10px·글자 19→17px(칸 44px+), 간격 10→6px */
+    html:not(.easy-mode):not(.fs-large) .gscreen .wgrid { gap: 6px; margin-bottom: 8px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .wcell { padding: 10px 6px !important; font-size: 17px !important; min-height: 44px; }
+
+    /* 빠른 암산: 타이머·카드 여백 축소(24→14px), 수식 36px·줄높이 1.15, 답 버튼 한 줄 */
+    html:not(.easy-mode):not(.fs-large) .gscreen .calc-timer { margin-bottom: 6px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .calc-timer-bar { height: 7px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .calc-card { margin: 4px auto 8px; padding: 14px 14px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .calc-card .calc-expr { font-size: 36px; line-height: 1.15; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .stbtns:has(.calc-btn) { flex-wrap: nowrap; gap: 6px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .stbtns:has(.calc-btn) .game-btn.calc-btn { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; }
+
+    /* 주변 시야·처리속도: 답하기 판 205→166px(26vh), 모양 버튼 66→62px, 여백 축소 */
+    html:not(.easy-mode):not(.fs-large) .gscreen .sp-stage { margin: 2px auto 8px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .sp-stage.answering { width: min(200px, calc(100vw - 130px), 26vh); }
+    html:not(.easy-mode):not(.fs-large) .gscreen .sp-shapes { margin: 2px 0 4px; gap: 10px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .sp-shape-btn { width: 62px; height: 62px; }
+
+    /* 번갈아 잇기: 판 287→232px */
+    html:not(.easy-mode):not(.fs-large) .gscreen .tr-grid { max-width: 232px; }
+
+    /* N-백: 안내 13px·줄높이 1.3, 타이머 여백 축소, 3×3 판 min(238px, 34vh), 답 버튼 여백 16→10px */
+    html:not(.easy-mode):not(.fs-large) .gscreen .nb-hint { font-size: 13px; line-height: 1.3; margin-bottom: 8px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .nb-timer { margin-bottom: 4px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .nb-grid { max-width: min(238px, 34vh); gap: 6px; margin: 2px auto 8px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .nb-answers { gap: 8px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .nb-answers .game-btn { padding: 10px 6px; font-size: 16px; }
+
+    /* 패턴 기억: 3×3 판 276→232px, 아래 여백 16→8px */
+    html:not(.easy-mode):not(.fs-large) .gscreen .pt-grid { max-width: 232px; margin-bottom: 8px; }
+  }
+  /* v138 · 러시아어 N-백 답 버튼('✕ Не совпадает') 한 줄 — 320×568·360×640 삼중에서 12.5px로는 두 줄로 접히던 것 */
+  @media (max-width: 360px) and (max-height: 640px) {
+    html[lang="ru"].easy-mode .gscreen .nb-answers .game-btn, html[lang="ru"].fs-large .gscreen .nb-answers .game-btn { font-size: 11.5px; gap: 2px; padding-left: 2px; padding-right: 2px; letter-spacing: -.01em; }
+    html[lang="ru"]:not(.easy-mode):not(.fs-large) .gscreen .nb-answers .game-btn { font-size: 15px; padding-left: 4px; padding-right: 4px; letter-spacing: -.01em; }
   }
   @media (prefers-reduced-motion: reduce) {
     .stage-banner .sb-combo { animation: none !important; }
