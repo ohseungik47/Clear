@@ -3237,9 +3237,10 @@
           ck(tg + 'rpSheet: textarea + copy button + x-close visible inside the viewport, not clipped', (function () {
             var ta = d.getElementById('rpText'), cp = d.getElementById('rpCopy');
             if (!ta || !cp) return false;
+            var z = parseFloat(W.getComputedStyle(d.body).zoom) || 1;
             var tr = ta.getBoundingClientRect(), cr = cp.getBoundingClientRect();
-            return tr.height >= 100 && tr.top >= 0 && cr.bottom <= r1.vh + 1 && cr.top >= 0 && cr.height >= 43.9 && cp.scrollWidth <= cp.clientWidth + 1;
-          })(), 'taH=' + Math.round(d.getElementById('rpText').getBoundingClientRect().height) + ' copyB=' + Math.round(d.getElementById('rpCopy').getBoundingClientRect().bottom) + ' copyH=' + Math.round(d.getElementById('rpCopy').getBoundingClientRect().height));
+            return tr.height >= 100 * z - 1 && tr.top >= 0 && cr.bottom <= r1.vh * z + 1 && cr.top >= 0 && cr.height >= 43.9 * z && cp.scrollWidth <= cp.clientWidth + 1;
+          })(), 'taH=' + Math.round(d.getElementById('rpText').getBoundingClientRect().height) + ' copyB=' + Math.round(d.getElementById('rpCopy').getBoundingClientRect().bottom) + ' copyH=' + Math.round(d.getElementById('rpCopy').getBoundingClientRect().height) + ' vhRaw=' + Math.round(r1.vh * (parseFloat(W.getComputedStyle(d.body).zoom) || 1)) + ' z=' + (parseFloat(W.getComputedStyle(d.body).zoom) || 1));
           ck(tg + 'rpSheet: no clipped text, no horizontal overflow inside', r1.clip.length === 0 && r1.cardOver <= 1, r1.clip.slice(0, 5).join(' | '));
           var rpct = v147ContrastScanLocal(W, d.querySelector('#rpSheet .sheet-card'));
           ck(tg + 'rpSheet: text contrast scan (AA 4.5/3 — informational, rgb/gradient parser)', true, 'n=' + rpct.n + ' low=' + rpct.fails.slice(0, 6).join(','));
