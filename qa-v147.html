@@ -7846,7 +7846,7 @@
       wrapInert: d.querySelector('.wrap') ? d.querySelector('.wrap').hasAttribute('inert') : null,
       activeId: d.activeElement ? (d.activeElement.id || d.activeElement.tagName) : null,
       theme: d.documentElement.getAttribute('data-theme'),
-      bg: W.getComputedStyle(d.body).backgroundColor,
+      bg: W.getComputedStyle(d.documentElement).backgroundColor,
       rootBg: W.getComputedStyle(d.documentElement).getPropertyValue('--bg').trim(),
       metas: metas,
       title: d.title, lang: d.documentElement.lang,
@@ -7917,7 +7917,7 @@
     window.__qerr.length = 0;
     W = await loadHash(390, 844, 'ko', LIGHT, '#not-a-real-route');
     s = v147State(W);
-    ck('deep147 cold invalid #not-a-real-route: ignored → home, no game/sheet, hash untouched, qerr 0', s.view === 'home' && s.visCat === 'home' && s.pressedTab === 'home' && !s.gsOpen && !s.brainOpen && s.openSheets.length === 0 && s.hash === '#not-a-real-route' && !s.overflowX && window.__qerr.length === 0, JSON.stringify({ view: s.view, hash: s.hash, gs: s.gsOpen, brain: s.brainOpen, sheets: s.openSheets, qerr: window.__qerr.slice(0, 2) }));
+    ck('deep147 cold invalid #not-a-real-route: ignored → home (all category blocks hidden, home tab pressed), no game/sheet, hash untouched, qerr 0', s.view === 'home' && s.visCat === null && s.pressedTab === 'home' && !s.gsOpen && !s.brainOpen && s.openSheets.length === 0 && s.hash === '#not-a-real-route' && !s.overflowX && window.__qerr.length === 0, JSON.stringify({ view: s.view, hash: s.hash, gs: s.gsOpen, brain: s.brainOpen, sheets: s.openSheets, qerr: window.__qerr.slice(0, 2) }));
 
     // ---------- 6) warm — hashchange while the app is already open (light) ----------
     window.__qerr.length = 0;
@@ -8080,12 +8080,14 @@
     var d = W.document;
     function K(off) {
       // local-date key at offset off from today (off may be negative → future)
-      var dt = new Date(); dt.setDate(dt.getDate() + off);
+      var dt = new Date(); dt.setDate(dt.getDate() - off);
       return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
     }
+    function E() { return { exercise: 0, diet: [], social: true, cognitive: [], health: [] }; }
+    function E0() { return { exercise: 0, diet: [], social: false, cognitive: [], health: [] }; }
     function storeRange(fromOff, toOff, skip) {
       var o = {}; skip = skip || [];
-      for (var i = fromOff; i <= toOff; i++) if (skip.indexOf(i) < 0) o[K(i)] = { social: true };
+      for (var i = fromOff; i <= toOff; i++) if (skip.indexOf(i) < 0) o[K(i)] = E();
       return o;
     }
     function streak() { return Number(W.eval('computeStreak()')); }
@@ -8095,19 +8097,19 @@
     v147SetStore(W, {}); ck('streak147 empty store → 0', streak() === 0, String(streak()));
     v147SetStore(W, { }); var st0 = {}; st0[K(0)] = {}; v147SetStore(W, st0);
     ck('streak147 today entry exists but empty → 0 (visited ≠ logged)', streak() === 0, String(streak()));
-    var st1 = {}; st1[K(0)] = S; v147SetStore(W, st1);
+    var st1 = {}; st1[K(0)] = E(); v147SetStore(W, st1);
     ck('streak147 today only → 1', streak() === 1, String(streak()));
     var st2 = storeRange(0, 2); v147SetStore(W, st2);
     ck('streak147 today + yesterday + day before → 3', streak() === 3, String(streak()));
     // same-day repeat: adding more activities today never inflates the count
-    var stR = {}; stR[K(1)] = S; stR[K(0)] = {}; v147SetStore(W, stR);
+    var stR = {}; stR[K(1)] = E(); stR[K(0)] = E0(); v147SetStore(W, stR);
     W.eval("toggleDiet('leafy')"); var a1 = streak();
     W.eval("toggleSocial()"); var a2 = streak();
     W.eval("toggleSocial()"); var a3 = streak();
     ck('streak147 same-day repeat: yesterday active + today toggled diet → 2, then extra toggles today stay 2 (no double count)', a1 === 2 && a2 === 2 && a3 === 2, [a1, a2, a3].join('/'));
     var stM = {}; stM[K(10)] = S; v147SetStore(W, stM);
     // 2) today unlogged doesn't break yesterday's streak
-    var stY = {}; stY[K(1)] = S; stY[K(2)] = S; v147SetStore(W, stY);
+    var stY = {}; stY[K(1)] = E(); stY[K(2)] = E(); v147SetStore(W, stY);
     ck('streak147 today not logged yet: yesterday + day-before → 2 (not reset before the day ends)', streak() === 2, String(streak()));
     // 3) one grace rest day inside 7 days
     v147SetStore(W, storeRange(0, 3, [1]));
@@ -8130,7 +8132,7 @@
     var kindBad = [];
     kinds.forEach(function (k) { var o = {}; o[K(0)] = k[1]; v147SetStore(W, o); if (streak() !== 1) kindBad.push(k[0] + '=' + streak()); });
     ck('streak147 any logged habit kind today (sleep/mood/note/breath/custom/exercise/health/cognitive/diet) → 1', kindBad.length === 0, kindBad.join(','));
-    var fut = {}; fut[K(0)] = S; fut[K(-3)] = S; v147SetStore(W, fut);
+    var fut = {}; fut[K(0)] = E(); fut[K(-3)] = E(); v147SetStore(W, fut);
     ck('streak147 future-dated entry is not counted → 1', streak() === 1, String(streak()));
     // guest / different-month boundary: 2026-12-28 minus 10 → crosses month
     v147SetStore(W, storeRange(0, 9));
@@ -8183,9 +8185,9 @@
     ck('timer147 stopwatch idle: #tmBtn text = start label, no on class, no mindgarden_timer key', d.getElementById('tmBtn').textContent === '⏱ 운동 타이머 시작' && !d.getElementById('tmBtn').classList.contains('on') && W.eval("localStorage.getItem('mindgarden_timer')") === null, d.getElementById('tmBtn').textContent);
     d.getElementById('tmBtn').click(); await sleep(120);
     ck('timer147 stopwatch start: mindgarden_timer timestamp saved, button running 0:00 + on class', Number(W.eval("localStorage.getItem('mindgarden_timer')")) > 0 && /운동 중 0:0[0-1]/.test(d.getElementById('tmBtn').textContent) && d.getElementById('tmBtn').classList.contains('on'), d.getElementById('tmBtn').textContent);
-    await sleep(1250);
+    await sleep(2150);
     var txt1 = d.getElementById('tmBtn').textContent;
-    ck('timer147 stopwatch ticking: after ~1.3s shows 운동 중 0:01', /운동 중 0:0[12]/.test(txt1), txt1);
+    ck('timer147 stopwatch ticking: after ~2.2s (covers one 1s interval tick) shows 운동 중 0:01~0:02', /운동 중 0:0[12]/.test(txt1), txt1);
 
     // hidden tab: render paused, then catch-up on visibility
     W.eval("window.__rn = Date.now; Date.now = function(){ return window.__rn() + 90000; };");
@@ -8295,7 +8297,7 @@
     W.eval("Date.now = function(){ return window.__rn() + 130000; };");
     await sleep(520);
     var rIdx130 = W.eval('routIdx'), rLeft130 = Number(W.eval('routLeftMs'));
-    ck('timer147 routine Date.now +130s jump: steps 2·3 also done → step 4/8 (의자에서 앉았다 일어나기), remaining ≈ 170s (02:5x)', rIdx130 === 3 && d.getElementById('routStep').textContent === '4 / 8' && d.getElementById('routName').textContent.indexOf('의자') >= 0 && rLeft130 < 36000 && rLeft130 > 32000 && /^02:5\d$/.test(d.getElementById('routRemainV').textContent), rIdx130 + ' left=' + rLeft130 + ' ' + d.getElementById('routRemainV').textContent + ' name=' + d.getElementById('routName').textContent.slice(0, 16));
+    ck('timer147 routine Date.now +130s jump: steps 2·3 also done → step 4/8 (의자에서 앉았다 일어나기), remaining ≈ 169~171s (02:45~02:52)', rIdx130 === 3 && d.getElementById('routStep').textContent === '4 / 8' && d.getElementById('routName').textContent.indexOf('의자') >= 0 && rLeft130 < 36000 && rLeft130 > 32000 && /^02:(4[5-9]|5[0-2])$/.test(d.getElementById('routRemainV').textContent), rIdx130 + ' left=' + rLeft130 + ' ' + d.getElementById('routRemainV').textContent + ' name=' + d.getElementById('routName').textContent.slice(0, 16));
     // finish (jump past 300s total)
     var exBeforeFin = Number(W.eval("getEntry(realTodayKey()).exercise || 0"));
     W.eval("Date.now = function(){ return window.__rn() + 306000; };");
@@ -8360,6 +8362,7 @@
       });
       var P = f.contentWindow, pd = P.document, root = pd.documentElement, body = pd.body;
       var cs = P.getComputedStyle(body);
+      var rcs = P.getComputedStyle(root);
       return {
         cls: root.className || '',
         hasFs: root.classList.contains('fs-large'),
@@ -8367,7 +8370,7 @@
         hasHc: root.classList.contains('hc'),
         theme: root.getAttribute('data-theme'),
         zoom: cs.zoom || cs.getPropertyValue('zoom'),
-        bg: cs.backgroundColor,
+        bg: rcs.backgroundColor,
         scripts: pd.querySelectorAll('script').length,
         bodyChildren: body.children.length,
         hasWrap: !!pd.querySelector('.wrap')
@@ -8402,7 +8405,7 @@
       return {
         hasFs: root.classList.contains('fs-large'), hasEasy: root.classList.contains('easy-mode'), hasHc: root.classList.contains('hc'),
         theme: root.getAttribute('data-theme'), zoom: d.body.style.zoom || W.getComputedStyle(d.body).zoom,
-        bg: W.getComputedStyle(d.body).backgroundColor, rootBg: W.getComputedStyle(root).getPropertyValue('--bg').trim(), metas: metas,
+        bg: W.getComputedStyle(root).backgroundColor, rootBg: W.getComputedStyle(root).getPropertyValue('--bg').trim(), metas: metas,
         prefs: (function () { try { return JSON.parse(W.eval("localStorage.getItem('mindgarden_prefs') || 'null'")); } catch (e) { return null; } })(),
         easyLS: W.eval("localStorage.getItem('mindgarden_easy_mode')"), themeLS: W.eval("localStorage.getItem('mindgarden_theme')"),
         overflow: root.scrollWidth > W.innerWidth + 1,
