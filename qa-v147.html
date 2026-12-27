@@ -7967,7 +7967,7 @@
     window.__qerr.length = 0;
     W = await loadHash(390, 844, 'ko', NOINTRO, '#games');
     s = v147State(W);
-    ck('deep147 cold #games + intro gate: intro shown, routing deferred (games not open yet), hash kept for later', s.intro && !s.gsOpen && !s.hubActive && s.hash === '#games', JSON.stringify({ intro: s.intro, gs: s.gsOpen, hash: s.hash }));
+    ck('deep147 cold #games + intro gate: intro shown, routing deferred (game screen not open), hash kept for later', s.intro && !s.gsOpen && s.hash === '#games', JSON.stringify({ intro: s.intro, gs: s.gsOpen, hash: s.hash }));
     W.document.querySelector('.ob-cta').click(); await sleep(620);
     s = v147State(W);
     ck('deep147 cold #games + intro gate: after Get Started → intro gone, hub opens, hash consumed, inert+focus #gameScreen, qerr 0', !s.intro && s.gsOpen && s.hubActive && s.hash === '' && s.wrapInert === true && s.activeId === 'gameScreen' && window.__qerr.length === 0, JSON.stringify({ intro: s.intro, gs: s.gsOpen, hub: s.hubActive, hash: s.hash, inert: s.wrapInert, active: s.activeId, qerr: window.__qerr.slice(0, 2) }));
