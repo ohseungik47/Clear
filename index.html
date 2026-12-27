@@ -4929,6 +4929,20 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html[lang^="pt"] .bottombar .tab span:last-child,
     html[lang="hi"] .bottombar .tab span:last-child { font-size: 9.5px; letter-spacing: -.035em; }
   }
+  /* =====================================================================
+     v139 · 모달·시트 내부 점검(360×640 · 9개 언어 light/triple)에서 찾은 잘림 수정
+     ===================================================================== */
+  @media (max-width: 380px) {
+    /* 순위표 시트: 확대(zoom 1.07/1.12/1.16)에서 90vh가 배율만큼 커져 시트 위쪽이 -28px 화면 밖으로 나가던 것 — 시트 카드처럼 배율로 나눠요 */
+    html.easy-mode .lb-sheet { height: min(calc(90vh / 1.07), 790px); }
+    html.fs-large .lb-sheet { height: min(calc(90vh / 1.12), 790px); }
+    html.easy-mode.fs-large .lb-sheet { height: min(calc(90vh / 1.16), 790px); }
+    /* 순위표 '내 기록' 히어로 칩: fr 등 긴 문구가 nowrap이라 시트 밖(365px+)으로 나가던 것 — 줄바꿈 허용 */
+    .lb-chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+    /* 설정 시트 목표 프리셋·요일 3버튼: 'Standard (recommended)' 등 긴 번역어가 버튼 폭(86px·삼중 68px)을 넘어 잘리던 것 — 1열로 쌓아 전체 표시 */
+    .goal-block .tsel.tsel-3 { flex-direction: column; }
+    .goal-block .tsel.tsel-3 button { flex: none; width: 100%; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .stage-banner .sb-combo { animation: none !important; }
   }
@@ -12020,11 +12034,16 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       const cardEl = sh.querySelector('.sheet-card');
       const cap = Math.max(260, Math.floor((window.innerHeight || 700) * 0.5));
       ta.style.height = Math.min(Math.max(ta.scrollHeight + 2, 260), cap) + 'px';
-      if (cardEl && cardEl.scrollHeight > cardEl.clientHeight + 1) {
-        const over = cardEl.scrollHeight - cardEl.clientHeight;
-        const cur = ta.getBoundingClientRect().height || parseFloat(ta.style.height) || 260;
-        ta.style.minHeight = '180px';
-        ta.style.height = Math.max(180, Math.floor(cur - over - 2)) + 'px';
+      if (cardEl) {
+        // v139: 확대(zoom 1.07/1.12/1.16) 모드에서는 getBoundingClientRect 높이가 배율로 커져
+        //       'cur - over'가 실제 CSS px와 섞였어요 → CSS px(style.height)로만 계산하고, 들어갈 때까지 반복해요.
+        ta.style.minHeight = '120px';
+        for (let it = 0; it < 8 && cardEl.scrollHeight > cardEl.clientHeight + 1; it++) {
+          const over = cardEl.scrollHeight - cardEl.clientHeight;
+          const cur = parseFloat(ta.style.height) || 260;
+          if (cur <= 120) break;
+          ta.style.height = Math.max(120, Math.floor(cur - over - 2)) + 'px';
+        }
       }
     } catch (e) {}
   }
