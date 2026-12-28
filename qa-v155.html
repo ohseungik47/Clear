@@ -1916,8 +1916,8 @@
     var w3tap = await v154CalcClick(W3, d3);
     await sleep(147);
     var w3st2 = JSON.parse(W3.eval("JSON.stringify({ combo: gCombo, stage: calcStage, ok: calcOk, banners: document.querySelectorAll('.stage-banner').length, expr: !!document.querySelector('#gameAlt .calc-expr') })"));
-    await waitFor(function () { return W3.eval("document.querySelectorAll('.stage-banner').length === 0"); }, 2600, 60);
-    await sleep(120);
+    await waitFor(function () { return W3.eval("document.querySelectorAll('.stage-banner').length === 0 && document.querySelectorAll('.float-chip, .stage-chip').length === 0 && document.querySelectorAll('.spark').length === 0"); }, 3200, 60);
+    await sleep(80);
     var w3gone = JSON.parse(W3.eval("JSON.stringify({ banners: document.querySelectorAll('.stage-banner').length, chips: document.querySelectorAll('.float-chip, .stage-chip').length, sparks: document.querySelectorAll('.spark').length, combo: gCombo, stage: calcStage, ok: calcOk, expr: !!document.querySelector('#gameAlt .calc-expr') })"));
     ck('audit155 W3a calc real run: clearing stage 1 with 3 correct answers in a row (combo ×3) shows exactly ONE stage banner carrying the gold cue "3콤보 유지!" (title 스테이지 1 클리어! · 다음: 스테이지 2), gCombo 3, stage 2', w3q === 3 && !!w3b && w3b.has === true && w3b.txt === '3콤보 유지!' && w3b.ico === true && w3b.title === '스테이지 1 클리어!' && w3b.sub.indexOf('다음: 스테이지 2') === 0 && w3b.inBanner === true && w3b.contentOut <= 1 && w3st.banners === 1 && w3st.combo === 3 && w3st.stage === 2, 'q=' + w3q + ' banner=' + JSON.stringify(w3b) + ' st=' + JSON.stringify(w3st));
     ck('audit155 W3b calc after stage-up: the next question arrives and a tap registers (no blocked taps) — calcOk 4 (3 + this tap), combo carries on to ×4', w3tap === true && w3st2.stage === 2 && w3st2.ok === 4 && w3st2.combo === 4 && w3st2.expr === true, JSON.stringify(w3st2) + ' tap=' + w3tap);
