@@ -10175,7 +10175,7 @@
     __v157HtmlP = (async function () {
       var h1 = '';
       try { var r = await fetch('./index.html', { cache: 'no-store' }); if (r && r.ok) h1 = await r.text(); } catch (e) {}
-      if (h1 && h1.length > 500000 && h1.indexOf('v158 · 결과 카드') >= 0) return h1;
+      if (h1 && h1.length > 500000 && h1.indexOf('alignResCard') >= 0) return h1;
       try { var r2 = await fetch('./index.html?qa158=' + Date.now(), { cache: 'no-store' }); if (r2 && r2.ok) { var h2 = await r2.text(); if (h2 && h2.length > 500000) return h2; } } catch (e2) {}
       return h1;
     })();
@@ -12092,7 +12092,7 @@
         var ctrl = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
         var active = false; try { var reg = await navigator.serviceWorker.getRegistration(); active = !!(reg && reg.active && reg.active.state === 'activated'); } catch (e) {}
         if (hasC && okIdx && n >= 9 && ctrl && active) {
-          try { var mk = await (await fetch('./index.html', { cache: 'no-store' })).text(); if (mk.indexOf('v158 · 결과 카드') >= 0) return true; } catch (e) {}
+          try { var mk = await (await fetch('./index.html', { cache: 'no-store' })).text(); if (mk.indexOf('alignResCard') >= 0) return true; } catch (e) {}
         }
         await new Promise(function (r) { setTimeout(r, 400); });
       }
