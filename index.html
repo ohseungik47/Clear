@@ -579,6 +579,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .habit-hint { color: #FFB390; } }
   html.easy-mode .habit-hint, html.fs-large .habit-hint { font-size: 14.5px; }
   footer button.armed, #restoreBtn.armed { box-shadow: 0 0 0 2px var(--health); }
+  /* v154: 무장(한 번 더 누르기) 상태 — 색·굵기·밑줄로도 구분하고 대비는 AA (라이트 4.66:1 · 다크 8.66:1) */
+  footer button.armed { color: var(--health); font-weight: 800; text-decoration-thickness: 2px; text-underline-offset: 3px; }
   .tr { display: grid; grid-template-columns: 52px 1fr 42px; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
   .tr i { display: block; height: 10px; border-radius: 5px; background: var(--exercise); }
   .tr em { font-style: normal; text-align: right; }
@@ -1455,6 +1457,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   }
   .toast:not(:has(button)) { padding-right: 18px; }
   .toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  /* v154: 2단계 확인 토스트가 390/320px·삼중 확대에서도 단어 중간에서 끊기지 않고 두 줄로 균형 있게 접히도록 */
+  .toast { text-align: center; overflow-wrap: anywhere; }
+  .toast > span { flex: 1 1 auto; min-width: 0; line-height: 1.4; text-wrap: balance; }
+  html[lang="ko"] .toast > span { word-break: keep-all; }
   .toast-btn { flex: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: 14px; background: #F2C14E; color: #2B3821; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
   .toast-btn:active { transform: scale(.93); }
 
@@ -5147,7 +5153,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '153';};
+    window.__i18nV=function(x){return '154';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -5300,6 +5306,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       <button type="button" onclick="resetAllAsk()" data-en="Reset all records" data-zh="重置全部记录">전체 기록 초기화</button>
       <p class="app-disc" data-en="Clear helps you track your daily habits. It is not intended for medical diagnosis or treatment, and it does not guarantee the prevention or treatment of any disease." data-zh="清朗是生活习惯记录小助手，不用于医学诊断或治疗，也不保证预防或治疗任何疾病。">클리어는 생활 습관 기록 도우미예요. 의학적 진단·치료 목적이 아니며 어떤 질병의 예방·치료를 보장하지 않아요.</p>
     </footer>
+    <div id="armSr" class="sr-only" role="status" aria-live="polite"></div>
   </div>
 
 
@@ -7092,7 +7099,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   }
 
   // v153: confirm()은 Pickle 같은 웹뷰에서 항상 false라 '전체 기록 초기화'가 아무 반응 없이 끝났어요 → 버튼 안 2단계 확인(6초 안에 한 번 더 누르면 실행)
-  let resetArmTimer = null, resetArmed = false;
+  let resetArmTimer = null, resetArmed = false, armSrAlt = 0;
+  // v154: 6초 무장이 풀리거나 취소되면 화면 낭독기(role=status)에도 알려요 — 같은 문구를 다시 알릴 땐 ZWSP를 번갈아 넣어요
+  function armAnnounce(msg) {
+    const el = document.getElementById('armSr'); if (!el) return;
+    armSrAlt = 1 - armSrAlt;
+    el.textContent = (armSrAlt ? '\u200B' : '') + msg;
+  }
   function resetAllAsk() {
     const btn = document.querySelector('footer button[onclick="resetAllAsk()"]');
     if (resetArmed) { disarmResetAll(); resetAll(); return; }
@@ -7103,13 +7116,15 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       btn.classList.add('armed');
     }
     toast(L('한 번 더 누르면 모든 기록이 지워져요', 'Tap again to delete all records', '再按一次将删除全部记录'), { duration: 6000 });
-    resetArmTimer = setTimeout(disarmResetAll, 6000);
+    resetArmTimer = setTimeout(() => disarmResetAll(true), 6000);
   }
-  function disarmResetAll() {
+  function disarmResetAll(announce) {
+    const was = resetArmed;
     resetArmed = false;
     if (resetArmTimer) { clearTimeout(resetArmTimer); resetArmTimer = null; }
     const btn = document.querySelector('footer button[onclick="resetAllAsk()"]');
     if (btn) { if (btn.dataset.html !== undefined) btn.innerHTML = btn.dataset.html; btn.classList.remove('armed'); }
+    if (announce && was) armAnnounce(L('확인 시간이 지났어요. 취소했어요', 'Time’s up — cancelled.', '已超时，操作已取消。'));
   }
   function resetAll() {
     disarmResetAll();
@@ -7328,11 +7343,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   const HUB_GOAL = 3; // v133: 오늘의 미니 목표 — 하루 3게임 도전
   // v133: 게임별 '마스터' 판정 — 추정 상위 10% 안에 들었거나, 최고 스테이지까지 모두 클리어했을 때 (허브 카드에 왕관)
   function gameMasterPct(id) {
+    // v154: 순위표와 같은 정직한 기록 기준 — 유효한 최고 기록이 없는 게임은 벤치 값만으로 왕관을 주지 않아요
+    if (!recHasGame(id)) return 0;
     const bm = getBenchMap(), v = bm[id];
     if (typeof v === 'number' && isFinite(v) && v >= 1 && v <= 10) return Math.round(v);
-    if (id === 'memory') { try { if (localStorage.getItem('mindgarden_best_master')) return 10; } catch (e) {} }
+    if (id === 'memory') { try { if (memRecValid(JSON.parse(localStorage.getItem('mindgarden_best_master')))) return 10; } catch (e) {} }
     const max = { touch: 5, diff: 25, words: 5, speed: 25, trail: 3, nback: 5, pattern: 10 }[id];
-    if (max) { const b = getBestRec(id) || {}; if ((b.stage || 0) >= max) return 10; }
+    if (max) { const b = getBestRec(id); if (recValidFor(id, b) && (b.stage || 0) >= max) return 10; }
     return 0;
   }
   const GAME_META = {
@@ -7584,7 +7601,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function benchAvg() {
     const m = getBenchMap();
     // v109: 손상된 저장값(문자열·NaN·범위 밖)은 평균에서 빼요.
-    const ids = Object.keys(m).filter(k => GAME_META[k] && typeof m[k] === 'number' && isFinite(m[k]) && m[k] >= 1 && m[k] <= 100);
+    // v154: 순위표와 같은 기준 — 유효한 최고 기록이 있는 게임의 벤치만 평균에 넣어요 (기록 없는 벤치 값으로 허브 두뇌 나이·평균 상위 %가 붙지 않게)
+    const ids = Object.keys(m).filter(k => GAME_META[k] && recHasGame(k) && typeof m[k] === 'number' && isFinite(m[k]) && m[k] >= 1 && m[k] <= 100);
     if (!ids.length) return null;
     const avg = Math.max(1, Math.min(100, Math.round(ids.reduce((s2, k) => s2 + m[k], 0) / ids.length)));
     return { pct: avg, band: benchBand(avg), n: ids.length };
@@ -7593,7 +7611,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const plays = getPlays(), bm = getBenchMap();
     let pool = HUB_ORDER.filter(id => !isGameDoneToday(id));
     if (!pool.length) pool = HUB_ORDER.slice();
-    pool.sort((a, b) => ((plays[a] || 0) - (plays[b] || 0)) || ((bm[b] || 60) - (bm[a] || 60)) || (HUB_ORDER.indexOf(a) - HUB_ORDER.indexOf(b)));
+    pool.sort((a, b) => ((plays[a] || 0) - (plays[b] || 0)) || (((recHasGame(b) && typeof bm[b] === 'number') ? bm[b] : 60) - ((recHasGame(a) && typeof bm[a] === 'number') ? bm[a] : 60)) || (HUB_ORDER.indexOf(a) - HUB_ORDER.indexOf(b)));
     const id = pool[0];
     const never = !(plays[id] > 0);
     const reason = never ? L('첫 도전! 아직 해본 적 없는 게임이에요', 'First try — you haven’t played this one yet', '首次挑战！您还没玩过这个游戏')
@@ -7678,7 +7696,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   //       (순위표 '기록 없음' 옆에 '상위 %·두뇌 나이'가 붙던 불일치의 바탕 — 유효한 기록일 때만 기록으로 셉니다)
   function recObj(b) { return !!b && typeof b === 'object' && !Array.isArray(b); }
   function recNum(v) { return typeof v === 'number' && isFinite(v) && v > 0; }
-  function memRecValid(b) { return recObj(b) && recNum(b.moves) && b.moves >= LEVELS.easy && isFinite(b.sec) && b.sec >= 0; }
+  // v154: 0이 정상 값인 필드(실수 0회·0초)는 recNum(>0)과 구분 — null·문자열을 숫자로 착각하지 않게 typeof를 확인해요
+  function recNonNeg(v) { return typeof v === 'number' && isFinite(v) && v >= 0; }
+  function memRecValid(b) { return recObj(b) && recNum(b.moves) && b.moves >= LEVELS.easy && recNonNeg(b.sec); }
   function recValidFor(id, b) {
     if (!recObj(b)) return false;
     switch (id) {
@@ -7696,15 +7716,25 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     }
     return false;
   }
+  // v154: 허브도 순위표와 같은 '유효한 기록' 기준 — 기록(짝 맞추기는 어느 난이도든)이 있어야 벤치 퍼센타일·왕관을 인정해요
+  function memAnyValid() {
+    for (let i = 0; i < CH_LEVELS.length; i++) { try { if (memRecValid(JSON.parse(localStorage.getItem('mindgarden_best_' + CH_LEVELS[i])))) return true; } catch (e) {} }
+    return false;
+  }
+  function recHasGame(id) {
+    if (id === 'memory') return memAnyValid();
+    return recValidFor(id, getBestRec(id));
+  }
   function bestText(id) {
     if (id === 'memory') {
-      const b = getBest();
-      return memRecValid(b) ? L(b.moves + '수 · ', b.moves + ' moves · ', b.moves + '步 · ') + fmt(b.sec) : L('기록 없음', 'No record yet');
+      // v154: 짝 맞추기 기록은 난이도별로 저장돼요 — 현재 난이도(level)에 없으면 기록이 있는 난이도를 골라 '쉬움 · 12수 · 0:34'처럼 난이도와 함께 보여 줘요
+      const m = lbMemModeFor(level), b = lbMemoryBest(m);
+      return memRecValid(b) ? chDiffLabel(m) + ' · ' + L(b.moves + '수 · ', b.moves + ' moves · ', b.moves + '步 · ') + fmt(b.sec) : L('기록 없음', 'No record yet');
     }
     const b = getBestRec(id);
     if (!recValidFor(id, b)) return L('기록 없음', 'No record yet');
     const stg = n => L('스테이지 ', 'Stage ', '关卡 ') + n;
-    const wrongTxt = () => recNum(b.wrong) ? ' · ' + L(b.wrong + '회 실수', b.wrong + ' wrong', b.wrong + '次失误') : '';
+    const wrongTxt = () => recNonNeg(b.wrong) ? ' · ' + L(b.wrong + '회 실수', b.wrong + ' wrong', b.wrong + '次失误') : '';
     switch (id) {
       case 'touch': return recNum(b.stage) ? stg(b.stage) + '/5' : fmtDec(b.sec, 1) + L('초', 's');
       case 'digits': return b.span + L('자리', ' digits');
@@ -7714,7 +7744,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       case 'words': return recNum(b.stage) ? stg(b.stage) : b.hits + '/5';
       case 'calc': return recNum(b.stage) ? stg(b.stage) : b.score + '/10';
       case 'speed': return recNum(b.stage) ? stg(b.stage) + '/25' : b.score + '/10' + (recNum(b.ms) ? ' · ' + fmtDec(b.ms / 1000, 1) + L('초', 's') : '');
-      case 'trail': return recNum(b.stage) ? stg(b.stage) + '/' + TR_STAGES.length + (recNum(b.sec) ? ' · ' + fmtDec(b.sec, 1) + L('초', 's') : '') : fmtDec(b.sec, 1) + L('초', 's') + wrongTxt();
+      case 'trail': return recNum(b.stage) ? stg(b.stage) + '/' + TR_STAGES.length + (recNonNeg(b.sec) ? ' · ' + fmtDec(b.sec, 1) + L('초', 's') : '') : fmtDec(b.sec, 1) + L('초', 's') + wrongTxt();
       case 'nback': return stg(b.stage) + '/5';
       case 'pattern': return stg(b.stage) + '/10';
     }
@@ -11945,7 +11975,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '<button type="button" class="sheet-btn file-btn" id="backupLoadBtn" onclick="pickBackupFile()">' + icoEmoji(L('📂 백업 파일에서 불러오기', '📂 Load from a backup file', '📂 从备份文件导入')) + '</button>' +
       '<input type="file" id="backupFile" accept="application/json,.json" hidden aria-hidden="true" tabindex="-1" onchange="loadBackupFile(this)">' +
       '<button type="button" class="corrupt-backup-link" id="corruptBackupDlBtn" onclick="downloadCorruptBackup()" data-backup="0" hidden><span aria-hidden="true">⚠️</span> ' + esc(L('손상된 원본 백업 다시 내려받기', 'Download the damaged original backup again')) + '</button>' +
-      '<p class="sheet-p" id="sheetMsg"></p>' +
+      '<p class="sheet-p" id="sheetMsg" role="status" aria-live="polite"></p>' +
       '<a class="sheet-link" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('클리어 소개 · 근거 기반 뇌 건강 가이드', 'About Clear · Evidence-Based Brain Health Guide', '关于清朗 · 基于证据的脑健康指南') + '</a>' +
       '<a class="sheet-link" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보처리방침', 'Privacy Policy') + '</a>' +
       '<p class="sheet-p">' + L('클리어 v1.0', 'Clear v1.0') + '</p></div>';
@@ -12108,11 +12138,17 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   }
   // v153: confirm() 대신 버튼 안 2단계 확인 — 같은 백업 내용으로 6초 안에 한 번 더 누르면 적용해요 (Pickle 웹뷰에서도 동작)
   let restoreArmTimer = null, restoreArmedText = null;
-  function disarmRestoreBackup() {
+  function disarmRestoreBackup(announce) {
+    const was = restoreArmedText !== null;
     restoreArmedText = null;
     if (restoreArmTimer) { clearTimeout(restoreArmTimer); restoreArmTimer = null; }
     const rb = document.getElementById('restoreBtn');
-    if (rb) { if (rb.dataset.html !== undefined) rb.innerHTML = rb.dataset.html; rb.classList.remove('armed'); }
+    if (rb) { if (rb.dataset.html !== undefined) rb.innerHTML = rb.dataset.html; rb.classList.remove('armed'); rb.removeAttribute('aria-describedby'); }
+    if (announce && was) {
+      const msg = L('확인 시간이 지났어요. 취소했어요', 'Time’s up — cancelled.', '已超时，操作已取消。');
+      const sm = document.getElementById('sheetMsg'); if (sm) sm.textContent = msg;
+      armAnnounce(msg);
+    }
   }
   function restoreBackup() {
     const msg = document.getElementById('sheetMsg');
@@ -12133,9 +12169,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         disarmRestoreBackup();
         restoreArmedText = txt;
         const rb = document.getElementById('restoreBtn');
-        if (rb) { if (rb.dataset.html === undefined) rb.dataset.html = rb.innerHTML; rb.textContent = L('한 번 더 누르면 바뀌어요', 'Tap again to replace', '再按一次即可替换'); rb.classList.add('armed'); }
+        if (rb) { if (rb.dataset.html === undefined) rb.dataset.html = rb.innerHTML; rb.textContent = L('한 번 더 누르면 바뀌어요', 'Tap again to replace', '再按一次即可替换'); rb.classList.add('armed'); rb.setAttribute('aria-describedby', 'sheetMsg'); }
         msg.textContent = L('한 번 더 누르면 현재 기록이 백업 내용으로 바뀌어요.', 'Tap Restore again to replace your current records with this backup.', '再按一次“恢复”，就会用备份内容替换现有记录。');
-        restoreArmTimer = setTimeout(disarmRestoreBackup, 6000);
+        restoreArmTimer = setTimeout(() => disarmRestoreBackup(true), 6000);
         return;
       }
       disarmRestoreBackup();
@@ -15478,20 +15514,20 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       const ms = Math.round(Number(b.moves));
       if (ms < meta.min || ms > meta.max) return null;
       const bmv = getBenchMap()[gameId];
-      return { g: 'memory', s: ms, d: m, t: isFinite(b.sec) ? Number(b.sec) : undefined, pct: (typeof bmv === 'number' && isFinite(bmv)) ? bmv : null };
+      return { g: 'memory', s: ms, d: m, t: recNonNeg(b.sec) ? Number(b.sec) : undefined, pct: (typeof bmv === 'number' && isFinite(bmv)) ? bmv : null };
     }
     const b = getBestRec(gameId); if (!recValidFor(gameId, b)) return null;
     let s = null, t;
     switch (gameId) {
-      case 'touch': if ((b.stage || 0) >= 5 && isFinite(b.sec)) { s = Math.round(b.sec * 10) / 10; t = s; } break;
+      case 'touch': if ((b.stage || 0) >= 5 && recNum(b.sec)) { s = Math.round(b.sec * 10) / 10; t = s; } break;
       case 'digits': if (b.span) s = Number(b.span); break;
       case 'diff': if (b.stage) s = Number(b.stage); break;
       case 'stroop': if (b.stage) s = Number(b.stage); break;
       case 'seq': if (b.steps) s = Number(b.steps); break;
-      case 'words': if (b.stage && isFinite(b.hits)) { const prior = WORD_STAGES.slice(0, b.stage - 1).reduce((a, x) => a + x, 0); s = prior + Number(b.hits); } break;
+      case 'words': if (b.stage && recNonNeg(b.hits)) { const prior = WORD_STAGES.slice(0, b.stage - 1).reduce((a, x) => a + x, 0); s = prior + Number(b.hits); } break;
       case 'calc': if (b.stage) s = Number(b.stage); break;
       case 'speed': if (b.stage) s = Number(b.stage); break;
-      case 'trail': if ((b.stage || 0) >= TR_STAGES.length && isFinite(b.sec)) { s = Math.round(b.sec * 10) / 10; t = s; } break;
+      case 'trail': if ((b.stage || 0) >= TR_STAGES.length && recNum(b.sec)) { s = Math.round(b.sec * 10) / 10; t = s; } break;
       case 'nback': if (b.stage) s = Number(b.stage); break;
       case 'pattern': if (b.stage) s = Number(b.stage); break;
     }
@@ -15605,6 +15641,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     } else {
       LB_STATE.mode = CH_META[LB_STATE.game].level ? (CH_LEVELS.indexOf(LB_STATE.mode) >= 0 ? LB_STATE.mode : (CH_LEVELS.indexOf(level) >= 0 ? level : 'normal')) : 'default';
     }
+    // v154: 허브에서 순위표를 열 때 현재 난이도에 기록이 없고 다른 난이도에만 있으면 기록이 있는 난이도를 자동 선택해요
+    if (LB_STATE.game === 'memory' && CH_META.memory.level) LB_STATE.mode = lbMemModeFor(LB_STATE.mode);
     LB_STATE.tab = tab || 'global';
     LB_STATE.nickEdit = false;
     const ov = document.getElementById('lbModal');
@@ -15634,6 +15672,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (!Object.prototype.hasOwnProperty.call(GAME_META, id) || !Object.prototype.hasOwnProperty.call(CH_META, id)) return;
     LB_STATE.game = id;
     LB_STATE.mode = CH_META[id].level ? (CH_LEVELS.indexOf(LB_STATE.mode) >= 0 ? LB_STATE.mode : 'normal') : 'default';
+    if (id === 'memory') LB_STATE.mode = lbMemModeFor(LB_STATE.mode);
     renderLeaderboard();
     // v128: 게임 알약을 다시 그리면 누른 버튼이 사라져 포커스가 body로 떨어졌어요 — 새로 그린 알약으로 돌려줍니다
     try { const b = document.querySelector('#lbPills .lb-pill[data-g="' + id + '"]'); if (b) b.focus({ preventScroll: true }); } catch (e) {}
