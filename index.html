@@ -5134,6 +5134,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .corrupt-backup-link[hidden] { display: none; }
   .corrupt-backup-link:active { opacity: .7; }
   html.easy-mode .corrupt-backup-link { min-height: 52px; font-size: 16.5px; }
+  /* =====================================================================
+     v158 · 결과 카드 390×844 한 화면 안착 — pt·ru·es 카드 하단이 847px(+3px)로 아슬아슬하게 넘치던 것을
+     비상호작용 패딩·여백 6px만 조여 ≤844px에 깔끔히 들어오게 (버튼 44px·글자 크기·대비는 그대로)
+     ===================================================================== */
+  @media (max-width: 480px) {
+    .res-card { padding-bottom: 10px; }
+    .res-extra { margin-top: 6px; padding-top: 6px; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
