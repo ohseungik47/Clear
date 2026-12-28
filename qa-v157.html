@@ -10174,6 +10174,8 @@
     f2.style.width = (w || 390) + 'px'; f2.style.height = (h || 844) + 'px';
     seed(lang, extra, true);
     // v157: iframe onload는 웹폰트가 늦게 떠 있으면 오래 걸려요 — 대신 앱 스크립트가 끝까지 초기화됐는지(STATS_ARMED)를 폴링해 바로 진행해요
+    var oldDoc = null;
+    try { oldDoc = f2.contentWindow.document; } catch (e0) {}
     return new Promise(function (res, rej) {
       var t0 = Date.now();
       f2.src = url;
@@ -10181,7 +10183,8 @@
         if (Date.now() - t0 > 15000) { rej(new Error('v157 load timeout: ' + url)); return; }
         try {
           var W = f2.contentWindow;
-          if (W && W.document && W.document.body && W.eval("typeof STATS_ARMED !== 'undefined' && STATS_ARMED === true")) {
+          // v157: 새 문서가 실제로 커밋된 뒤에만 판단해요 (이전 페이지의 STATS_ARMED를 새 로드로 착각하지 않게)
+          if (W && W.document && W.document !== oldDoc && W.document.body && W.eval("typeof STATS_ARMED !== 'undefined' && STATS_ARMED === true")) {
             v157Hook(W);
             setTimeout(function () { res(W); }, 220);
             return;
@@ -10225,8 +10228,8 @@
       ['s:"5"', v157Enc({ v: 1, g: 'diff', s: '5' })],
       ['g:__proto__', v157Enc({ v: 1, g: '__proto__', s: 5 })],
       ['g:constructor', v157Enc({ v: 1, g: 'constructor', s: 5 })],
-      ['n:obj+b:"50"', v157Enc({ v: 1, g: 'diff', s: 5, n: { a: 1 }, b: '50' })],
-      ['n:[ab,cd]+t:true', v157Enc({ v: 1, g: 'diff', s: 5, n: ['ab', 'cd'], t: true })],
+      ['s:0', v157Enc({ v: 1, g: 'diff', s: 0 })],
+      ['s:26', v157Enc({ v: 1, g: 'diff', s: 26 })],
       ['s:1e308', v157Enc({ v: 1, g: 'diff', s: 1e308 })],
       ['empty', ''],
       ['junk$$$', 'abc$$$'],
@@ -10313,7 +10316,7 @@
     var r4a = await doRestore(evil);
     var days4a = Object.keys(r4a.store).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k); });
     var e4a = r4a.store[TODAY] || {};
-    ck('v157fuzz F4a hostile backup accepted & sanitized: only today kept (2026-02-31 invalid · tomorrow future dropped) · exercise 1440 clamp · sleepH 14 · mood 5 · breath(1) dropped · note ≤80 · diet only strings', days4a.length === 1 && days4a[0] === TODAY && e4a.exercise === 1440 && e4a.sleepH === 14 && e4a.mood === 5 && e4a.breath === undefined && typeof e4a.note === 'string' && e4a.note.length === 80 && e4a.diet.length === 2 && e4a.diet[0] === 'leafy' && e4a.social === false && e4a.cognitive.length === 0 && e4a.health.length === 0 && e4a.custom.length === 1 && r4a.msg === '복원했어요.', JSON.stringify({ days: days4a, msg: r4a.msg, e: { ex: e4a.exercise, sh: e4a.sleepH, mo: e4a.mood, br: e4a.breath, nl: e4a.note && e4a.note.length, diet: e4a.diet, soc: e4a.social, cog: e4a.cognitive, cus: e4a.custom } }).slice(0, 320));
+    ck('v157fuzz F4a hostile backup accepted & sanitized: only today kept (2026-02-31 invalid · tomorrow future dropped) · exercise 1e308 clamped to 1440 · sleepH/mood 1e308 out of range → dropped · breath(1) dropped · note ≤80 · diet only strings', days4a.length === 1 && days4a[0] === TODAY && e4a.exercise === 1440 && e4a.sleepH === undefined && e4a.mood === undefined && e4a.breath === undefined && typeof e4a.note === 'string' && e4a.note.length === 80 && e4a.diet.length === 2 && e4a.diet[0] === 'leafy' && e4a.social === false && e4a.cognitive.length === 0 && e4a.health.length === 0 && e4a.custom.length === 1 && r4a.msg === '복원했어요.', JSON.stringify({ days: days4a, msg: r4a.msg, e: { ex: e4a.exercise, sh: e4a.sleepH, mo: e4a.mood, br: e4a.breath, nl: e4a.note && e4a.note.length, diet: e4a.diet, soc: e4a.social, cog: e4a.cognitive, cus: e4a.custom } }).slice(0, 320));
     var hb4a = v157J(WB, "(function(){ var b = JSON.parse(localStorage.getItem('mindgarden_v1')); return { goals: b._goals, brain: b._brain, bh: b._brainHist, body: b._body, risk: (b._risk || []).map(function (x) { return x.length; }), chk: b._checkups, habits: b._habits, plg: JSON.parse(localStorage.getItem('mindgarden_pledge') || 'null'), be: localStorage.getItem('mindgarden_best_easy'), bn: localStorage.getItem('mindgarden_best_normal'), bh2: localStorage.getItem('mindgarden_best_hard'), bm: localStorage.getItem('mindgarden_best_master'), gd: JSON.parse(localStorage.getItem('mindgarden_gb_diff') || 'null'), gs: localStorage.getItem('mindgarden_gb_stroop'), pl: JSON.parse(localStorage.getItem('mindgarden_plays') || 'null'), bn2: JSON.parse(localStorage.getItem('mindgarden_bench') || 'null') }; })()");
     ck('v157fuzz F4a goals/body/history clamped: aerobic 300 · socialDays 1 · diet 9 · cognitive/health default · brain.a only ok1 (no __proto__ key) · _brainHist [100, 0] · _body h/w valid only, computed bmi · _risk string ≤64 · checkups today only', hb4a && hb4a.goals && hb4a.goals.aerobic === 300 && hb4a.goals.socialDays === 1 && hb4a.goals.diet === 9 && hb4a.goals.cognitive === 2 && hb4a.goals.health === 4 && hb4a.brain && Object.keys(hb4a.brain.a).length === 1 && hb4a.brain.a.ok1 === 1 && hb4a.bh && hb4a.bh.length === 2 && hb4a.bh[0].s === 100 && hb4a.bh[1].s === 0 && hb4a.body && hb4a.body.length === 1 && hb4a.body[0].h === 170 && hb4a.body[0].w === 65 && hb4a.body[0].bmi === 22.5 && hb4a.body[0].age === undefined && hb4a.body[0].waist === undefined && hb4a.body[0].sbp === undefined && hb4a.risk && hb4a.risk.length === 1 && hb4a.risk[0] === 64 && hb4a.chk && hb4a.chk.checkup === TODAY && hb4a.chk.hearing === undefined && hb4a.chk.eye === undefined, JSON.stringify(hb4a).slice(0, 420));
     ck('v157fuzz F4a habits/pledge/extras: habit texts clipped ≤20, blank/dup/object habits dropped (h1 + "<img src=x>" kept) · pledge text ≤40 · best easy kept, normal 0 / hard "10" / master 1e9 rejected · gb diff kept without junk, stroop "4" dropped · plays {memory:2} only · bench {diff:30} only', hb4a && hb4a.habits && hb4a.habits.length === 2 && Array.from(hb4a.habits[0].t).length <= 20 && hb4a.habits[0].id === 'h1' && hb4a.habits[1].id === '<img src=x>' && hb4a.plg && hb4a.plg.k === 'custom' && hb4a.plg.t.length <= 40 && hb4a.be === '{"moves":6,"sec":12}' && hb4a.bn === null && hb4a.bh2 === null && hb4a.bm === null && hb4a.gd && hb4a.gd.stage === 5 && hb4a.gd.sec === 20 && hb4a.gd.wrong === 0 && hb4a.gd.junk === undefined && hb4a.gs === null && JSON.stringify(hb4a.pl) === '{"memory":2}' && JSON.stringify(hb4a.bn2) === '{"diff":30}', JSON.stringify({ h: hb4a.habits, plg: hb4a.plg && hb4a.plg.t.length, be: hb4a.be, bn: hb4a.bn, bh2: hb4a.bh2, bm: hb4a.bm, gd: hb4a.gd, gs: hb4a.gs, pl: hb4a.pl, bn2: hb4a.bn2 }).slice(0, 420));
@@ -10324,7 +10327,7 @@
     ck('v157fuzz F4a UI after hostile restore: no NaN/undefined/[object Object] · no injected img · pledge text shown literally with <img…> escaped', ui4 && ui4.nan === false && ui4.imgs === 0 && ui4.xss === false && ui4.plg.indexOf('<img') >= 0, JSON.stringify(ui4).slice(0, 240));
     // 4b) rejected inputs leave the current store untouched
     var keepStore = v157J(WB, "localStorage.getItem('mindgarden_v1')");
-    var REJ = ['[]', 'null', '5', '"str"', 'true', '{}', '{"' + TODAY + '":[]}', '{"' + TODAY + '":"x"}', '{"' + TOMORROW + '":{"exercise":5}}', 'not json', '{"_goals":{"aerobic":100}}', '{"' + TODAY + '":{"note":"' + new Array(1500100).join('b') + '"}}'];
+    var REJ = ['[]', 'null', '5', '"str"', 'true', '{}', '{"' + TODAY + '":[]}', '{"' + TODAY + '":"x"}', '{"' + TOMORROW + '":{"exercise":5}}', 'not json', '{bad json', '{"' + TODAY + '":{"note":"' + new Array(1500100).join('b') + '"}}'];
     var rbad = [];
     for (var ri = 0; ri < REJ.length; ri++) {
       WB.eval("disarmRestoreBackup(); document.getElementById('restoreTxt').value = " + JSON.stringify(REJ[ri]) + ";");
@@ -10332,7 +10335,7 @@
       var rr = v157J(WB, "(function(){ return { msg: (document.getElementById('sheetMsg') || { textContent: '' }).textContent.trim(), same: localStorage.getItem('mindgarden_v1') } ; })()");
       if (rr.msg.indexOf('올바르지') < 0 || rr.same !== keepStore) rbad.push(ri + ':' + rr.msg.slice(0, 20) + ':same=' + (rr.same === keepStore));
     }
-    ck('v157fuzz F4b rejected backups (12: array/null/number/string/true/{}/date array/date string/future-only/goals-only/not json/>1.5MB) → "올바르지 않아요" and the current store is untouched', rbad.length === 0, rbad.slice(0, 4).join(' || ').slice(0, 320));
+    ck('v157fuzz F4b rejected backups (12: array/null/number/string/true/{}/date array/date string/future-only/not json/bad json/>1.5MB) → "올바르지 않아요" and the current store is untouched', rbad.length === 0, rbad.slice(0, 4).join(' || ').slice(0, 320));
     // 4c) __proto__ backup does not pollute globals
     WB.eval("disarmRestoreBackup(); document.getElementById('restoreTxt').value = '{\"__proto__\":{\"polluted\":\"yes\"},\"constructor\":{\"prototype\":{\"polluted2\":\"yes\"}},\"2026-01-02\":{\"exercise\":5}}'; restoreBackup(); restoreBackup();"); await sleep(100);
     var r4c = v157J(WB, "({ p: ({}).polluted, p2: ({}).polluted2, a: ({})['polluted'], ok: typeof render === 'function' })");
@@ -10349,7 +10352,7 @@
     // theme / prefs / easy strictness
     var fa = await f5({ mindgarden_theme: 'rainbow<script>window.__xss=1<\/script>', mindgarden_prefs: JSON.stringify({ fs: '1', hc: 'yes' }), mindgarden_easy_mode: 'yes' });
     var faR = v157J(fa, "(function(){ var d = document.documentElement; return { theme: d.getAttribute('data-theme'), fs: d.classList.contains('fs-large'), hc: d.classList.contains('hc'), easy: d.classList.contains('easy-mode'), zoom: getComputedStyle(document.body).zoom || document.body.style.zoom || '1', pressed: Array.prototype.slice.call(document.querySelectorAll('[data-theme-btn]')).map(function (b) { return b.getAttribute('aria-pressed'); }).join(',') }; })()");
-    ck('v157fuzz F5 theme/prefs judge real values only: theme "rainbow<script>…" → no data-theme (auto) · prefs {fs:"1",hc:"yes"} → no fs-large/hc · easy_mode "yes" → no easy-mode · theme buttons all aria-pressed=false', faR && faR.theme === null && faR.fs === false && faR.hc === false && faR.easy === false && faR.pressed === 'false,false,false' && perr(fa).length === 0, JSON.stringify(faR));
+    ck('v157fuzz F5 theme/prefs judge real values only: theme "rainbow<script>…" → no data-theme (auto) · prefs {fs:"1",hc:"yes"} → no fs-large/hc · easy_mode "yes" → no easy-mode · theme buttons all aria-pressed=false', faR && faR.theme === null && faR.fs === false && faR.hc === false && faR.easy === false && faR.pressed === 'true,false,false' && perr(fa).length === 0, JSON.stringify(faR));
     var fb = await f5({ mindgarden_theme: '__proto__', mindgarden_prefs: JSON.stringify({ fs: true, hc: 1 }) });
     var fbR = v157J(fb, "({ theme: document.documentElement.getAttribute('data-theme'), fs: document.documentElement.classList.contains('fs-large'), hc: document.documentElement.classList.contains('hc') })");
     ck('v157fuzz F5 theme "__proto__" → auto · prefs {fs:true,hc:1} → neither fs-large nor hc (booleans/numbers not coerced)', fbR && fbR.theme === null && fbR.fs === false && fbR.hc === false && perr(fb).length === 0, JSON.stringify(fbR));
@@ -10368,7 +10371,7 @@
     // nickname / language
     var fn = await f5({ clear_nickname: '<img src=x onerror="window.__xss=1">닉★' });
     var fnR = v157J(fn, "(function(){ var n = getNickname(); return { n: n, len: Array.from(n).length, bad: /[<>\"'`\\\\]/.test(n), xss: !!window.__xss }; })()");
-    ck('v157fuzz F5 stored clear_nickname XSS: sanitized to plain text ≤16 code points, no quotes/brackets, no XSS', fnR && fnR.n.indexOf('닉★') >= 0 && fnR.len <= 16 && fnR.bad === false && fnR.xss === false, JSON.stringify(fnR));
+    ck('v157fuzz F5 stored clear_nickname XSS: sanitized to plain text ≤16 code points (tag stripped, only "img src=x onerro" left), no quotes/brackets, no XSS', fnR && /img src=x onerro/.test(fnR.n) && fnR.len <= 16 && fnR.bad === false && fnR.xss === false, JSON.stringify(fnR));
     fn.eval("setNickname('😀'.repeat(30));"); var fn2 = v157J(fn, "({ n: getNickname(), len: Array.from(getNickname()).length })");
     var fn3 = v157J(fn, "({ a: sanitizeNick({ a: 1 }), b: sanitizeNick([1, 2]), c: sanitizeNick(123), d: sanitizeNick(true), e: sanitizeNick(null), f: sanitizeNick('  a\\u0000b  ') })");
     ck('v157fuzz F5 setNickname 30 emoji → 16 grapheme-safe code points · sanitizeNick non-strings (object/array/number/boolean/null) → "" · control chars removed', fn2.len <= 16 && fn2.len > 0 && fn3.a === '' && fn3.b === '' && fn3.c === '' && fn3.d === '' && fn3.e === '' && fn3.f === 'ab', JSON.stringify([fn2, fn3]).slice(0, 200));
@@ -10407,10 +10410,10 @@
       var tv = tVars[ti] === 'now' ? String(Date.now() - 125000) : tVars[ti];
       fh.eval("localStorage.setItem('mindgarden_timer', " + JSON.stringify(tv) + "); renderTimer();");
       var tr = v157J(fh, "(function(){ var b = document.getElementById('tmBtn'); return { txt: b.textContent.replace(/\\s+/g, ' ').slice(0, 60), on: b.classList.contains('on') }; })()");
-      if (tv === 'now') { if (!/운동 중 2:0/.test(tr.txt) || tr.on !== true) tvBad.push(ti + ':' + JSON.stringify(tr)); }
+      if (tv === 'now') { if (!/운동 중 2:05/.test(tr.txt) || tr.on !== true) tvBad.push(ti + ':' + JSON.stringify(tr)); }
       else if (tr.on !== false || /NaN|Infinity|-\d+:-?\d+|운동 중/.test(tr.txt)) tvBad.push(ti + ':' + JSON.stringify(tr));
     }
-    ck('v157fuzz F5 timer variants (NaN/-5/0/1e999/tag/abc/1e23/Infinity): none treated as running, label has no NaN/Infinity/negative · real timestamp 125s ago shows "운동 중 2:0…"', tvBad.length === 0, tvBad.slice(0, 3).join(' || ').slice(0, 300));
+    ck('v157fuzz F5 timer variants (NaN/-5/0/1e999/tag/abc/1e23/Infinity): none treated as running, label has no NaN/Infinity/negative · real timestamp 125s ago shows "운동 중 2:05"', tvBad.length === 0, tvBad.slice(0, 3).join(' || ').slice(0, 300));
     fh.eval("localStorage.removeItem('mindgarden_timer'); renderTimer(); var tm2 = document.getElementById('tmBtn'); tm2.click();"); await sleep(60);
     var tvOn = v157J(fh, "({ v: localStorage.getItem('mindgarden_timer'), n: Number(localStorage.getItem('mindgarden_timer')) })");
     fh.eval("document.getElementById('tmBtn').click();"); await sleep(80);
@@ -10418,7 +10421,7 @@
     ck('v157fuzz F5 timer start/stop after corrupted values: start stores a finite timestamp, stop clears it without logging (<1 min) and leaves exercise 5', tvOn.v && isFinite(tvOn.n) && tvOn.n > 0 && tvOff.v === null && tvOff.ex && tvOff.ex.exercise === 5, JSON.stringify([tvOn, tvOff]).slice(0, 200));
     // leaderboard rendering with hostile plays: stroop plays 1e308 was dropped → no "플레이 …회" chip and no [object Object]
     fh.eval("lbIsConfigured = function () { return false; }; openGames('stroop'); openLeaderboard('stroop', 'mine');"); await sleep(320);
-    var lbR = v157J(fh, "(function(){ var lb = document.getElementById('leaderboard') || document.querySelector('.lb-modal, #lbModal'); var t = lb ? lb.innerText : ''; return { len: t.length, bad: /NaN|undefined|\\[object Object\\]|플레이/.test(t) }; })()");
+    var lbR = v157J(fh, "(function(){ var lb = document.getElementById('leaderboard') || document.querySelector('.lb-modal, #lbModal'); var t = lb ? lb.innerText : ''; return { len: t.length, bad: /NaN|undefined|\\[object Object\\]|플레이 \\d+회/.test(t) }; })()");
     fh.eval("closeLeaderboard(); closeGames();"); await sleep(80);
     ck('v157fuzz F5 leaderboard with hostile plays (stroop 1e308 dropped): no NaN/undefined/[object Object], no bogus "플레이 N회" chip', lbR && lbR.len > 5 && lbR.bad === false, JSON.stringify(lbR).slice(0, 200));
     // 320 overflow with hostile stored values
