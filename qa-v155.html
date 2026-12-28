@@ -2578,7 +2578,7 @@
       var abExt = raw.about.match(/<a\s[^>]*href="https?:\/\/[^"]+"/g) || [];
       var abExtCount = {};
       abExt.forEach(function (h) { var u = h.match(/href="([^"]+)"/)[1]; abExtCount[u] = (abExtCount[u] || 0) + 1; });
-      var extExpect = ['https://www.who.int/publications/i/item/9789240015128', 'https://pubmed.ncbi.nlm.nih.gov/25771249/', 'https://pubmed.ncbi.nlm.nih.gov/25681666/', 'https://pubmed.ncbi.nlm.nih.gov/24417410/', 'https://doi.org/10.1016/S0141-6736(24)01296-0'];
+      var extExpect = ['https://www.who.int/publications/i/item/9789240015128', 'https://pubmed.ncbi.nlm.nih.gov/25771249/', 'https://pubmed.ncbi.nlm.nih.gov/25681666/', 'https://pubmed.ncbi.nlm.nih.gov/24417410/', 'https://doi.org/10.1016/S0140-6736(24)01296-0'];
       var extOk = abExt.length === 50 && extExpect.every(function (u) { return abExtCount[u] === 10; });
       ck('audit155 X4b about.html: 5 external evidence links × 10 languages = 50 anchors (WHO 2020 · PubMed 25771249 FINGER · PubMed 25681666 · PubMed 24417410 · Lancet 2024 DOI), no other external anchors; every anchor has target=_blank rel=noopener', extOk && (raw.about.match(/<a[^>]+href="https:\/\/[^"]+"[^>]*>/g) || []).every(function (tag) { return /target="_blank"/.test(tag) && /rel="noopener/.test(tag); }) && !/<a\s[^>]*href="https?:/.test(raw.privacy), JSON.stringify(abExtCount));
       ck('audit155 X4b about.html: PubMed 25771249 (FINGER) intact ×10', (raw.about.match(/pubmed\.ncbi\.nlm\.nih\.gov\/25771249\//g) || []).length === 10, '');
