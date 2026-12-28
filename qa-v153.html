@@ -9407,7 +9407,7 @@
     ck('v153 R: no errors', perr(WR).length === 0, JSON.stringify(perr(WR)).slice(0, 200));
 
     // ============================================================ T) v152 leaderboard tabs keyboard + memory other-mode hint in DE/EN via dict
-    var WT = await boot({ mindgarden_best_hard: JSON.stringify({ moves: 14, sec: 61 }), mindgarden_bench: JSON.stringify({ memory: 9 }) });
+    var WT = await boot({ mindgarden_best_master: JSON.stringify({ moves: 14, sec: 61 }), mindgarden_bench: JSON.stringify({ memory: 9 }) });
     WT.eval("openLeaderboard('memory', 'mine');"); await sleep(300);
     WT.eval("document.getElementById('lbTabMine').focus(); document.getElementById('lbTabMine').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));"); await sleep(200);
     var k1 = JSON.parse(WT.eval("JSON.stringify({ tab: LB_STATE.tab, focus: document.activeElement && document.activeElement.id })"));
@@ -9484,6 +9484,7 @@
       ck(tag + 'splitGraphemes fallback: 22 graphemes (' + GR_SAMPLE[lg][1] + ') clip to 20 whole graphemes (no dangling combining mark)', gr.ok === true && gr.n === 20, JSON.stringify(gr).slice(0, 120));
 
       // d) visible habit hint text + style
+      W.showCat('health'); await sleep(320);
       var hh = JSON.parse(W.eval("(function(){ var i = document.getElementById('habitIn'); i.value = '\\uD83D\\uDE00'.repeat(21); i.dispatchEvent(new Event('input', { bubbles: true })); var h = document.getElementById('habitInHint'); var cs = getComputedStyle(h); return JSON.stringify({ text: h.textContent, cls: h.className, pos: cs.position, disp: cs.display, w: h.getBoundingClientRect().width, g: splitGraphemes(i.value).length, hasHangul: /[가-힣]/.test(h.textContent) }); })()"));
       ck(tag + 'habit 20-grapheme hint: "' + HINT20[lg] + '" · visible (habit-hint, not absolute) · 21 emoji → 20 · no Hangul' + (lg === 'ko' ? '' : ' (unless language uses it)'), hh.text === HINT20[lg] && hh.cls === 'habit-hint' && hh.pos !== 'absolute' && hh.disp === 'block' && hh.w > 40 && hh.g === 20 && (lg === 'ko' || !hh.hasHangul), JSON.stringify(hh).slice(0, 200));
 
@@ -9491,29 +9492,31 @@
       W.eval("readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; openGames('nback');"); await sleep(250);
       W.eval("clearGameTimers(); nbStage = 1; nbLives = 3; nbHits = 0; nbTotal = 0; nbTrial = 0; nbTok = 0; nbReady();");
       await waitFor(function () { return !!d.getElementById('nbSr') && !!d.getElementById('nbT1') && d.getElementById('nbSr').textContent.length > 0; }, 4000, 60);
-      var nbR = JSON.parse(W.eval("(function(){ var lit = -1; for (var i = 0; i < 9; i++) { var t = document.getElementById('nbT' + i); if (t && t.classList.contains('on')) lit = i; } nbSeq[1] = 4; nbTrial = 1; nbLock = false; nbNextTrial(); var a = document.getElementById('nbSr').textContent; nbSeq[2] = 4; nbTrial = 2; nbLock = false; nbNextTrial(); var b = document.getElementById('nbSr').textContent; clearGameTimers(); return JSON.stringify({ lit: lit, a: a, b: b }); })()"));
+      var nbR = JSON.parse(W.eval("(function(){ var lit = -1; for (var i = 0; i < 9; i++) { var t = document.getElementById('nbT' + i); if (t && t.classList.contains('on')) lit = i; } var s0 = document.getElementById('nbSr').textContent; nbSeq[1] = 4; nbTrial = 1; nbLock = false; nbNextTrial(); var a = document.getElementById('nbSr').textContent; nbSeq[2] = 4; nbTrial = 2; nbLock = false; nbNextTrial(); var b = document.getElementById('nbSr').textContent; clearGameTimers(); return JSON.stringify({ lit: lit, s0: s0, a: a, b: b }); })()"));
       var nbc = function (r, c) { return NB[lg][0] + r + NB[lg][1] + c + NB[lg][2]; };
       var exp0 = nbc(Math.floor(nbR.lit / 3) + 1, (nbR.lit % 3) + 1), exp4 = nbc(2, 2);
-      ck(tag + 'N-back #nbSr: "' + exp0 + '" then "' + exp4 + '" · same tile repeated → ZWSP alternates (text changes, stripped text equal)', String(nbR.a).replace(/\u200B/g, '') === exp0 && String(nbR.b).replace(/\u200B/g, '') === exp4 && nbR.a !== nbR.b && nbR.a.length !== nbR.b.length, JSON.stringify(nbR).slice(0, 220));
+      ck(tag + 'N-back #nbSr: initial tile #' + nbR.lit + ' → "' + exp0 + '" · forced pos 4 twice → "' + exp4 + '" then "' + exp4 + '" with alternating ZWSP', String(nbR.lit) >= 0 && String(nbR.s0).replace(/\u200B/g, '') === exp0 && String(nbR.a).replace(/\u200B/g, '') === exp4 && String(nbR.b).replace(/\u200B/g, '') === exp4 && nbR.a !== nbR.b && nbR.a.length !== nbR.b.length, JSON.stringify(nbR).slice(0, 240));
       W.eval("closeGames();"); await sleep(120);
 
       // f) pattern #ptSr per language (separator + list separator) + ZWSP alternation
       W.eval("openGames('pattern');"); await sleep(220);
       W.eval("clearGameTimers(); ptStage = 1; ptLives = 3; ptTok = 0; ptShow();"); await sleep(120);
-      var ptR = JSON.parse(W.eval("(function(){ var sr = document.getElementById('ptSr'); var lit = [].slice.call(document.querySelectorAll('#ptGrid .pt-tile.lit')).map(function (t) { return Number(t.dataset.i) + 1; }).sort(function (a, b) { return a - b; }); var a = sr.textContent; clearGameTimers(); ptStage = 1; ptLives = 3; ptTok = 0; ptShow(); var b = document.getElementById('ptSr').textContent; clearGameTimers(); return JSON.stringify({ lit: lit, a: a, b: b }); })()"));
+      var ptR = JSON.parse(W.eval("(function(){ function litNow() { return [].slice.call(document.querySelectorAll('#ptGrid .pt-tile.lit')).map(function (t) { return Number(t.dataset.i) + 1; }).sort(function (a, b) { return a - b; }); } var sr = document.getElementById('ptSr'); var lit = litNow(); var a = sr.textContent; var alt1 = ptSrAlt; clearGameTimers(); ptStage = 1; ptLives = 3; ptTok = 0; ptShow(); var lit2 = litNow(); var b = document.getElementById('ptSr').textContent; var alt2 = ptSrAlt; clearGameTimers(); return JSON.stringify({ lit: lit, lit2: lit2, a: a, b: b, alt1: alt1, alt2: alt2 }); })()"));
       var sep = lg === 'fr' ? ' : ' : ((lg === 'ja' || lg === 'zh') ? '：' : ': ');
       var lsep = (lg === 'ja' || lg === 'zh') ? '、' : ', ';
-      var expPt = PT_PFX[lg] + sep + ptR.lit.join(lsep);
-      ck(tag + 'pattern #ptSr: "' + expPt + '" (1-based sorted lit tiles) · repeated show alternates ZWSP', String(ptR.a).replace(/\u200B/g, '') === expPt && String(ptR.b).replace(/\u200B/g, '') === expPt && ptR.a !== ptR.b && ptR.lit.length === 3, JSON.stringify(ptR).slice(0, 220));
+      var expPt = PT_PFX[lg] + sep + ptR.lit.join(lsep), expPt2 = PT_PFX[lg] + sep + ptR.lit2.join(lsep);
+      var zw = function (x) { return String(x).indexOf('\u200B') >= 0; };
+      ck(tag + 'pattern #ptSr: "' + expPt + '" → next show "' + expPt2 + '" (1-based sorted lit tiles · localized separator) · consecutive shows alternate ZWSP', String(ptR.a).replace(/\u200B/g, '') === expPt && String(ptR.b).replace(/\u200B/g, '') === expPt2 && ptR.alt1 !== ptR.alt2 && zw(ptR.a) !== zw(ptR.b) && ptR.lit.length === 3 && ptR.lit2.length === 3, JSON.stringify(ptR).slice(0, 240));
       W.eval("closeGames();"); await sleep(120);
 
       // g) memory card aria-label / aria-pressed in this language
       W.eval("openGames('memory');"); await sleep(320);
-      var mem = JSON.parse(W.eval("(function(){ var els = document.querySelectorAll('#memoryGrid .mcard'); var c0 = gameCards[0]; var name = c0.art.n[lang] || ''; var initLabel = els[0].getAttribute('aria-label'); var initPressed = els[0].getAttribute('aria-pressed'); var pair = null; for (var i = 0; i < gameCards.length; i++) for (var j = i + 1; j < gameCards.length; j++) { if (gameCards[i].id === gameCards[j].id && !pair) pair = [i, j]; } els[pair[0]].click(); var flipLabel = els[pair[0]].getAttribute('aria-label'); var flipPressed = els[pair[0]].getAttribute('aria-pressed'); document.querySelectorAll('#memoryGrid .mcard')[pair[1]].click(); var matchLabel = els[pair[0]].getAttribute('aria-label'); var matchLabel2 = els[pair[1]].getAttribute('aria-label'); var missing = []; for (var k = 0; k < MEMORY_ART.length; k++) { var n = MEMORY_ART[k].n[lang]; if (!n || /[가-힣]/.test(n) && lang !== 'ko') missing.push(MEMORY_ART[k].id); } clearGameTimers(); return JSON.stringify({ n: els.length, name0: name, initLabel: initLabel, initPressed: initPressed, pairName: gameCards[pair[0]].art.n[lang], flipLabel: flipLabel, flipPressed: flipPressed, matchLabel: matchLabel, matchLabel2: matchLabel2, missing: missing }); })()"));
+      var mem = JSON.parse(W.eval("(function(){ var els = document.querySelectorAll('#memoryGrid .mcard'); var c0 = gameCards[0]; var name = c0.art.n[lang] || ''; var initLabel = els[0].getAttribute('aria-label'); var initPressed = els[0].getAttribute('aria-pressed'); var pair = null; for (var i = 0; i < gameCards.length; i++) for (var j = i + 1; j < gameCards.length; j++) { if (gameCards[i].id === gameCards[j].id && !pair) pair = [i, j]; } els[pair[0]].click(); var flipLabel = els[pair[0]].getAttribute('aria-label'); var flipPressed = els[pair[0]].getAttribute('aria-pressed'); document.querySelectorAll('#memoryGrid .mcard')[pair[1]].click(); var matchLabel = els[pair[0]].getAttribute('aria-label'); var matchLabel2 = els[pair[1]].getAttribute('aria-label'); var missing = []; for (var k = 0; k < MEMORY_ART.length; k++) { var n = MEMORY_ART[k].n[lang]; if (!n || /[가-힣]/.test(n) && lang !== 'ko') missing.push(MEMORY_ART[k].id); } clearGameTimers(); return JSON.stringify({ n: els.length, name0: name, initLabel: initLabel, initPressed: initPressed, pairName: gameCards[pair[0]].art.n[lang], flipLabel: flipLabel, flipPressed: flipPressed, matchLabel: matchLabel, matchLabel2: matchLabel2, pair0: pair[0] + 1, pair1: pair[1] + 1, missing: missing }); })()"));
       var expInit = CARD1[lg] + ', ' + BACK[lg];
       var expFlip = CARD1[lg] + ', ' + mem.pairName + ', ' + FLIP[lg];
       var expMatch = CARD1[lg] + ', ' + mem.pairName + ', ' + MATCH[lg];
-      ck(tag + 'memory card aria: init "' + expInit + '" pressed=false → flip "' + expFlip + '" pressed=true → match "' + expMatch + '" · 14 picture names present, no Hangul', mem.initLabel === expInit && mem.initPressed === 'false' && mem.flipLabel === expFlip && mem.flipPressed === 'true' && mem.matchLabel === expMatch && mem.matchLabel2 === expMatch && mem.missing.length === 0 && mem.n >= 8, JSON.stringify(mem).slice(0, 300));
+      var expMatch2 = CARD1[lg].replace('1', String(mem.pair1)) + ', ' + mem.pairName + ', ' + MATCH[lg];
+      ck(tag + 'memory card aria: init "' + expInit + '" pressed=false → flip "' + expFlip + '" pressed=true → match "' + expMatch + '" / "' + expMatch2 + '" · 14 picture names present, no Hangul', mem.initLabel === expInit && mem.initPressed === 'false' && mem.flipLabel === expFlip && mem.flipPressed === 'true' && mem.matchLabel === expMatch && mem.matchLabel2 === expMatch2 && mem.missing.length === 0 && mem.n >= 8, JSON.stringify(mem).slice(0, 300));
       W.eval("closeGames();"); await sleep(100);
 
       ck(tag + 'no console/page errors in this language', perr(W).length === 0, JSON.stringify(perr(W)).slice(0, 200));
