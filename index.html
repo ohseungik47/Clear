@@ -572,6 +572,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .hadd { display: flex; gap: 8px; margin-top: 8px; }
   .hadd input { flex: 1; min-width: 0; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; } /* v127: iOS 자동 확대 방지(16px) */
   .hadd button { padding: 0 16px; border: 0; border-radius: 12px; background: var(--health); color: var(--bg); font: inherit; font-weight: 700; cursor: pointer; }
+  /* v153: 습관 이름 20자 초과 안내를 눈에도 보이게 (v152는 스크린리더 전용 sr-only여서 입력이 잘려도 이유를 알 수 없었어요) */
+  .habit-hint { display: block; margin-top: 6px; font-size: 12.5px; font-weight: 700; line-height: 1.4; color: #9A2E14; }
+  .habit-hint:empty { display: none; }
+  :root[data-theme="dark"] .habit-hint { color: #FFB390; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .habit-hint { color: #FFB390; } }
+  html.easy-mode .habit-hint, html.fs-large .habit-hint { font-size: 14.5px; }
+  footer button.armed, #restoreBtn.armed { box-shadow: 0 0 0 2px var(--health); }
   .tr { display: grid; grid-template-columns: 52px 1fr 42px; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
   .tr i { display: block; height: 10px; border-radius: 5px; background: var(--exercise); }
   .tr em { font-style: normal; text-align: right; }
@@ -5140,7 +5147,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '152';};
+    window.__i18nV=function(x){return '153';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -5290,7 +5297,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     </section>
 
     <footer>
-      <button type="button" onclick="resetAll()" data-en="Reset all records" data-zh="重置全部记录">전체 기록 초기화</button>
+      <button type="button" onclick="resetAllAsk()" data-en="Reset all records" data-zh="重置全部记录">전체 기록 초기화</button>
       <p class="app-disc" data-en="Clear helps you track your daily habits. It is not intended for medical diagnosis or treatment, and it does not guarantee the prevention or treatment of any disease." data-zh="清朗是生活习惯记录小助手，不用于医学诊断或治疗，也不保证预防或治疗任何疾病。">클리어는 생활 습관 기록 도우미예요. 의학적 진단·치료 목적이 아니며 어떤 질병의 예방·치료를 보장하지 않아요.</p>
     </footer>
   </div>
@@ -7084,8 +7091,29 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     toast(on ? L('인지활동에 기록했어요', 'Logged cognitive activity', '已记录认知活动') : L('인지활동 기록을 지웠어요', 'Cognitive activity entry removed', '已删除认知活动记录'), { undo: () => restoreEntry(snap) });
   }
 
+  // v153: confirm()은 Pickle 같은 웹뷰에서 항상 false라 '전체 기록 초기화'가 아무 반응 없이 끝났어요 → 버튼 안 2단계 확인(6초 안에 한 번 더 누르면 실행)
+  let resetArmTimer = null, resetArmed = false;
+  function resetAllAsk() {
+    const btn = document.querySelector('footer button[onclick="resetAllAsk()"]');
+    if (resetArmed) { disarmResetAll(); resetAll(); return; }
+    resetArmed = true;
+    if (btn) {
+      if (btn.dataset.html === undefined) btn.dataset.html = btn.innerHTML;
+      btn.textContent = L('한 번 더 누르면 모두 지워요', 'Tap again to delete all', '再按一次即可全部删除');
+      btn.classList.add('armed');
+    }
+    toast(L('한 번 더 누르면 모든 기록이 지워져요', 'Tap again to delete all records', '再按一次将删除全部记录'), { duration: 6000 });
+    resetArmTimer = setTimeout(disarmResetAll, 6000);
+  }
+  function disarmResetAll() {
+    resetArmed = false;
+    if (resetArmTimer) { clearTimeout(resetArmTimer); resetArmTimer = null; }
+    const btn = document.querySelector('footer button[onclick="resetAllAsk()"]');
+    if (btn) { if (btn.dataset.html !== undefined) btn.innerHTML = btn.dataset.html; btn.classList.remove('armed'); }
+  }
   function resetAll() {
-    if (confirm(L('모든 기록을 삭제할까요? 되돌릴 수 없어요.', 'Delete all records? This cannot be undone.', '要删除所有记录吗？此操作无法撤销。'))) {
+    disarmResetAll();
+    {
       storeCorrupt = false; saveFailNotified = false; dayOffset = 0;
       store = {};
       goals = normalizeGoals(null);
@@ -7646,28 +7674,51 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (!e.cognitive.includes('puzzle')) e.cognitive.push('puzzle');
     saveStore(); render(); renderHub();
   }
+  // v153: 저장된 최고 기록이 손상·빈 값일 때 'NaN초'·'undefined/10'이 찍히지 않게 모양을 검사해요.
+  //       (순위표 '기록 없음' 옆에 '상위 %·두뇌 나이'가 붙던 불일치의 바탕 — 유효한 기록일 때만 기록으로 셉니다)
+  function recObj(b) { return !!b && typeof b === 'object' && !Array.isArray(b); }
+  function recNum(v) { return typeof v === 'number' && isFinite(v) && v > 0; }
+  function memRecValid(b) { return recObj(b) && recNum(b.moves) && b.moves >= LEVELS.easy && isFinite(b.sec) && b.sec >= 0; }
+  function recValidFor(id, b) {
+    if (!recObj(b)) return false;
+    switch (id) {
+      case 'touch': return recNum(b.stage) || recNum(b.sec);
+      case 'digits': return recNum(b.span);
+      case 'diff': return recNum(b.stage) || recNum(b.sec);
+      case 'stroop': return recNum(b.stage) || recNum(b.score);
+      case 'seq': return recNum(b.steps);
+      case 'words': return recNum(b.stage) || recNum(b.hits);
+      case 'calc': return recNum(b.stage) || recNum(b.score);
+      case 'speed': return recNum(b.stage) || recNum(b.score);
+      case 'trail': return recNum(b.stage) || recNum(b.sec);
+      case 'nback': return recNum(b.stage);
+      case 'pattern': return recNum(b.stage);
+    }
+    return false;
+  }
   function bestText(id) {
     if (id === 'memory') {
       const b = getBest();
-      return b ? L(b.moves + '수 · ', b.moves + ' moves · ', b.moves + '步 · ') + fmt(b.sec) : L('기록 없음', 'No record yet');
+      return memRecValid(b) ? L(b.moves + '수 · ', b.moves + ' moves · ', b.moves + '步 · ') + fmt(b.sec) : L('기록 없음', 'No record yet');
     }
     const b = getBestRec(id);
-    if (!b) return L('기록 없음', 'No record yet');
+    if (!recValidFor(id, b)) return L('기록 없음', 'No record yet');
     const stg = n => L('스테이지 ', 'Stage ', '关卡 ') + n;
+    const wrongTxt = () => recNum(b.wrong) ? ' · ' + L(b.wrong + '회 실수', b.wrong + ' wrong', b.wrong + '次失误') : '';
     switch (id) {
-      case 'touch': return b.stage ? stg(b.stage) + '/5' : fmtDec(b.sec, 1) + L('초', 's');
+      case 'touch': return recNum(b.stage) ? stg(b.stage) + '/5' : fmtDec(b.sec, 1) + L('초', 's');
       case 'digits': return b.span + L('자리', ' digits');
-      case 'diff': return b.stage ? stg(b.stage) + '/25' : fmtDec(b.sec, 1) + L('초', 's') + (b.wrong ? ' · ' + L(b.wrong + '회 실수', b.wrong + ' wrong', b.wrong + '次失误') : '');
-      case 'stroop': return b.stage ? stg(b.stage) : b.score + '/10';
+      case 'diff': return recNum(b.stage) ? stg(b.stage) + '/25' : fmtDec(b.sec, 1) + L('초', 's') + wrongTxt();
+      case 'stroop': return recNum(b.stage) ? stg(b.stage) : b.score + '/10';
       case 'seq': return b.steps + L('단계', ' steps');
-      case 'words': return b.stage ? stg(b.stage) : b.hits + '/5';
-      case 'calc': return b.stage ? stg(b.stage) : b.score + '/10';
-      case 'speed': return b.stage ? stg(b.stage) + '/25' : b.score + '/10 · ' + fmtDec(b.ms / 1000, 1) + L('초', 's');
-      case 'trail': return b.stage ? stg(b.stage) + '/' + TR_STAGES.length + ' · ' + fmtDec(b.sec, 1) + L('초', 's') : fmtDec(b.sec, 1) + L('초', 's') + (b.wrong ? ' · ' + L(b.wrong + '회 실수', b.wrong + ' wrong', b.wrong + '次失误') : '');
-      case 'nback': return b.stage ? stg(b.stage) + '/5' : '';
-      case 'pattern': return b.stage ? stg(b.stage) + '/10' : '';
+      case 'words': return recNum(b.stage) ? stg(b.stage) : b.hits + '/5';
+      case 'calc': return recNum(b.stage) ? stg(b.stage) : b.score + '/10';
+      case 'speed': return recNum(b.stage) ? stg(b.stage) + '/25' : b.score + '/10' + (recNum(b.ms) ? ' · ' + fmtDec(b.ms / 1000, 1) + L('초', 's') : '');
+      case 'trail': return recNum(b.stage) ? stg(b.stage) + '/' + TR_STAGES.length + (recNum(b.sec) ? ' · ' + fmtDec(b.sec, 1) + L('초', 's') : '') : fmtDec(b.sec, 1) + L('초', 's') + wrongTxt();
+      case 'nback': return stg(b.stage) + '/5';
+      case 'pattern': return stg(b.stage) + '/10';
     }
-    return '';
+    return L('기록 없음', 'No record yet');
   }
   // ===== v133: 결과 카드 '내 최고 기록 대비' 델타 =====
   //   pb = { kind: 'stage' | 'steps' | 'digits' | 'sec' | 'moves', cur, prev }
@@ -10691,7 +10742,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     { const psr = document.getElementById('ptSr');
       if (psr) {
         ptSrAlt = 1 - ptSrAlt;
-        psr.textContent = L('빛난 칸', 'Lit tiles', '亮起的格子') + ': ' + idx.slice().sort(function (x, y) { return x - y; }).map(function (x) { return x + 1; }).join(', ') + (ptSrAlt ? '\u200B' : '');
+        // v153: 언어별 콜론·쉼표 표기 — fr 'Cases illuminées : 1, 5' · ja/zh '光ったマス：1、5' · 그 밖 ': 1, 5'
+        var srSep = lang === 'fr' ? ' : ' : ((lang === 'ja' || lang === 'zh') ? '：' : ': ');
+        var srListSep = (lang === 'ja' || lang === 'zh') ? '、' : ', ';
+        psr.textContent = L('빛난 칸', 'Lit tiles', '亮起的格子') + srSep + idx.slice().sort(function (x, y) { return x - y; }).map(function (x) { return x + 1; }).join(srListSep) + (ptSrAlt ? '\u200B' : '');
       } }
     if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} }
     gLater(() => {
@@ -11887,7 +11941,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '<button type="button" class="sheet-btn" onclick="copyBackup()">' + icoEmoji(L('📋 백업 복사하기', '📋 Copy backup')) + '</button>' +
       '<button type="button" class="sheet-btn" id="backupDlBtn" onclick="downloadBackup()">' + icoEmoji(L('⬇️ 백업 파일로 저장', '⬇️ Save backup file', '⬇️ 保存为备份文件')) + '</button>' +
       '<textarea id="restoreTxt" aria-label="' + L('백업 내용 붙여넣기', 'Paste backup text') + '" placeholder="' + L('백업한 내용을 여기에 붙여넣고 복원하세요', 'Paste your backup here to restore') + '"></textarea>' +
-      '<button type="button" class="sheet-btn" onclick="restoreBackup()">' + icoEmoji(L('♻️ 복원하기', '♻️ Restore')) + '</button>' +
+      '<button type="button" class="sheet-btn" id="restoreBtn" onclick="restoreBackup()">' + icoEmoji(L('♻️ 복원하기', '♻️ Restore')) + '</button>' +
       '<button type="button" class="sheet-btn file-btn" id="backupLoadBtn" onclick="pickBackupFile()">' + icoEmoji(L('📂 백업 파일에서 불러오기', '📂 Load from a backup file', '📂 从备份文件导入')) + '</button>' +
       '<input type="file" id="backupFile" accept="application/json,.json" hidden aria-hidden="true" tabindex="-1" onchange="loadBackupFile(this)">' +
       '<button type="button" class="corrupt-backup-link" id="corruptBackupDlBtn" onclick="downloadCorruptBackup()" data-backup="0" hidden><span aria-hidden="true">⚠️</span> ' + esc(L('손상된 원본 백업 다시 내려받기', 'Download the damaged original backup again')) + '</button>' +
@@ -12052,6 +12106,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       r.readAsText(f);
     } catch (e) { fail(); }
   }
+  // v153: confirm() 대신 버튼 안 2단계 확인 — 같은 백업 내용으로 6초 안에 한 번 더 누르면 적용해요 (Pickle 웹뷰에서도 동작)
+  let restoreArmTimer = null, restoreArmedText = null;
+  function disarmRestoreBackup() {
+    restoreArmedText = null;
+    if (restoreArmTimer) { clearTimeout(restoreArmTimer); restoreArmTimer = null; }
+    const rb = document.getElementById('restoreBtn');
+    if (rb) { if (rb.dataset.html !== undefined) rb.innerHTML = rb.dataset.html; rb.classList.remove('armed'); }
+  }
   function restoreBackup() {
     const msg = document.getElementById('sheetMsg');
     try {
@@ -12066,8 +12128,17 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (d._backup !== undefined) delete d._backup;
       // v111: 날짜 키가 있었는데 전부 무효(예: 2026-02-31)라 유효 날짜가 0개면 기존 기록을 비우지 않도록 거부 (C-7)
       { const hadDates = Object.keys(raw).some(k => /^\d{4}-\d{2}-\d{2}$/.test(k)); const okDates = Object.keys(d).some(k => /^\d{4}-\d{2}-\d{2}$/.test(k)); if (hadDates && !okDates) throw new Error('bad_dates'); }
-      // v119: 취소했을 때 이전 시도의 '복원했어요.' 안내가 그대로 남지 않도록 분명히 알려요
-      if (!confirm(L('현재 기록을 백업 내용으로 바꿀까요?', 'Replace your current records with this backup?'))) { msg.textContent = L('복원을 취소했어요. 기존 기록은 그대로예요.', 'Restore cancelled. Your current records are unchanged.', '已取消恢复。现有记录保持不变。'); return; }
+      // v153: confirm() 대신 버튼 안 2단계 확인 — 첫 누름은 안내만, 같은 내용으로 한 번 더 누르면 적용
+      if (restoreArmedText !== txt) {
+        disarmRestoreBackup();
+        restoreArmedText = txt;
+        const rb = document.getElementById('restoreBtn');
+        if (rb) { if (rb.dataset.html === undefined) rb.dataset.html = rb.innerHTML; rb.textContent = L('한 번 더 누르면 바뀌어요', 'Tap again to replace', '再按一次即可替换'); rb.classList.add('armed'); }
+        msg.textContent = L('한 번 더 누르면 현재 기록이 백업 내용으로 바뀌어요.', 'Tap Restore again to replace your current records with this backup.', '再按一次“恢复”，就会用备份内容替换现有记录。');
+        restoreArmTimer = setTimeout(disarmRestoreBackup, 6000);
+        return;
+      }
+      disarmRestoreBackup();
       dayOffset = 0; pledgeState = null;
       storeCorrupt = false; saveFailNotified = false; _replaceNextSave = true; store = d;
       // v129: 저장 실패(saveStore() === false)인데 '복원했어요.'라고 안내하지 않도록 결과를 확인해요
@@ -12536,7 +12607,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     setText(el, late.length ? L('🔔 검진할 시기가 지났을 수 있어요: ', '🔔 A checkup may be due: ') + late.join(', ') : '');
   }
   function buildHabits() {
-    document.querySelector('#moodCard').insertAdjacentHTML('afterend', '<div class="hcard" id="habitCard"><b>' + L('✅ 나만의 습관', '✅ My Own Habits') + '</b><div id="habitList"></div><div class="hadd"><input type="text" id="habitIn" maxlength="400" aria-describedby="habitInHint" aria-label="' + L('나만의 습관 추가', 'Add my own habit', '添加我的习惯') + '" placeholder="' + L('예: 혈압약 먹기', 'e.g. Take blood pressure meds') + '"><button type="button" onclick="addHabit()">' + L('추가', 'Add') + '</button></div><span class="sr-only" id="habitInHint" role="status" aria-live="polite"></span></div>');
+    document.querySelector('#moodCard').insertAdjacentHTML('afterend', '<div class="hcard" id="habitCard"><b>' + L('✅ 나만의 습관', '✅ My Own Habits') + '</b><div id="habitList"></div><div class="hadd"><input type="text" id="habitIn" maxlength="400" aria-describedby="habitInHint" aria-label="' + L('나만의 습관 추가', 'Add my own habit', '添加我的习惯') + '" placeholder="' + L('예: 혈압약 먹기', 'e.g. Take blood pressure meds') + '"><button type="button" onclick="addHabit()">' + L('추가', 'Add') + '</button></div><span class="habit-hint" id="habitInHint" role="status" aria-live="polite"></span></div>');
     const box = document.getElementById('habitList');
     box.addEventListener('change', ev => {
       const id = ev.target.dataset.h;
@@ -12653,6 +12724,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       return;
     }
     inp.value = '';
+    { const hh = document.getElementById('habitInHint'); if (hh) hh.textContent = ''; }
     render();
   }
   function renderHabits() {
@@ -15371,25 +15443,44 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
   function lbCurMode() { return lbNormMode(LB_STATE.game, LB_STATE.mode); }
   function lbMemoryBest(mode) { try { return JSON.parse(localStorage.getItem('mindgarden_best_' + mode)); } catch (e) { return null; } }
+  function lbMemModeValid(mode) { return CH_LEVELS.indexOf(mode) >= 0 && memRecValid(lbMemoryBest(mode)); }
+  // v153: 짝 맞추기는 난이도별로 기록이 따로 저장돼요 — 목록 행은 '기록이 있는 난이도'를 골라 보여 줘 '기록 없음 + 상위 %'가 되지 않게 해요
+  function lbMemModeFor(mode) {
+    if (lbMemModeValid(mode)) return mode;
+    for (let i = 0; i < CH_LEVELS.length; i++) if (lbMemModeValid(CH_LEVELS[i])) return CH_LEVELS[i];
+    return CH_LEVELS.indexOf(mode) >= 0 ? mode : 'normal';
+  }
+  function lbMemOtherMode(mode) {
+    for (let i = 0; i < CH_LEVELS.length; i++) if (CH_LEVELS[i] !== mode && lbMemModeValid(CH_LEVELS[i])) return CH_LEVELS[i];
+    return null;
+  }
   function lbBestText(id, mode) {
     if (id === 'memory') {
       const b = lbMemoryBest(CH_LEVELS.indexOf(mode) >= 0 ? mode : 'normal');
-      return b ? L(b.moves + '수 · ', b.moves + ' moves · ', b.moves + '步 · ') + fmt(b.sec) : L('기록 없음', 'No record yet', '暂无记录');
+      return memRecValid(b) ? L(b.moves + '수 · ', b.moves + ' moves · ', b.moves + '步 · ') + fmt(b.sec) : L('기록 없음', 'No record yet', '暂无记录');
     }
     return bestText(id);
   }
   function lbHasRec(id) {
-    if (id === 'memory') return CH_LEVELS.some(l => !!lbMemoryBest(l));
-    return !!getBestRec(id);
+    if (id === 'memory') return CH_LEVELS.some(l => lbMemModeValid(l));
+    return recValidFor(id, getBestRec(id));
+  }
+  // v153: 퍼센타일·두뇌 나이 배지는 '유효한 최고 기록(lbBestForCh)'이 있을 때만 — 기록 없음·미완/무효 기록 옆에는 붙지 않아요
+  function lbPctFor(id, mode) {
+    const b = lbBestForCh(id, mode);
+    return (b && typeof b.pct === 'number' && isFinite(b.pct)) ? Math.round(b.pct) : null;
   }
   function lbBestForCh(gameId, mode) {
     const meta = CH_META[gameId]; if (!meta) return null;
     if (gameId === 'memory') {
       const m = lbNormMode(gameId, mode);
-      const b = lbMemoryBest(m); if (!b || !isFinite(b.moves)) return null;
-      return { g: 'memory', s: Math.round(Number(b.moves)), d: m, t: isFinite(b.sec) ? Number(b.sec) : undefined, pct: getBenchMap()[gameId] || null };
+      const b = lbMemoryBest(m); if (!memRecValid(b)) return null;
+      const ms = Math.round(Number(b.moves));
+      if (ms < meta.min || ms > meta.max) return null;
+      const bmv = getBenchMap()[gameId];
+      return { g: 'memory', s: ms, d: m, t: isFinite(b.sec) ? Number(b.sec) : undefined, pct: (typeof bmv === 'number' && isFinite(bmv)) ? bmv : null };
     }
-    const b = getBestRec(gameId); if (!b) return null;
+    const b = getBestRec(gameId); if (!recValidFor(gameId, b)) return null;
     let s = null, t;
     switch (gameId) {
       case 'touch': if ((b.stage || 0) >= 5 && isFinite(b.sec)) { s = Math.round(b.sec * 10) / 10; t = s; } break;
@@ -15405,7 +15496,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       case 'pattern': if (b.stage) s = Number(b.stage); break;
     }
     if (s == null || !isFinite(s) || s < meta.min || s > meta.max) return null;
-    return { g: gameId, s: s, t: t, pct: getBenchMap()[gameId] || null };
+    const bmv = getBenchMap()[gameId];
+    return { g: gameId, s: s, t: t, pct: (typeof bmv === 'number' && isFinite(bmv)) ? bmv : null };
   }
   function lbMedalHtml(rank) {
     if (rank === 1) return '<span class="lb-medal lb-medal-gold" aria-hidden="true">1</span>';
@@ -15803,9 +15895,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     // ---- 내 기록 탭 ----
     const meta = GAME_META[g];
     const best = lbBestForCh(g, m);
-    const benchMap = getBenchMap();
-    const pct = benchMap[g] || null;
+    // v153: 기록 없음/미완·무효 기록 옆에는 상위 %·두뇌 나이 배지를 붙이지 않아요 (유효한 최고 기록이 있을 때만)
+    const pct = best ? lbPctFor(g, m) : null;
     const plays = getPlays()[g] || 0;
+    const memOther = (g === 'memory' && !best) ? lbMemOtherMode(m) : null;
     let html = '<div class="lb-hero">' +
       '<span class="lb-hero-ico" aria-hidden="true">' + (GAME_ICON[g] || '') + '</span>' +
       '<div class="lb-hero-main">' +
@@ -15813,6 +15906,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '<b>' + esc(lbBestText(g, m === 'default' ? 'normal' : m)) + '</b>' +
         '<div class="lb-hero-chips">' +
           (pct != null ? '<span class="lb-chip">' + ciIcon('brain') + ' ' + esc(pctText(pct, false) + ' · ' + ageText(benchBand(pct), false)) + '</span>' : '') +
+          (memOther ? '<span class="lb-chip">' + esc(L('다른 난이도에 기록이 있어요', 'You have a record on another difficulty', '其他难度有记录') + ' · ' + chDiffLabel(memOther)) + '</span>' : '') +
           (plays > 0 ? '<span class="lb-chip">' + esc(L(plays === 1 ? '플레이 1회' : '플레이 {n}회', plays === 1 ? '1 play' : '{n} plays', '已玩{n}局').replace('{n}', () => String(plays))) + '</span>' : '') +
         '</div>' +
       '</div>' +
@@ -15821,7 +15915,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         (best ? '<button type="button" class="lb-btn" onclick="shareChallengeForGame(\'' + g + '\')">' + icoEmoji(esc(L('⚔️ 도전장', '⚔️ Challenge', '⚔️ 挑战书'))) + '</button>' : '') +
       '</div>' +
     '</div>';
-    const rows = HUB_ORDER.map(id => ({ id: id, pct: benchMap[id] || null, rec: lbHasRec(id) })).sort((a, b) => {
+    const rows = HUB_ORDER.map(id => {
+      const rm = id === 'memory' ? lbMemModeFor(id === g ? m : 'normal') : 'default';
+      return { id: id, mode: rm, pct: lbPctFor(id, rm), rec: lbHasRec(id) };
+    }).sort((a, b) => {
       const ap = a.pct == null ? 999 : a.pct, bp = b.pct == null ? 999 : b.pct;
       if (ap !== bp) return ap - bp;
       if (a.rec !== b.rec) return a.rec ? -1 : 1;
@@ -15832,7 +15929,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html += '<div class="lb-list" role="list">' + rows.map((r) => {
       const rm = GAME_META[r.id];
       const sel = r.id === g;
-      const txt = lbBestText(r.id, r.id === 'memory' ? (r.id === g ? m : 'normal') : null);
+      const txtBase = lbBestText(r.id, r.mode);
+      // v153: 짝 맞추기 행은 어느 난이도의 기록인지 함께 보여 줘요 (난이도별로 기록이 따로 저장되므로)
+      const txt = (r.id === 'memory' && r.rec) ? chDiffLabel(r.mode) + ' · ' + txtBase : txtBase;
       if (r.rec) mineMedalRank++;
       return '<button type="button" class="lb-row lb-row-btn' + (sel ? ' is-me' : '') + (r.rec ? '' : ' is-empty') + '" role="listitem" onclick="lbSelectGame(\'' + r.id + '\')">' +
         (r.rec ? lbMedalHtml(mineMedalRank) : '<span class="lb-ranknum" aria-hidden="true">—</span>') +
@@ -15849,13 +15948,15 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (!foot) return;
     const g = LB_STATE.game, m = lbCurMode();
     const nick = getNickname() || L('게스트', 'Guest', '访客');
-    const pct = getBenchMap()[g] || null;
+    const best = lbBestForCh(g, m);
+    // v153: 배지·기록 문구는 유효한 최고 기록이 있을 때만 — 완주 전 부분 기록(숫자 터치 3/5 등)은 '기록 없음' 대신 실제 기록을 보여 줘요
+    const pct = best ? lbPctFor(g, m) : null;
+    const bestLine = best ? chFmtScore(g, best.s) : (lbHasRec(g) ? lbBestText(g, m === 'default' ? 'normal' : m) : L('기록 없음', 'No record yet', '暂无记录'));
     if (LB_STATE.tab === 'global') {
       if (!lbIsConfigured()) {
-        const best = lbBestForCh(g, m);
         foot.innerHTML = '<div class="lb-myrank-in">' +
           '<span class="lb-myrank-ico" aria-hidden="true">' + ciIcon('medal') + '</span>' +
-          '<div class="lb-myrank-txt"><small>' + esc(L('내 기록', 'My best', '我的记录') + ' · ' + nick) + '</small><b>' + esc(best ? chFmtScore(g, best.s) : L('기록 없음', 'No record yet', '暂无记录')) + '</b></div>' +
+          '<div class="lb-myrank-txt"><small>' + esc(L('내 기록', 'My best', '我的记录') + ' · ' + nick) + '</small><b>' + esc(bestLine) + '</b></div>' +
           '<button type="button" class="lb-btn" onclick="lbSwitchTab(\'mine\')">' + esc(L('자세히 →', 'Details →', '详情 →')) + '</button>' +
         '</div>';
         return;
@@ -15864,7 +15965,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         foot.innerHTML = '<div class="lb-myrank-in"><span class="lb-myrank-ico" aria-hidden="true">' + ciIcon('medal') + '</span><div class="lb-myrank-txt"><small>' + esc(L('내 순위', 'My rank', '我的排名') + ' · ' + nick) + '</small><b>…</b></div></div>';
         return;
       }
-      const best = lbBestForCh(g, m);
       const rk = LB_STATE.myRank;
       if (best && rk) {
         foot.innerHTML = '<div class="lb-myrank-in">' +
@@ -15881,16 +15981,15 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       } else {
         foot.innerHTML = '<div class="lb-myrank-in">' +
           '<span class="lb-myrank-ico" aria-hidden="true">' + ciIcon('medal') + '</span>' +
-          '<div class="lb-myrank-txt"><small>' + esc(L('내 순위', 'My rank', '我的排名') + ' · ' + nick) + '</small><b>' + esc(L('기록 없음', 'No record yet', '暂无记录')) + '</b></div>' +
+          '<div class="lb-myrank-txt"><small>' + esc(L('내 순위', 'My rank', '我的排名') + ' · ' + nick) + '</small><b>' + esc(bestLine) + '</b></div>' +
           '<button type="button" class="lb-btn primary" onclick="lbPlay(\'' + g + '\')">' + esc(L('▶ 플레이', '▶ Play', '▶ 开始')) + '</button>' +
         '</div>';
       }
       return;
     }
-    const best = lbBestForCh(g, m);
     foot.innerHTML = '<div class="lb-myrank-in">' +
       '<span class="lb-myrank-ico" aria-hidden="true">' + ciIcon('medal') + '</span>' +
-      '<div class="lb-myrank-txt"><small>' + esc(L('내 최고 기록', 'My best', '我的最高纪录') + ' · ' + nick) + '</small><b>' + esc(best ? chFmtScore(g, best.s) : L('기록 없음', 'No record yet', '暂无记录')) +
+      '<div class="lb-myrank-txt"><small>' + esc(L('내 최고 기록', 'My best', '我的最高纪录') + ' · ' + nick) + '</small><b>' + esc(bestLine) +
         (pct != null ? '<span class="lb-foot-pct">' + esc(pctText(pct, false)) + '</span>' : '') + '</b></div>' +
       (best
         ? '<button type="button" class="lb-btn" onclick="shareChallengeForGame(\'' + g + '\')">' + icoEmoji(esc(L('⚔️ 도전장', '⚔️ Challenge', '⚔️ 挑战书'))) + '</button>'
