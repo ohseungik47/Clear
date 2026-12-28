@@ -8689,6 +8689,7 @@
       W.eval("(function(){ window.__dl = []; window.__blobParts = null; window.__blobType = ''; var OB = window.Blob; window.Blob = function (parts, opts) { try { window.__blobParts = parts && parts[0]; window.__blobType = (opts && opts.type) || ''; } catch (e) {} return new OB(parts, opts); }; var oc = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this && /^clear-recovery-backup-/.test(String(this.download || ''))) { window.__dl.push({ download: String(this.download), href: String(this.href || '') }); return; } return oc.apply(this, arguments); }; URL.createObjectURL = function () { return 'blob:qa-backup'; }; URL.revokeObjectURL = function () {}; })()");
     }
     var d0 = keyFor(0), d1 = keyFor(1), d2 = keyFor(2);
+    var rawBad = '{this is not valid json!!';
     function mergeH(W, base, mine, theirs) {
       return JSON.parse(W.eval('JSON.stringify(_mergeHabits3(' + JSON.stringify(base) + ',' + JSON.stringify(mine) + ',' + JSON.stringify(theirs) + '))'));
     }
