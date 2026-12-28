@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Clear v156 diff result cards grid (temporary)</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; }
+  #grid { display: flex; width: 788px; gap: 6px; }
+  iframe { border: 0; width: 390px; height: 844px; display: block; background: #fff; }
+</style>
+</head>
+<body>
+<div id="grid"></div>
+<script>
+(async function () {
+  var html = await (await fetch('./index.html?grid=' + Date.now(), { cache: 'no-store' })).text();
+  var safe = html.replace('<head>', '<head><base href="https://ohseungik47.github.io/Clear/">');
+  var grid = document.getElementById('grid');
+  var scenes = [
+    { id: 'c1', secAgo: 30000, wrong: 1 },
+    { id: 'c2', secAgo: 42500, wrong: 2 }
+  ];
+  for (var i = 0; i < scenes.length; i++) {
+    var sc = scenes[i];
+    try { localStorage.clear(); } catch (e) {}
+    localStorage.setItem('brainfit_lang', 'ko'); localStorage.setItem('ttoryeot_lang', 'ko');
+    localStorage.setItem('mindgarden_intro', '1'); localStorage.setItem('mindgarden_stats_optout', '1');
+    localStorage.setItem('mindgarden_theme', 'light');
+    localStorage.setItem('mindgarden_gb_diff', JSON.stringify({ stage: 7, sec: 41.2, wrong: 2 }));
+    var f = document.createElement('iframe');
+    f.id = sc.id;
+    grid.appendChild(f);
+    await new Promise(function (res) { f.onload = function () { setTimeout(res, 400); }; f.srcdoc = safe; });
+    try {
+      var w = f.contentWindow;
+      w.eval("lbIsConfigured = function () { return false; }; openGames('diff');");
+      await new Promise(function (r) { setTimeout(r, 500); });
+      w.eval("clearGameTimers(); document.getElementById('gameResult').innerHTML = ''; curGame = 'diff'; diffBestBefore = 7; diffBestWrong = 2; diffBestSec = 41.2; diffStart = Date.now() - " + sc.secAgo + "; diffStage = 7; diffWrong = " + sc.wrong + "; finishDiff(false);");
+      await new Promise(function (r) { setTimeout(r, 500); });
+      w.eval("document.getElementById('gameResult').scrollIntoView({ block: 'start' });");
+      await new Promise(function (r) { setTimeout(r, 200); });
+    } catch (e) {}
+  }
+  document.title = 'CARD156 GRID DONE';
+})();
+</script>
+</body>
+</html>
