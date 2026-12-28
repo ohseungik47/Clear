@@ -12105,7 +12105,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (f === 'wrong') return v >= 0 && Math.floor(v) === v;
     if (f === 'ms') return v > 0 && Math.floor(v) === v;
     if (f === 'stage' || f === 'score' || f === 'hits' || f === 'steps' || f === 'span' || f === 'words' || f === 'moves') return v > 0 && Math.floor(v) === v;
-    return false;
+    return true; // v156: 이름을 모르는 레거시·추가 숫자 필드는 이전처럼 유한한 숫자만(범위 안) 그대로 유지해요
   }
   function sanitizeExtras(x) {
     if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
