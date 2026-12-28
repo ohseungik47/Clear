@@ -8538,10 +8538,10 @@
     try { document.getElementById('v118SandboxF').style.width = '320px'; document.getElementById('v118SandboxF').style.height = '568px'; } catch (e) {}
     await waitBanner(W320, 3000); await sleep(180);
     var b320 = bannerInfo(W320);
-    ck('corrupt151 320×568: 3-button banner fits (no overflow · buttons inside viewport · 44px+ tall)', b320.exists && !b320.overflowX && b320.right <= b320.w + 1 && b320.btns && b320.btns.length === 3 && b320.btns.every(function (x) { return x.right <= b320.vw && x.w > 60 && x.h >= 44; }), JSON.stringify(b320).slice(0, 300));
+    ck('corrupt151 320×568: 3-button banner fits (no overflow · buttons inside viewport · 44px+ tall)', b320.exists && !b320.overflowX && b320.right <= b320.vw && b320.w <= b320.vw && b320.btns && b320.btns.length === 3 && b320.btns.every(function (x) { return x.right <= b320.vw && x.w > 60 && x.h >= 44; }), JSON.stringify(b320).slice(0, 300));
     W320.eval("document.getElementById('corruptSalvageBtn').click();"); await sleep(160);
     var b320c = bannerInfo(W320);
-    ck('corrupt151 320×568 confirm: salvage confirm fits (2 buttons · no overflow · 44px+)', b320c.dataConfirm === 'salvage' && !b320c.overflowX && b320c.right <= b320c.w + 1 && b320c.btns.length === 2 && b320c.btns.every(function (x) { return x.right <= b320c.vw && x.w > 60 && x.h >= 44; }), JSON.stringify(b320c).slice(0, 300));
+    ck('corrupt151 320×568 confirm: salvage confirm fits (2 buttons · no overflow · 44px+)', b320c.dataConfirm === 'salvage' && !b320c.overflowX && b320c.right <= b320c.vw && b320c.w <= b320c.vw && b320c.btns.length === 2 && b320c.btns.every(function (x) { return x.right <= b320c.vw && x.w > 60 && x.h >= 44; }), JSON.stringify(b320c).slice(0, 300));
     try { document.getElementById('v118SandboxF').style.width = '390px'; document.getElementById('v118SandboxF').style.height = '844px'; } catch (e) {}
 
     // AA contrast spot on new banner UI (normal · salvage confirm · disabled) light/dark/triple
