@@ -4276,7 +4276,7 @@
     var nBefore = v154MeasureTrail(WN, dN);
     stN.remove(); await sleep(160);
     var nAfter2 = v154MeasureTrail(WN, dN);
-    ck('audit155 N1 trail stage 3 (5×4) 320 triple: HUD/board moves up — grid top ' + nBefore.gridTop + ' → ' + nAfter2.gridTop + 'px (Δ' + Math.round((nAfter2.gridTop - nBefore.gridTop) * 10) / 10 + '), more rows in the first screen', nAfter2.gridTop < nBefore.gridTop - 20 && nAfter2.rowsVisible >= nBefore.rowsVisible + 1, 'beforeTop=' + nBefore.gridTop + ' afterTop=' + nAfter2.gridTop + ' beforeRows=' + nBefore.rowsVisible + ' afterRows=' + nAfter2.rowsVisible + ' beforeBottom=' + nBefore.gridBottom + ' afterBottom=' + nAfter2.gridBottom + ' hintH=' + nBefore.hintH + '→' + nAfter2.hintH + ' (' + nBefore.hintLines + '→' + nAfter2.hintLines + ' lines) barH=' + nBefore.barH + '→' + nAfter2.barH + ' chipH=' + nBefore.chipH + '→' + nAfter2.chipH);
+    ck('audit155 N1 trail stage 3 (5×4) 320 triple: HUD/board moves up and all 4 rows fit the first screen — grid top ' + nBefore.gridTop + ' → ' + nAfter2.gridTop + 'px (Δ' + Math.round((nAfter2.gridTop - nBefore.gridTop) * 10) / 10 + '), more rows in the first screen', nAfter2.gridTop < nBefore.gridTop - 20 && nAfter2.rowsVisible >= nBefore.rowsVisible && nAfter2.rowsVisible >= 4 && nAfter2.gridBottom <= 640, 'beforeTop=' + nBefore.gridTop + ' afterTop=' + nAfter2.gridTop + ' beforeRows=' + nBefore.rowsVisible + ' afterRows=' + nAfter2.rowsVisible + ' beforeBottom=' + nBefore.gridBottom + ' afterBottom=' + nAfter2.gridBottom + ' hintH=' + nBefore.hintH + '→' + nAfter2.hintH + ' (' + nBefore.hintLines + '→' + nAfter2.hintLines + ' lines) barH=' + nBefore.barH + '→' + nAfter2.barH + ' chipH=' + nBefore.chipH + '→' + nAfter2.chipH);
     ck('audit155 N2 trail 320 triple: every tile keeps its real size (×zoom ≥44px), 5-col gap / chip font unchanged, no overflow', nAfter2.n === 20 && nAfter2.minReal >= 43.9 && nAfter2.gap === nBefore.gap && nAfter2.chipFs === nBefore.chipFs && nAfter2.over <= 1, 'n=' + nAfter2.n + ' minReal=' + nAfter2.minReal + ' gap=' + nAfter2.gap + '/' + nBefore.gap + ' chipFs=' + nAfter2.chipFs + '/' + nBefore.chipFs + ' over=' + nAfter2.over);
     ck('audit155 N3 trail 320 triple: no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
     window.__qerr.length = 0;
@@ -5001,7 +5001,7 @@
     var dC = WC.document;
     WC.eval("lbIsConfigured = function () { return false; }; openGames('stroop');");
     await sleep(420);
-    WC.eval("clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; showResult({ title: L('집중력이 대단해요! 스테이지 12 도전!', 'Amazing focus! Reached Stage 12!', '专注力惊人！挑战到第12关！'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('36개', '36', '36个'), L('정답', 'Correct')], [fmtDec(48.5, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: false, bench: benchZFor('stroop', { stage: 12 }), challenge: { s: 12 } });");
+    WC.eval("localStorage.setItem('mindgarden_gb_stroop', JSON.stringify({ stage: 12, score: 36, sec: 48.5 })); clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; showResult({ title: L('집중력이 대단해요! 스테이지 12 도전!', 'Amazing focus! Reached Stage 12!', '专注力惊人！挑战到第12关！'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('36개', '36', '36个'), L('정답', 'Correct')], [fmtDec(48.5, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: false, bench: benchZFor('stroop', { stage: 12 }), challenge: { s: 12 } });");
     await sleep(700);
     var v2crown = v154AchRead(WC, dC);
     WC.eval("renderHub();");
@@ -5019,7 +5019,7 @@
     var dD = WD.document;
     WD.eval("lbIsConfigured = function () { return false; }; localStorage.setItem('mindgarden_gb_stroop', JSON.stringify({ stage: 11, score: 33, sec: 45 })); localStorage.setItem('mindgarden_bench', JSON.stringify({ stroop: 6 })); openGames('stroop');");
     await sleep(420);
-    WD.eval("localStorage.setItem('mindgarden_gb_stroop', JSON.stringify({ stage: 12, score: 36, sec: 48.5 })); clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; showResult({ title: L('스테이지 12까지 도전했어요!', 'Reached Stage 12!'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('36개', '36', '36个'), L('정답', 'Correct')], [fmtDec(48.5, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: false, bench: benchZFor('stroop', { stage: 12 }), challenge: { s: 12 } });");
+    WD.eval("clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; showResult({ title: L('스테이지 12까지 도전했어요!', 'Reached Stage 12!'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('36개', '36', '36个'), L('정답', 'Correct')], [fmtDec(48.5, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: false, bench: benchZFor('stroop', { stage: 12 }), challenge: { s: 12 } });");
     await sleep(650);
     var v2pre = v154AchRead(WD, dD);
     ck('audit155 V2e a player who already held the crown (seeded top 6%) gets a better top-% but NO crown celebration pill — "just unlocked" only', !!v2pre && v2pre.has === false, JSON.stringify(v2pre));
