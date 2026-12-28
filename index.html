@@ -5103,6 +5103,12 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .corrupt-banner .cb-btn { flex: 1 1 auto; min-height: 44px; padding: 8px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-size: 14px; font-weight: 800; line-height: 1.3; cursor: pointer; overflow-wrap: anywhere; }
   .corrupt-banner .cb-btn.primary { border-color: transparent; background: var(--pine); color: #FFFFFF; }
   .corrupt-banner .cb-btn:active { transform: scale(.97); }
+  /* v151 · 손상 JSON 부분 복구(salvage) 미리보기 · 인라인 2단계 확인 */
+  .corrupt-banner .cb-salvage { margin: 2px 0 10px; font-size: 13.5px; line-height: 1.5; color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
+  .corrupt-banner .cb-salvage.cb-none { font-weight: 500; color: var(--ink-muted); }
+  .corrupt-banner .cb-confirm { margin: 2px 0 10px; font-size: 14px; line-height: 1.5; color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
+  .corrupt-banner .cb-btn[disabled] { border-style: dashed; cursor: not-allowed; }
+  .corrupt-banner .cb-btn[disabled]:active { transform: none; }
   /* =====================================================================
      v150 · 설정 시트 — 손상된 원본 백업 다시 내려받기 링크(원본 백업 키가 있을 때만)
      ===================================================================== */
@@ -5134,7 +5140,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '150';};
+    window.__i18nV=function(x){return '151';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -6077,6 +6083,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   let storeCorruptBackupKey = '';
   let saveFailNotified = false;
   let corruptNoticeShown = false;
+  // v151: 손상 복구 배너 인라인 2단계 확인('' | 'fresh' | 'salvage') · 중복 클릭 가드 · 백업 저장 실패 · 살리기 스캔 캐시
+  let corruptConfirmMode = '';
+  let corruptBusy = false;
+  let corruptBackupFailed = false;
+  let corruptSalvageCacheRaw = null;
+  let corruptSalvageCache = null;
+  let _corruptDlLast = 0;
   // v149: 손상 복구 안내 — 토스트는 잠시 뒤 사라지므로, 홈 상단에 남는 배너로 "백업 내려받기 / 새 기록 시작하기" 경로를 계속 보여줘요.
   //       원본 백업 키(mindgarden_v1_corrupt_*)는 새로 시작해도 절대 지우지 않아요.
   function findCorruptBackupKey() {
@@ -6089,7 +6102,29 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     } catch (e) {}
     return pick;
   }
+  // v151: 손상 원문 읽기 — 백업 키가 없으면(저장 공간 부족 등으로 백업 쓰기 실패) 손상 상태일 때만 원래 키의 원문을 씁니다.
+  function getCorruptRaw() {
+    const bk = findCorruptBackupKey();
+    if (bk) { try { const v = localStorage.getItem(bk); if (v !== null) return v; } catch (e) {} }
+    if (storeCorrupt) { try { const v = localStorage.getItem(STORAGE_KEY); if (v !== null && v !== '') return v; } catch (e) {} }
+    return null;
+  }
+  // v151: 손상 원본을 덮어쓰기 전에 반드시 백업 키가 있도록 해요. 이미 있거나 새로 저장했으면 true, 저장할 수 없으면 false.
+  function ensureCorruptBackupSaved() {
+    if (findCorruptBackupKey()) { corruptBackupFailed = false; return true; }
+    try {
+      const cur = localStorage.getItem(STORAGE_KEY);
+      if (cur === null || cur === '') return false;
+      let bk = STORAGE_KEY + '_corrupt_' + Date.now();
+      while (localStorage.getItem(bk) !== null) bk += '_';
+      localStorage.setItem(bk, cur);
+      storeCorruptBackupKey = bk;
+      corruptBackupFailed = false;
+      return true;
+    } catch (e) { return false; }
+  }
   function hideCorruptBanner() {
+    corruptConfirmMode = '';
     const el = document.getElementById('corruptBanner');
     if (el) el.remove();
   }
@@ -6102,6 +6137,111 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     b.setAttribute('data-backup', has ? '1' : '0');
     if (has) b.removeAttribute('hidden'); else b.setAttribute('hidden', '');
   }
+  // v151: 깨진/잘린 JSON 원문에서 { 또는 [ 부터 짝이 맞는 끝 위치까지 문자열·이스케이프를 지키며 찾아요. 잘렸으면 -1.
+  function _corruptBalancedEnd(s, start) {
+    if (!s || (s[start] !== '{' && s[start] !== '[')) return -1;
+    const open = s[start], close = open === '{' ? '}' : ']';
+    let depth = 0, inStr = false, esc = false;
+    const maxEnd = Math.min(s.length, start + 120000);
+    for (let i = start; i < maxEnd; i++) {
+      const c = s[i];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (c === '\\') esc = true;
+        else if (c === '"') inStr = false;
+        continue;
+      }
+      if (c === '"') { inStr = true; continue; }
+      if (c === '{' || c === '[') depth++;
+      else if (c === '}' || c === ']') {
+        depth--;
+        if (depth === 0) return c === close ? i : -1;
+        if (depth < 0) return -1;
+      }
+    }
+    return -1;
+  }
+  // v151: 손상 JSON 부분 복구(salvage) — 온전히 닫힌 YYYY-MM-DD 날짜 객체와 _habits·_checkups·_risk·_brain·_brainHist·_body·_goals를
+  //       골라 내고 sanitizeStore로 한 번 더 검증해요. 원문은 읽기만 해요. 결과는 { store, days, extras, habits, total }.
+  function salvageCorruptRaw(raw) {
+    const empty = { store: {}, days: 0, extras: 0, habits: 0, total: 0 };
+    if (typeof raw !== 'string' || !raw || raw.length > 2000000) return empty;
+    const cand = {}; const seen = Object.create(null);
+    try {
+      const dateRe = /"(\d{4}-\d{2}-\d{2})"\s*:\s*\{/g;
+      let m, nDate = 0;
+      while ((m = dateRe.exec(raw)) && nDate < 4000) {
+        const date = m[1];
+        const start = dateRe.lastIndex - 1;
+        const end = _corruptBalancedEnd(raw, start);
+        if (end < 0) continue;
+        nDate++;
+        if (seen[date]) continue;
+        try {
+          const obj = JSON.parse(raw.slice(start, end + 1));
+          if (obj && typeof obj === 'object' && !Array.isArray(obj)) { cand[date] = obj; seen[date] = 1; }
+        } catch (e) {}
+      }
+      ['_habits', '_checkups', '_risk', '_brain', '_brainHist', '_body', '_goals'].forEach(key => {
+        const re = new RegExp('"' + key + '"\\s*:\\s*([\\[{])', 'g');
+        const mm = re.exec(raw);
+        if (!mm) return;
+        const start = re.lastIndex - 1;
+        const end = _corruptBalancedEnd(raw, start);
+        if (end < 0) return;
+        try {
+          const val = JSON.parse(raw.slice(start, end + 1));
+          if (val !== null && typeof val === 'object') cand[key] = val;
+        } catch (e) {}
+      });
+    } catch (e) { return empty; }
+    let clean = {};
+    try { clean = sanitizeStore(cand); } catch (e) { return empty; }
+    const outStore = {}; let days = 0;
+    Object.keys(clean).forEach(k => {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k)) {
+        if (hasActivity(clean[k])) { outStore[k] = clean[k]; days++; }
+      } else {
+        outStore[k] = clean[k];
+      }
+    });
+    let extras = 0;
+    const habits = Array.isArray(outStore._habits) ? outStore._habits.length : 0;
+    extras += habits;
+    if (outStore._checkups) extras += Object.keys(outStore._checkups).length;
+    if (Array.isArray(outStore._brainHist)) extras += outStore._brainHist.length;
+    if (Array.isArray(outStore._body)) extras += outStore._body.length;
+    ['_risk', '_brain', '_goals'].forEach(k => { if (outStore[k] !== undefined) extras++; });
+    return { store: outStore, days: days, extras: extras, habits: habits, total: days + extras };
+  }
+  function getCorruptSalvageInfo(force) {
+    const raw = getCorruptRaw();
+    if (raw === null) { corruptSalvageCacheRaw = null; corruptSalvageCache = null; return { store: {}, days: 0, extras: 0, habits: 0, total: 0 }; }
+    if (!force && corruptSalvageCache && corruptSalvageCacheRaw === raw) return corruptSalvageCache;
+    const info = salvageCorruptRaw(raw);
+    corruptSalvageCacheRaw = raw; corruptSalvageCache = info;
+    return info;
+  }
+  // v151: 미리보기 문구(찾은 날짜·항목 수) — 영어만 단수/복수를 갈라 써요.
+  function corruptSalvagePreviewHtml(info) {
+    if (!info || !info.total) {
+      return '<p class="cb-salvage cb-none" id="corruptSalvageMsg">' + esc(L('복구할 수 있는 기록을 찾지 못했어요. 백업을 내려받거나 새 기록을 시작해 주세요.', 'No records that can be recovered were found. Please download the backup or start fresh.', '没有找到可以恢复的记录。请下载备份或开始新的记录。')) + '</p>';
+    }
+    const parts = [];
+    if (info.days > 0) {
+      const n = info.days;
+      parts.push(esc(L('복구할 수 있는 기록 {n}일을 찾았어요.', n === 1 ? 'Found {n} day of records you can recover.' : 'Found {n} days of records you can recover.', '找到可恢复的记录 {n} 天。').replace('{n}', String(n))));
+    }
+    if (info.extras > 0) {
+      const n = info.extras;
+      parts.push(esc(L('복구할 수 있는 항목도 {n}개 찾았어요.', n === 1 ? 'Also found {n} recoverable item.' : 'Also found {n} recoverable items.', '还找到可恢复的项目 {n} 个。').replace('{n}', String(n))));
+    }
+    return '<p class="cb-salvage" id="corruptSalvageMsg">' + parts.join('<br>') + '</p>';
+  }
+  function corruptTitleText() {
+    if (corruptBackupFailed) return L('저장된 기록을 읽지 못했어요. 원본은 그대로 두었고 새 저장을 잠시 멈췄어요.', 'Couldn’t read your saved records. The original was left as is and new saving is paused.', '无法读取已保存的记录。原数据保持不动，并已暂停新的保存。');
+    return L('저장된 기록을 읽지 못했어요. 원본은 안전하게 백업해 두었고, 새 저장은 잠시 멈췄어요.', 'Couldn’t read your saved records. The original was backed up safely and new saving is paused.', '无法读取已保存的记录。原数据已安全备份，并已暂停新的保存。');
+  }
   function ensureCorruptBanner() {
     if (!storeCorrupt) return;
     const header = document.querySelector('.wrap header');
@@ -6112,21 +6252,74 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       el.id = 'corruptBanner'; el.className = 'corrupt-banner'; el.setAttribute('role', 'alert');
       header.insertAdjacentElement('afterend', el);
     }
-    const hasBk = !!findCorruptBackupKey();
-    el.setAttribute('data-backup', hasBk ? '1' : '0');
-    el.innerHTML =
-      '<div class="cb-head"><span class="cb-ico" aria-hidden="true">⚠️</span><b>' + esc(L('저장된 기록을 읽지 못했어요. 원본은 안전하게 백업해 두었고, 새 저장은 잠시 멈췄어요.', 'Couldn’t read your saved records. The original was backed up safely and new saving is paused.', '无法读取已保存的记录。原数据已安全备份，并已暂停新的保存。')) + '</b></div>' +
-      '<p class="cb-body">' + esc(L('백업을 내려받거나 새 기록을 시작할 수 있어요. 원본 백업은 지워지지 않아요.', 'Download the backup, or start fresh. The original backup will not be deleted.')) + '</p>' +
-      '<div class="cb-btns">' +
-        (hasBk ? '<button type="button" class="cb-btn" id="corruptDlBtn" onclick="downloadCorruptBackup()">' + esc(L('백업 내려받기', 'Download backup')) + '</button>' : '') +
-        '<button type="button" class="cb-btn primary" id="corruptFreshBtn" onclick="startFreshAfterCorrupt()">' + esc(L('새 기록 시작하기', 'Start fresh')) + '</button>' +
-      '</div>';
+    const canDl = getCorruptRaw() !== null;
+    const info = getCorruptSalvageInfo();
+    el.setAttribute('data-backup', findCorruptBackupKey() ? '1' : '0');
+    el.setAttribute('data-salvage', String(info.total));
+    el.setAttribute('data-confirm', corruptConfirmMode);
+    let html = '<div class="cb-head"><span class="cb-ico" aria-hidden="true">⚠️</span><b>' + esc(corruptTitleText()) + '</b></div>' +
+      '<p class="cb-body">' + esc(L('백업을 내려받거나 새 기록을 시작할 수 있어요. 원본 백업은 지워지지 않아요.', 'Download the backup, or start fresh. The original backup will not be deleted.')) + '</p>';
+    if (corruptConfirmMode === 'fresh') {
+      html += '<p class="cb-confirm" id="corruptConfirmMsg" role="status">' + esc(L('새 기록을 시작할까요? 손상된 원본 백업은 지워지지 않아요.', 'Start fresh? The backup of the damaged original will not be deleted.', '要开始新记录吗？损坏的原数据备份不会被删除。')) + '</p>' +
+        '<div class="cb-btns">' +
+          '<button type="button" class="cb-btn" id="corruptCancelBtn" onclick="cancelCorruptConfirm()">' + esc(L('취소', 'Cancel', '取消')) + '</button>' +
+          '<button type="button" class="cb-btn primary" id="corruptConfirmBtn" data-act="fresh" onclick="startFreshAfterCorrupt()">' + esc(L('새 기록 시작하기', 'Start fresh')) + '</button>' +
+        '</div>';
+    } else if (corruptConfirmMode === 'salvage' && info.total) {
+      let msg;
+      if (info.days > 0) {
+        const n = info.days;
+        msg = L('찾은 기록 {n}일을 되살릴까요? 손상된 원본 백업은 지워지지 않아요.', n === 1 ? 'Recover the {n} day of records found? The backup of the damaged original will not be deleted.' : 'Recover the {n} days of records found? The backup of the damaged original will not be deleted.', '要恢复找到的 {n} 天记录吗？损坏的原数据备份不会被删除。').replace('{n}', String(n));
+      } else {
+        const n = info.extras;
+        msg = L('찾은 항목 {n}개를 되살릴까요? 손상된 원본 백업은 지워지지 않아요.', n === 1 ? 'Recover the {n} item found? The backup of the damaged original will not be deleted.' : 'Recover the {n} items found? The backup of the damaged original will not be deleted.', '要恢复找到的 {n} 个项目吗？损坏的原数据备份不会被删除。').replace('{n}', String(n));
+      }
+      html += '<p class="cb-confirm" id="corruptConfirmMsg" role="status">' + esc(msg) + '</p>' +
+        '<div class="cb-btns">' +
+          '<button type="button" class="cb-btn" id="corruptCancelBtn" onclick="cancelCorruptConfirm()">' + esc(L('취소', 'Cancel', '取消')) + '</button>' +
+          '<button type="button" class="cb-btn primary" id="corruptConfirmBtn" data-act="salvage" onclick="applyCorruptSalvage()">' + esc(L('찾은 기록 살리기', 'Recover found records', '恢复找到的记录')) + '</button>' +
+        '</div>';
+    } else {
+      html += corruptSalvagePreviewHtml(info) +
+        '<div class="cb-btns">' +
+          (canDl ? '<button type="button" class="cb-btn" id="corruptDlBtn" onclick="downloadCorruptBackup()">' + esc(L('백업 내려받기', 'Download backup')) + '</button>' : '') +
+          '<button type="button" class="cb-btn' + (info.total ? ' primary' : '') + '" id="corruptSalvageBtn" onclick="requestCorruptSalvage()"' + (info.total ? '' : ' disabled aria-disabled="true"') + '>' + esc(L('찾은 기록 살리기', 'Recover found records', '恢复找到的记录')) + '</button>' +
+          '<button type="button" class="cb-btn' + (info.total ? '' : ' primary') + '" id="corruptFreshBtn" onclick="requestStartFreshCorrupt()">' + esc(L('새 기록 시작하기', 'Start fresh')) + '</button>' +
+        '</div>';
+    }
+    el.innerHTML = html;
+  }
+  function requestStartFreshCorrupt() {
+    if (!storeCorrupt || corruptBusy) return;
+    corruptConfirmMode = 'fresh';
+    try { ensureCorruptBanner(); } catch (e) {}
+    try { const b = document.getElementById('corruptConfirmBtn'); if (b) b.focus(); } catch (e) {}
+  }
+  function requestCorruptSalvage() {
+    if (!storeCorrupt || corruptBusy) return;
+    const info = getCorruptSalvageInfo();
+    if (!info.total) {
+      try { toast(L('복구할 수 있는 기록을 찾지 못했어요. 백업을 내려받거나 새 기록을 시작해 주세요.', 'No records that can be recovered were found. Please download the backup or start fresh.', '没有找到可以恢复的记录。请下载备份或开始新的记录。')); } catch (e) {}
+      try { ensureCorruptBanner(); } catch (e) {}
+      return;
+    }
+    corruptConfirmMode = 'salvage';
+    try { ensureCorruptBanner(); } catch (e) {}
+    try { const b = document.getElementById('corruptConfirmBtn'); if (b) b.focus(); } catch (e) {}
+  }
+  function cancelCorruptConfirm() {
+    const prev = corruptConfirmMode;
+    corruptConfirmMode = '';
+    try { ensureCorruptBanner(); } catch (e) {}
+    try { const b = document.getElementById(prev === 'salvage' ? 'corruptSalvageBtn' : 'corruptFreshBtn'); if (b) b.focus(); } catch (e) {}
   }
   function downloadCorruptBackup() {
     // v149: 손상된 원본 백업을 파일로 내려받기만 해요 — 저장소의 원본 데이터와 백업 키는 손대지 않아요
-    const bk = findCorruptBackupKey();
-    let raw = null;
-    try { if (bk) raw = localStorage.getItem(bk); } catch (e) {}
+    // v151: 백업 키가 없어도 손상 상태면 원래 키의 원문을 내려받아요 · 짧은 간격의 중복 클릭은 한 번만 처리해요
+    const now = Date.now();
+    if (now - _corruptDlLast < 600) return;
+    _corruptDlLast = now;
+    const raw = getCorruptRaw();
     if (raw === null) { toast(L('백업 파일을 내려받지 못했어요', 'Couldn’t download the backup file')); return; }
     try {
       const blob = new Blob([raw], { type: 'application/json;charset=utf-8' });
@@ -6140,47 +6333,100 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       toast(L('백업 파일을 내려받지 못했어요', 'Couldn’t download the backup file'));
     }
   }
+  function _corruptBackupFailedNotice() {
+    try { toast(L('원본을 안전하게 백업하지 못해 지금은 바꿀 수 없어요. 저장 공간을 확인해 주세요.', 'Couldn’t back up the original safely, so nothing can be changed right now. Please check your storage space.', '无法安全备份原数据，因此现在无法更改。请检查存储空间。'), { duration: 5500 }); } catch (e) {}
+  }
+  function _corruptRestorePrev(prev) {
+    storeCorrupt = true; saveFailNotified = false;
+    store = prev.store; goals = prev.goals; _replaceNextSave = prev.replace; dayOffset = prev.dayOffset;
+    corruptConfirmMode = '';
+    try { ensureCorruptBanner(); } catch (e) {}
+  }
   function startFreshAfterCorrupt() {
-    // v149: 손상 상태에서 벗어나 새 기록을 시작해요. 원본 백업(mindgarden_v1_corrupt_*)은 그대로 보관해요.
-    if (!storeCorrupt) return;
-    if (!confirm(L('새 기록을 시작할까요? 손상된 원본 백업은 지워지지 않아요.', 'Start fresh? The backup of the damaged original will not be deleted.', '要开始新记录吗？损坏的原数据备份不会被删除。'))) return;
-    storeCorrupt = false; saveFailNotified = false; dayOffset = 0;
-    store = {};
-    goals = normalizeGoals(null);
-    _replaceNextSave = true;
-    if (!saveStore()) { storeCorrupt = true; try { ensureCorruptBanner(); } catch (e) {} return; }
-    // v82 방식처럼 게임 기록 등 보조 기록도 비우되, 설정·언어·닉네임과 손상 원본 백업은 건드리지 않아요
+    // v151: confirm() 없이 배너 안 2단계 확인을 거쳐 실행해요(미니앱처럼 confirm()이 항상 false인 환경에서도 동작).
+    //       원본 백업(mindgarden_v1_corrupt_*)은 그대로 보관하고, 저장 실패·백업 실패 시에는 손상 보호 상태를 유지해요.
+    if (!storeCorrupt || corruptBusy) return false;
+    corruptBusy = true;
+    const prev = { store: store, goals: goals, replace: _replaceNextSave, dayOffset: dayOffset };
     try {
-      var _rk = Object.keys(localStorage).filter(function (k) {
-        return k === 'mindgarden_pledge' || k === 'mindgarden_plays' || k === 'mindgarden_bench' || k === 'mindgarden_lb_sent' || k === 'clear_lb_hist' || /^mindgarden_best_/.test(k) || /^mindgarden_gb_/.test(k) || /^clear_lb_last_/.test(k);
-      });
-      _rk.forEach(function (k) { localStorage.removeItem(k); });
-      if (typeof loadPledge === 'function') loadPledge();
-    } catch (e2) {}
-    hideCorruptBanner();
-    try { renderGoalSettings(); } catch (e2) {}
-    try { if (typeof renderBodyCard === 'function') renderBodyCard(); } catch (e2) {}
-    try { renderRx(); renderBrain(); } catch (e2) {}
-    render();
-    try { if (document.getElementById('trendCard')) renderTrend(); } catch (e2) {}
-    try { if (document.getElementById('hubGrid')) renderHub(); } catch (e2) {}
-    toast(L('새 기록을 시작했어요. 백업은 그대로 보관돼 있어요.', 'Started fresh. Your backup is still kept.'));
+      if (!ensureCorruptBackupSaved()) { corruptBackupFailed = true; _corruptBackupFailedNotice(); corruptConfirmMode = ''; try { ensureCorruptBanner(); } catch (e0) {} return false; }
+      storeCorrupt = false; saveFailNotified = false; dayOffset = 0;
+      store = {};
+      goals = normalizeGoals(null);
+      _replaceNextSave = true;
+      if (!saveStore()) { _corruptRestorePrev(prev); return false; }
+      // v82 방식처럼 게임 기록 등 보조 기록도 비우되, 설정·언어·닉네임과 손상 원본 백업은 건드리지 않아요
+      try {
+        var _rk = Object.keys(localStorage).filter(function (k) {
+          return k === 'mindgarden_pledge' || k === 'mindgarden_plays' || k === 'mindgarden_bench' || k === 'mindgarden_lb_sent' || k === 'clear_lb_hist' || /^mindgarden_best_/.test(k) || /^mindgarden_gb_/.test(k) || /^clear_lb_last_/.test(k);
+        });
+        _rk.forEach(function (k) { localStorage.removeItem(k); });
+        if (typeof loadPledge === 'function') loadPledge();
+      } catch (e2) {}
+      hideCorruptBanner();
+      try { renderGoalSettings(); } catch (e2) {}
+      try { if (typeof renderBodyCard === 'function') renderBodyCard(); } catch (e2) {}
+      try { renderRx(); renderBrain(); } catch (e2) {}
+      render();
+      try { if (document.getElementById('trendCard')) renderTrend(); } catch (e2) {}
+      try { if (document.getElementById('hubGrid')) renderHub(); } catch (e2) {}
+      toast(L('새 기록을 시작했어요. 백업은 그대로 보관돼 있어요.', 'Started fresh. Your backup is still kept.'));
+      return true;
+    } catch (eX) { _corruptRestorePrev(prev); return false; }
+    finally { corruptBusy = false; }
+  }
+  function applyCorruptSalvage() {
+    // v151: 미리보기에서 확인한 온전한 날짜 기록·습관 등을 새 기록으로 되살려요. 원본 백업 키는 그대로 보관해요.
+    if (!storeCorrupt || corruptBusy) return false;
+    corruptBusy = true;
+    const prev = { store: store, goals: goals, replace: _replaceNextSave, dayOffset: dayOffset };
+    try {
+      if (!ensureCorruptBackupSaved()) { corruptBackupFailed = true; _corruptBackupFailedNotice(); corruptConfirmMode = ''; try { ensureCorruptBanner(); } catch (e0) {} return false; }
+      const info = getCorruptSalvageInfo(true);
+      if (!info.total) {
+        try { toast(L('복구할 수 있는 기록을 찾지 못했어요. 백업을 내려받거나 새 기록을 시작해 주세요.', 'No records that can be recovered were found. Please download the backup or start fresh.', '没有找到可以恢复的记录。请下载备份或开始新的记录。')); } catch (e1) {}
+        corruptConfirmMode = ''; try { ensureCorruptBanner(); } catch (e2) {}
+        return false;
+      }
+      storeCorrupt = false; saveFailNotified = false; dayOffset = 0;
+      store = JSON.parse(JSON.stringify(info.store));
+      goals = normalizeGoals(store._goals);
+      _replaceNextSave = true;
+      if (!saveStore()) { _corruptRestorePrev(prev); return false; }
+      hideCorruptBanner();
+      try { renderGoalSettings(); } catch (e2) {}
+      try { if (typeof renderBodyCard === 'function') renderBodyCard(); } catch (e2) {}
+      try { renderRx(); renderBrain(); } catch (e2) {}
+      render();
+      try { if (document.getElementById('trendCard')) renderTrend(); } catch (e2) {}
+      try { if (document.getElementById('hubGrid')) renderHub(); } catch (e2) {}
+      try { if (document.getElementById('bdBtn')) renderBadges(); } catch (e2) {}
+      try { if (typeof renderPledge === 'function') renderPledge(); } catch (e2) {}
+      toast(L('찾은 기록을 되살렸어요. 백업은 그대로 보관돼 있어요.', 'Recovered the records found. Your backup is still kept.', '已恢复找到的记录。备份仍会保留。'));
+      return true;
+    } catch (eX) { _corruptRestorePrev(prev); return false; }
+    finally { corruptBusy = false; }
   }
   function showCorruptNotice() {
     if (corruptNoticeShown) return;
     corruptNoticeShown = true;
     try {
-      toast(L('저장된 기록을 읽지 못했어요. 원본은 안전하게 백업해 두었고, 새 저장은 잠시 멈췄어요.', 'Couldn’t read your saved records. The original was backed up safely and new saving is paused.', '无法读取已保存的记录。原数据已安全备份，并已暂停新的保存。'), { duration: 6500 });
+      toast(corruptTitleText(), { duration: 6500 });
     } catch (e) {}
     try { ensureCorruptBanner(); } catch (e) {}
   }
   function loadStore() {
     storeCorrupt = false;
     storeCorruptBackupKey = '';
+    corruptConfirmMode = '';
+    corruptBusy = false;
+    corruptBackupFailed = false;
+    corruptSalvageCacheRaw = null;
+    corruptSalvageCache = null;
     let raw = null, ioFail = false;
     try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { ioFail = true; }
     if (ioFail) {
-      storeCorrupt = true; store = {};
+      storeCorrupt = true; store = {}; corruptBackupFailed = true;
       console.warn('저장소에 접근할 수 없어 새 저장을 멈췄어요');
       setTimeout(showCorruptNotice, 500);
     } else if (raw == null || raw === '') {
@@ -6197,7 +6443,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
           while (localStorage.getItem(bk) !== null) bk += '_';
           localStorage.setItem(bk, raw);
           storeCorruptBackupKey = bk;
-        } catch (e2) {}
+        } catch (e2) { corruptBackupFailed = true; }
         console.warn('저장 데이터가 손상되어 원본을 백업하고 새 저장을 멈췄어요', e, storeCorruptBackupKey);
         setTimeout(showCorruptNotice, 500);
       }
