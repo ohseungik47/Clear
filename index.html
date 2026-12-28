@@ -5158,7 +5158,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '154';};
+    window.__i18nV=function(x){return '156';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -7361,9 +7361,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (!recHasGame(id)) return 0;
     const bm = getBenchMap(), v = bm[id];
     if (typeof v === 'number' && isFinite(v) && v >= 1 && v <= 10) return Math.round(v);
-    if (id === 'memory') { try { if (memRecValid(JSON.parse(localStorage.getItem('mindgarden_best_master')))) return 10; } catch (e) {} }
+    if (id === 'memory') { try { if (memRecValid(JSON.parse(localStorage.getItem('mindgarden_best_master')), 'master')) return 10; } catch (e) {} }
     const max = { touch: 5, diff: 25, words: 5, speed: 25, trail: 3, nback: 5, pattern: 10 }[id];
-    if (max) { const b = getBestRec(id); if (recValidFor(id, b) && (b.stage || 0) >= max) return 10; }
+    if (max) { const b = getBestRec(id); if (recValidFor(id, b) && recPos0(b.stage) >= max) return 10; }
     return 0;
   }
   const GAME_META = {
@@ -7712,7 +7712,16 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function recNum(v) { return typeof v === 'number' && isFinite(v) && v > 0; }
   // v154: 0이 정상 값인 필드(실수 0회·0초)는 recNum(>0)과 구분 — null·문자열을 숫자로 착각하지 않게 typeof를 확인해요
   function recNonNeg(v) { return typeof v === 'number' && isFinite(v) && v >= 0; }
-  function memRecValid(b) { return recObj(b) && recNum(b.moves) && b.moves >= LEVELS.easy && recNonNeg(b.sec); }
+  // v156: 최고 기록 비교에 쓰는 값 읽기 — 손상 기록(stage:"5"·stage:true·sec:null 등)을 0·1로 강제변환해 비교에 섞지 않아요
+  function recPos0(v) { return recNum(v) ? v : 0; }
+  function recNonNeg0(v) { return recNonNeg(v) ? v : 0; }
+  function recStageOf(id) { const b = getBestRec(id); return (recObj(b) && recNum(b.stage)) ? b.stage : 0; }
+  // v156: 짝 맞추기 최고 기록 — 이동 수 하한은 그 난이도의 짝 수(LEVELS[lv], 최소 6). 난이도를 모르면 가장 느슨한 6을 써요.
+  //       소수 이동 수(예: 7.5)도 완주 기록이 될 수 없으므로 정수만 인정해요.
+  function memRecValid(b, lv) {
+    const min = (typeof lv === 'string' && Object.prototype.hasOwnProperty.call(LEVELS, lv)) ? LEVELS[lv] : LEVELS.easy;
+    return recObj(b) && recNum(b.moves) && Math.floor(b.moves) === b.moves && b.moves >= min && recNonNeg(b.sec);
+  }
   function recValidFor(id, b) {
     if (!recObj(b)) return false;
     switch (id) {
@@ -7732,7 +7741,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   }
   // v154: 허브도 순위표와 같은 '유효한 기록' 기준 — 기록(짝 맞추기는 어느 난이도든)이 있어야 벤치 퍼센타일·왕관을 인정해요
   function memAnyValid() {
-    for (let i = 0; i < CH_LEVELS.length; i++) { try { if (memRecValid(JSON.parse(localStorage.getItem('mindgarden_best_' + CH_LEVELS[i])))) return true; } catch (e) {} }
+    for (let i = 0; i < CH_LEVELS.length; i++) { try { if (memRecValid(JSON.parse(localStorage.getItem('mindgarden_best_' + CH_LEVELS[i])), CH_LEVELS[i])) return true; } catch (e) {} }
     return false;
   }
   function recHasGame(id) {
@@ -7743,7 +7752,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (id === 'memory') {
       // v154: 짝 맞추기 기록은 난이도별로 저장돼요 — 현재 난이도(level)에 없으면 기록이 있는 난이도를 골라 '쉬움 · 12수 · 0:34'처럼 난이도와 함께 보여 줘요
       const m = lbMemModeFor(level), b = lbMemoryBest(m);
-      return memRecValid(b) ? chDiffLabel(m) + ' · ' + L(b.moves + '수 · ', b.moves + ' moves · ', b.moves + '步 · ') + fmt(b.sec) : L('기록 없음', 'No record yet');
+      return memRecValid(b, m) ? chDiffLabel(m) + ' · ' + L(b.moves + '수 · ', b.moves + ' moves · ', b.moves + '步 · ') + fmt(b.sec) : L('기록 없음', 'No record yet');
     }
     const b = getBestRec(id);
     if (!recValidFor(id, b)) return L('기록 없음', 'No record yet');
@@ -7765,7 +7774,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     return L('기록 없음', 'No record yet');
   }
   // ===== v133: 결과 카드 '내 최고 기록 대비' 델타 =====
-  //   pb = { kind: 'stage' | 'steps' | 'digits' | 'sec' | 'moves', cur, prev }
+  //   pb = { kind: 'stage' | 'steps' | 'digits' | 'sec' | 'moves' | 'wrong', cur, prev }
   //   prev = 이번 판 이전의 최고 기록(없으면 표시하지 않음). 새 최고는 +델타, 같으면 타이, 한 걸음 모자라면 '최고 기록까지 …'.
   // v133: pb 문장 안 숫자는 항상 점 소수('1.4')로 만들어 사전 템플릿({n})과 맞추고, 표시 직전 decText()로 언어 표기(decimal comma)를 적용해요
   function pbNum(v) { return String(Math.round(Number(v) * 10) / 10); }
@@ -7808,6 +7817,16 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (cm - pm === 1) return { s: 'near', k: k, n: '1' };
       return null;
     }
+    // v156: 실수 델타 — 0회가 정상 값이라 prev는 0 이상이면 인정하고, 적을수록 좋아요 (같은 스테이지 diff 전용)
+    if (k === 'wrong') {
+      const cur = pn(pb.cur), prev = pn(pb.prev);
+      if (!isFinite(cur) || !isFinite(prev) || cur < 0 || prev < 0) return null;
+      const d = prev - cur;
+      if (d > 0) return { s: 'new', k: k, n: String(d) };
+      if (d === 0) return { s: 'tie', k: k };
+      if (-d === 1) return { s: 'near', k: k, n: '1' };
+      return null;
+    }
     return null;
   }
   function pbHtml(pb) {
@@ -7820,6 +7839,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       else if (c.k === 'digits') txt = L('최고 기록보다 +' + c.n + '자리!', '+' + c.n + ' digits over your best!', '比最高纪录多 +' + c.n + ' 位！');
       else if (c.k === 'sec') txt = L('최고 기록보다 ' + c.n + '초 빨라요!', c.n + 's faster than your best!', '比最高纪录快 ' + c.n + ' 秒！');
       else if (c.k === 'moves') txt = L('최고 기록보다 ' + c.n + '수 적어요!', c.n + ' moves fewer than your best!', '比最高纪录少 ' + c.n + ' 步！');
+      else if (c.k === 'wrong') txt = L('최고 기록보다 ' + c.n + '회 적어요!', c.n + ' fewer mistakes than your best!', '比最高纪录少 ' + c.n + ' 次失误！');
     } else if (c.s === 'tie') {
       txt = L('최고 기록과 타이!', 'Tied with your best!', '与最高纪录持平！');
     } else if (c.s === 'near') {
@@ -7828,6 +7848,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       else if (c.k === 'digits') txt = L('최고 기록까지 ' + c.n + '자리!', c.n + ' digit to your best!', '距最高纪录只差 ' + c.n + ' 位！');
       else if (c.k === 'sec') txt = L('최고 기록까지 ' + c.n + '초!', c.n + 's from your best!', '距最高纪录只差 ' + c.n + ' 秒！');
       else if (c.k === 'moves') txt = L('최고 기록까지 ' + c.n + '수!', c.n + ' move from your best!', '距最高纪录只差 ' + c.n + ' 步！');
+      else if (c.k === 'wrong') txt = L('최고 기록까지 ' + c.n + '회 실수!', c.n + ' mistake from your best!', '距最高纪录只差 ' + c.n + ' 次失误！');
     }
     if (!txt) return '';
     txt = decText(txt); // v133: es/pt/fr/de/ru 등 소수점 쉼표 언어 표기
@@ -8210,7 +8231,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const sec = Math.floor((Date.now() - startTime) / 1000);
     // v155: 저장된 짝 맞추기 최고 기록도 memRecValid로 검증 — {moves:12, sec:null} 같은 손상 기록을 최고 기록으로 착각하지 않아요
     const bestRaw = getBest();
-    const best = memRecValid(bestRaw) ? bestRaw : null;
+    const best = memRecValid(bestRaw, level) ? bestRaw : null;
     const better = !best || moveCount < best.moves || (moveCount === best.moves && sec < best.sec);
     if (better) setBest({ moves: moveCount, sec: sec });
     const bestNow = better ? { moves: moveCount, sec: sec } : best;
@@ -9566,7 +9587,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const box = document.getElementById('gameAlt');
     schStage = stage || 1;
     // v116: 1~4스테이지 완료 때마다 best를 저장하므로, 시작 시점의 이전 최고를 따로 기억해 '첫 기록'을 정확히 판정
-    if (!keepStart) schBestBefore = (getBestRec('touch') || {}).stage || 0;
+    if (!keepStart) schBestBefore = recStageOf('touch');
     const st = TOUCH_STAGES[schStage - 1];
     /* v135: 스테이지가 올라갈 때(keepStart)는 연속 콤보를 이어가요 — 방금 배너의 'N콤보 유지!'가 사실이 되도록(새 게임은 그대로 0으로 초기화) */
     schNext = 1;
@@ -9668,7 +9689,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const seq = Array.from({ length: len }, () => Math.floor(Math.random() * 10)).join('');
     const ms = digitsStudyMs(len);
     const touchUi = digitsTouchUi(); // v113: 터치 기기는 OS 키보드 없이 인앱 키패드만
-    const prevBest = (getBestRec('digits') || {}).span || 0;
+    const prevBest = recPos0((getBestRec('digits') || {}).span);
     const CIRC = 339.3;
     const fs = len > 14 ? 'clamp(14px, 4.4vw, 22px)' : len > 9 ? 'clamp(17px, 5.4vw, 28px)' : len > 6 ? 'clamp(20px, 6.2vw, 34px)' : '';
     box.innerHTML =
@@ -9747,7 +9768,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
           comboReset(); wrongFx(rowEl); haptic(18);
           beep(212, .12, 0);
           const prev = getBestRec('digits') || {};
-          const prevBestSpan = prev.span || 0;
+          const prevBestSpan = recPos0(prev.span);
           const remembered = Math.max(0, len - 1);
           const isNew = remembered > prevBestSpan;
           if (isNew) setBestRec('digits', { span: remembered, stage: Math.max(0, remembered - 2) });
@@ -9770,6 +9791,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   // ---- 다른 하나 찾기 (25개 스테이지 · 3목숨 · 점점 미묘해지는 차이) ----
   const DIFF_MAX = 25;
   let diffStage = 1, diffLives = 3, diffWrong = 0, diffStart = 0, diffLock = false, diffBestBefore = 0, diffWrongAt = 0;
+  // v156: 이번 판 전 최고 기록의 실수·시간 스냅샷 — 같은 스테이지에서의 실수/시간 델타를 정직하게 비교하려고 시작 시점 값을 따로 기억해요
+  let diffBestWrong = NaN, diffBestSec = NaN;
   function diffGridSize(st) { return st <= 5 ? 2 : st <= 11 ? 3 : st <= 18 ? 4 : 5; }
   function diffHud() {
     return '<div class="g-hud">' +
@@ -9779,7 +9802,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '<span class="g-chip">' + ciIcon('timer') + ' ' + L('시간', 'Time') + ' <b id="gTimer">0.0</b></span>' +
       '</div><div class="g-progress"><i style="width:' + Math.round(Math.min(diffStage - 1, DIFF_MAX) / DIFF_MAX * 100) + '%"></i></div>';
   }
-  function startDiff() { diffStage = 1; diffLives = 3; diffWrong = 0; diffStart = Date.now(); diffLock = false; diffWrongAt = 0; diffBestBefore = (getBestRec('diff') || {}).stage || 0; startGClock(); nextDiff(); }
+  function startDiff() {
+    diffStage = 1; diffLives = 3; diffWrong = 0; diffStart = Date.now(); diffLock = false; diffWrongAt = 0;
+    const best0 = getBestRec('diff');
+    diffBestBefore = (recObj(best0) && recNum(best0.stage)) ? best0.stage : 0;
+    diffBestWrong = (recObj(best0) && recNonNeg(best0.wrong)) ? best0.wrong : NaN;
+    diffBestSec = (recObj(best0) && recNonNeg(best0.sec)) ? best0.sec : NaN;
+    startGClock(); nextDiff();
+  }
   function nextDiff() {
     if (diffStage > DIFF_MAX) { finishDiff(true); return; }
     if (diffLives <= 0) { finishDiff(false); return; }
@@ -9815,7 +9845,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
           beep(880, .09, 0); beep(1175, .12, .06);
           const cleared = diffStage;
           const prev = getBestRec('diff') || {};
-          if (cleared > (prev.stage || 0)) setBestRec('diff', Object.assign({}, prev, { stage: cleared, wrong: diffWrong }));
+          if (cleared > recPos0(prev.stage)) setBestRec('diff', Object.assign({}, prev, { stage: cleared, sec: (Date.now() - diffStart) / 1000, wrong: diffWrong })); // v156: 중간 저장에도 지금까지 걸린 시간을 함께 — 이전 판의 시간이 새 기록에 남지 않게
           if (cleared < DIFF_MAX) stageBanner(L('스테이지 ' + cleared + ' 클리어!', 'Stage ' + cleared + ' Clear!', '第' + cleared + '关通过！'), L('다음: 스테이지 ' + (cleared + 1) + '/25', 'Next: Stage ' + (cleared + 1) + '/25', '下一关：第' + (cleared + 1) + '关'));
           diffStage++;
           gLater(() => nextDiff(), 320);
@@ -9848,12 +9878,21 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const prevSec = recNonNeg(prev.sec) ? prev.sec : Infinity;
     const takeRun = reached > prevStage || (reached === prevStage && (diffWrong < prevWrong || (diffWrong === prevWrong && sec < prevSec)));
     if (takeRun) setBestRec('diff', Object.assign({}, prev, { stage: bestStage, sec: sec, wrong: diffWrong }));
+    // v156: 결과 카드의 PB 델타를 최고 기록 갱신 규칙과 같은 기준으로 맞춰요 —
+    //   더 먼 스테이지(또는 1스테이지 모자람)는 스테이지 델타, 같은 스테이지에서 실수가 달라지면 실수 델타,
+    //   실수가 같으면 시간 델타. 갱신하지 못한 판에도 '타이'로 잘못 말하지 않고 실제 차이만 보여 줘요.
+    let pb = null;
+    if (diffBestBefore > 0) {
+      if (reached !== diffBestBefore) pb = { kind: 'stage', cur: reached, prev: diffBestBefore };
+      else if (isFinite(diffBestWrong) && diffWrong !== diffBestWrong) pb = { kind: 'wrong', cur: diffWrong, prev: diffBestWrong };
+      else if (isFinite(diffBestSec)) pb = { kind: 'sec', cur: sec, prev: diffBestSec, nearMax: 1.5 };
+    }
     showResult({
       title: clearedAll ? L('25개 스테이지 모두 클리어!', 'All 25 stages cleared!', '25关全部通过！') : L('스테이지 ' + reached + '까지 도전했어요!', 'Reached Stage ' + reached + '!', '挑战到第' + reached + '关！'),
       stats: [[L('스테이지 ' + bestStage + '/25', 'Stage ' + bestStage + '/25', '关卡 ' + bestStage + '/25'), L('최고 기록', 'Best')], [fmtDec(sec, 1) + L('초', 's'), L('걸린 시간', 'Your time')], [diffWrong + timesUnit(diffWrong), L('실수', 'Mistakes')]],
-      record: bestStage > diffBestBefore && diffBestBefore > 0,
-      firstRecord: bestStage > diffBestBefore && !diffBestBefore,
-      pb: { kind: 'stage', cur: reached, prev: diffBestBefore },
+      record: takeRun && diffBestBefore > 0,
+      firstRecord: takeRun && !diffBestBefore,
+      pb: pb,
       bench: benchZFor('diff', { stage: reached }),
       challenge: { s: reached }
     });
@@ -9890,7 +9929,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       nextStroop();
     }, stStage > 1);
   }
-  function startStroop() { stStage = 1; stLives = 3; stQ = 0; stScore = 0; stStreak = 0; stStart = Date.now(); stBestBefore = (getBestRec('stroop') || {}).stage || 0; stClockOn = false; stroopReady(); }
+  function startStroop() { stStage = 1; stLives = 3; stQ = 0; stScore = 0; stStreak = 0; stStart = Date.now(); stBestBefore = recStageOf('stroop'); stClockOn = false; stroopReady(); }
   function nextStroop() {
     if (stLives <= 0) { finishStroop(); return; }
     const box = document.getElementById('gameAlt');
@@ -9928,7 +9967,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (doneQ >= 3) {
         const nextStage = stStage + 1;
         const prev = getBestRec('stroop') || {};
-        if (nextStage > (prev.stage || 0)) setBestRec('stroop', Object.assign({}, prev, { stage: nextStage, score: stScore, sec: (Date.now() - stStart) / 1000 }));
+        if (nextStage > recPos0(prev.stage)) setBestRec('stroop', Object.assign({}, prev, { stage: nextStage, score: stScore, sec: (Date.now() - stStart) / 1000 }));
         stageBanner(L('스테이지 ' + stStage + ' 클리어!', 'Stage ' + stStage + ' Clear!', '第' + stStage + '关通过！'), L('다음: 스테이지 ' + nextStage, 'Next: Stage ' + nextStage, '下一关：第' + nextStage + '关'));
         stStage = nextStage; stQ = 0; stageUp = true;
       } else stQ = doneQ;
@@ -9949,7 +9988,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     stopGClock();
     const sec = (Date.now() - stStart) / 1000;
     const prev = getBestRec('stroop') || {};
-    const prevStage = prev.stage || 0;
+    const prevStage = recPos0(prev.stage);
     const bestStage = Math.max(prevStage, stStage);
     if (bestStage > prevStage) setBestRec('stroop', Object.assign({}, prev, { stage: bestStage, score: stScore, sec: sec }));
     showResult({
@@ -9976,7 +10015,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     return { lit: Math.max(260, 520 - k * 10), gap: Math.max(90, 240 - k * 6), lead: Math.max(360, 620 - k * 12) };
   }
   function seqHud() {
-    const prev = (getBestRec('seq') || {}).steps || 0;
+    const prev = recPos0((getBestRec('seq') || {}).steps);
     const stage = Math.max(1, seqArr.length - 2);
     const t = seqTempo(seqArr.length);
     return '<div class="g-hud">' +
@@ -10023,7 +10062,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (i !== seqArr[seqPos]) {
       seqLock = true; comboReset(); wrongFx(p); haptic(16);
       const prev = getBestRec('seq');
-      const prevBest = prev ? prev.steps : 0;
+      const prevBest = recPos0(prev && prev.steps);
       const remembered = Math.max(0, seqArr.length - 1);
       const isNew = remembered > prevBest;
       if (isNew) setBestRec('seq', { steps: remembered, stage: Math.max(0, remembered - 2) });
@@ -10081,7 +10120,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const box = document.getElementById('gameAlt');
     const n = wordsCountFor(st);
     const prevRec = getBestRec('words') || {};
-    const prevStage = prevRec.stage || (prevRec.hits >= 5 ? 1 : 0);
+    const prevStage = recNum(prevRec.stage) ? prevRec.stage : ((recNonNeg(prevRec.hits) && prevRec.hits >= 5) ? 1 : 0);
     if (st === 1) wordsBestBefore = prevStage;
     const bestStage = Math.max(prevStage, st);
     // v111: 스테이지 진입만으로 베스트 기록의 stage를 올리지 않아요 — 클리어했을 때만 저장(순위표 prior+hits 이중계산 방지) (O-3)
@@ -10138,7 +10177,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         const hit = seen.filter(w => chosen.has(w)).length;
         if (hit === n) {
           const curRec = getBestRec('words') || {};
-          if (st > (curRec.stage || 0)) setBestRec('words', { stage: st, hits: hit, words: n });
+          if (st > recPos0(curRec.stage)) setBestRec('words', { stage: st, hits: hit, words: n });
           comboHit(); comboBeep(880, .1);
           beep(880, .1, 0); beep(1175, .14, .07);
           rippleRing(box, '#2DD4BF'); sparkBurst(box.querySelector('.sc-badge') || box, 14, ['#F2C14E', '#FFE9A6', '#8FAE72', '#D1725A']);
@@ -10230,7 +10269,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '<span class="g-chip g-round">' + L('문제', 'Question', '题目') + ' <b>' + (Math.min(calcQ, 2) + 1) + '/3</b></span>' +
       '</div><div class="g-progress g-count"><i style="width:' + Math.round(calcQ / 3 * 100) + '%"></i></div>';
   }
-  function startCalc() { calcStage = 1; calcLives = 3; calcQ = 0; calcOk = 0; calcStreak = 0; calcT = Date.now(); calcBestBefore = (getBestRec('calc') || {}).stage || 0; startGClock(); nextCalc(); }
+  function startCalc() { calcStage = 1; calcLives = 3; calcQ = 0; calcOk = 0; calcStreak = 0; calcT = Date.now(); calcBestBefore = recStageOf('calc'); startGClock(); nextCalc(); }
   function nextCalc() {
     if (calcLives <= 0) { finishCalc(); return; }
     const box = document.getElementById('gameAlt');
@@ -10290,7 +10329,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (doneQ >= 3) {
         const nextStage = calcStage + 1;
         const prev = getBestRec('calc') || {};
-        if (nextStage > (prev.stage || 0)) setBestRec('calc', Object.assign({}, prev, { stage: nextStage, score: calcOk, sec: (Date.now() - calcT) / 1000 }));
+        if (nextStage > recPos0(prev.stage)) setBestRec('calc', Object.assign({}, prev, { stage: nextStage, score: calcOk, sec: (Date.now() - calcT) / 1000 }));
         stageBanner(L('스테이지 ' + calcStage + ' 클리어!', 'Stage ' + calcStage + ' Clear!', '第' + calcStage + '关通过！'), L('다음: 스테이지 ' + nextStage, 'Next: Stage ' + nextStage, '下一关：第' + nextStage + '关') + ' · ' + calcTierName(nextStage));
         calcStage = nextStage; calcQ = 0;
       } else calcQ = doneQ;
@@ -10316,7 +10355,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     stopGClock();
     const sec = (Date.now() - calcT) / 1000;
     const prev = getBestRec('calc') || {};
-    const prevStage = prev.stage || 0;
+    const prevStage = recPos0(prev.stage);
     const bestStage = Math.max(prevStage, calcStage);
     if (bestStage > prevStage) setBestRec('calc', Object.assign({}, prev, { stage: bestStage, score: calcOk, sec: sec }));
     showResult({
@@ -10361,7 +10400,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     };
     readyCountdown(document.getElementById('gameAlt'), L('스테이지', 'Stage', '关卡') + ' ' + Math.min(spStage, SP_MAX), go, spStage > 1);
   }
-  function startSpeed() { spStage = 1; spLives = 3; spCorrect = 0; spStart = Date.now(); spBestBefore = (getBestRec('speed') || {}).stage || 0; spClockOn = false; speedReady(); }
+  function startSpeed() { spStage = 1; spLives = 3; spCorrect = 0; spStart = Date.now(); spBestBefore = recStageOf('speed'); spClockOn = false; speedReady(); }
   function nextSpeed() {
     if (spLives <= 0 || spStage > SP_MAX) { finishSpeed(); return; }
     const box = document.getElementById('gameAlt');
@@ -10428,7 +10467,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       spCorrect++; comboHit(); comboBeep(880, .1); pulsePop(el); rippleRing(el, '#2DD4BF'); shockRing(el, '#2DD4BF');
       floatChip(el, '+1', { variant: 'mint' }); comboChipFloat(el);
       const prev = getBestRec('speed') || {};
-      if (spStage > (prev.stage || 0)) setBestRec('speed', Object.assign({}, prev, { stage: spStage, score: spCorrect, ms: spFlashFor(spStage), sec: (Date.now() - spStart) / 1000 }));
+      if (spStage > recPos0(prev.stage)) setBestRec('speed', Object.assign({}, prev, { stage: spStage, score: spCorrect, ms: spFlashFor(spStage), sec: (Date.now() - spStart) / 1000 }));
       if (spStage < SP_MAX) stageBanner(L('스테이지 ' + spStage + ' 클리어!', 'Stage ' + spStage + ' Clear!', '第' + spStage + '关通过！'), decText(L('다음: 스테이지 ' + (spStage + 1) + '/25 · ' + (spFlashFor(spStage + 1) / 1000).toFixed(2) + '초', 'Next: Stage ' + (spStage + 1) + '/25 · ' + (spFlashFor(spStage + 1) / 1000).toFixed(2) + 's', '下一关：第' + (spStage + 1) + '关 · ' + (spFlashFor(spStage + 1) / 1000).toFixed(2) + ' 秒')));
       beep(880, .1, 0); beep(1175, .14, .07);
       sparkBurst(el, 10, ['#F2C14E', '#8FAE72', '#9575AC', '#D1725A']);
@@ -10449,11 +10488,11 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     stopGClock();
     const sec = (Date.now() - spStart) / 1000;
     const prev = getBestRec('speed') || {};
-    const prevStage = prev.stage || 0;
+    const prevStage = recPos0(prev.stage);
     const reached = Math.min(spStage, SP_MAX);
     const allClear = spStage > SP_MAX;
     const bestStage = Math.max(prevStage, reached);
-    if (bestStage > prevStage || !prev.stage) setBestRec('speed', Object.assign({}, prev, { stage: bestStage, score: spCorrect, ms: spFlashFor(Math.max(1, bestStage)), sec: sec }));
+    if (bestStage > prevStage || !recNum(prev.stage)) setBestRec('speed', Object.assign({}, prev, { stage: bestStage, score: spCorrect, ms: spFlashFor(Math.max(1, bestStage)), sec: sec }));
     showResult({
       title: allClear ? L('25스테이지 모두 클리어! 주변 시야가 선명해요!', 'All 25 stages cleared! Sharp peripheral vision!', '25关全部通过！周边视野很敏锐！')
         : spStage >= 15 ? L('스테이지 ' + spStage + '까지 도전! 주변 시야가 선명해요!', 'Reached Stage ' + spStage + '! Sharp peripheral vision!', '挑战到第' + spStage + '关！周边视野很敏锐！')
@@ -10500,7 +10539,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '<span class="g-chip">' + ciIcon('timer') + ' ' + L('시간', 'Time') + ' <b id="gTimer">0.0</b></span>' +
       '</div><div class="g-progress"><i id="trBar" style="width:' + Math.round(trStep / total * 100) + '%"></i></div>';
   }
-  function startTrail() { trStage = 1; trStep = 0; trWrong = 0; trTotalWrong = 0; trStart = Date.now(); trLocked = false; trBestBefore = (getBestRec('trail') || {}).stage || 0; startGClock(); buildTrailStage(); }
+  function startTrail() { trStage = 1; trStep = 0; trWrong = 0; trTotalWrong = 0; trStart = Date.now(); trLocked = false; trBestBefore = recStageOf('trail'); startGClock(); buildTrailStage(); }
   function buildTrailStage() {
     const st = TR_STAGES[trStage - 1];
     trStep = 0; trLocked = false; trOrder = []; trWrongAt = 0;
@@ -10536,7 +10575,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (trStep >= total) {
         trLocked = true;
         const prev = getBestRec('trail') || {};
-        if (trStage > (prev.stage || 0)) setBestRec('trail', Object.assign({}, prev, { stage: trStage, sec: (Date.now() - trStart) / 1000, wrong: trTotalWrong }));
+        if (trStage > recPos0(prev.stage)) setBestRec('trail', Object.assign({}, prev, { stage: trStage, sec: (Date.now() - trStart) / 1000, wrong: trTotalWrong }));
         if (trStage < TR_STAGES.length) {
           const cleared = trStage;
           stageBanner(L('스테이지 ' + cleared + ' 클리어!', 'Stage ' + cleared + ' Clear!', '第' + cleared + '关通过！'), L('다음: ' + TR_STAGES[cleared].label + ' (' + TR_STAGES[cleared].pairs * 2 + '칸)', 'Next: ' + TR_STAGES[cleared].label + ' (' + TR_STAGES[cleared].pairs * 2 + ' tiles)', '下一关：' + TR_STAGES[cleared].label + '（' + TR_STAGES[cleared].pairs * 2 + ' 格）'));
@@ -10563,7 +10602,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     stopGClock();
     const sec = (Date.now() - trStart) / 1000;
     const prev = getBestRec('trail') || {};
-    const prevStage = prev.stage || 0;
+    const prevStage = recPos0(prev.stage);
     // v131: 이미 3개 스테이지를 다 이은 기록이 있어도 더 빠른 시간이면 최고 기록을 갱신해요 (전에는 첫 완주 시간이 계속 남았어요)
     const fasterFull = prevStage >= TR_STAGES.length && recNum(prev.sec) && sec < prev.sec;
     const newRecord = prevStage < TR_STAGES.length || fasterFull;
@@ -10623,7 +10662,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   }
   function startNBack() {
     nbStage = 1; nbLives = 3; nbHits = 0; nbTotal = 0; nbStart = Date.now(); nbTrial = 0; nbLock = false; nbClockOn = false; nbTok++;
-    nbBestBefore = (getBestRec('nback') || {}).stage || 0;
+    nbBestBefore = recStageOf('nback');
     nbReady();
   }
   function nbReady() {
@@ -10717,7 +10756,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function nbStageClear() {
     nbTok++;
     const prev = getBestRec('nback') || {};
-    if (nbStage > (prev.stage || 0)) setBestRec('nback', Object.assign({}, prev, { stage: nbStage, hits: nbHits, sec: (Date.now() - nbStart) / 1000 }));
+    if (nbStage > recPos0(prev.stage)) setBestRec('nback', Object.assign({}, prev, { stage: nbStage, hits: nbHits, sec: (Date.now() - nbStart) / 1000 }));
     if (nbStage >= NB_STAGES.length) { finishNBack(true); return; }
     stageBanner(L('스테이지 ' + nbStage + ' 클리어!', 'Stage ' + nbStage + ' Clear!', '第' + nbStage + '关通过！'), L('다음: 스테이지 ' + (nbStage + 1) + '/5', 'Next: Stage ' + (nbStage + 1) + '/5', '下一关：第' + (nbStage + 1) + '关'));
     const hud = document.querySelector('#gameAlt .g-hud'); if (hud) sparkBurst(hud, 12, ['#2DD4BF', '#5EEAD4', '#A78BFA', '#FFFFFF']);
@@ -10730,8 +10769,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const sec = (Date.now() - nbStart) / 1000;
     const prev = getBestRec('nback') || {};
     const reached = Math.min(nbStage, NB_STAGES.length);
-    const bestStage = Math.max(prev.stage || 0, reached);
-    setBestRec('nback', Object.assign({}, prev, { stage: bestStage, hits: Math.max(prev.hits || 0, nbHits), sec: sec }));
+    const bestStage = Math.max(recPos0(prev.stage), reached);
+    setBestRec('nback', Object.assign({}, prev, { stage: bestStage, hits: Math.max(recNonNeg0(prev.hits), nbHits), sec: sec }));
     showResult({
       title: clearedAll ? L('5개 스테이지 모두 완료!', 'All 5 stages complete!', '5个关卡全部完成！') : L('스테이지 ' + reached + '까지 도전했어요!', 'Reached Stage ' + reached + '!', '挑战到第' + reached + '关！'),
       stats: [[L('스테이지 ' + bestStage + '/5', 'Stage ' + bestStage + '/5', '关卡 ' + bestStage + '/5'), L('최고 기록', 'Best', '最高纪录')], [nbHits + '/' + nbTotal + cntUnit(nbTotal), L('정답', 'Correct', '正确')], [fmtDec(sec, 1) + L('초', 's', '秒'), L('걸린 시간', 'Your time', '用时')]],
@@ -10768,7 +10807,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   }
   function startPattern() {
     ptStage = 1; ptLives = 3; ptHits = 0; ptStart = Date.now(); ptInput = false; ptClockOn = false; ptTok++;
-    ptBestBefore = (getBestRec('pattern') || {}).stage || 0;
+    ptBestBefore = recStageOf('pattern');
     ptReady();
   }
   function ptReady() {
@@ -10852,7 +10891,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function ptStageClear() {
     ptTok++;
     const prev = getBestRec('pattern') || {};
-    if (ptStage > (prev.stage || 0)) setBestRec('pattern', Object.assign({}, prev, { stage: ptStage, sec: (Date.now() - ptStart) / 1000 }));
+    if (ptStage > recPos0(prev.stage)) setBestRec('pattern', Object.assign({}, prev, { stage: ptStage, sec: (Date.now() - ptStart) / 1000 }));
     if (ptStage >= PT_STAGES.length) { finishPattern(true); return; }
     stageBanner(L('스테이지 ' + ptStage + ' 클리어!', 'Stage ' + ptStage + ' Clear!', '第' + ptStage + '关通过！'), L('다음: 스테이지 ' + (ptStage + 1) + '/10', 'Next: Stage ' + (ptStage + 1) + '/10', '下一关：第' + (ptStage + 1) + '关'));
     beep(880, .12, 0); beep(1175, .14, .08);
@@ -10864,7 +10903,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const sec = (Date.now() - ptStart) / 1000;
     const prev = getBestRec('pattern') || {};
     const reached = Math.min(ptStage, PT_STAGES.length);
-    const bestStage = Math.max(prev.stage || 0, reached);
+    const bestStage = Math.max(recPos0(prev.stage), reached);
     setBestRec('pattern', Object.assign({}, prev, { stage: bestStage, sec: sec }));
     showResult({
       title: clearedAll ? L('10개 스테이지 모두 완료!', 'All 10 stages complete!', '10个关卡全部完成！') : L('스테이지 ' + reached + '까지 도전했어요!', 'Reached Stage ' + reached + '!', '挑战到第' + reached + '关！'),
@@ -12058,6 +12097,16 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     } catch (e) {}
     return o;
   }
+  // v156: 백업 _backup.gb 필드별 경계 — 단계·정답·횟수는 양의 정수, 시간(sec)은 0 이상, 실수(wrong)는 0 이상 정수, 표시 시간(ms)은 양의 정수.
+  //       이름을 아는 필드만, 실제 숫자만 받아요 (음수·0 단계·소수 단계·문자열·boolean·null 거부).
+  function gbFieldOk(f, v) {
+    if (typeof v !== 'number' || !isFinite(v) || Math.abs(v) >= 1e7) return false;
+    if (f === 'sec') return v >= 0;
+    if (f === 'wrong') return v >= 0 && Math.floor(v) === v;
+    if (f === 'ms') return v > 0 && Math.floor(v) === v;
+    if (f === 'stage' || f === 'score' || f === 'hits' || f === 'steps' || f === 'span' || f === 'words' || f === 'moves') return v > 0 && Math.floor(v) === v;
+    return false;
+  }
   function sanitizeExtras(x) {
     if (!x || typeof x !== 'object' || Array.isArray(x)) return null;
     const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
@@ -12068,9 +12117,15 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (k === 'custom') { const t = String(pl.t == null ? '' : pl.t).replace(/\s+/g, ' ').trim().slice(0, 40); if (t) out.pledge = { d: realTodayKey(), k: 'custom', t: t, done: pl.done ? 1 : 0 }; }
       else if (PLEDGE_PRESETS.some(p => p.id === k)) out.pledge = { d: realTodayKey(), k: k, t: '', done: pl.done ? 1 : 0 };
     }
+    // v156: 짝 맞추기 최고 기록 경계 — 이동 수는 그 난이도의 최소 이동 수(LEVELS[k], 쉬움 6) 이상의 정수, 시간은 0 이상의 유한한 수.
+    //       0 이동수·소수 이동수·음수·문자열·boolean·null은 memRecValid와 같은 기준으로 거부해요.
     ['easy', 'normal', 'hard', 'master'].forEach(k => {
       const v = x.best && x.best[k];
-      if (v && typeof v === 'object' && !Array.isArray(v)) { const m = num(v.moves), s = num(v.sec); if (m != null && s != null && m >= 0 && m < 100000 && s >= 0 && s < 1000000) out.best[k] = { moves: m, sec: s }; }
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        const m = num(v.moves), s = num(v.sec);
+        const minMoves = Object.prototype.hasOwnProperty.call(LEVELS, k) ? LEVELS[k] : LEVELS.easy;
+        if (m != null && s != null && Math.floor(m) === m && m >= minMoves && m < 100000 && s >= 0 && s < 1000000) out.best[k] = { moves: m, sec: s };
+      }
     });
     if (x.gb && typeof x.gb === 'object' && !Array.isArray(x.gb)) {
       Object.keys(x.gb).forEach(k => {
@@ -12078,8 +12133,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         const v = x.gb[k];
         if (!v || typeof v !== 'object' || Array.isArray(v)) return;
         const clean = {};
-        Object.keys(v).forEach(f => { const n = num(v[f]); if (n != null && Math.abs(n) < 1e7) clean[f] = n; });
-        if (Object.keys(clean).length) out.gb[k] = clean;
+        Object.keys(v).forEach(f => { if (gbFieldOk(f, v[f])) clean[f] = v[f]; });
+        // v156: 남은 필드가 실제 게임 기록 모양(recValidFor)을 이루지 못하면 저장하지 않아요
+        if (Object.keys(clean).length && recValidFor(k, clean)) out.gb[k] = clean;
       });
     }
     if (x.plays && typeof x.plays === 'object' && !Array.isArray(x.plays)) {
@@ -12098,8 +12154,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (typeof loadPledge === 'function') loadPledge();
       // v111: 백업에 없는 기존 게임 최고 기록은 남기지 않고 통째로 교체해요 (C-8)
       try { Object.keys(localStorage).filter(k => /^mindgarden_best_/.test(k) || /^mindgarden_gb_/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e5) {}
-      Object.keys(ex.best).forEach(k => localStorage.setItem('mindgarden_best_' + k, JSON.stringify(ex.best[k])));
-      Object.keys(ex.gb).forEach(k => localStorage.setItem('mindgarden_gb_' + k, JSON.stringify(ex.gb[k])));
+      // v156: 적용 직전에도 한 번 더 검증 — memRecValid(난이도별 최소 이동 수)·recValidFor를 통과한 기록만 기기에 남겨요
+      Object.keys(ex.best).forEach(k => { if (memRecValid(ex.best[k], k)) localStorage.setItem('mindgarden_best_' + k, JSON.stringify({ moves: ex.best[k].moves, sec: ex.best[k].sec })); });
+      Object.keys(ex.gb).forEach(k => { if (recValidFor(k, ex.gb[k])) localStorage.setItem('mindgarden_gb_' + k, JSON.stringify(ex.gb[k])); });
       if (Object.keys(ex.plays).length) localStorage.setItem('mindgarden_plays', JSON.stringify(ex.plays)); else localStorage.removeItem('mindgarden_plays');
       if (Object.keys(ex.bench).length) localStorage.setItem('mindgarden_bench', JSON.stringify(ex.bench)); else localStorage.removeItem('mindgarden_bench');
     } catch (e) {}
@@ -14872,7 +14929,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     return L('기본', 'Default', '默认');
   }
   function chFmtScore(g, s) {
-    const n = Number(s);
+    // v156: 서버 행·도전장의 score가 null/undefined/문자열/NaN이면 Number()로 0이 되거나 'NaN수'가 찍히지 않게 안전 표시
+    if (typeof s !== 'number' || !isFinite(s)) return '—';
+    const n = s;
     switch (g) {
       case 'memory': return (lang === 'pt' && n === 1) ? L('1수') : L('{n}수', '{n} moves', '{n}步').replace('{n}', () => String(n));
       case 'touch':
@@ -15332,6 +15391,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
           const r = list[i];
           const key = String((r && r.nickname) || '').toLowerCase();
           if (!key || seen.has(key)) continue;
+          // v156: 점수가 유한한 실제 숫자가 아니거나 게임 범위를 벗어난 서버 행(null·문자열·NaN)은 순위에 넣지 않아요 — 0/NaN 표시·순위 밀림 방지
+          if (typeof r.score !== 'number' || !isFinite(r.score) || r.score < meta.min || r.score > meta.max) continue;
           seen.add(key); out.push(r);
         }
       };
@@ -15503,7 +15564,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
   function lbCurMode() { return lbNormMode(LB_STATE.game, LB_STATE.mode); }
   function lbMemoryBest(mode) { try { return JSON.parse(localStorage.getItem('mindgarden_best_' + mode)); } catch (e) { return null; } }
-  function lbMemModeValid(mode) { return CH_LEVELS.indexOf(mode) >= 0 && memRecValid(lbMemoryBest(mode)); }
+  function lbMemModeValid(mode) { return CH_LEVELS.indexOf(mode) >= 0 && memRecValid(lbMemoryBest(mode), mode); }
   // v153: 짝 맞추기는 난이도별로 기록이 따로 저장돼요 — 목록 행은 '기록이 있는 난이도'를 골라 보여 줘 '기록 없음 + 상위 %'가 되지 않게 해요
   function lbMemModeFor(mode) {
     if (lbMemModeValid(mode)) return mode;
@@ -15517,7 +15578,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function lbBestText(id, mode) {
     if (id === 'memory') {
       const b = lbMemoryBest(CH_LEVELS.indexOf(mode) >= 0 ? mode : 'normal');
-      return memRecValid(b) ? L(b.moves + '수 · ', b.moves + ' moves · ', b.moves + '步 · ') + fmt(b.sec) : L('기록 없음', 'No record yet', '暂无记录');
+      return memRecValid(b, mode) ? L(b.moves + '수 · ', b.moves + ' moves · ', b.moves + '步 · ') + fmt(b.sec) : L('기록 없음', 'No record yet', '暂无记录');
     }
     return bestText(id);
   }
@@ -15534,7 +15595,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const meta = CH_META[gameId]; if (!meta) return null;
     if (gameId === 'memory') {
       const m = lbNormMode(gameId, mode);
-      const b = lbMemoryBest(m); if (!memRecValid(b)) return null;
+      const b = lbMemoryBest(m); if (!memRecValid(b, m)) return null;
       const ms = Math.round(Number(b.moves));
       if (ms < meta.min || ms > meta.max) return null;
       const bmv = getBenchMap()[gameId];
@@ -15543,17 +15604,18 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const b = getBestRec(gameId); if (!recValidFor(gameId, b)) return null;
     let s = null, t;
     switch (gameId) {
-      case 'touch': if ((b.stage || 0) >= 5 && recNum(b.sec)) { s = Math.round(b.sec * 10) / 10; t = s; } break;
-      case 'digits': if (b.span) s = Number(b.span); break;
-      case 'diff': if (b.stage) s = Number(b.stage); break;
-      case 'stroop': if (b.stage) s = Number(b.stage); break;
-      case 'seq': if (b.steps) s = Number(b.steps); break;
-      case 'words': if (b.stage && recNonNeg(b.hits)) { const prior = WORD_STAGES.slice(0, b.stage - 1).reduce((a, x) => a + x, 0); s = prior + Number(b.hits); } break; // v155: {stage:1, hits:0} → s 0 < min 1이라 도전장·순위표 대상에서는 빠지고, 허브 기록 표시('스테이지 1')에만 남아요 (결과 카드의 '한 개 이상 기억하면…' 안내와 같은 기준)
-      case 'calc': if (b.stage) s = Number(b.stage); break;
-      case 'speed': if (b.stage) s = Number(b.stage); break;
-      case 'trail': if ((b.stage || 0) >= TR_STAGES.length && recNum(b.sec)) { s = Math.round(b.sec * 10) / 10; t = s; } break;
-      case 'nback': if (b.stage) s = Number(b.stage); break;
-      case 'pattern': if (b.stage) s = Number(b.stage); break;
+      // v156: 단계·자리·횟수도 recNum(실제 양수 숫자)만 인정 — 문자열 stage("5")를 Number()로 강제변환해 읽지 않아요
+      case 'touch': if (recNum(b.stage) && b.stage >= 5 && recNum(b.sec)) { s = Math.round(b.sec * 10) / 10; t = s; } break;
+      case 'digits': if (recNum(b.span)) s = b.span; break;
+      case 'diff': if (recNum(b.stage)) s = b.stage; break;
+      case 'stroop': if (recNum(b.stage)) s = b.stage; break;
+      case 'seq': if (recNum(b.steps)) s = b.steps; break;
+      case 'words': if (recNum(b.stage) && b.stage <= WORD_STAGES.length && recNonNeg(b.hits)) { const prior = WORD_STAGES.slice(0, b.stage - 1).reduce((a, x) => a + x, 0); s = prior + b.hits; } break; // v155: {stage:1, hits:0} → s 0 < min 1이라 도전장·순위표 대상에서는 빠지고, 허브 기록 표시('스테이지 1')에만 남아요 (결과 카드의 '한 개 이상 기억하면…' 안내와 같은 기준)
+      case 'calc': if (recNum(b.stage)) s = b.stage; break;
+      case 'speed': if (recNum(b.stage)) s = b.stage; break;
+      case 'trail': if (recNum(b.stage) && b.stage >= TR_STAGES.length && recNum(b.sec)) { s = Math.round(b.sec * 10) / 10; t = s; } break;
+      case 'nback': if (recNum(b.stage)) s = b.stage; break;
+      case 'pattern': if (recNum(b.stage)) s = b.stage; break;
     }
     if (s == null || !isFinite(s) || s < meta.min || s > meta.max) return null;
     const bmv = getBenchMap()[gameId];
@@ -15950,7 +16012,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
           lbMedalHtml(rank) +
           '<span class="lb-row-name">' + esc(String(r.nickname || '')) + (me ? '<span class="lb-you">' + esc(L('나', 'Me', '我')) + '</span>' : '') + '</span>' +
           lbFlagHtml(r.lang) +
-          '<b class="lb-row-score">' + esc(chFmtScore(g, Number(r.score))) + '</b>' +
+          '<b class="lb-row-score">' + esc(chFmtScore(g, r.score)) + '</b>' +
         '</div>';
       }).join('') + '</div>';
       return;
