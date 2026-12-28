@@ -10173,10 +10173,22 @@
     if (!f2) { f2 = document.createElement('iframe'); f2.id = 'v157UrlF'; f2.style.border = '0'; f2.setAttribute('aria-hidden', 'true'); f2.title = 'v157 url frame'; document.body.appendChild(f2); }
     f2.style.width = (w || 390) + 'px'; f2.style.height = (h || 844) + 'px';
     seed(lang, extra, true);
+    // v157: iframe onload는 웹폰트가 늦게 떠 있으면 오래 걸려요 — 대신 앱 스크립트가 끝까지 초기화됐는지(STATS_ARMED)를 폴링해 바로 진행해요
     return new Promise(function (res, rej) {
-      var t = setTimeout(function () { rej(new Error('v157 load timeout: ' + url)); }, 25000);
-      f2.onload = function () { clearTimeout(t); setTimeout(function () { var W = f2.contentWindow; v157Hook(W); res(W); }, 480); };
+      var t0 = Date.now();
       f2.src = url;
+      (function poll() {
+        if (Date.now() - t0 > 15000) { rej(new Error('v157 load timeout: ' + url)); return; }
+        try {
+          var W = f2.contentWindow;
+          if (W && W.document && W.document.body && W.eval("typeof STATS_ARMED !== 'undefined' && STATS_ARMED === true")) {
+            v157Hook(W);
+            setTimeout(function () { res(W); }, 220);
+            return;
+          }
+        } catch (e) {}
+        setTimeout(poll, 70);
+      })();
     });
   }
   function v157ResState(W) {
