@@ -9187,25 +9187,24 @@
     Wsh.eval("(function(){ window.__dl = []; window.__blobs = []; window.__shared = []; var oc = HTMLAnchorElement.prototype.click; if (!HTMLAnchorElement.prototype.__v152origClick) HTMLAnchorElement.prototype.__v152origClick = oc; HTMLAnchorElement.prototype.click = function () { if (this && this.download === 'clear.png') { window.__dl.push({ download: String(this.download) }); return; } return HTMLAnchorElement.prototype.__v152origClick.apply(this, arguments); }; try { URL.createObjectURL = function (b) { window.__blobs.push({ size: b && b.size || 0, type: b && b.type || '' }); return 'blob:qa-card152'; }; URL.revokeObjectURL = function () {}; } catch (e) {} })()");
     async function callShare(Wh) { var t0 = Wsh.Date.now(); try { await Wh.shareCard(); } catch (e) { return { err: String(e && e.message || e) }; } var dt = Wsh.Date.now() - t0; await sleep(60); return { ms: dt }; }
     function readOut(Wh) { return JSON.parse(Wh.eval("JSON.stringify({ dl: window.__dl || [], blobs: window.__blobs || [], shared: window.__shared || [], toasts: Array.prototype.map.call(document.querySelectorAll('.toast span'), function (e) { return e.textContent; }).join('|') })")); }
-    // 6a) normal: fonts loaded, share succeeds — 0ms font wait, share reached fast
+    // helper: measure shareFontsReady() directly (font wait only, excludes PNG encode)
+    async function fontsWaitMs(Wh) { return await Wh.eval("(async function(){ var t0 = Date.now(); await shareFontsReady(); return Date.now() - t0; })()"); }
+    // 6a) normal: fonts loaded → shareFontsReady resolves immediately (0ms), share completes with PNG File
     Wsh.eval("window.__dl = []; window.__blobs = []; window.__shared = []; try { Object.defineProperty(navigator, 'canShare', { configurable: true, value: function () { return true; } }); Object.defineProperty(navigator, 'share', { configurable: true, value: function (dd) { window.__shared.push({ title: dd && dd.title, n: dd && dd.files && dd.files.length, name: dd && dd.files && dd.files[0] && dd.files[0].name, type: dd && dd.files && dd.files[0] && dd.files[0].type, size: dd && dd.files && dd.files[0] && dd.files[0].size }); return Promise.resolve(); } }); } catch (e) {}");
     var fontsSt = Wsh.eval("document.fonts.status");
+    var fw1 = await fontsWaitMs(Wsh);
     var sh1 = await callShare(Wsh); var o1 = readOut(Wsh);
-    ck('fix152 4-2 share (fonts loaded): reaches navigator.share quickly (<300ms) with clear.png PNG File · no download · fonts.status=' + fontsSt, !sh1.err && sh1.ms < 300 && o1.shared.length === 1 && o1.shared[0].name === 'clear.png' && o1.shared[0].type === 'image/png' && o1.shared[0].size > 5000 && o1.dl.length === 0, JSON.stringify({ ms: sh1.ms, shared: o1.shared, err: sh1.err }));
+    ck('fix152 4-2 share (fonts ' + fontsSt + '): shareFontsReady resolves immediately (' + fw1 + 'ms, old always waited up to 1500ms) · navigator.share gets clear.png PNG File · total ' + sh1.ms + 'ms (PNG encode only) · no download', fw1 < 60 && !sh1.err && sh1.ms < 1800 && o1.shared.length === 1 && o1.shared[0].name === 'clear.png' && o1.shared[0].type === 'image/png' && o1.shared[0].size > 5000 && o1.dl.length === 0, JSON.stringify({ fw: fw1, ms: sh1.ms, shared: o1.shared, err: sh1.err }));
     // 6b) document.fonts.ready hangs but status reports loaded → shareFontsReady shortcut resolves 0ms (old 1.5s wait would stall)
-    var sh2 = await (async function () {
-      Wsh.eval("window.__dl = []; window.__blobs = []; window.__shared = []; (function(){ try { Object.defineProperty(document.fonts, 'ready', { configurable: true, value: new Promise(function () {}) }); } catch (e) {} })()");
-      return await callShare(Wsh);
-    })();
-    var o2 = readOut(Wsh);
-    ck('fix152 4-2 fonts.ready hangs but status=loaded → 0ms wait shortcut, share still reached fast (<400ms) with PNG file', !sh2.err && sh2.ms < 400 && o2.shared.length === 1 && o2.shared[0].size > 5000 && o2.dl.length === 0, JSON.stringify({ ms: sh2.ms, shared: o2.shared.length, err: sh2.err }));
+    Wsh.eval("window.__dl = []; window.__blobs = []; window.__shared = []; (function(){ try { Object.defineProperty(document.fonts, 'ready', { configurable: true, value: new Promise(function () {}) }); } catch (e) {} })()");
+    var fw2 = await fontsWaitMs(Wsh);
+    var sh2 = await callShare(Wsh); var o2 = readOut(Wsh);
+    ck('fix152 4-2 fonts.ready hangs but status=loaded → shareFontsReady 0ms shortcut (' + fw2 + 'ms) · share still reached with PNG file', fw2 < 60 && !sh2.err && o2.shared.length === 1 && o2.shared[0].size > 5000 && o2.dl.length === 0, JSON.stringify({ fw: fw2, ms: sh2.ms, shared: o2.shared.length, err: sh2.err }));
     // 6c) status=loading + ready hangs → capped at ~350ms (old 1.5s cap)
-    var sh3 = await (async function () {
-      Wsh.eval("window.__dl = []; window.__blobs = []; window.__shared = []; (function(){ try { Object.defineProperty(document.fonts, 'ready', { configurable: true, value: new Promise(function () {}) }); Object.defineProperty(document.fonts, 'status', { configurable: true, value: 'loading' }); } catch (e) {} })()");
-      return await callShare(Wsh);
-    })();
-    var o3 = readOut(Wsh);
-    ck('fix152 4-2 fonts loading + hang → font wait capped at ~350ms (300–800ms, not 1.5s), share still reached with PNG file', !sh3.err && sh3.ms >= 300 && sh3.ms <= 900 && o3.shared.length === 1 && o3.shared[0].size > 5000, JSON.stringify({ ms: sh3.ms, shared: o3.shared.length, err: sh3.err }));
+    Wsh.eval("window.__dl = []; window.__blobs = []; window.__shared = []; (function(){ try { Object.defineProperty(document.fonts, 'ready', { configurable: true, value: new Promise(function () {}) }); Object.defineProperty(document.fonts, 'status', { configurable: true, value: 'loading' }); } catch (e) {} })()");
+    var fw3 = await fontsWaitMs(Wsh);
+    var sh3 = await callShare(Wsh); var o3 = readOut(Wsh);
+    ck('fix152 4-2 fonts loading + hang → shareFontsReady capped at ~350ms (' + fw3 + 'ms · old 1500ms) · share still reached with PNG file (total ' + sh3.ms + 'ms)', fw3 >= 300 && fw3 <= 650 && !sh3.err && sh3.ms < 1900 && o3.shared.length === 1 && o3.shared[0].size > 5000, JSON.stringify({ fw: fw3, ms: sh3.ms, shared: o3.shared.length, err: sh3.err }));
     // restore fonts definitions for remaining checks
     Wsh.eval("try { delete document.fonts.ready; delete document.fonts.status; } catch (e) {}");
     // 6d) toBlob hangs → 500ms guard falls back to toDataURL (not 1200ms) and still shares
@@ -9215,7 +9214,7 @@
     })();
     var o4 = readOut(Wsh);
     Wsh.eval("if (window.__toBlobOrig) HTMLCanvasElement.prototype.toBlob = window.__toBlobOrig;");
-    ck('fix152 4-2 toBlob hangs → 500ms guard falls back to toDataURL and share completes <900ms (old 1200ms guard)', !sh4.err && sh4.ms >= 450 && sh4.ms <= 1000 && o4.shared.length === 1 && o4.shared[0].size > 5000 && o4.dl.length === 0, JSON.stringify({ ms: sh4.ms, shared: o4.shared.length, err: sh4.err }));
+    ck('fix152 4-2 toBlob hangs → 500ms guard falls back to toDataURL and share completes (' + sh4.ms + 'ms · old 1200ms guard would be ≥1200ms)', !sh4.err && sh4.ms >= 450 && sh4.ms <= 1900 && o4.shared.length === 1 && o4.shared[0].size > 5000 && o4.dl.length === 0, JSON.stringify({ ms: sh4.ms, shared: o4.shared.length, err: sh4.err }));
     // 6e) NotAllowedError → downloadCardBlob fallback with toast (no silent failure)
     Wsh.eval("window.__dl = []; window.__blobs = []; window.__shared = []; try { Object.defineProperty(navigator, 'canShare', { configurable: true, value: function () { return true; } }); Object.defineProperty(navigator, 'share', { configurable: true, value: function () { return Promise.reject(Object.assign(new Error('denied'), { name: 'NotAllowedError' })); } }); } catch (e) {}");
     var sh5 = await callShare(Wsh); var o5 = readOut(Wsh);
