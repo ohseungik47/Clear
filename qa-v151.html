@@ -8863,7 +8863,8 @@
     var svr = JSON.parse(Wsv.eval("(function(){ var o = { corrupt: storeCorrupt, main: localStorage.getItem('mindgarden_v1'), bkCount: Object.keys(localStorage).filter(function(k){ return k.indexOf('mindgarden_v1_corrupt_') === 0; }).length, toast: Array.prototype.map.call(document.querySelectorAll('.toast span'), function (e) { return e.textContent; }).join('|'), title: (document.querySelector('#corruptBanner .cb-head b') || {}).textContent || '' }; Storage.prototype.setItem = window.__origSet; return JSON.stringify(o); })()"));
     ck('fix151 1-3 ensureCorruptBackupSaved: silent no-op backup write detected by readback → fresh blocked (K7 toast) · raw untouched · no backup key · title K8', svr.corrupt === true && svr.main === rawBad && svr.bkCount === 0 && svr.toast.indexOf(K9_7) >= 0 && svr.title.indexOf(K9_8) >= 0 && perr(Wsv).length === 0, JSON.stringify(svr).slice(0, 260));
     // boot with silently failing backup write (stub injected before app script)
-    var htmlStub = html.replace('<head>', '<head><script>(function(){var o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){ if(String(k).indexOf("mindgarden_v1_corrupt_")===0) return undefined; return o.call(this,k,v);};})();<\\/script>');
+    var stubCode = '<script>(function(){var o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){ if(String(k).indexOf("mindgarden_v1_corrupt_")===0) return undefined; return o.call(this,k,v);};})();<' + '/script>';
+    var htmlStub = html.replace('<head>', '<head>' + stubCode);
     var LSt = baseLS('ko', false, { theme: 'light' }); LSt.mindgarden_intro = '1'; LSt.brainfit_lang = 'ko'; LSt.ttoryeot_lang = 'ko'; LSt.mindgarden_v1 = rawBad;
     var Wsv2 = await v118LoadHtml(htmlStub, 'ko', LSt);
     await sleep(900);
@@ -8909,7 +8910,7 @@
     await sleep(80);
     var pb2 = JSON.parse(Wpb.eval("JSON.stringify({ calls: window.__calls.length })"));
     ck('fix151 1-7 PB auto-submit: local PB 7 not better than already-sent 9 → no submit even if this round was 8', pb2.calls === 0, JSON.stringify(pb2));
-    Wpb.eval("localStorage.setItem('mindgarden_lb_sent', JSON.stringify({ '테스터:memory:normal': 14 })); window.__calls = []; window.__pend = []; maybeSubmitPersonalBest('memory', { g: 'memory', s: 13, d: 'normal' });");
+    Wpb.eval("localStorage.setItem('mindgarden_lb_sent', JSON.stringify({ '테스터:memory:normal': 14 })); localStorage.removeItem('clear_lb_last_memory'); localStorage.removeItem('clear_lb_last_any'); localStorage.removeItem('clear_lb_last_digits'); localStorage.removeItem('clear_lb_hist'); window.__calls = []; window.__pend = []; maybeSubmitPersonalBest('memory', { g: 'memory', s: 13, d: 'normal' });");
     await sleep(80);
     var pb3 = JSON.parse(Wpb.eval("JSON.stringify({ calls: window.__calls.length, body: window.__calls[0] && window.__calls[0].body })"));
     var pb3b = pb3.body ? JSON.parse(pb3.body) : {};
