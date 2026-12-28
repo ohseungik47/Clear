@@ -9945,6 +9945,39 @@
     }
   }
   window.runV155LangNew = runV155LangNew;
+
+  // ============================================================ mode: p10dbg (diagnostic only, temporary QA)
+  async function runP10Dbg() {
+    var html = '';
+    try { html = await (await fetch('./index.html?qa155p=' + Date.now(), { cache: 'no-store' })).text(); } catch (e) {}
+    function perr(W) { try { return W.__perr || []; } catch (e) { return ['unreadable']; } }
+    var LS = baseLS('ko', false, { theme: 'light' });
+    LS.mindgarden_intro = '1'; LS.brainfit_lang = 'ko'; LS.ttoryeot_lang = 'ko';
+    var W = await v118LoadHtml(html, 'ko', LS);
+    await sleep(260);
+    try { W.eval("lbIsConfigured = function () { return false; };"); } catch (e) {}
+    var d = W.document;
+    W.eval("lbIsConfigured = function () { return false; }; localStorage.setItem('mindgarden_gb_touch', JSON.stringify({ stage: 5, sec: 999 })); openGames('touch');");
+    var t10 = Date.now(), taps = 0, misses = 0, wrongs = 0, trans = [];
+    var lastStage = -1;
+    while (Date.now() - t10 < 20000) {
+      if (d.querySelector('#gameResult .res-card')) break;
+      var stg = W.eval('schStage'), nxt = W.eval('schNext');
+      if (stg !== lastStage) { trans.push({ t: Date.now() - t10, stage: stg, next: nxt, cells: d.querySelectorAll('#schGrid .numcell').length }); lastStage = stg; }
+      var nxEl = d.getElementById('touchNext'); var nx = nxEl ? nxEl.textContent.trim() : '';
+      if (nx && nx !== '✓' && /^\d+$/.test(nx)) {
+        var cells = Array.prototype.slice.call(d.querySelectorAll('#schGrid .numcell'));
+        var hit = null; for (var z = 0; z < cells.length; z++) if (cells[z].textContent.trim() === nx && !cells[z].disabled) { hit = cells[z]; break; }
+        if (hit) { var before = nxt; hit.click(); taps++; await sleep(14); var after = W.eval('schNext'); if (after === before && !(W.eval('schStage') !== stg)) { misses++; if (misses < 6) trans.push({ miss: true, stage: stg, nx: nx, next: after, cls: hit.className }); } continue; }
+        else { misses++; if (misses < 8) trans.push({ nohit: true, stage: stg, nx: nx, cells: cells.length, enabled: cells.filter(function(c){return !c.disabled;}).length }); }
+      }
+      await sleep(28);
+    }
+    await sleep(900);
+    var out = JSON.parse(W.eval("JSON.stringify({ res: !!document.querySelector('#gameResult .res-card'), stage: schStage, next: schNext, best: JSON.parse(localStorage.getItem('mindgarden_gb_touch') || '{}'), err: window.__perr || [] })"));
+    ck('p10dbg touch run: finished=' + out.res + ' stage=' + out.stage + ' next=' + out.next + ' taps=' + taps + ' misses=' + misses + ' best=' + JSON.stringify(out.best) + ' trans=' + JSON.stringify(trans).slice(0, 700), out.res === true && out.best.sec < 999, JSON.stringify(out).slice(0, 500));
+  }
+  window.runP10Dbg = runP10Dbg;
   function ET(s) { try { return Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(String(s))).length; } catch (e) { return -1; } }
 
   // ------------------------------------------------------------ shareShot (crisp share card screenshots)
@@ -11244,6 +11277,7 @@
       else if (mode === 'v154langnew') { await runV154LangNew(); finish('v154langnew'); }
       else if (mode === 'v155new') { await runV155New(); finish('v155new'); }
       else if (mode === 'v155langnew') { await runV155LangNew(); finish('v155langnew'); }
+      else if (mode === 'p10dbg') { await runP10Dbg(); finish('p10dbg'); }
       else if (mode === 'shareShot') { await runShareShotV154(); }
       else if (mode === 'corruptShot') { await runCorruptShotV154(); }
       else if (mode === 'shareCard') { await runShareCard154(); finish('shareCard'); }
