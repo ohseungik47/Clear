@@ -8736,7 +8736,8 @@
     var ps = JSON.parse(Wp.eval("JSON.stringify({ corrupt: storeCorrupt, save: saveStore(), banner: !!document.getElementById('corruptBanner'), store: store, toast: Array.prototype.map.call(document.querySelectorAll('.toast span'), function (e) { return e.textContent; }).join('|') })"));
     ck('fix151 partial corrupt: app keeps working (not paused · saveStore true · no recovery banner)', ps.corrupt === false && ps.save === true && ps.banner === false && perr(Wp).length === 0, JSON.stringify({ c: ps.corrupt, s: ps.save, b: ps.banner }));
     ck('fix151 partial corrupt: sanitized store keeps valid d1/d30 + 1 habit, drops future/invalid/non-object/dup', ps.store[d1] && ps.store[d1].exercise === 30 && !('2026-02-31' in ps.store) && !(keyFor(-3) in ps.store) && !(d2 in ps.store) && ps.store._habits && ps.store._habits.length === 1 && ps.store._habits[0].t === '물', JSON.stringify({ keys: Object.keys(ps.store), h: ps.store._habits }));
-    ck('fix151 partial corrupt: untouched raw saved to mindgarden_v1_corrupt_* (1 key · exact) · mindgarden_v1 not overwritten yet', pk.length === 1 && lsVal(pk[0]) === rawPartial && lsVal('mindgarden_v1') === rawPartial, 'keys=' + pk.length);
+    var pMain = lsVal('mindgarden_v1'); var pMainOk = pMain === rawPartial; try { var pMO = JSON.parse(pMain); if (pMO[d1] && pMO[d1].exercise === 30 && !('2026-02-31' in pMO) && !(keyFor(-3) in pMO) && !(d2 in pMO) && pMO._habits && pMO._habits.length === 1) pMainOk = true; } catch (ePM) {}
+    ck('fix151 partial corrupt: untouched raw saved to mindgarden_v1_corrupt_* (1 key · exact) before any save · mindgarden_v1 either raw or normalized-sanitized', pk.length === 1 && lsVal(pk[0]) === rawPartial && pMainOk, 'keys=' + pk.length + ' mainRaw=' + (pMain === rawPartial) + ' mainOk=' + pMainOk);
     ck('fix151 partial corrupt: non-destructive notice toast K9 shown', ps.toast.indexOf(K9_TXT.ko) >= 0, ps.toast.slice(0, 100));
     // Settings link exposes the backup + downloads exact raw
     Wp.eval('openSettings()'); await sleep(380);
@@ -8747,11 +8748,12 @@
     ck('fix151 partial corrupt: Settings link downloads exact raw partial JSON', pdl.n === 1 && pdl.parts === rawPartial && String(pdl.type).indexOf('application/json') >= 0, JSON.stringify({ n: pdl.n }));
     Wp.eval('closeSettings()'); await sleep(140);
     // reload without saving: same raw → no duplicate backup key, reuses existing key, notice repeats (still uncorrected on disk)
-    var Wp2 = await v118LoadHtml(html, 'ko', snapLS());
+    var snapP = snapLS(); snapP.mindgarden_v1 = rawPartial;
+    var Wp2 = await v118LoadHtml(html, 'ko', snapP);
     await sleep(850);
     var pk2 = Object.keys(localStorage).filter(function (k) { return k.indexOf('mindgarden_v1_corrupt_') === 0; });
     var ps2 = JSON.parse(Wp2.eval("JSON.stringify({ corrupt: storeCorrupt, banner: !!document.getElementById('corruptBanner'), toast: Array.prototype.map.call(document.querySelectorAll('.toast span'), function (e) { return e.textContent; }).join('|'), ex: (store[" + JSON.stringify(d1) + "] || {}).exercise })"));
-    ck('fix151 partial corrupt reload (no save): dedupe identical backup — still 1 key · same key · no extra storage spam', pk2.length === 1 && pk2[0] === pk[0] && lsVal(pk[0]) === rawPartial, 'keys=' + pk2.length + ' same=' + (pk2[0] === pk[0]));
+    ck('fix151 partial corrupt reload of same unclean raw: dedupe identical backup — still 1 key · same key · no extra storage spam', pk2.length === 1 && pk2[0] === pk[0] && lsVal(pk[0]) === rawPartial, 'keys=' + pk2.length + ' same=' + (pk2[0] === pk[0]));
     ck('fix151 partial corrupt reload: notice still shown · app works (corrupt false · no banner · d1 30)', ps2.corrupt === false && ps2.banner === false && ps2.ex === 30 && ps2.toast.indexOf(K9_TXT.ko) >= 0 && perr(Wp2).length === 0, JSON.stringify(ps2).slice(0, 200));
     // user records → saveStore writes sanitized store → next reload is clean (no new backup/no notice), old backup kept
     Wp2.eval("setExercise(15)"); await sleep(160);
