@@ -10168,30 +10168,50 @@
       var oe = W.console.error; W.console.error = function () { window.__qerr.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 200)); oe.apply(W.console, arguments); };
     } catch (e) {}
   }
+  // v157: index.html은 SW 캐시-퍼스트(no query)로 한 번만 받아요 — 큰 파일을 매번 네트워크에서 받으면 이 환경에서 느려요
+  var __v157HtmlP = null;
+  function v157HtmlInner() {
+    if (__v157HtmlP) return __v157HtmlP;
+    __v157HtmlP = (async function () {
+      var h1 = '';
+      try { var r = await fetch('./index.html', { cache: 'no-store' }); if (r && r.ok) h1 = await r.text(); } catch (e) {}
+      if (h1 && h1.length > 500000 && h1.indexOf('digitsBestBefore') >= 0) return h1;
+      try { var r2 = await fetch('./index.html?qa157=' + Date.now(), { cache: 'no-store' }); if (r2 && r2.ok) { var h2 = await r2.text(); if (h2 && h2.length > 500000) return h2; } } catch (e2) {}
+      return h1;
+    })();
+    return __v157HtmlP;
+  }
+  // v157: URL 퍼징(?ch= · #hash)도 srcdoc + history.replaceState로 실제 주소를 만들어 돌려요 — 네트워크 왕복 없이 같은 코드 경로(location.search·hash)를 씁니다
   function v157LoadUrl(url, w, h, lang, extra) {
     var f2 = document.getElementById('v157UrlF');
     if (!f2) { f2 = document.createElement('iframe'); f2.id = 'v157UrlF'; f2.style.border = '0'; f2.setAttribute('aria-hidden', 'true'); f2.title = 'v157 url frame'; document.body.appendChild(f2); }
     f2.style.width = (w || 390) + 'px'; f2.style.height = (h || 844) + 'px';
     seed(lang, extra, true);
-    // v157: iframe onload는 웹폰트가 늦게 떠 있으면 오래 걸려요 — 대신 앱 스크립트가 끝까지 초기화됐는지(STATS_ARMED)를 폴링해 바로 진행해요
-    var oldDoc = null;
-    try { oldDoc = f2.contentWindow.document; } catch (e0) {}
-    return new Promise(function (res, rej) {
-      var t0 = Date.now();
-      f2.src = url;
-      (function poll() {
-        if (Date.now() - t0 > 30000) { rej(new Error('v157 load timeout: ' + url)); return; }
-        try {
-          var W = f2.contentWindow;
-          // v157: 새 문서가 실제로 커밋된 뒤에만 판단해요 (이전 페이지의 STATS_ARMED를 새 로드로 착각하지 않게)
-          if (W && W.document && W.document !== oldDoc && W.document.body && W.eval("typeof STATS_ARMED !== 'undefined' && STATS_ARMED === true")) {
-            v157Hook(W);
-            setTimeout(function () { res(W); }, 220);
-            return;
-          }
-        } catch (e) {}
-        setTimeout(poll, 70);
-      })();
+    var qi = url.indexOf('?'), hi = url.indexOf('#');
+    var search = qi >= 0 ? url.slice(qi, (hi > qi) ? hi : undefined) : '';
+    var hash = hi >= 0 ? url.slice(hi) : '';
+    var full = new URL('./index.html' + search + hash, location.href).href;
+    return v157HtmlInner().then(function (html) {
+      var inject = '<head><script>window.__perr=[];window.addEventListener("error",function(e){if(e&&e.message)window.__perr.push(String(e.message));});window.addEventListener("unhandledrejection",function(e){window.__perr.push("rej:"+String((e.reason&&e.reason.message)||e.reason));});<\/script><script>(function(){try{history.replaceState(null,"",' + JSON.stringify(full) + ');}catch(e){window.__srErr=String(e);}})();<\/script>';
+      var safe = html.replace('<head>', inject);
+      var oldDoc = null;
+      try { oldDoc = f2.contentWindow.document; } catch (e0) {}
+      return new Promise(function (res, rej) {
+        var t0 = Date.now();
+        f2.srcdoc = safe;
+        (function poll() {
+          if (Date.now() - t0 > 25000) { rej(new Error('v157 load timeout: ' + url)); return; }
+          try {
+            var W = f2.contentWindow;
+            if (W && W.document && W.document !== oldDoc && W.document.body && W.eval("typeof STATS_ARMED !== 'undefined' && STATS_ARMED === true")) {
+              v157Hook(W);
+              setTimeout(function () { res(W); }, 200);
+              return;
+            }
+          } catch (e) {}
+          setTimeout(poll, 60);
+        })();
+      });
     });
   }
   function v157ResState(W) {
@@ -10200,7 +10220,7 @@
 
   async function runV157Fuzz() {
     var html = '';
-    try { html = await (await fetch('./index.html?qa157=' + Date.now(), { cache: 'no-store' })).text(); } catch (e) {}
+    try { html = await v157HtmlInner(); } catch (e) {}
     if (!html || html.length < 500000) { ck('v157fuzz: could not fetch index.html', false, 'len=' + html.length); return; }
     function perr(W) { try { return W.__perr || []; } catch (e) { return ['unreadable']; } }
     var W0 = await v118LoadHtml(html, 'ko', Object.assign(baseLS('ko', false, { theme: 'light' }), { mindgarden_intro: '1' }));
@@ -10434,7 +10454,7 @@
 
   async function runV157Life() {
     var html = '';
-    try { html = await (await fetch('./index.html?qa157L=' + Date.now(), { cache: 'no-store' })).text(); } catch (e) {}
+    try { html = await v157HtmlInner(); } catch (e) {}
     if (!html || html.length < 500000) { ck('v157life: could not fetch index.html', false, 'len=' + html.length); return; }
     function perr(W) { try { return W.__perr || []; } catch (e) { return ['unreadable']; } }
     async function boot(extra, lang, opt) {
@@ -10688,7 +10708,7 @@
   async function runV157Lang() {
     // L3) result card long languages at 320×568 triple and 390×844 dark/light · L4) pt (and long langs) 320×568 triple hub spotlight
     var html = '';
-    try { html = await (await fetch('./index.html?qa157G=' + Date.now(), { cache: 'no-store' })).text(); } catch (e) {}
+    try { html = await v157HtmlInner(); } catch (e) {}
     if (!html || html.length < 500000) { ck('v157lang: could not fetch index.html', false, 'len=' + html.length); return; }
     function perr(W) { try { return W.__perr || []; } catch (e) { return ['unreadable']; } }
     function J(W, code) { return JSON.parse(W.eval('JSON.stringify(' + code + ')')); }
