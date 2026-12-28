@@ -9389,7 +9389,7 @@
     WT1.frameElement.style.width = '320px'; WT1.frameElement.style.height = '568px'; await sleep(260);
     WT1.eval("resetAllAsk();"); await sleep(520);
     var t2 = wrapMeasure(WT1);
-    ck('v154 T2 320 ko toast: ' + t2.n + ' line(s) [' + t2.lines.join(' / ') + '] · break at spaces only · fits in 320 · 2 lines max', t2.n >= 1 && t2.n <= 2 && t2.joined === t2.orig && t2.wb === 'keep-all' && t2.left >= 0 && t2.right <= 320 + 0.5 && t2.spOver <= 1 && t2.docOver <= 1, JSON.stringify(t2).slice(0, 320));
+    ck('v154 T2 320 ko toast: ' + t2.n + ' line(s) [' + t2.lines.join(' / ') + '] · break at spaces only · fits in 320 with >=5px side margin · 2 lines max', t2.n >= 1 && t2.n <= 2 && t2.joined === t2.orig && t2.wb === 'keep-all' && t2.left >= 5 && t2.right <= 320 - 5 && t2.spOver <= 1 && t2.docOver <= 1, JSON.stringify(t2).slice(0, 320));
     WT1.eval("disarmResetAll();"); await sleep(40);
     ck('v154 T1-T2: no errors', perr(WT1).length === 0, JSON.stringify(perr(WT1)).slice(0, 200));
     // 320x568 triple (easy + large + dark)
@@ -9397,8 +9397,14 @@
     WT3.frameElement.style.width = '320px'; WT3.frameElement.style.height = '568px'; await sleep(200);
     WT3.eval("resetAllAsk();"); await sleep(520);
     var t3 = wrapMeasure(WT3);
-    ck('v154 T3 320x568 triple (easy+large+dark) ko toast: ' + t3.n + ' line(s) [' + t3.lines.join(' / ') + '] · break at spaces only · fits 320 · 2 lines max · font ' + t3.fs, t3.n >= 1 && t3.n <= 2 && t3.joined === t3.orig && t3.left >= 0 && t3.right <= 320 + 0.5 && t3.spOver <= 1 && t3.docOver <= 1, JSON.stringify(t3).slice(0, 320));
+    ck('v154 T3 320x568 triple (easy+large+dark) ko toast: ' + t3.n + ' line(s) [' + t3.lines.join(' / ') + '] · break at spaces only · fits 320 with >=5px side margin · 2 lines max · font ' + t3.fs, t3.n >= 1 && t3.n <= 2 && t3.joined === t3.orig && t3.left >= 5 && t3.right <= 320 - 5 && t3.spOver <= 1 && t3.docOver <= 1, JSON.stringify(t3).slice(0, 320));
     ck('v154 T3: no errors', perr(WT3).length === 0, JSON.stringify(perr(WT3)).slice(0, 200));
+    // 390 with a longer Korean message (2-line balanced wrap, no mid-word split)
+    var WT4 = await boot({});
+    WT4.eval("toast('한 번 더 누르면 현재 기록이 백업 내용으로 바뀌어요.');"); await sleep(520);
+    var t5k = wrapMeasure(WT4);
+    ck('v154 T5 390 ko long toast "한 번 더 누르면 현재 기록이 백업 내용으로 바뀌어요.": ' + t5k.n + ' line(s) [' + t5k.lines.join(' / ') + '] · 2-line balanced wrap · break at spaces only (no mid-word split with keep-all)', t5k.n === 2 && t5k.joined === t5k.orig && t5k.wb === 'keep-all' && t5k.left >= 5 && t5k.right <= 390 - 5 && t5k.spOver <= 1 && t5k.docOver <= 1, JSON.stringify(t5k).slice(0, 320));
+    ck('v154 T5: no errors', perr(WT4).length === 0, JSON.stringify(perr(WT4)).slice(0, 200));
     // en at 390 and 320
     var WTE = await boot({}, 'en');
     WTE.frameElement.style.width = '390px'; await sleep(160);
@@ -9408,10 +9414,10 @@
     WTE.frameElement.style.width = '320px'; await sleep(240);
     WTE.eval("resetAllAsk();"); await sleep(520);
     var t5 = wrapMeasure(WTE);
-    ck('v154 T4 en toast "Tap again to delete all records": 390 → ' + t4.n + ' line(s) [' + t4.lines.join(' / ') + '] · 320 → ' + t5.n + ' line(s) [' + t5.lines.join(' / ') + '] · breaks at word boundaries (joined === original) · 2 lines max · fits', t4.txt === 'Tap again to delete all records' && t4.n <= 2 && t4.joined === t4.orig && t5.n <= 2 && t5.joined === t5.orig && t5.right <= 320 + 0.5 && t5.left >= 0 && t4.spOver <= 1 && t5.spOver <= 1, JSON.stringify({ a: t4, b: t5 }).slice(0, 360));
+    ck('v154 T4 en toast "Tap again to delete all records": 390 → ' + t4.n + ' line(s) [' + t4.lines.join(' / ') + '] · 320 → ' + t5.n + ' line(s) [' + t5.lines.join(' / ') + '] · breaks at word boundaries (joined === original) · 2 lines max · fits with >=5px margin', t4.txt === 'Tap again to delete all records' && t4.n <= 2 && t4.joined === t4.orig && t5.n <= 2 && t5.joined === t5.orig && t5.right <= 320 - 5 && t5.left >= 5 && t4.spOver <= 1 && t5.spOver <= 1, JSON.stringify({ a: t4, b: t5 }).slice(0, 360));
     ck('v154 T4: no errors', perr(WTE).length === 0, JSON.stringify(perr(WTE)).slice(0, 200));
 
-    ck('v154: no uncaught page errors across all boots', [W1, W2, W3, W4, W5, W5b, W6, WA, WD, WT1, WT3, WTE].every(function (W) { return perr(W).length === 0; }), JSON.stringify([W1, W2, W3, W4, W5, W5b, W6, WA, WD, WT1, WT3, WTE].map(perr)).slice(0, 300));
+    ck('v154: no uncaught page errors across all boots', [W1, W2, W3, W4, W5, W5b, W6, WA, WD, WT1, WT3, WT4, WTE].every(function (W) { return perr(W).length === 0; }), JSON.stringify([W1, W2, W3, W4, W5, W5b, W6, WA, WD, WT1, WT3, WT4, WTE].map(perr)).slice(0, 300));
   }
   window.runV154New = runV154New;
 
