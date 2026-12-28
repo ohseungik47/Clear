@@ -10181,37 +10181,30 @@
     })();
     return __v157HtmlP;
   }
-  // v157: URL 퍼징(?ch= · #hash)도 srcdoc + history.replaceState로 실제 주소를 만들어 돌려요 — 네트워크 왕복 없이 같은 코드 경로(location.search·hash)를 씁니다
+  // v157: URL 퍼징(?ch= · #hash)은 실제 내비게이션으로 확인해요 — srcdoc의 about:srcdoc 문서에서는 history.replaceState가 SecurityError라 주소를 흉내낼 수 없어요.
+  //       대신 새 문서가 커밋됐는지(oldDoc)와 앱 초기화 완료(STATS_ARMED)를 폴링해 readyState(=웹폰트 대기)와 무관하게 진행하고, 느린 회선을 위해 60초까지 기다려요.
   function v157LoadUrl(url, w, h, lang, extra) {
     var f2 = document.getElementById('v157UrlF');
     if (!f2) { f2 = document.createElement('iframe'); f2.id = 'v157UrlF'; f2.style.border = '0'; f2.setAttribute('aria-hidden', 'true'); f2.title = 'v157 url frame'; document.body.appendChild(f2); }
     f2.style.width = (w || 390) + 'px'; f2.style.height = (h || 844) + 'px';
     seed(lang, extra, true);
-    var qi = url.indexOf('?'), hi = url.indexOf('#');
-    var search = qi >= 0 ? url.slice(qi, (hi > qi) ? hi : undefined) : '';
-    var hash = hi >= 0 ? url.slice(hi) : '';
-    var full = new URL('./index.html' + search + hash, location.href).href;
-    return v157HtmlInner().then(function (html) {
-      var inject = '<head><script>window.__perr=[];window.addEventListener("error",function(e){if(e&&e.message)window.__perr.push(String(e.message));});window.addEventListener("unhandledrejection",function(e){window.__perr.push("rej:"+String((e.reason&&e.reason.message)||e.reason));});<\/script><script>(function(){try{history.replaceState(null,"",' + JSON.stringify(full) + ');}catch(e){window.__srErr=String(e);}})();<\/script>';
-      var safe = html.replace('<head>', inject);
-      var oldDoc = null;
-      try { oldDoc = f2.contentWindow.document; } catch (e0) {}
-      return new Promise(function (res, rej) {
-        var t0 = Date.now();
-        f2.srcdoc = safe;
-        (function poll() {
-          if (Date.now() - t0 > 25000) { rej(new Error('v157 load timeout: ' + url)); return; }
-          try {
-            var W = f2.contentWindow;
-            if (W && W.document && W.document !== oldDoc && W.document.body && W.eval("typeof STATS_ARMED !== 'undefined' && STATS_ARMED === true")) {
-              v157Hook(W);
-              setTimeout(function () { res(W); }, 200);
-              return;
-            }
-          } catch (e) {}
-          setTimeout(poll, 60);
-        })();
-      });
+    var oldDoc = null;
+    try { oldDoc = f2.contentWindow.document; } catch (e0) {}
+    return new Promise(function (res, rej) {
+      var t0 = Date.now();
+      f2.src = url;
+      (function poll() {
+        if (Date.now() - t0 > 60000) { rej(new Error('v157 load timeout: ' + url)); return; }
+        try {
+          var W = f2.contentWindow;
+          if (W && W.document && W.document !== oldDoc && W.document.body && W.eval("typeof STATS_ARMED !== 'undefined' && STATS_ARMED === true")) {
+            v157Hook(W);
+            setTimeout(function () { res(W); }, 220);
+            return;
+          }
+        } catch (e) {}
+        setTimeout(poll, 90);
+      })();
     });
   }
   function v157ResState(W) {
@@ -10423,7 +10416,7 @@
       var tv = tVars[ti] === 'now' ? String(Date.now() - 125000) : tVars[ti];
       fh.eval("localStorage.setItem('mindgarden_timer', " + JSON.stringify(tv) + "); renderTimer();");
       var tr = v157J(fh, "(function(){ var b = document.getElementById('tmBtn'); return { txt: b.textContent.replace(/\\s+/g, ' ').slice(0, 60), on: b.classList.contains('on') }; })()");
-      if (tv === 'now') { if (!/운동 중 2:05/.test(tr.txt) || tr.on !== true) tvBad.push(ti + ':' + JSON.stringify(tr)); }
+      if (tVars[ti] === 'now') { if (!/운동 중 2:05/.test(tr.txt) || tr.on !== true) tvBad.push(ti + ':' + JSON.stringify(tr)); }
       else if (tr.on !== false || /NaN|Infinity|-\d+:-?\d+|운동 중/.test(tr.txt)) tvBad.push(ti + ':' + JSON.stringify(tr));
     }
     ck('v157fuzz F5 timer variants (NaN/-5/0/1e999/tag/abc/1e23/Infinity): none treated as running, label has no NaN/Infinity/negative · real timestamp 125s ago shows "운동 중 2:05"', tvBad.length === 0, tvBad.slice(0, 3).join(' || ').slice(0, 300));
