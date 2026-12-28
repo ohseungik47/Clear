@@ -9389,7 +9389,7 @@
     WT1.frameElement.style.width = '320px'; WT1.frameElement.style.height = '568px'; await sleep(260);
     WT1.eval("resetAllAsk();"); await sleep(520);
     var t2 = wrapMeasure(WT1);
-    ck('v154 T2 320 ko toast: ' + t2.n + ' line(s) [' + t2.lines.join(' / ') + '] · break at spaces only · fits in 320 with >=5px side margin · 2 lines max', t2.n >= 1 && t2.n <= 2 && t2.joined === t2.orig && t2.wb === 'keep-all' && t2.left >= 5 && t2.right <= 320 - 5 && t2.spOver <= 1 && t2.docOver <= 1, JSON.stringify(t2).slice(0, 320));
+    ck('v154 T2 320 ko toast: ' + t2.n + ' line(s) [' + t2.lines.join(' / ') + '] · 2-line balanced wrap · break at spaces only · fits in 320 with >=5px side margin', t2.n === 2 && t2.joined === t2.orig && t2.wb === 'keep-all' && t2.left >= 5 && t2.right <= 320 - 5 && t2.spOver <= 1 && t2.docOver <= 1, JSON.stringify(t2).slice(0, 320));
     WT1.eval("disarmResetAll();"); await sleep(40);
     ck('v154 T1-T2: no errors', perr(WT1).length === 0, JSON.stringify(perr(WT1)).slice(0, 200));
     // 320x568 triple (easy + large + dark)
@@ -9397,7 +9397,7 @@
     WT3.frameElement.style.width = '320px'; WT3.frameElement.style.height = '568px'; await sleep(200);
     WT3.eval("resetAllAsk();"); await sleep(520);
     var t3 = wrapMeasure(WT3);
-    ck('v154 T3 320x568 triple (easy+large+dark) ko toast: ' + t3.n + ' line(s) [' + t3.lines.join(' / ') + '] · break at spaces only · fits 320 with >=5px side margin · 2 lines max · font ' + t3.fs, t3.n >= 1 && t3.n <= 2 && t3.joined === t3.orig && t3.left >= 5 && t3.right <= 320 - 5 && t3.spOver <= 1 && t3.docOver <= 1, JSON.stringify(t3).slice(0, 320));
+    ck('v154 T3 320x568 triple (easy+large+dark) ko toast: ' + t3.n + ' line(s) [' + t3.lines.join(' / ') + '] · 2-line balanced wrap · break at spaces only · fits 320 with >=5px side margin · font ' + t3.fs, t3.n === 2 && t3.joined === t3.orig && t3.left >= 5 && t3.right <= 320 - 5 && t3.spOver <= 1 && t3.docOver <= 1, JSON.stringify(t3).slice(0, 320));
     ck('v154 T3: no errors', perr(WT3).length === 0, JSON.stringify(perr(WT3)).slice(0, 200));
     // 390 with a longer Korean message (2-line balanced wrap, no mid-word split)
     var WT4 = await boot({});
