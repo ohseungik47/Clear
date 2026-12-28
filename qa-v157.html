@@ -10601,7 +10601,7 @@
     WR.eval("openGames('digits');"); await sleep(140);
     await digitsRoundDo(WR, false); await waitRes(WR); // fail 3-digit remembering 2 vs best 5
     var rd2 = v157ResState(WR), rd2b = getRec(WR, 'mindgarden_gb_digits');
-    chkRec('digits worse (2 vs 5): no badge, no note, record unchanged {span:5}, PB hint "최고 기록까지 3자리!"', rd2.newB === false && rd2.note === '' && JSON.parse(rd2b).span === 5 && rd2.pb.indexOf('3') >= 0 && rd2.pbCls.indexOf('near') >= 0, JSON.stringify({ r: rd2, b: rd2b }).slice(0, 200));
+    chkRec('digits worse (2 vs 5): no badge, no note, no PB line (far below best), record unchanged {span:5}', rd2.newB === false && rd2.note === '' && rd2.pb === '' && JSON.parse(rd2b).span === 5 && JSON.parse(rd2b).stage === 3, JSON.stringify({ r: rd2, b: rd2b }).slice(0, 200));
     setRec(WR, 'mindgarden_gb_digits', JSON.stringify({ span: 3, stage: 1 }));
     WR.eval("openGames('digits');"); await sleep(140);
     await digitsRoundDo(WR, true); // pass 3 → span max(3,3)=3
@@ -10626,7 +10626,7 @@
     for (var w3 = 0; w3 < 40 && !WR.eval("!!document.getElementById('wOk')"); w3++) await sleep(40);
     WR.eval("(function(){ var cs = document.querySelectorAll('#wGrid .wcell'); if (cs.length) cs[0].click(); document.getElementById('wOk').click(); })()"); await waitRes(WR);
     var rw2 = v157ResState(WR), rw2b = getRec(WR, 'mindgarden_gb_words');
-    chkRec('words worse (fail stage 1 vs best stage 5): no badge, no first-record note, record unchanged stage 5', rw2.newB === false && rw2.note.indexOf('첫 기록') < 0 && rw2.pb.indexOf('5') >= 0 && JSON.parse(rw2b).stage === 5, JSON.stringify({ r: rw2, b: rw2b }).slice(0, 240));
+    chkRec('words worse (fail stage 1 with 1/4 vs best stage 5): no badge, no first-record note, no PB line (far below best), record unchanged stage 5', rw2.newB === false && rw2.note.indexOf('첫 기록') < 0 && rw2.pb === '' && JSON.parse(rw2b).stage === 5 && JSON.parse(rw2b).hits === 12, JSON.stringify({ r: rw2, b: rw2b }).slice(0, 240));
 
     // trail (real taps through 3 stages; final stage saved by finishTrail)
     async function trailRun(W2, sec) {
@@ -10714,7 +10714,7 @@
     setRec(WR, 'mindgarden_gb_touch', JSON.stringify({ stage: 5, sec: 60 }));
     await touchRun(WR, 30, 5);
     var rto3 = v157ResState(WR), rto3b = getRec(WR, 'mindgarden_gb_touch');
-    chkRec('touch 5/5 faster (30s vs 60s): 새 기록 badge + PB time 30 + best sec~30', rto3.newB === true && rto3.pb.indexOf('30') >= 0 && rto3.pbCls.indexOf('new') >= 0 && JSON.parse(rto3b).sec >= 29.5 && JSON.parse(rto3b).sec <= 32, JSON.stringify({ r: rto3, b: rto3b }).slice(0, 240));
+    chkRec('touch 5/5 faster (30.2s vs 60s): 새 기록 badge + PB "최고 기록보다 29.8초 빨라요!" + best sec~30', rto3.newB === true && /빨라요/.test(rto3.pb) && rto3.pbCls.indexOf('new') >= 0 && JSON.parse(rto3b).sec >= 29.5 && JSON.parse(rto3b).sec <= 32, JSON.stringify({ r: rto3, b: rto3b }).slice(0, 240));
     setRec(WR, 'mindgarden_gb_touch', JSON.stringify({ stage: 5, sec: 0.5 }));
     await touchRun(WR, 30, 5);
     var rto4 = v157ResState(WR), rto4b = getRec(WR, 'mindgarden_gb_touch');
