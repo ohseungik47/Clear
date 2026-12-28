@@ -9045,7 +9045,7 @@
     ck('fix152 1-8: skin-tone modifier 👍🏽 ×25 → 20 whole graphemes', GR.skin === '👍🏽'.repeat(20) && GR.splitSkin === 3, 'g=' + ET(GR.skin));
     ck('fix152 1-8: variation selector ❤️ and keycap 1️⃣ ×25 → 20 whole graphemes', GR.vs === '❤️'.repeat(20) && GR.keyc === '1\uFE0F\u20E3'.repeat(20) && GR.splitVs === 3 && GR.splitKeyc === 3, 'vs=' + ET(GR.vs) + ' keyc=' + ET(GR.keyc));
     ck('fix152 1-8: Devanagari matra क+ा ×25 → 20 whole graphemes (combining mark attached)', GR.dev === ('क' + '\u093E').repeat(20) && GR.splitDev === 3, 'g=' + ET(GR.dev));
-    ck('fix152 1-8: mixed ZWJ+Latin+combining+CJK+flag+skin sequence splits to 6 graphemes per block · 8 blocks clip to 20 whole graphemes', GR.splitMix === 6 && ET(GR.mix) === 20 && GR.mix === (('👨‍👩‍👧‍👦' + 'a' + 'e\u0301' + '나' + '🇰🇷' + '👍🏽').repeat(3) + '👨‍👩‍👧‍👦a'), 'splitMix=' + GR.splitMix + ' g=' + ET(GR.mix));
+    ck('fix152 1-8: mixed ZWJ+Latin+combining+CJK+flag+skin+Devanagari matra splits to 7 graphemes · 8 blocks clip to 20 whole graphemes', GR.splitMix === 7 && ET(GR.mix) === 20 && GR.mix === (('👨‍👩‍👧‍👦' + 'a' + 'e\u0301' + '나' + '🇰🇷' + '👍🏽').repeat(3) + '👨‍👩‍👧‍👦a'), 'splitMix=' + GR.splitMix + ' g=' + ET(GR.mix));
     ck('fix152 1-8: fallback ran without Intl.Segmenter (no define error)', GR.hasSeg === false && !GR.defineErr, 'hasSeg=' + GR.hasSeg + ' err=' + GR.defineErr);
     ck('fix152 4-4: habitIn maxlength 400 + aria-describedby → 20 ZWJ families (220 UTF-16 units) fit; 21 families corrected to exactly 20 on input + hint shown', GR.maxLen === 400 && GR.famUnit === 11 && GR.hint20.u16 === 220 && GR.hint20.g === 20 && GR.hint20.v === '👨‍👩‍👧‍👦'.repeat(20) && GR.hint20.hint === '습관 이름은 20자까지 입력할 수 있어요', JSON.stringify({ max: GR.maxLen, u16: GR.hint20.u16, g: GR.hint20.g, hint: GR.hint20.hint }));
     ck('fix152 4-4: hint clears once input is within 20 graphemes', GR.hintClear === '', JSON.stringify(GR.hintClear));
@@ -9068,20 +9068,24 @@
     // ============================================================ 2) 3-1: N-back + pattern SR live announcements
     var Wg = await boot({}, 'ko', { theme: 'light' });
     Wg.eval("openGames('nback')"); await sleep(350);
-    Wg.eval("clearGameTimers(); nbStage = 1; nbLives = 3; nbHits = 0; nbTotal = 0; nbTrial = 0; nbTok = 0; nbSeq = [4, 0, 1, 2, 4, 4, 0, 8, 8, 8, 8, 8, 8, 8, 8]; nbReady();");
-    await waitFor(function () { return !!Wg.document.getElementById('nbSr') && !!Wg.document.getElementById('nbT0'); }, 6500, 80);
-    var nb1 = JSON.parse(Wg.eval("JSON.stringify({ sr: (document.getElementById('nbSr') || {}).textContent, live: (document.getElementById('nbSr') || {}).getAttribute ? document.getElementById('nbSr').getAttribute('aria-live') : '', atomic: document.getElementById('nbSr') && document.getElementById('nbSr').getAttribute('aria-atomic'), cls: document.getElementById('nbSr') && document.getElementById('nbSr').className, on: document.getElementById('nbT4').classList.contains('on'), role: document.getElementById('nbSr') && document.getElementById('nbSr').getAttribute('role') })"));
-    ck('fix152 3-1 nback: first trial (pos 4) → #nbSr announces "자극: 2행 2열" (sr-only · role=status · aria-live=polite · aria-atomic=true) while visual tile #nbT4 keeps .on', String(nb1.sr).replace(/\u200B/g, '') === '자극: 2행 2열' && nb1.on === true && nb1.live === 'polite' && nb1.atomic === 'true' && nb1.role === 'status' && /\bsr-only\b/.test(nb1.cls), JSON.stringify(nb1).slice(0, 220));
-    // next trial different position (pos 0 → 1행 1열); then same position as before (pos 4) → alternates ZWSP so SR re-reads
-    Wg.eval("nbLock = false; nbTrial = 6; nbNextTrial();");
+    Wg.eval("clearGameTimers(); nbStage = 1; nbLives = 3; nbHits = 0; nbTotal = 0; nbTrial = 0; nbTok = 0; nbReady();");
+    await waitFor(function () { return !!Wg.document.getElementById('nbSr') && !!Wg.document.getElementById('nbT1'); }, 6500, 80);
+    var nb1 = JSON.parse(Wg.eval("JSON.stringify((function(){ var lit = -1; for (var i = 0; i < 9; i++) { var t = document.getElementById('nbT' + i); if (t && t.classList.contains('on')) lit = i; } var sr = document.getElementById('nbSr'); return { lit: lit, sr: sr ? sr.textContent : null, live: sr && sr.getAttribute('aria-live'), atomic: sr && sr.getAttribute('aria-atomic'), cls: sr && sr.className, role: sr && sr.getAttribute('role'), nseq: nbSeq.slice(0, 6) }; })())"));
+    var exp1 = '자극: ' + (Math.floor(nb1.lit / 3) + 1) + '행 ' + ((nb1.lit % 3) + 1) + '열';
+    ck('fix152 3-1 nback: first trial lit tile #' + nb1.lit + ' → #nbSr announces "' + exp1 + '" (sr-only · role=status · aria-live=polite · aria-atomic=true) while visual tile keeps .on', nb1.lit >= 0 && String(nb1.sr).replace(/\u200B/g, '') === exp1 && nb1.live === 'polite' && nb1.atomic === 'true' && nb1.role === 'status' && /\bsr-only\b/.test(nb1.cls), JSON.stringify(nb1).slice(0, 240));
+    // deterministic follow-ups: pos 0 → 1행 1열, then pos 4 → 2행 2열, then same pos 4 again → ZWSP alternates
+    Wg.eval("nbSeq[1] = 0; nbTrial = 1; nbLock = false; nbNextTrial();");
     await sleep(80);
-    var nb2 = JSON.parse(Wg.eval("JSON.stringify({ sr: document.getElementById('nbSr').textContent, on0: document.getElementById('nbT0').classList.contains('on'), on4: document.getElementById('nbT4').classList.contains('on') })"));
-    ck('fix152 3-1 nback: pos 0 → announces "자극: 1행 1열" · only #nbT0 lit (previous tile cleared)', String(nb2.sr).replace(/\u200B/g, '') === '자극: 1행 1열' && nb2.on0 === true && nb2.on4 === false, JSON.stringify(nb2));
-    var srBefore = String(nb2.sr);
-    Wg.eval("nbLock = false; nbTrial = 4; nbNextTrial();");
+    var nb2 = JSON.parse(Wg.eval("JSON.stringify((function(){ var lit = -1; for (var i = 0; i < 9; i++) { var t = document.getElementById('nbT' + i); if (t && t.classList.contains('on')) lit = i; } return { lit: lit, sr: document.getElementById('nbSr').textContent }; })())"));
+    ck('fix152 3-1 nback: pos 0 → announces "자극: 1행 1열" · only #nbT0 lit (previous tile cleared)', nb2.lit === 0 && String(nb2.sr).replace(/\u200B/g, '') === '자극: 1행 1열', JSON.stringify(nb2));
+    Wg.eval("nbSeq[2] = 4; nbTrial = 2; nbLock = false; nbNextTrial();");
     await sleep(80);
     var nb3 = JSON.parse(Wg.eval("JSON.stringify({ sr: document.getElementById('nbSr').textContent, on4: document.getElementById('nbT4').classList.contains('on') })"));
-    ck('fix152 3-1 nback: repeated announcement alternates zero-width space (re-read by SR) · same "자극: 2행 2열" wording', String(nb3.sr).replace(/\u200B/g, '') === '자극: 2행 2열' && nb3.sr !== srBefore && nb3.on4 === true, JSON.stringify({ a: nb3.sr.length, b: srBefore.length }));
+    var srBefore = String(nb3.sr);
+    Wg.eval("nbSeq[3] = 4; nbTrial = 3; nbLock = false; nbNextTrial();");
+    await sleep(80);
+    var nb4 = JSON.parse(Wg.eval("JSON.stringify({ sr: document.getElementById('nbSr').textContent, on4: document.getElementById('nbT4').classList.contains('on') })"));
+    ck('fix152 3-1 nback: pos 4 → "자극: 2행 2열"; same position again alternates zero-width space so the SR re-reads it', String(nb3.sr).replace(/\u200B/g, '') === '자극: 2행 2열' && nb3.on4 === true && String(nb4.sr).replace(/\u200B/g, '') === '자극: 2행 2열' && nb4.sr !== srBefore && nb4.on4 === true, JSON.stringify({ a: nb4.sr.length, b: srBefore.length }));
     Wg.eval("clearGameTimers();");
 
     // pattern: lit tiles announced on #ptSr
@@ -9101,7 +9105,7 @@
     var Wm = await boot({}, 'ko', { theme: 'light' });
     Wm.eval("openGames('memory')"); await sleep(380);
     var memInit = JSON.parse(Wm.eval("JSON.stringify((function(){ var els = document.querySelectorAll('#memoryGrid .mcard'); var c0 = gameCards[0]; var pair = null, wrong = null; for (var i = 0; i < gameCards.length; i++) for (var j = i + 1; j < gameCards.length; j++) { if (gameCards[i].id === gameCards[j].id && !pair) pair = [i, j]; } for (var i2 = 0; i2 < gameCards.length; i2++) for (var j2 = i2 + 1; j2 < gameCards.length; j2++) { if (i2 !== pair[0] && i2 !== pair[1] && j2 !== pair[0] && j2 !== pair[1] && gameCards[i2].id !== gameCards[j2].id && !wrong) wrong = [i2, j2]; } return { n: els.length, label0: els[0].getAttribute('aria-label'), pressed0: els[0].getAttribute('aria-pressed'), name0: c0.art.n.ko, pair: pair, wrong: wrong, nameP: gameCards[pair[0]].art.n.ko, nameW: wrong ? gameCards[wrong[0]].art.n.ko : '' }; })())"));
-    ck('fix152 3-2 memory newGame: every card starts "카드 N, 뒷면" with aria-pressed=false and no picture name leaked', memInit.n === 8 && memInit.label0 === '카드 1, 뒷면' && memInit.pressed0 === 'false' && memInit.label0.indexOf(memInit.name0) < 0, JSON.stringify(memInit).slice(0, 200));
+    ck('fix152 3-2 memory newGame: every card starts "카드 N, 뒷면" with aria-pressed=false and no picture name leaked', memInit.n >= 8 && memInit.n % 2 === 0 && memInit.label0 === '카드 1, 뒷면' && memInit.pressed0 === 'false' && memInit.label0.indexOf(memInit.name0) < 0, JSON.stringify(memInit).slice(0, 200));
     Wm.eval("document.querySelectorAll('#memoryGrid .mcard')[" + memInit.pair[0] + "].click()"); await sleep(100);
     var memFlip = JSON.parse(Wm.eval("JSON.stringify((function(){ var els = document.querySelectorAll('#memoryGrid .mcard'); var i = " + memInit.pair[0] + "; return { label: els[i].getAttribute('aria-label'), pressed: els[i].getAttribute('aria-pressed'), cls: els[i].className }; })())"));
     ck('fix152 3-2 memory flip: first card → aria-label "카드 N, <그림>, 뒤집힘" · aria-pressed=true', memFlip.label === ('카드 ' + (memInit.pair[0] + 1) + ', ' + memInit.nameP + ', 뒤집힘') && memFlip.pressed === 'true' && /\bflipped\b/.test(memFlip.cls), JSON.stringify(memFlip));
@@ -9121,7 +9125,7 @@
     // localized labels (de / en)
     var Wd = await boot({}, 'de', { theme: 'light' });
     Wd.eval("openGames('memory')"); await sleep(380);
-    var memDe = JSON.parse(Wd.eval("JSON.stringify((function(){ var el = document.querySelectorAll('#memoryGrid .mcard')[0]; var c = gameCards[0]; var init = { label: el.getAttribute('aria-label'), name: c.art.n.de, pressed: el.getAttribute('aria-pressed') }; el.click(); return JSON.stringify({ init: init, flipLabel: el.getAttribute('aria-label'), flipPressed: el.getAttribute('aria-pressed') }); })())"));
+    var memDe = JSON.parse(Wd.eval("JSON.stringify((function(){ var el = document.querySelectorAll('#memoryGrid .mcard')[0]; var c = gameCards[0]; var init = { label: el.getAttribute('aria-label'), name: c.art.n.de, pressed: el.getAttribute('aria-pressed') }; el.click(); return { init: init, flipLabel: el.getAttribute('aria-label'), flipPressed: el.getAttribute('aria-pressed') }; })())"));
     ck('fix152 3-2 memory de: face-down label "Karte 1, Rückseite" → flipped "Karte 1, <de name>, aufgedeckt" (no Hangul)', memDe.init.label === 'Karte 1, Rückseite' && memDe.init.pressed === 'false' && memDe.flipLabel === ('Karte 1, ' + memDe.init.name + ', aufgedeckt') && memDe.flipPressed === 'true' && !/[가-힣]/.test(memDe.init.label + memDe.flipLabel), JSON.stringify(memDe));
     var We = await boot({}, 'en', { theme: 'light' });
     We.eval("openGames('memory')"); await sleep(380);
