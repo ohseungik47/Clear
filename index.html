@@ -1461,6 +1461,11 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .toast { width: max-content; max-width: min(calc(76vw - 4px), 440px); text-align: center; overflow-wrap: anywhere; }
   .toast > span { flex: 1 1 auto; min-width: 0; line-height: 1.4; text-wrap: balance; }
   html[lang="ko"] .toast > span { word-break: keep-all; }
+  /* v155: text-wrap: balance를 모르는 구형 WebView는 일반 줄바꿈으로 폴백 — 단어 경계(ko keep-all)는 유지하고 좌우 여백을 더 확보해요 */
+  @supports not (text-wrap: balance) {
+    .toast { max-width: min(calc(76vw - 12px), 440px); }
+    .toast > span { text-wrap: wrap; overflow-wrap: anywhere; }
+  }
   .toast-btn { flex: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: 14px; background: #F2C14E; color: #2B3821; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
   .toast-btn:active { transform: scale(.93); }
 
@@ -5683,7 +5688,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const out = {};
     Object.keys(GOAL_DEF).forEach(k => {
       if (raw[k] === undefined || raw[k] === null || raw[k] === '') return;
-      const n = Number(raw[k]);
+      const n = saveNum(raw[k]); // v155: boolean·배열·객체를 강제변환하지 않아요 (true→1, []→0 차단)
       if (!isFinite(n)) return;
       const r = GOAL_RANGE[k];
       out[k] = Math.max(r[0], Math.min(r[1], Math.round(n)));
@@ -6052,6 +6057,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
     return splitGraphemes(t).slice(0, 20).join('').trim();
   }
+  // v155: Number(null)=0 · Number('')=0 · Number(false)=0 · isFinite(null)=true 강제변환 차단 —
+  //       저장·백업 값은 실제 유한한 숫자(또는 숫자 문자열)일 때만 숫자로 읽어요.
+  function saveNum(v) {
+    if (typeof v === 'number') return isFinite(v) ? v : NaN;
+    if (typeof v === 'string' && v.trim() !== '') { const n = Number(v); return isFinite(n) ? n : NaN; }
+    return NaN;
+  }
   function sanitizeStore(d) {
     if (!d || typeof d !== 'object' || Array.isArray(d)) return {};
     const okDate = v => { if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false; const dt = new Date(v + 'T00:00:00'); return !isNaN(dt.getTime()) && dateKey(dt) === v; };
@@ -6065,8 +6077,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         if (!okDate(k) || k > todayS) return;
         if (!d[k] || typeof d[k] !== 'object' || Array.isArray(d[k])) return; // v148: 날짜 키 값이 객체가 아니면 빈 기록을 만들지 않고 버려요
         const e = d[k];
+        const exN = saveNum(e.exercise);
         const ne = {
-          exercise: Math.max(0, Math.min(1440, Math.round(Number(e.exercise) || 0))),
+          exercise: isFinite(exN) ? Math.max(0, Math.min(1440, Math.round(exN))) : 0,
           diet: strArr(e.diet, 32, 32),
           social: e.social === true,
           cognitive: strArr(e.cognitive, 32, 32),
@@ -6077,8 +6090,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         if (e.exerciseTypes !== undefined) ne.exerciseTypes = strArr(e.exerciseTypes, 32, 32);
         if (e.socialTypes !== undefined) ne.socialTypes = strArr(e.socialTypes, 32, 32);
         if (e.breath === true) ne.breath = true;
-        if (e.sleepH !== undefined) { const sh = Number(e.sleepH); if (isFinite(sh) && sh >= 0 && sh <= 14) ne.sleepH = Math.round(sh * 10) / 10; }
-        if (e.mood !== undefined) { const mo = Number(e.mood); if (isFinite(mo) && mo >= 0 && mo <= 5) ne.mood = Math.round(mo); }
+        if (e.sleepH !== undefined) { const sh = saveNum(e.sleepH); if (isFinite(sh) && sh >= 0 && sh <= 14) ne.sleepH = Math.round(sh * 10) / 10; }
+        if (e.mood !== undefined) { const mo = saveNum(e.mood); if (isFinite(mo) && mo >= 0 && mo <= 5) ne.mood = Math.round(mo); }
         if (e.note !== undefined && typeof e.note === 'string' && e.note.trim()) ne.note = e.note.slice(0, 80);
         out[k] = ne;
       }
@@ -6107,15 +6120,16 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       out._brain = { date: d._brain.date, a: a };
     }
     if (Array.isArray(d._brainHist)) {
-      const bh = d._brainHist.filter(x => x && typeof x === 'object' && okDate(x.d) && isFinite(Number(x.s))).map(x => ({ d: x.d, s: Math.max(0, Math.min(100, Math.round(Number(x.s)))) })).slice(-120);
+      const bh = d._brainHist.filter(x => x && typeof x === 'object' && okDate(x.d) && isFinite(saveNum(x.s))).map(x => ({ d: x.d, s: Math.max(0, Math.min(100, Math.round(saveNum(x.s)))) })).slice(-120);
       if (bh.length) out._brainHist = bh;
     }
     if (Array.isArray(d._body)) {
-      const body = d._body.filter(x => x && typeof x === 'object' && okDate(x.d) && isFinite(Number(x.h)) && isFinite(Number(x.w)) && Number(x.h) >= 100 && Number(x.h) <= 230 && Number(x.w) >= 20 && Number(x.w) <= 300).map(x => {
-        const rec = { d: x.d, h: Math.round(Number(x.h) * 10) / 10, w: Math.round(Number(x.w) * 10) / 10, bmi: Math.round(Number(x.w) / Math.pow(Number(x.h) / 100, 2) * 10) / 10, std: (x.std === 'who' ? 'who' : 'kr') };
-        if (isFinite(Number(x.age)) && Number(x.age) >= 5 && Number(x.age) <= 120) rec.age = Math.round(Number(x.age));
-        if (isFinite(Number(x.waist)) && Number(x.waist) >= 40 && Number(x.waist) <= 200) rec.waist = Math.round(Number(x.waist) * 10) / 10;
-        if (isFinite(Number(x.sbp)) && Number(x.sbp) >= 70 && Number(x.sbp) <= 260) rec.sbp = Math.round(Number(x.sbp));
+      const body = d._body.filter(x => { if (!x || typeof x !== 'object' || !okDate(x.d)) return false; const h = saveNum(x.h), w = saveNum(x.w); return isFinite(h) && isFinite(w) && h >= 100 && h <= 230 && w >= 20 && w <= 300; }).map(x => {
+        const h = saveNum(x.h), w = saveNum(x.w), age = saveNum(x.age), waist = saveNum(x.waist), sbp = saveNum(x.sbp);
+        const rec = { d: x.d, h: Math.round(h * 10) / 10, w: Math.round(w * 10) / 10, bmi: Math.round(w / Math.pow(h / 100, 2) * 10) / 10, std: (x.std === 'who' ? 'who' : 'kr') };
+        if (isFinite(age) && age >= 5 && age <= 120) rec.age = Math.round(age);
+        if (isFinite(waist) && waist >= 40 && waist <= 200) rec.waist = Math.round(waist * 10) / 10;
+        if (isFinite(sbp) && sbp >= 70 && sbp <= 260) rec.sbp = Math.round(sbp);
         return rec;
       }).slice(-30);
       if (body.length) out._body = body;
@@ -7564,7 +7578,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function benchZFor(id, m) {
     // v109: 문자열·NaN·음수·무한대 같은 비정상 값이 와도 항상 유한한 z 점수를 돌려줘요.
     m = (m && typeof m === 'object') ? m : {};
-    const num = (v, d, lo, hi) => { const n = Number(v); if (!isFinite(n)) return d; return Math.max(lo, Math.min(hi, n)); };
+    const num = (v, d, lo, hi) => { if (v === null || v === '' || typeof v === 'boolean') return d; const n = Number(v); if (!isFinite(n)) return d; return Math.max(lo, Math.min(hi, n)); }; // v155: null·''·false를 0으로 읽지 않아요
     let z;
     switch (id) {
       case 'memory': {
@@ -7611,7 +7625,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const plays = getPlays(), bm = getBenchMap();
     let pool = HUB_ORDER.filter(id => !isGameDoneToday(id));
     if (!pool.length) pool = HUB_ORDER.slice();
-    pool.sort((a, b) => ((plays[a] || 0) - (plays[b] || 0)) || (((recHasGame(b) && typeof bm[b] === 'number') ? bm[b] : 60) - ((recHasGame(a) && typeof bm[a] === 'number') ? bm[a] : 60)) || (HUB_ORDER.indexOf(a) - HUB_ORDER.indexOf(b)));
+    pool.sort((a, b) => ((plays[a] || 0) - (plays[b] || 0)) || (((recHasGame(b) && typeof bm[b] === 'number' && isFinite(bm[b])) ? bm[b] : 60) - ((recHasGame(a) && typeof bm[a] === 'number' && isFinite(bm[a])) ? bm[a] : 60)) || (HUB_ORDER.indexOf(a) - HUB_ORDER.indexOf(b)));
     const id = pool[0];
     const never = !(plays[id] > 0);
     const reason = never ? L('첫 도전! 아직 해본 적 없는 게임이에요', 'First try — you haven’t played this one yet', '首次挑战！您还没玩过这个游戏')
@@ -7738,7 +7752,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     switch (id) {
       case 'touch': return recNum(b.stage) ? stg(b.stage) + '/5' : fmtDec(b.sec, 1) + L('초', 's');
       case 'digits': return b.span + L('자리', ' digits');
-      case 'diff': return recNum(b.stage) ? stg(b.stage) + '/25' : fmtDec(b.sec, 1) + L('초', 's') + wrongTxt();
+      case 'diff': return recNum(b.stage) ? stg(b.stage) + '/25' + wrongTxt() : fmtDec(b.sec, 1) + L('초', 's') + wrongTxt();
       case 'stroop': return recNum(b.stage) ? stg(b.stage) : b.score + '/10';
       case 'seq': return b.steps + L('단계', ' steps');
       case 'words': return recNum(b.stage) ? stg(b.stage) : b.hits + '/5';
@@ -7758,9 +7772,11 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function pbCmp(pb) {
     if (!pb || !pb.kind) return null;
     const k = pb.kind;
+    // v155: null·''·false 강제변환 차단 — pb 비교값은 유한한 실제 숫자일 때만 비교해요 (Number(null)=0 → '최고 기록보다 N수 적어요' 방지)
+    const pn = v => (typeof v === 'number' && isFinite(v)) ? v : NaN;
     if (k === 'stage' || k === 'steps' || k === 'digits') {
-      const cur = Number(pb.cur) || 0, prev = Number(pb.prev) || 0;
-      if (prev <= 0) return null;
+      const cur = pn(pb.cur), prev = pn(pb.prev);
+      if (!isFinite(cur) || !isFinite(prev) || prev <= 0) return null;
       const gap = cur - prev;
       if (gap > 0) return { s: 'new', k: k, n: String(gap) };
       if (gap === 0) return { s: 'tie', k: k };
@@ -7768,7 +7784,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       return null;
     }
     if (k === 'sec') {
-      const cur = Number(pb.cur), prev = Number(pb.prev);
+      const cur = pn(pb.cur), prev = pn(pb.prev);
       if (!isFinite(cur) || !isFinite(prev) || prev <= 0) return null;
       const d = prev - cur;
       if (d >= 0.05) return { s: 'new', k: k, n: pbNum(d) };
@@ -7779,13 +7795,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     }
     if (k === 'moves') {
       const c = pb.cur || {}, p = pb.prev || {};
-      const cm = Number(c.moves), cs = Number(c.sec), pm = Number(p.moves), ps = Number(p.sec);
-      if (!isFinite(pm) || pm <= 0) return null;
+      const cm = pn(c.moves), cs = pn(c.sec), pm = pn(p.moves), ps = pn(p.sec);
+      if (!isFinite(pm) || pm <= 0 || !isFinite(cm) || cm <= 0) return null;
       if (cm < pm) return { s: 'new', k: k, n: String(pm - cm) };
       if (cm === pm) {
+        if (!isFinite(cs) || !isFinite(ps)) return { s: 'tie', k: k };
         const ds = ps - cs;
-        if (isFinite(ds) && ds >= 0.5) return { s: 'new', k: 'sec', n: pbNum(ds) };
-        if (!isFinite(ds) || Math.abs(ds) < 0.5) return { s: 'tie', k: k };
+        if (ds >= 0.5) return { s: 'new', k: 'sec', n: pbNum(ds) };
+        if (Math.abs(ds) < 0.5) return { s: 'tie', k: k };
         if (-ds <= 5) return { s: 'near', k: 'sec', n: pbNum(-ds) };
       }
       if (cm - pm === 1) return { s: 'near', k: k, n: '1' };
@@ -7861,7 +7878,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (isFinite(cs) && cs >= cm.min && cs <= cm.max) {
         chMetric = { g: curGame, s: cs };
         if (curGame === 'memory') chMetric.d = CH_LEVELS.indexOf(chRaw.d || level) >= 0 ? (chRaw.d || level) : 'normal';
-        if (chRaw.t != null && isFinite(Number(chRaw.t)) && Number(chRaw.t) > 0) chMetric.t = Math.round(Number(chRaw.t) * 10) / 10;
+        if (recNum(chRaw.t)) chMetric.t = Math.round(chRaw.t * 10) / 10;
       }
     }
     lastGameResult = { id: curGame, pct: pct, age: ageTxt, hi: hi, ch: chMetric };
@@ -8011,7 +8028,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       sp.innerHTML = '<span class="tilt-sheen" aria-hidden="true"></span><span class="hs-ico" aria-hidden="true">' + GAME_ICON[pick.id] + '</span>' +
         '<span class="hs-body"><span class="hs-kicker">' + L('오늘의 추천 게임', "Today’s pick", '今日推荐') + '</span>' +
         '<span class="hs-name">' + L(m.ko, m.en, m.zh) + '</span>' +
-        '<span class="hs-sub">' + pick.reason + ' · ' + L('최고 ', 'Best ') + bestText(pick.id) + '</span></span>' +
+        '<span class="hs-sub">' + pick.reason + (recHasGame(pick.id) ? ' · ' + L('최고 ', 'Best ') + bestText(pick.id) : '') + '</span></span>' +
         '<span class="hs-go" aria-hidden="true">▶</span>';
       sp.onclick = () => openGame(pick.id);
       try { fitHubSpotName(); } catch (e) {}
@@ -8191,7 +8208,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function finishGame() {
     clearGameTimers();
     const sec = Math.floor((Date.now() - startTime) / 1000);
-    const best = getBest();
+    // v155: 저장된 짝 맞추기 최고 기록도 memRecValid로 검증 — {moves:12, sec:null} 같은 손상 기록을 최고 기록으로 착각하지 않아요
+    const bestRaw = getBest();
+    const best = memRecValid(bestRaw) ? bestRaw : null;
     const better = !best || moveCount < best.moves || (moveCount === best.moves && sec < best.sec);
     if (better) setBest({ moves: moveCount, sec: sec });
     const bestNow = better ? { moves: moveCount, sec: sec } : best;
@@ -9594,7 +9613,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         if (v === st.total) {
           const sec = (Date.now() - schStart) / 1000;
           const prev = getBestRec('touch') || {};
-          const prevStageT = prev.stage || 0, prevSecT = Number(prev.sec);
+          const prevStageT = recNum(prev.stage) ? prev.stage : 0, prevSecT = recNum(prev.sec) ? prev.sec : NaN;
           /* v133: 5/5 완주 기록이 이미 있으면 더 빠른 완주 시간으로도 최고 기록을 갱신해요 */
           const fasterT = schStage >= TOUCH_STAGES.length && prevStageT >= TOUCH_STAGES.length && isFinite(prevSecT) && prevSecT > 0 && sec < prevSecT;
           if (schStage > prevStageT || fasterT) setBestRec('touch', { stage: schStage, sec: sec });
@@ -9820,10 +9839,15 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     stopGClock();
     const sec = (Date.now() - diffStart) / 1000;
     const prev = getBestRec('diff') || {};
-    const prevStage = prev.stage || 0;
+    const prevStage = recNum(prev.stage) ? prev.stage : 0;
     const reached = Math.min(diffStage, DIFF_MAX);
     const bestStage = Math.max(prevStage, reached);
-    setBestRec('diff', Object.assign({}, prev, { stage: bestStage, sec: sec, wrong: diffWrong }));
+    // v155: 최고 기록은 이번 판이 더 멀리 갔거나, 같은 스테이지에서 실수가 적거나(같으면 더 빠르면) 갱신해요 —
+    //       기록의 실수·시간이 최고 스테이지와 어긋나지 않게 (bestText '스테이지 N/25 · N회 실수'가 실제 최고 판의 값)
+    const prevWrong = recNonNeg(prev.wrong) ? prev.wrong : Infinity;
+    const prevSec = recNonNeg(prev.sec) ? prev.sec : Infinity;
+    const takeRun = reached > prevStage || (reached === prevStage && (diffWrong < prevWrong || (diffWrong === prevWrong && sec < prevSec)));
+    if (takeRun) setBestRec('diff', Object.assign({}, prev, { stage: bestStage, sec: sec, wrong: diffWrong }));
     showResult({
       title: clearedAll ? L('25개 스테이지 모두 클리어!', 'All 25 stages cleared!', '25关全部通过！') : L('스테이지 ' + reached + '까지 도전했어요!', 'Reached Stage ' + reached + '!', '挑战到第' + reached + '关！'),
       stats: [[L('스테이지 ' + bestStage + '/25', 'Stage ' + bestStage + '/25', '关卡 ' + bestStage + '/25'), L('최고 기록', 'Best')], [fmtDec(sec, 1) + L('초', 's'), L('걸린 시간', 'Your time')], [diffWrong + timesUnit(diffWrong), L('실수', 'Mistakes')]],
@@ -10541,7 +10565,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const prev = getBestRec('trail') || {};
     const prevStage = prev.stage || 0;
     // v131: 이미 3개 스테이지를 다 이은 기록이 있어도 더 빠른 시간이면 최고 기록을 갱신해요 (전에는 첫 완주 시간이 계속 남았어요)
-    const fasterFull = prevStage >= TR_STAGES.length && sec < (Number(prev.sec) || Infinity);
+    const fasterFull = prevStage >= TR_STAGES.length && recNum(prev.sec) && sec < prev.sec;
     const newRecord = prevStage < TR_STAGES.length || fasterFull;
     const bestStage = Math.max(prevStage, TR_STAGES.length);
     if (newRecord) setBestRec('trail', Object.assign({}, prev, { stage: TR_STAGES.length, sec: sec, wrong: trTotalWrong }));
@@ -10550,7 +10574,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       stats: [[L('스테이지 3/3', 'Stage 3/3', '关卡 3/3'), L('달성', 'Cleared', '达成')], [fmtDec(sec, 1) + L('초', 's'), L('걸린 시간', 'Your time')], [trTotalWrong + timesUnit(trTotalWrong), L('실수', 'Mistakes')]],
       record: newRecord && trBestBefore > 0,
       firstRecord: newRecord && !trBestBefore,
-      pb: (trBestBefore >= TR_STAGES.length && isFinite(Number(prev.sec)) && Number(prev.sec) > 0) ? { kind: 'sec', cur: sec, prev: Number(prev.sec), nearMax: 2 } : (trBestBefore > 0 ? { kind: 'stage', cur: TR_STAGES.length, prev: trBestBefore } : null),
+      pb: (trBestBefore >= TR_STAGES.length && recNum(prev.sec)) ? { kind: 'sec', cur: sec, prev: prev.sec, nearMax: 2 } : (trBestBefore > 0 ? { kind: 'stage', cur: TR_STAGES.length, prev: trBestBefore } : null),
       bench: benchZFor('trail', { sec: sec, wrong: trTotalWrong }),
       challenge: { s: sec, t: sec }
     });
@@ -13006,7 +13030,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (bv.checked) extra.push(L('뇌 건강 점수', 'Brain health score', '大脑健康评分') + ': ' + bv.score + '/100 (' + bv.grade[1] + ')' + (bv.date ? ' · ' + histDateLabel(bv.date) : ''));
     try {
       const lb = bodyHistory().slice().sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0))[0];
-      if (lb) extra.push('BMI ' + fmtDec(lb.bmi, 1) + ' (' + [L('저체중', 'Underweight', '体重过轻'), L('정상', 'Normal', '正常'), L('과체중', 'Overweight', '超重'), L('비만 범위', 'Obesity range', '肥胖范围')][bmiCat(lb.bmi, lb.std || 'kr')] + ')' + (isFinite(Number(lb.sbp)) ? ' · ' + L('수축기 혈압', 'Systolic BP', '收缩压') + ' ' + Math.round(Number(lb.sbp)) + ' mmHg' : '') + ' · ' + histDateLabel(lb.d));
+      if (lb) extra.push('BMI ' + fmtDec(lb.bmi, 1) + ' (' + [L('저체중', 'Underweight', '体重过轻'), L('정상', 'Normal', '正常'), L('과체중', 'Overweight', '超重'), L('비만 범위', 'Obesity range', '肥胖范围')][bmiCat(lb.bmi, lb.std || 'kr')] + ')' + (recNum(lb.sbp) ? ' · ' + L('수축기 혈압', 'Systolic BP', '收缩压') + ' ' + Math.round(lb.sbp) + ' mmHg' : '') + ' · ' + histDateLabel(lb.d));
     } catch (e) {}
     const base = (lang === 'en'
       ? ['[Clear · Last 30 days summary]', 'Days logged: ' + loggedDays,
@@ -14348,14 +14372,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const arr = [];
     for (let i = days - 1; i >= 0; i--) { const d = new Date(todayD); d.setDate(d.getDate() - i); arr.push(d); }
     const bmiMap = {}, brainMap = {};
-    if (metric === 'bmi') bodyHistory().forEach(r => { if (r && r.d && isFinite(Number(r.bmi))) bmiMap[r.d] = Number(r.bmi); });
-    if (metric === 'brain') { ensureBrainHist(); (store._brainHist || []).forEach(r => { if (r && r.d && isFinite(Number(r.s))) brainMap[r.d] = Number(r.s); }); }
+    if (metric === 'bmi') bodyHistory().forEach(r => { if (r && r.d && recNum(r.bmi)) bmiMap[r.d] = r.bmi; });
+    if (metric === 'brain') { ensureBrainHist(); (store._brainHist || []).forEach(r => { if (r && r.d && recNonNeg(r.s)) brainMap[r.d] = r.s; }); }
     return arr.map(d => {
       const k = dateKey(d);
       let v = null;
       const e = store[k];
-      if (metric === 'sleep') { if (e && isFinite(Number(e.sleepH)) && Number(e.sleepH) > 0) v = Math.min(24, Math.round(Number(e.sleepH) * 10) / 10); }
-      else if (metric === 'mood') { if (e && isFinite(Number(e.mood)) && Number(e.mood) >= 1 && Number(e.mood) <= 5) v = Math.round(Number(e.mood)); }
+      if (metric === 'sleep') { if (e && recNonNeg(e.sleepH) && e.sleepH > 0) v = Math.min(24, Math.round(e.sleepH * 10) / 10); }
+      else if (metric === 'mood') { if (e && recNum(e.mood) && e.mood >= 1 && e.mood <= 5) v = Math.round(e.mood); }
       else if (metric === 'bmi') { if (bmiMap[k] != null) v = Math.round(bmiMap[k] * 10) / 10; }
       else if (metric === 'brain') { if (brainMap[k] != null) v = Math.max(0, Math.min(100, Math.round(brainMap[k]))); }
       return { k: k, d: d, v: v };
@@ -14938,10 +14962,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (!isFinite(raw) || !isFinite(s) || s < meta.min || s > meta.max) return null;
     const payload = { v: 1, g: g, s: s, dir: meta.dir };
     if (meta.level) payload.d = CH_LEVELS.indexOf(metric.d) >= 0 ? metric.d : (CH_LEVELS.indexOf(level) >= 0 ? level : 'normal');
-    if (metric.t != null && isFinite(Number(metric.t)) && Number(metric.t) > 0) payload.t = Math.min(86399.9, Math.round(Number(metric.t) * 10) / 10);
+    if (recNum(metric.t)) payload.t = Math.min(86399.9, Math.round(metric.t * 10) / 10);
     const nick = getNickname();
     if (nick) payload.n = nick;
-    if (metric.b != null && isFinite(Number(metric.b))) payload.b = Math.max(1, Math.min(95, Math.round(Number(metric.b))));
+    if (recNonNeg(metric.b) && metric.b >= 1 && metric.b <= 95) payload.b = Math.round(metric.b);
     return payload;
   }
   function encodeChallenge(payload) { return b64uEnc(JSON.stringify(payload)); }
@@ -15524,7 +15548,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       case 'diff': if (b.stage) s = Number(b.stage); break;
       case 'stroop': if (b.stage) s = Number(b.stage); break;
       case 'seq': if (b.steps) s = Number(b.steps); break;
-      case 'words': if (b.stage && recNonNeg(b.hits)) { const prior = WORD_STAGES.slice(0, b.stage - 1).reduce((a, x) => a + x, 0); s = prior + Number(b.hits); } break;
+      case 'words': if (b.stage && recNonNeg(b.hits)) { const prior = WORD_STAGES.slice(0, b.stage - 1).reduce((a, x) => a + x, 0); s = prior + Number(b.hits); } break; // v155: {stage:1, hits:0} → s 0 < min 1이라 도전장·순위표 대상에서는 빠지고, 허브 기록 표시('스테이지 1')에만 남아요 (결과 카드의 '한 개 이상 기억하면…' 안내와 같은 기준)
       case 'calc': if (b.stage) s = Number(b.stage); break;
       case 'speed': if (b.stage) s = Number(b.stage); break;
       case 'trail': if ((b.stage || 0) >= TR_STAGES.length && recNum(b.sec)) { s = Math.round(b.sec * 10) / 10; t = s; } break;
