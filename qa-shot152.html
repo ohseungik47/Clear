@@ -167,7 +167,7 @@
       }
     } else if (go === 'closing') {
       W.eval("openSettings()"); await sleep(650);
-      W.eval("(function(){ closeSettings(); setTimeout(function(){ document.getAnimations().forEach(function(a){ try { a.pause(); } catch(e){} }); }, 70); })()");
+      W.eval("(function(){ var s=document.getElementById('settings'); s.classList.remove('open'); void s.offsetWidth; s.classList.add('closing'); document.getAnimations().forEach(function(a){ try { a.pause(); a.currentTime = 110; } catch(e){} }); })()");
       await sleep(400);
     } else if (go === 'rp') {
       W.eval("showReportFallback(reportSummaryText())"); await sleep(760);
