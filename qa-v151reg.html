@@ -1600,7 +1600,7 @@
           const stored = ev(w, 'JSON.stringify(JSON.parse(localStorage.getItem("mindgarden_v1"))._goals)');
           ck(L + ':goal-saved', /"diet":8/.test(String(stored)) && /"aerobic"/.test(String(stored)), String(stored));
           w.resetGoals(); await sl(200);
-          ck(L + ':goal-reset', (d.getElementById('goal_diet') || {}).textContent === '5' && (d.getElementById('goal_aerobic') || {}).textContent === '151', '');
+          ck(L + ':goal-reset', (d.getElementById('goal_diet') || {}).textContent === '5' && (d.getElementById('goal_aerobic') || {}).textContent === '150', '');
           const ti = d.getElementById('remTime'); if (ti) { ti.value = '08:30'; ti.dispatchEvent(new Event('change', { bubbles: true })); await sl(120); }
           const wd = d.querySelector('#remDays [data-rem-days="weekdays"]'); if (wd) { wd.click(); await sl(120); }
           const ics = String(w.buildIcs('08:30', 'weekdays') || '');
