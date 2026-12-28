@@ -8651,6 +8651,205 @@
   }
   window.runSalvageV151 = runSalvageV151;
 
+  // ------------------------------------------------------------ fix151 (v151 ChatGPT v150 cross-check: 4 confirmed fixes)
+  var K9_TXT = {
+    ko: '저장된 기록 일부가 올바르지 않아 건너뛰었어요. 원본은 설정에서 내려받을 수 있어요.',
+    en: 'Skipped some invalid saved records. You can download the original in Settings.',
+    zh: '部分保存的记录无效，已跳过。您可以在设置中下载原数据。',
+    ja: '保存された記録の一部が正しくないためスキップしました。元データは設定からダウンロードできます。',
+    es: 'Se omitieron algunos registros guardados no válidos. Puedes descargar el original en Ajustes.',
+    pt: 'Alguns registros salvos inválidos foram ignorados. Você pode baixar o original nas Configurações.',
+    fr: 'Certaines données enregistrées non valides ont été ignorées. Vous pouvez télécharger l’original dans les Paramètres.',
+    de: 'Einige ungültige gespeicherte Einträge wurden übersprungen. Das Original können Sie in den Einstellungen herunterladen.',
+    ru: 'Некоторые некорректные сохранённые записи пропущены. Исходные данные можно скачать в настройках.',
+    hi: 'कुछ अमान्य सहेजे गए रिकॉर्ड छोड़ दिए गए। आप मूल डेटा सेटिंग्स में डाउनलोड कर सकते हैं।'
+  };
+  async function runFixV151() {
+    var html = '';
+    try { html = await (await fetch('./index.html?qa151fix=' + Date.now(), { cache: 'no-store' })).text(); } catch (e) {}
+    if (!html || html.length < 500000) { ck('fix151: could not fetch index.html', false, 'len=' + html.length); finish('fix151'); return; }
+    async function boot(extra, lang, opt) {
+      var LS = baseLS(lang || 'ko', false, opt || { theme: 'light' });
+      LS.mindgarden_intro = '1'; LS.brainfit_lang = lang || 'ko'; LS.ttoryeot_lang = lang || 'ko';
+      Object.keys(extra || {}).forEach(function (k) { LS[k] = extra[k]; });
+      var W = await v118LoadHtml(html, lang || 'ko', LS);
+      await sleep(260);
+      return W;
+    }
+    function perr(W) { try { return W.__perr || []; } catch (e) { return ['unreadable']; } }
+    function lsVal(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function norm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+    function toasts(W) { return W.eval("Array.prototype.map.call(document.querySelectorAll('.toast span'), function (e) { return e.textContent; }).join('|')"); }
+    function corruptKeyCount() { return Object.keys(localStorage).filter(function (k) { return k.indexOf('mindgarden_v1_corrupt_') === 0; }).length; }
+    function snapLS() { var o = {}; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; }
+    function hookDownload(W) {
+      W.eval("(function(){ window.__dl = []; window.__blobParts = null; window.__blobType = ''; var OB = window.Blob; window.Blob = function (parts, opts) { try { window.__blobParts = parts && parts[0]; window.__blobType = (opts && opts.type) || ''; } catch (e) {} return new OB(parts, opts); }; var oc = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this && /^clear-recovery-backup-/.test(String(this.download || ''))) { window.__dl.push({ download: String(this.download), href: String(this.href || '') }); return; } return oc.apply(this, arguments); }; URL.createObjectURL = function () { return 'blob:qa-backup'; }; URL.revokeObjectURL = function () {}; })()");
+    }
+    var d0 = keyFor(0), d1 = keyFor(1), d2 = keyFor(2);
+    function mergeH(W, base, mine, theirs) {
+      return JSON.parse(W.eval('JSON.stringify(_mergeHabits3(' + JSON.stringify(base) + ',' + JSON.stringify(mine) + ',' + JSON.stringify(theirs) + '))'));
+    }
+
+    // ============================================================ A) bug 1: _mergeStore3 _habits id-based 3-way merge
+    var Wm = await boot({ mindgarden_v1: JSON.stringify({ _habits: [{ id: 'a', t: '물' }], [d1]: { exercise: 20, diet: [], social: false, cognitive: [], health: [], custom: [] } }) }, 'ko', { theme: 'light' });
+    var base1 = [{ id: 'a', t: '물' }];
+    var m1 = mergeH(Wm, base1, [{ id: 'a', t: '물' }, { id: 'x', t: '영양제' }], [{ id: 'a', t: '물' }, { id: 'y', t: '산책' }]);
+    ck('fix151 merge habits: both tabs added a habit (x · y) → union keeps all 3 (no silent drop)', m1.length === 3 && m1.map(function (h) { return h.id; }).join(',') === 'a,x,y' && m1[2].t === '산책', JSON.stringify(m1));
+    var m2 = mergeH(Wm, [{ id: 'a', t: '물' }, { id: 'b', t: '산책' }], [{ id: 'a', t: '물' }], [{ id: 'a', t: '물' }, { id: 'b', t: '산책' }, { id: 'x', t: '영양제' }]);
+    ck('fix151 merge habits: deletion respected — b missing on one side is not resurrected; new x kept', m2.length === 2 && m2.map(function (h) { return h.id; }).join(',') === 'a,x', JSON.stringify(m2));
+    var m3a = mergeH(Wm, [], [{ id: 'm1', t: '요가' }], [{ id: 't1', t: '요가' }]);
+    var m3b = mergeH(Wm, [], [{ id: 't1', t: '요가' }], [{ id: 'm1', t: '요가' }]);
+    ck('fix151 merge habits: same name added on both sides → deduped to 1 · deterministic regardless of side order', m3a.length === 1 && m3a[0].t === '요가' && JSON.stringify(m3a) === JSON.stringify(m3b), JSON.stringify([m3a, m3b]));
+    var b8 = []; for (var bi = 1; bi <= 7; bi++) b8.push({ id: 'h' + bi, t: '습관' + bi });
+    var mCapA = mergeH(Wm, b8, b8.concat([{ id: 'm9', t: '내것' }]), b8.concat([{ id: 't9', t: '남의것' }]));
+    var mCapB = mergeH(Wm, b8, b8.concat([{ id: 't9', t: '남의것' }]), b8.concat([{ id: 'm9', t: '내것' }]));
+    ck('fix151 merge habits: cap 8 — 7 base + 2 adds → exactly 8 · deterministic (m9 kept by id sort)', mCapA.length === 8 && mCapA[7].id === 'm9' && JSON.stringify(mCapA) === JSON.stringify(mCapB), JSON.stringify(mCapA.map(function (h) { return h.id; })));
+    var mClipped = mergeH(Wm, [], [{ id: 'c1', t: '  산책   하기  ' }], []);
+    ck('fix151 merge habits: text clipped/trimmed deterministically (clipHabitText)', mClipped.length === 1 && mClipped[0].t === '산책 하기', JSON.stringify(mClipped));
+
+    // integrated: saveStore 3-way merge against another tab's localStorage write
+    var Wmi = await boot({ mindgarden_v1: JSON.stringify({ _habits: [{ id: 'a', t: '물' }], [d1]: { exercise: 20, diet: [], social: false, cognitive: [], health: [], custom: [] } }) }, 'ko', { theme: 'light' });
+    var curObj = JSON.parse(lsVal('mindgarden_v1'));
+    var theirsObj = JSON.parse(JSON.stringify(curObj));
+    theirsObj._habits = [{ id: 'a', t: '물' }, { id: 'y', t: '산책' }];
+    Wmi.eval("localStorage.setItem('mindgarden_v1', " + JSON.stringify(JSON.stringify(theirsObj)) + "); store._habits.push({ id: 'x', t: '영양제' }); saveStore();");
+    var merged1 = JSON.parse(lsVal('mindgarden_v1'));
+    ck('fix151 saveStore merge (other tab added y · this tab added x): both habits saved — a,x,y', merged1._habits && merged1._habits.length === 3 && merged1._habits.map(function (h) { return h.id; }).join(',') === 'a,x,y', JSON.stringify(merged1._habits));
+    var theirsObj2 = JSON.parse(JSON.stringify(merged1));
+    theirsObj2._habits = [{ id: 'a', t: '물' }, { id: 'y', t: '산책' }]; // other tab deleted x, kept a,y
+    Wmi.eval("localStorage.setItem('mindgarden_v1', " + JSON.stringify(JSON.stringify(theirsObj2)) + "); store._habits.push({ id: 'z', t: '요가' }); saveStore();");
+    var merged2 = JSON.parse(lsVal('mindgarden_v1'));
+    ck('fix151 saveStore merge deletion: other tab deleted x → not resurrected; this tab new z kept (a,y,z)', merged2._habits && merged2._habits.length === 3 && merged2._habits.map(function (h) { return h.id; }).join(',') === 'a,y,z', JSON.stringify(merged2._habits));
+    ck('fix151 merge: no console errors', perr(Wm).length === 0 && perr(Wmi).length === 0, JSON.stringify([perr(Wm), perr(Wmi)]).slice(0, 200));
+
+    // ============================================================ B) bug 2: parseable-but-partially-corrupt JSON → keep raw backup + notice
+    var rawPartial = JSON.stringify({
+      [d1]: { exercise: 30, diet: ['leafy'], social: true, cognitive: ['reading'], health: [], custom: [] },
+      '2026-02-31': { exercise: 10 },
+      [keyFor(-3)]: { exercise: 5 },
+      [d2]: 'oops',
+      _habits: [{ id: 'h1', t: '물' }, { id: 'h1', t: '중복 id' }]
+    });
+    var Wp = await boot({ mindgarden_v1: rawPartial, mindgarden_theme: 'light' }, 'ko', { theme: 'light' });
+    await sleep(800);
+    var pk = Object.keys(localStorage).filter(function (k) { return k.indexOf('mindgarden_v1_corrupt_') === 0; });
+    var ps = JSON.parse(Wp.eval("JSON.stringify({ corrupt: storeCorrupt, save: saveStore(), banner: !!document.getElementById('corruptBanner'), store: store, toast: Array.prototype.map.call(document.querySelectorAll('.toast span'), function (e) { return e.textContent; }).join('|') })"));
+    ck('fix151 partial corrupt: app keeps working (not paused · saveStore true · no recovery banner)', ps.corrupt === false && ps.save === true && ps.banner === false && perr(Wp).length === 0, JSON.stringify({ c: ps.corrupt, s: ps.save, b: ps.banner }));
+    ck('fix151 partial corrupt: sanitized store keeps valid d1/d30 + 1 habit, drops future/invalid/non-object/dup', ps.store[d1] && ps.store[d1].exercise === 30 && !('2026-02-31' in ps.store) && !(keyFor(-3) in ps.store) && !(d2 in ps.store) && ps.store._habits && ps.store._habits.length === 1 && ps.store._habits[0].t === '물', JSON.stringify({ keys: Object.keys(ps.store), h: ps.store._habits }));
+    ck('fix151 partial corrupt: untouched raw saved to mindgarden_v1_corrupt_* (1 key · exact) · mindgarden_v1 not overwritten yet', pk.length === 1 && lsVal(pk[0]) === rawPartial && lsVal('mindgarden_v1') === rawPartial, 'keys=' + pk.length);
+    ck('fix151 partial corrupt: non-destructive notice toast K9 shown', ps.toast.indexOf(K9_TXT.ko) >= 0, ps.toast.slice(0, 100));
+    // Settings link exposes the backup + downloads exact raw
+    Wp.eval('openSettings()'); await sleep(380);
+    var pl = JSON.parse(Wp.eval("(function(){ var b = document.getElementById('corruptBackupDlBtn'); if (!b) return JSON.stringify({ exists: false }); var r = b.getBoundingClientRect(); return JSON.stringify({ exists: true, hidden: b.hasAttribute('hidden'), vis: r.width > 0 && r.height > 0, dataBackup: b.getAttribute('data-backup') }); })()"));
+    ck('fix151 partial corrupt: Settings #corruptBackupDlBtn visible and points to the backup (data-backup 1)', pl.exists && pl.hidden === false && pl.vis === true && pl.dataBackup === '1', JSON.stringify(pl));
+    hookDownload(Wp); Wp.document.getElementById('corruptBackupDlBtn').click(); await sleep(200);
+    var pdl = JSON.parse(Wp.eval("JSON.stringify({ n: (window.__dl || []).length, parts: window.__blobParts, type: window.__blobType })"));
+    ck('fix151 partial corrupt: Settings link downloads exact raw partial JSON', pdl.n === 1 && pdl.parts === rawPartial && String(pdl.type).indexOf('application/json') >= 0, JSON.stringify({ n: pdl.n }));
+    Wp.eval('closeSettings()'); await sleep(140);
+    // reload without saving: same raw → no duplicate backup key, reuses existing key, notice repeats (still uncorrected on disk)
+    var Wp2 = await v118LoadHtml(html, 'ko', snapLS());
+    await sleep(850);
+    var pk2 = Object.keys(localStorage).filter(function (k) { return k.indexOf('mindgarden_v1_corrupt_') === 0; });
+    var ps2 = JSON.parse(Wp2.eval("JSON.stringify({ corrupt: storeCorrupt, banner: !!document.getElementById('corruptBanner'), toast: Array.prototype.map.call(document.querySelectorAll('.toast span'), function (e) { return e.textContent; }).join('|'), ex: (store[" + JSON.stringify(d1) + "] || {}).exercise })"));
+    ck('fix151 partial corrupt reload (no save): dedupe identical backup — still 1 key · same key · no extra storage spam', pk2.length === 1 && pk2[0] === pk[0] && lsVal(pk[0]) === rawPartial, 'keys=' + pk2.length + ' same=' + (pk2[0] === pk[0]));
+    ck('fix151 partial corrupt reload: notice still shown · app works (corrupt false · no banner · d1 30)', ps2.corrupt === false && ps2.banner === false && ps2.ex === 30 && ps2.toast.indexOf(K9_TXT.ko) >= 0 && perr(Wp2).length === 0, JSON.stringify(ps2).slice(0, 200));
+    // user records → saveStore writes sanitized store → next reload is clean (no new backup/no notice), old backup kept
+    Wp2.eval("setExercise(15)"); await sleep(160);
+    var cleanObj = JSON.parse(lsVal('mindgarden_v1'));
+    var Wp3 = await v118LoadHtml(html, 'ko', snapLS());
+    await sleep(850);
+    var pk3 = Object.keys(localStorage).filter(function (k) { return k.indexOf('mindgarden_v1_corrupt_') === 0; });
+    var ps3 = JSON.parse(Wp3.eval("JSON.stringify({ corrupt: storeCorrupt, banner: !!document.getElementById('corruptBanner'), toast: Array.prototype.map.call(document.querySelectorAll('.toast span'), function (e) { return e.textContent; }).join('|'), today: (store[realTodayKey()] || {}).exercise })"));
+    ck('fix151 partial corrupt after a new record is saved: next boot clean (no notice · no banner) · backup key still kept (1)', cleanObj[d0] && cleanObj[d0].exercise === 15 && ps3.corrupt === false && ps3.banner === false && ps3.toast === '' && ps3.today === 15 && pk3.length === 1 && lsVal(pk3[0]) === rawPartial && perr(Wp3).length === 0, JSON.stringify(ps3).slice(0, 200));
+    // clean store & benign legacy shapes → no backup, no notice
+    var cleanRaw = JSON.stringify({ [d1]: { exercise: 30, diet: ['leafy'], social: true, cognitive: ['reading'], health: [], custom: [], note: '' }, _habits: [{ id: 'h1', t: '물' }], _goals: { aerobic: 150, socialDays: 7, diet: 5, cognitive: 2, health: 4 } });
+    var Wc = await boot({ mindgarden_v1: cleanRaw, mindgarden_theme: 'light' }, 'ko', { theme: 'light' });
+    await sleep(800);
+    ck('fix151 clean store: no backup key · no partial notice · not corrupt', corruptKeyCount() === 0 && toasts(Wc).indexOf(K9_TXT.ko) < 0 && Wc.eval('storeCorrupt === false') && Wc.eval('saveStore() === true') && perr(Wc).length === 0, 'keys=' + corruptKeyCount() + ' toast=' + toasts(Wc).slice(0, 60));
+    var emptyHabitsRaw = JSON.stringify({ [d1]: { exercise: 15, diet: [], social: false, cognitive: [], health: [], custom: [] }, _habits: [] });
+    var Weh = await boot({ mindgarden_v1: emptyHabitsRaw, mindgarden_theme: 'light' }, 'ko', { theme: 'light' });
+    await sleep(800);
+    ck('fix151 empty _habits [] (after deleting all habits): benign — no backup, no notice', corruptKeyCount() === 0 && toasts(Weh).indexOf(K9_TXT.ko) < 0 && Weh.eval('storeCorrupt === false') && perr(Weh).length === 0, 'keys=' + corruptKeyCount());
+    var badEntryRaw = JSON.stringify({ [d1]: { exercise: 'abc', diet: ['leafy'], social: false, cognitive: [], health: [], custom: [], sleepH: 99 } });
+    var Wbe = await boot({ mindgarden_v1: badEntryRaw, mindgarden_theme: 'light' }, 'ko', { theme: 'light' });
+    await sleep(800);
+    var beSt = JSON.parse(Wbe.eval("JSON.stringify({ corrupt: storeCorrupt, ex: (store[" + JSON.stringify(d1) + "] || {}).exercise, diet: (store[" + JSON.stringify(d1) + "] || {}).diet })"));
+    ck('fix151 invalid value inside a day object (exercise abc · sleepH 99): raw backed up + K9 notice · sanitized day kept', corruptKeyCount() === 1 && lsVal(Object.keys(localStorage).filter(function (k) { return k.indexOf('mindgarden_v1_corrupt_') === 0; })[0]) === badEntryRaw && toasts(Wbe).indexOf(K9_TXT.ko) >= 0 && beSt.corrupt === false && beSt.ex === 0 && JSON.stringify(beSt.diet) === '["leafy"]' && perr(Wbe).length === 0, JSON.stringify(beSt));
+    // de localized K9 notice
+    var Wde = await boot({ mindgarden_v1: badEntryRaw, mindgarden_theme: 'light' }, 'de', { theme: 'light' });
+    await sleep(850);
+    var deToast = toasts(Wde);
+    ck('fix151 partial corrupt [de]: localized K9 notice toast (no Hangul leak)', deToast.indexOf(K9_TXT.de) >= 0 && !/[\uAC00-\uD7A3]/.test(deToast) && perr(Wde).length === 0, deToast.slice(0, 120));
+
+    // ============================================================ C) bug 3: deleteHabit Undo is surgical (does not overwrite concurrent adds)
+    var habSeed = JSON.stringify({ _habits: [{ id: 'a', t: '물' }, { id: 'b', t: '산책' }], [d0]: { exercise: 0, diet: [], social: false, cognitive: [], health: [], custom: ['a'] } });
+    var Wu = await boot({ mindgarden_v1: habSeed, mindgarden_theme: 'light' }, 'ko', { theme: 'light' });
+    Wu.eval("deleteHabit('a');"); await sleep(120);
+    var afterDel = JSON.parse(Wu.eval("JSON.stringify({ ids: (store._habits || []).map(function(h){return h.id;}), custom: (store[realTodayKey()] || {}).custom || [], undoBtn: !!document.querySelector('.toast .toast-btn') })"));
+    Wu.eval("document.getElementById('habitIn').value = '요가'; addHabit();"); await sleep(120);
+    var afterAdd = JSON.parse(Wu.eval("JSON.stringify({ ids: (store._habits || []).map(function(h){return h.id + ':' + h.t;}) })"));
+    Wu.eval("document.querySelector('.toast .toast-btn').click();"); await sleep(160);
+    var afterUndo = JSON.parse(Wu.eval("JSON.stringify({ ids: (store._habits || []).map(function(h){return h.id + ':' + h.t;}), custom: (store[realTodayKey()] || {}).custom || [] })"));
+    ck('fix151 undo surgical: delete a (checked) → add 요가 → Undo: 요가 survives, a restored with same id · custom a restored', afterDel.ids.join(',') === 'b' && afterDel.custom.length === 0 && afterDel.undoBtn && afterAdd.ids.join(',').indexOf(':요가') >= 0 && afterUndo.ids.length === 3 && afterUndo.ids.indexOf('a:물') >= 0 && afterUndo.ids.join(',').indexOf(':요가') >= 0 && afterUndo.ids.indexOf('b:산책') >= 0 && afterUndo.custom.indexOf('a') >= 0 && perr(Wu).length === 0, JSON.stringify({ del: afterDel, add: afterAdd, undo: afterUndo }));
+    // same-name conflict: re-added 새 id with same name before Undo → do not duplicate; do not re-add custom for missing id
+    var Wu2 = await boot({ mindgarden_v1: habSeed, mindgarden_theme: 'light' }, 'ko', { theme: 'light' });
+    Wu2.eval("deleteHabit('a');"); await sleep(110);
+    Wu2.eval("document.getElementById('habitIn').value = '물'; addHabit();"); await sleep(110);
+    Wu2.eval("document.querySelector('.toast .toast-btn') && document.querySelector('.toast .toast-btn').click();"); await sleep(160);
+    var u2 = JSON.parse(Wu2.eval("JSON.stringify({ ids: (store._habits || []).map(function(h){return h.id + ':' + h.t;}), custom: (store[realTodayKey()] || {}).custom || [] })"));
+    ck('fix151 undo conflict: same name re-added with new id → Undo skips duplicate name · no orphan custom id', u2.ids.length === 2 && u2.ids[0] === 'b:산책' && u2.ids[1].indexOf(':물') >= 0 && u2.custom.indexOf('a') < 0 && perr(Wu2).length === 0, JSON.stringify(u2));
+    // cap 8 full before undo
+    var eight = []; for (var ei = 1; ei <= 8; ei++) eight.push({ id: 'h' + ei, t: '습관' + ei });
+    var Wu3 = await boot({ mindgarden_v1: JSON.stringify({ _habits: eight, [d0]: { exercise: 0, diet: [], social: false, cognitive: [], health: [], custom: ['h1'] } }), mindgarden_theme: 'light' }, 'ko', { theme: 'light' });
+    Wu3.eval("deleteHabit('h1');"); await sleep(110);
+    Wu3.eval("document.getElementById('habitIn').value = '아홉째'; addHabit();"); await sleep(110);
+    Wu3.eval("document.querySelector('.toast .toast-btn') && document.querySelector('.toast .toast-btn').click();"); await sleep(160);
+    var u3 = JSON.parse(Wu3.eval("JSON.stringify({ n: (store._habits || []).length, hasH1: (store._habits || []).some(function(h){return h.id === 'h1';}), hasNew: (store._habits || []).some(function(h){return h.t === '아홉째';}), custom: (store[realTodayKey()] || {}).custom || [] })"));
+    ck('fix151 undo cap: 8 habits full after add → Undo respects cap (still 8 · no h1) · no orphan custom id', u3.n === 8 && u3.hasH1 === false && u3.hasNew === true && u3.custom.indexOf('h1') < 0 && perr(Wu3).length === 0, JSON.stringify(u3));
+    // unchecked habit undo: no custom restore
+    var Wu4 = await boot({ mindgarden_v1: JSON.stringify({ _habits: [{ id: 'a', t: '물' }, { id: 'b', t: '산책' }], [d0]: { exercise: 0, diet: [], social: false, cognitive: [], health: [], custom: [] } }), mindgarden_theme: 'light' }, 'ko', { theme: 'light' });
+    Wu4.eval("deleteHabit('a');"); await sleep(110);
+    Wu4.eval("document.querySelector('.toast .toast-btn').click();"); await sleep(160);
+    var u4 = JSON.parse(Wu4.eval("JSON.stringify({ ids: (store._habits || []).map(function(h){return h.id;}), custom: (store[realTodayKey()] || {}).custom || [] })"));
+    ck('fix151 undo unchecked habit: habit restored · today custom stays empty', u4.ids.length === 2 && u4.ids.indexOf('a') >= 0 && u4.custom.indexOf('a') < 0 && perr(Wu4).length === 0, JSON.stringify(u4));
+
+    // ============================================================ D) bug 4: submitScore in-flight reservation (peek→take race)
+    var Ws = await boot({}, 'ko', { theme: 'light' });
+    Ws.eval("(function(){ window.__calls = []; window.__pend = []; localStorage.removeItem('clear_lb_last_memory'); localStorage.removeItem('clear_lb_last_any'); localStorage.removeItem('clear_lb_hist'); window.fetch = function(url, opts){ window.__calls.push({ url: String(url), body: opts && opts.body }); return new Promise(function(res, rej){ window.__pend.push({ res: res, rej: rej }); }); }; window.__r1 = null; window.__r2 = null; window.__p1 = submitScore({ nickname: '테스터', game: 'memory', mode: 'easy', score: 20, lang: 'ko', clientId: 'qa1' }); window.__p1.then(function(r){ window.__r1 = r; }, function(e){ window.__r1 = { err: String(e) }; }); window.__p2 = submitScore({ nickname: '테스터', game: 'memory', mode: 'easy', score: 22, lang: 'ko', clientId: 'qa1' }); window.__p2.then(function(r){ window.__r2 = r; }, function(e){ window.__r2 = { err: String(e) }; }); })()");
+    await sleep(80);
+    var race1 = JSON.parse(Ws.eval("JSON.stringify({ calls: window.__calls.length, r2: window.__r2, r1: window.__r1, inflight: Object.keys(_lbInflight), last: localStorage.getItem('clear_lb_last_memory'), hist: localStorage.getItem('clear_lb_hist') })"));
+    ck('fix151 throttle race: two concurrent submitScore calls → only 1 fetch starts · second returns throttled immediately', race1.calls === 1 && race1.r2 && race1.r2.skipped === true && race1.r2.reason === 'throttled' && race1.r1 === null && race1.inflight.indexOf('memory') >= 0, JSON.stringify(race1).slice(0, 220));
+    Ws.eval("window.__pend[0].res({ ok: true, status: 201 });"); await sleep(80);
+    var race2 = JSON.parse(Ws.eval("JSON.stringify({ r1: window.__r1, inflight: Object.keys(_lbInflight), last: localStorage.getItem('clear_lb_last_memory'), hist: JSON.parse(localStorage.getItem('clear_lb_hist') || '[]').length, calls: window.__calls.length })"));
+    ck('fix151 throttle race: response → take throttle once · reservation cleared · r1 ok', race2.r1 && race2.r1.ok === true && race2.r1.status === 201 && race2.inflight.length === 0 && race2.last && race2.hist === 1, JSON.stringify(race2));
+    Ws.eval("window.__p3 = submitScore({ nickname: '테스터', game: 'memory', mode: 'easy', score: 24, lang: 'ko', clientId: 'qa1' }); window.__p3.then(function(r){ window.__r3 = r; });");
+    await sleep(60);
+    var race3 = JSON.parse(Ws.eval("JSON.stringify({ calls: window.__calls.length, r3: window.__r3 })"));
+    ck('fix151 throttle race: next call after response is throttled by cooldown (fetch count still 1)', race3.calls === 1 && race3.r3 && race3.r3.skipped === true, JSON.stringify(race3));
+    // network rejection releases reservation without consuming throttle
+    Ws.eval("(function(){ window.__calls = []; window.__pend = []; localStorage.removeItem('clear_lb_last_memory'); localStorage.removeItem('clear_lb_last_any'); localStorage.removeItem('clear_lb_hist'); window.__r4 = null; var p = submitScore({ nickname: '테스터', game: 'memory', mode: 'easy', score: 26, lang: 'ko', clientId: 'qa1' }); p.then(function(r){ window.__r4 = r; }, function(e){ window.__r4 = { err: String(e && e.message || e) }; }); })()");
+    await sleep(60);
+    Ws.eval("window.__pend[0].rej(new TypeError('offline'));"); await sleep(80);
+    var net = JSON.parse(Ws.eval("JSON.stringify({ r4: window.__r4, inflight: Object.keys(_lbInflight), last: localStorage.getItem('clear_lb_last_memory'), hist: localStorage.getItem('clear_lb_hist'), calls: window.__calls.length })"));
+    ck('fix151 throttle network error: rejection clears reservation · throttle NOT consumed (last/hist unchanged)', net.r4 && /offline/.test(net.r4.err || '') && net.inflight.length === 0 && net.last === null && net.hist === null && net.calls === 1, JSON.stringify(net));
+    Ws.eval("(function(){ window.__r5 = null; var p = submitScore({ nickname: '테스터', game: 'memory', mode: 'easy', score: 26, lang: 'ko', clientId: 'qa1' }); p.then(function(r){ window.__r5 = r; }); })()");
+    await sleep(60);
+    var net2a = JSON.parse(Ws.eval("JSON.stringify({ calls: window.__calls.length, pending: window.__pend.length })"));
+    Ws.eval("window.__pend[1].res({ ok: false, status: 503 });"); await sleep(80);
+    var net2 = JSON.parse(Ws.eval("JSON.stringify({ r5: window.__r5, inflight: Object.keys(_lbInflight), hist: JSON.parse(localStorage.getItem('clear_lb_hist') || '[]').length, calls: window.__calls.length })"));
+    ck('fix151 throttle after network error: immediate retry is allowed (fetch count 2) · HTTP 503 clears reservation and records response', net2a.calls === 2 && net2.r5 && net2.r5.ok === false && net2.r5.status === 503 && net2.inflight.length === 0 && net2.hist === 1, JSON.stringify({ a: net2a, b: net2 }));
+    // synchronous fetch throw clears reservation
+    Ws.eval("(function(){ window.__calls = []; window.__pend = []; localStorage.removeItem('clear_lb_last_memory'); localStorage.removeItem('clear_lb_last_any'); localStorage.removeItem('clear_lb_hist'); window.__r6 = null; var origF = window.fetch; window.fetch = function(){ throw new Error('sync_throw'); }; var p = submitScore({ nickname: '테스터', game: 'memory', mode: 'easy', score: 28, lang: 'ko', clientId: 'qa1' }); p.then(function(r){ window.__r6 = r; }, function(e){ window.__r6 = { err: String(e && e.message || e) }; window.fetch = origF; }); })()");
+    await sleep(80);
+    var sy = JSON.parse(Ws.eval("JSON.stringify({ r6: window.__r6, inflight: Object.keys(_lbInflight) })"));
+    Ws.eval("window.__r7 = null; var p = submitScore({ nickname: '테스터', game: 'memory', mode: 'easy', score: 28, lang: 'ko', clientId: 'qa1' }); p.then(function(r){ window.__r7 = r; });");
+    await sleep(60);
+    var sy2 = JSON.parse(Ws.eval("JSON.stringify({ r6: window.__r6, inflightBefore: " + JSON.stringify(sy.inflight) + ", calls: window.__calls.length, r7pending: window.__r7 })"));
+    ck('fix151 throttle sync fetch throw: reservation released (rejects sync_throw) and retry starts a fetch', sy.r6 && /sync_throw/.test(sy.r6.err || '') && sy.inflight.length === 0 && sy2.calls === 1, JSON.stringify({ sy: sy, sy2: sy2 }));
+    ck('fix151: no uncaught errors across fix tests', perr(Wp).length === 0 && perr(Wu).length === 0 && perr(Ws).length === 0 && perr(Wc).length === 0, JSON.stringify([perr(Wp), perr(Wu), perr(Ws)]).slice(0, 220));
+  }
+  window.runFixV151 = runFixV151;
+
   // ------------------------------------------------------------ shareShot (crisp share card screenshots)
   async function runShareShotV151() {
     var lang = qs.get('lang') || 'ko';
@@ -9939,6 +10138,7 @@
       else if (mode === 'habits151') { await runHabitsV151(); finish('habits151'); }
       else if (mode === 'corrupt151') { await runCorruptV151(); finish('corrupt151'); }
       else if (mode === 'salvage151') { await runSalvageV151(); finish('salvage151'); }
+      else if (mode === 'fix151') { await runFixV151(); finish('fix151'); }
       else if (mode === 'shareShot') { await runShareShotV151(); }
       else if (mode === 'corruptShot') { await runCorruptShotV151(); }
       else if (mode === 'shareCard') { await runShareCard151(); finish('shareCard'); }

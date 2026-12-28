@@ -6078,6 +6078,161 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     return out;
   }
 
+  // v151: JSON.parse는 됐지만 sanitizeStore가 일부 기록을 버리거나 바꿨는지 확인해요 —
+  //       그런 경우 원문을 손대지 않고 mindgarden_v1_corrupt_* 백업으로 남겨 설정에서 다시 내려받을 수 있게 해요.
+  function _lossDateOk(v) {
+    if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+    const dt = new Date(v + 'T00:00:00');
+    return !isNaN(dt.getTime()) && dateKey(dt) === v;
+  }
+  function _lossArr(pv, sv, maxLen, maxItems) {
+    if (pv === undefined) return false;
+    if (!Array.isArray(pv)) return true;
+    if (pv.length > maxItems) return true;
+    const seen = Object.create(null);
+    for (let i = 0; i < pv.length; i++) {
+      const x = pv[i];
+      if (typeof x !== 'string' || !x || x.length > maxLen || seen[x]) return true;
+      seen[x] = 1;
+    }
+    const s = Array.isArray(sv) ? sv : [];
+    return JSON.stringify(pv) !== JSON.stringify(s);
+  }
+  function _lossEntry(pe, se) {
+    if (!pe || typeof pe !== 'object' || Array.isArray(pe)) return true;
+    if (pe.exercise !== undefined) {
+      if (pe.exercise === null || pe.exercise === '' || typeof pe.exercise === 'boolean' || !isFinite(Number(pe.exercise)) || Number(pe.exercise) < 0 || Number(pe.exercise) > 1440) return true;
+      if (Math.max(0, Math.min(1440, Math.round(Number(pe.exercise)))) !== se.exercise) return true;
+    }
+    if (_lossArr(pe.diet, se.diet, 32, 32)) return true;
+    if (_lossArr(pe.cognitive, se.cognitive, 32, 32)) return true;
+    if (_lossArr(pe.health, se.health, 32, 32)) return true;
+    if (_lossArr(pe.custom, se.custom, 64, 16)) return true;
+    if (_lossArr(pe.games, se.games, 32, 32)) return true;
+    if (_lossArr(pe.exerciseTypes, se.exerciseTypes, 32, 32)) return true;
+    if (_lossArr(pe.socialTypes, se.socialTypes, 32, 32)) return true;
+    if (pe.social !== undefined) {
+      if (typeof pe.social !== 'boolean' || pe.social !== se.social) return true;
+    }
+    if (pe.breath !== undefined) {
+      if (typeof pe.breath !== 'boolean') return true;
+      if (pe.breath === true && se.breath !== true) return true;
+    }
+    if (pe.sleepH !== undefined) {
+      if (pe.sleepH === null || pe.sleepH === '' || typeof pe.sleepH === 'boolean' || !isFinite(Number(pe.sleepH)) || Number(pe.sleepH) < 0 || Number(pe.sleepH) > 14) return true;
+      if (Math.round(Number(pe.sleepH) * 10) / 10 !== se.sleepH) return true;
+    }
+    if (pe.mood !== undefined) {
+      if (pe.mood === null || pe.mood === '' || typeof pe.mood === 'boolean' || !isFinite(Number(pe.mood)) || Number(pe.mood) < 0 || Number(pe.mood) > 5) return true;
+      if (Math.round(Number(pe.mood)) !== se.mood) return true;
+    }
+    if (pe.note !== undefined) {
+      if (typeof pe.note !== 'string') return true;
+      const nt = pe.note.slice(0, 80);
+      if (pe.note.trim()) { if (se.note !== nt) return true; }
+      else if (se.note !== undefined) return true;
+    }
+    return false;
+  }
+  function _sanitizeLostData(parsed, clean) {
+    try {
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
+      const keys = Object.keys(parsed);
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i], pv = parsed[k], sv = clean[k];
+        if (/^\d{4}-\d{2}-\d{2}$/.test(k)) {
+          if (sv === undefined) return true;
+          if (_lossEntry(pv, sv)) return true;
+        } else if (k === '_habits') {
+          if (pv === undefined || pv === null) continue;
+          if (!Array.isArray(pv)) return true;
+          if (pv.length === 0) continue;
+          const hs = [], seenId = Object.create(null), seenTxt = Object.create(null);
+          for (let j = 0; j < pv.length; j++) {
+            const x = pv[j];
+            if (!x || typeof x.id !== 'string' || typeof x.t !== 'string') return true;
+            const id = x.id.trim().slice(0, 32), t = clipHabitText(x.t);
+            if (!id || !t || seenId[id] || seenTxt[t] || hs.length >= 8) return true;
+            seenId[id] = 1; seenTxt[t] = 1; hs.push({ id: id, t: t });
+          }
+          if (JSON.stringify(hs) !== JSON.stringify(Array.isArray(sv) ? sv : [])) return true;
+        } else if (k === '_checkups') {
+          if (pv === undefined || pv === null) continue;
+          if (typeof pv !== 'object' || Array.isArray(pv)) return true;
+          const allowed = ['checkup', 'hearing', 'eye', 'zoster', 'screen'];
+          const pk = Object.keys(pv);
+          for (let j = 0; j < pk.length; j++) {
+            const id = pk[j];
+            if (allowed.indexOf(id) < 0) return true;
+            if (pv[id] === undefined) continue;
+            if (!_lossDateOk(pv[id]) || !sv || sv[id] !== pv[id]) return true;
+          }
+        } else if (k === '_risk') {
+          if (pv === undefined || pv === null) continue;
+          if (_lossArr(pv, sv, 64, 64)) return true;
+        } else if (k === '_brain') {
+          if (pv === undefined || pv === null) continue;
+          if (typeof pv !== 'object' || Array.isArray(pv) || !sv || !pv.a || typeof pv.a !== 'object' || Array.isArray(pv.a)) return true;
+          const pak = Object.keys(pv.a), sak = Object.keys(sv.a || {});
+          if (pak.length !== sak.length) return true;
+          for (let j = 0; j < pak.length; j++) {
+            const id = pak[j];
+            if (!/^[A-Za-z0-9_-]{1,32}$/.test(id) || !pv.a[id] || sv.a[id] !== 1) return true;
+          }
+        } else if (k === '_brainHist') {
+          if (pv === undefined || pv === null) continue;
+          if (!Array.isArray(pv) || pv.length > 120) return true;
+          if (pv.length === 0) continue;
+          const bh = [];
+          for (let j = 0; j < pv.length; j++) {
+            const x = pv[j];
+            if (!x || typeof x !== 'object' || !_lossDateOk(x.d) || x.s === '' || x.s === null || typeof x.s === 'boolean' || !isFinite(Number(x.s))) return true;
+            bh.push({ d: x.d, s: Math.max(0, Math.min(100, Math.round(Number(x.s)))) });
+          }
+          if (JSON.stringify(bh) !== JSON.stringify(Array.isArray(sv) ? sv : [])) return true;
+        } else if (k === '_body') {
+          if (pv === undefined || pv === null) continue;
+          if (!Array.isArray(pv) || pv.length > 30) return true;
+          if (pv.length === 0) continue;
+          const sb = Array.isArray(sv) ? sv : [];
+          if (sb.length !== pv.length) return true;
+          for (let j = 0; j < pv.length; j++) {
+            const x = pv[j], y = sb[j];
+            if (!x || typeof x !== 'object' || !y || !_lossDateOk(x.d)) return true;
+            if (x.h === null || x.h === '' || x.w === null || x.w === '' || !isFinite(Number(x.h)) || !isFinite(Number(x.w)) || Number(x.h) < 100 || Number(x.h) > 230 || Number(x.w) < 20 || Number(x.w) > 300) return true;
+            if (y.d !== x.d || y.h !== Math.round(Number(x.h) * 10) / 10 || y.w !== Math.round(Number(x.w) * 10) / 10) return true;
+            if (x.age !== undefined) {
+              if (x.age === null || x.age === '' || !isFinite(Number(x.age)) || Number(x.age) < 5 || Number(x.age) > 120 || Math.round(Number(x.age)) !== y.age) return true;
+            }
+            if (x.waist !== undefined) {
+              if (x.waist === null || x.waist === '' || !isFinite(Number(x.waist)) || Number(x.waist) < 40 || Number(x.waist) > 200 || Math.round(Number(x.waist) * 10) / 10 !== y.waist) return true;
+            }
+            if (x.sbp !== undefined) {
+              if (x.sbp === null || x.sbp === '' || !isFinite(Number(x.sbp)) || Number(x.sbp) < 70 || Number(x.sbp) > 260 || Math.round(Number(x.sbp)) !== y.sbp) return true;
+            }
+          }
+        } else if (k === '_goals') {
+          if (pv === undefined || pv === null) continue;
+          if (typeof pv !== 'object' || Array.isArray(pv)) return true;
+          const pk = Object.keys(pv);
+          for (let j = 0; j < pk.length; j++) {
+            const id = pk[j], val = pv[id];
+            if (GOAL_DEF[id] === undefined) { if (val !== undefined && val !== null && val !== '') return true; continue; }
+            if (val === undefined || val === null || val === '') continue;
+            if (typeof val === 'boolean' || !isFinite(Number(val))) return true;
+            const r = GOAL_RANGE[id], n = Number(val), exp = Math.max(r[0], Math.min(r[1], Math.round(n)));
+            if (n !== exp || !sv || sv[id] !== exp) return true;
+          }
+        } else {
+          const v = pv;
+          if (v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0) || (typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 0)) continue;
+          return true;
+        }
+      }
+      return false;
+    } catch (e) { return false; }
+  }
+
   // v105: 저장 데이터가 손상돼 읽지 못하면 원본을 백업하고, 새 저장으로 덮어쓰지 않도록 막아요.
   let storeCorrupt = false;
   let storeCorruptBackupKey = '';
@@ -6090,6 +6245,11 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   let corruptSalvageCacheRaw = null;
   let corruptSalvageCache = null;
   let _corruptDlLast = 0;
+  let storePartialBackup = false;
+  // v151: JSON.parse는 됐지만 일부 기록을 건너뛰었을 때의 비파괴 안내 (앱은 계속 정상 동작 · 원본은 설정에서 내려받기))
+  function showPartialBackupNotice() {
+    try { toast(L('저장된 기록 일부가 올바르지 않아 건너뛰었어요. 원본은 설정에서 내려받을 수 있어요.', 'Skipped some invalid saved records. You can download the original in Settings.', '部分保存的记录无效，已跳过。您可以在设置中下载原数据。'), { duration: 6500 }); } catch (e) {}
+  }
   // v149: 손상 복구 안내 — 토스트는 잠시 뒤 사라지므로, 홈 상단에 남는 배너로 "백업 내려받기 / 새 기록 시작하기" 경로를 계속 보여줘요.
   //       원본 백업 키(mindgarden_v1_corrupt_*)는 새로 시작해도 절대 지우지 않아요.
   function findCorruptBackupKey() {
@@ -6423,6 +6583,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     corruptBackupFailed = false;
     corruptSalvageCacheRaw = null;
     corruptSalvageCache = null;
+    storePartialBackup = false;
     let raw = null, ioFail = false;
     try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { ioFail = true; }
     if (ioFail) {
@@ -6436,6 +6597,24 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         const parsed = JSON.parse(raw);
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('corrupt store shape');
         store = sanitizeStore(parsed);
+        // v151: parse는 됐지만 sanitizeStore가 일부 기록을 버리거나 바꾼 경우 — 원문을 손대지 않고 백업해 두고
+        //       설정의 '손상된 원본 백업 다시 내려받기' 링크로 내려받을 수 있게 해요 (같은 원문이 이미 있으면 새 키를 만들지 않아요)
+        if (_sanitizeLostData(parsed, store)) {
+          try {
+            let sameKey = '';
+            Object.keys(localStorage).forEach(k => {
+              if (!sameKey && k.indexOf(STORAGE_KEY + '_corrupt_') === 0 && localStorage.getItem(k) === raw) sameKey = k;
+            });
+            if (sameKey) storeCorruptBackupKey = sameKey;
+            else {
+              let bk = STORAGE_KEY + '_corrupt_' + Date.now();
+              while (localStorage.getItem(bk) !== null) bk += '_';
+              localStorage.setItem(bk, raw);
+              storeCorruptBackupKey = bk;
+            }
+            storePartialBackup = true;
+          } catch (e2) {}
+        }
       } catch (e) {
         storeCorrupt = true; store = {};
         try {
@@ -6452,6 +6631,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     try { _saveRaw = localStorage.getItem(STORAGE_KEY); } catch (e0) {}
     _saveBaseline = _cloneStore(store);
     try { renderGoalSettings(); renderRemUI(); renderStatsUI(); } catch (e) {}
+    if (storePartialBackup) setTimeout(showPartialBackupNotice, 500);
   }
 
   // v111: 멀티탭 동시 저장으로 인한 기록 유실(lost update) 방지 — 저장 직전에 다른 탭이 바꾼 내용을 3-way 병합해요 (C-5)
@@ -6495,12 +6675,46 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     });
     return out;
   }
+  // v151: `_habits` 배열 3-way 병합 — 기준선에 있던 id가 한쪽에서 사라졌으면 삭제를 존중하고,
+  //       양쪽이 각각 새로 추가한 습관은 합집합으로 살려요. 이름 중복 제거·8개 상한은 결정적 순서로 적용해요.
+  function _mergeHabits3(bv, mv, tv) {
+    const B = Array.isArray(bv) ? bv : [];
+    const M = Array.isArray(mv) ? mv : [];
+    const T = Array.isArray(tv) ? tv : [];
+    const valid = x => x && typeof x.id === 'string' && typeof x.t === 'string';
+    const bMap = Object.create(null), mMap = Object.create(null), tMap = Object.create(null);
+    B.forEach(x => { if (valid(x)) bMap[x.id] = x; });
+    M.forEach(x => { if (valid(x)) mMap[x.id] = x; });
+    T.forEach(x => { if (valid(x)) tMap[x.id] = x; });
+    const order = [], seen = Object.create(null);
+    B.forEach(x => { if (!valid(x)) return; const id = x.id; if (seen[id]) return; seen[id] = 1; if (mMap[id] && tMap[id]) order.push(id); });
+    // 새로 추가된 id는 어느 탭이 계산해도 같은 결과가 되도록 id 오름차순으로 결정적으로 붙여요
+    const adds = [];
+    M.forEach(x => { if (valid(x) && !bMap[x.id] && !seen[x.id]) { seen[x.id] = 1; adds.push(x.id); } });
+    T.forEach(x => { if (valid(x) && !bMap[x.id] && !seen[x.id]) { seen[x.id] = 1; adds.push(x.id); } });
+    adds.sort();
+    adds.forEach(id => order.push(id));
+    const out = [], seenId = Object.create(null), seenTxt = Object.create(null);
+    for (let i = 0; i < order.length && out.length < 8; i++) {
+      const id = order[i], x = mMap[id] || tMap[id];
+      if (!x || seenId[id]) continue;
+      const t = clipHabitText(x.t);
+      if (!t || seenTxt[t]) continue;
+      seenId[id] = 1; seenTxt[t] = 1;
+      out.push({ id: id, t: t });
+    }
+    return out;
+  }
   function _mergeStore3(base, mine, theirs) {
     const out = {}, keys = {};
     [base, mine, theirs].forEach(o => { if (o && typeof o === 'object') Object.keys(o).forEach(k => { keys[k] = 1; }); });
     Object.keys(keys).forEach(k => {
       const bv = base ? base[k] : undefined, mv = mine ? mine[k] : undefined, tv = theirs ? theirs[k] : undefined;
-      if (/^\d{4}-\d{2}-\d{2}$/.test(k)) {
+      if (k === '_habits') {
+        // v151: 습관 목록은 통째로 고르지 않고 id 기준 3-way 병합 (양쪽 추가 유지 · 삭제 존중 · 이름 중복 제거 · 8개 상한)
+        const mh = _mergeHabits3(bv, mv, tv);
+        if (mh.length) out._habits = mh;
+      } else if (/^\d{4}-\d{2}-\d{2}$/.test(k)) {
         const merged = _mergeEntry3(bv, mv, tv);
         if (Object.keys(merged).length) out[k] = merged;
       } else {
@@ -12275,17 +12489,27 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   }
   function deleteHabit(id) {
     const hs = store._habits || [];
-    if (!hs.some(x => x.id === id)) return;
-    const prevHabits = hs.map(x => ({ id: x.id, t: x.t }));
+    const prevItem = hs.find(x => x.id === id);
+    if (!prevItem) return;
     const tk = todayKey();
-    const prevToday = (store[tk] && Array.isArray(store[tk].custom)) ? store[tk].custom.slice() : null;
-    if (prevToday && prevToday.includes(id)) store[tk].custom = prevToday.filter(x => x !== id);
+    const wasChecked = !!(store[tk] && Array.isArray(store[tk].custom) && store[tk].custom.includes(id));
+    if (wasChecked) store[tk].custom = store[tk].custom.filter(x => x !== id);
     store._habits = hs.filter(x => x.id !== id);
     saveStore(); render();
     // v118: 차단형 confirm 대신 실행취소 토스트 (4.2초 안에 되돌리기)
+    // v151: 전체 스냅샷 덮어쓰기 대신 삭제한 항목만 외과적으로 되살려요 — 그사이 추가·삭제된 다른 습관을 덮지 않아요.
     toast(L('습관을 삭제했어요', 'Habit deleted', '已删除习惯'), { undo: () => {
-      store._habits = prevHabits;
-      if (prevToday) { const e2 = getEntry(tk); e2.custom = prevToday; }
+      const cur = store._habits = store._habits || [];
+      const pTxt = clipHabitText(prevItem.t);
+      let present = cur.some(x => x.id === prevItem.id);
+      if (!present && cur.length < 8 && pTxt && !cur.some(x => clipHabitText(x.t) === pTxt)) {
+        cur.push({ id: prevItem.id, t: pTxt }); present = true;
+      }
+      if (wasChecked && present) {
+        const e2 = getEntry(tk);
+        const cc = Array.isArray(e2.custom) ? e2.custom : (e2.custom = []);
+        if (!cc.includes(prevItem.id)) cc.push(prevItem.id);
+      }
       saveStore(); render();
     } });
   }
@@ -14701,6 +14925,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   //   lbThrottleOk(gameId)는 지금 보낼 수 있는지만 확인(peek)하고, lbThrottleTake(gameId)가 실제 제출 기록을 남겨요.
   //   submitScore는 fetch가 응답(성공이든 HTTP 오류든)을 돌려준 뒤에만 Take를 불러요 → 오프라인·네트워크 실패(요청이 서버에 닿지 못함)는
   //   한도를 소모하지 않아 연결이 돌아오면 바로 다시 보낼 수 있어요.
+  // v151: peek→take 사이 동시 호출 경쟁을 막는 메모리 내 게임별 예약(_lbInflight) — 응답/네트워크 실패 시 반드시 해제해요.
+  const _lbInflight = Object.create(null);
   function lbThrottleCan(gameId) {
     try {
       const now = Date.now();
@@ -14753,19 +14979,31 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       const mode = lbNormMode(g, entry && entry.mode);
       const lg = LANGS.indexOf(entry && entry.lang) >= 0 ? entry.lang : 'ko';
       // v130: 확인만 하고(peek), 실제 기록은 아래 fetch가 응답을 준 뒤에 남겨요 — 오프라인 실패로 한도를 잃지 않게
+      // v151: 같은 게임의 제출이 이미 진행 중이면 예약으로 막아요 (Can→Take 경쟁 방지)
+      if (_lbInflight[g]) return { ok: false, skipped: true, reason: 'throttled' };
       if (!lbThrottleCan(g)) return { ok: false, skipped: true, reason: 'throttled' };
       const body = {
         game: g, mode: mode, score: s, direction: meta.dir,
         nickname: nick, lang: lg, client_id: String((entry && entry.clientId) || getClientId() || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64)
       };
-      return fetch(lbBaseUrl() + '/rest/v1/' + encodeURIComponent(CLEAR_LB_CONFIG.table), {
-        method: 'POST',
-        headers: lbHeaders({ Prefer: 'return=minimal' }),
-        body: JSON.stringify(body)
-      }).then(res => {
+      _lbInflight[g] = true;
+      let reqP;
+      try {
+        reqP = fetch(lbBaseUrl() + '/rest/v1/' + encodeURIComponent(CLEAR_LB_CONFIG.table), {
+          method: 'POST',
+          headers: lbHeaders({ Prefer: 'return=minimal' }),
+          body: JSON.stringify(body)
+        });
+      } catch (errSync) { delete _lbInflight[g]; throw errSync; }
+      return Promise.resolve(reqP).then(res => {
         // v130: 서버가 응답(HTTP 응답)했을 때만 스로틀 한도를 확정해요 — fetch가 거부된 네트워크 오류는 한도 미소모
         lbThrottleTake(g);
+        delete _lbInflight[g];
         return { ok: res.ok, status: res.status };
+      }, err => {
+        // 네트워크 오류: 한도를 소모하지 않고 예약만 풀어 곧바로 다시 시도할 수 있게 해요
+        delete _lbInflight[g];
+        throw err;
       });
     });
   }
