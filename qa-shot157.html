@@ -96,10 +96,20 @@
   function load(w, h, lang, extra, clear) {
     f.style.width = (w || 390) + 'px'; f.style.height = (h || 844) + 'px';
     seed(lang, extra, clear);
+    // v157: iframe onload는 웹폰트 스타일시트가 늦게 오면 막혀요 — 앱 초기화 완료(STATS_ARMED)를 폴링해요
+    var oldDoc = null;
+    try { oldDoc = f.contentWindow.document; } catch (e0) {}
     return new Promise(function (res, rej) {
-      var t = setTimeout(function () { rej(new Error('load timeout')); }, 25000);
-      f.onload = function () { clearTimeout(t); setTimeout(function () { hook(); res(f.contentWindow); }, 420); };
+      var t0 = Date.now();
       f.src = './index.html?qa114=' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      (function poll() {
+        if (Date.now() - t0 > 45000) { rej(new Error('load timeout')); return; }
+        try {
+          var w = f.contentWindow;
+          if (w && w.document && w.document !== oldDoc && w.document.body && w.eval("typeof STATS_ARMED !== 'undefined' && STATS_ARMED === true")) { hook(); setTimeout(function () { res(w); }, 380); return; }
+        } catch (e) {}
+        setTimeout(poll, 80);
+      })();
     });
   }
   function finish(tag) {
