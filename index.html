@@ -12505,6 +12505,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const hs = store._habits || [];
     const prevItem = hs.find(x => x.id === id);
     if (!prevItem) return;
+    const prevIdx = hs.indexOf(prevItem);
     const tk = todayKey();
     const wasChecked = !!(store[tk] && Array.isArray(store[tk].custom) && store[tk].custom.includes(id));
     const prevTodayCustom = wasChecked ? store[tk].custom.slice() : null;
@@ -12529,7 +12530,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       const pTxt = clipHabitText(prevItem.t);
       let present = cur.some(x => x.id === prevItem.id);
       if (!present && cur.length < 8 && pTxt && !cur.some(x => clipHabitText(x.t) === pTxt)) {
-        cur.push({ id: prevItem.id, t: pTxt }); present = true;
+        // 원래 자리에 되살려요 (그사이 다른 항목이 추가·삭제됐으면 가능한 위치에 삽입)
+        const at = Math.max(0, Math.min(prevIdx >= 0 ? prevIdx : cur.length, cur.length));
+        cur.splice(at, 0, { id: prevItem.id, t: pTxt }); present = true;
       }
       if (wasChecked && present) {
         const cc = Array.isArray(e2.custom) ? e2.custom : (e2.custom = []);
