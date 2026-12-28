@@ -6213,7 +6213,7 @@
       ru: 'Скачать резервную копию повреждённых данных ещё раз',
       zh: '重新下载损坏的原数据备份'
     };
-    var V151CNT = { de: 1877, es: 1875, fr: 1873, hi: 1863, ja: 1861, pt: 1879, ru: 1867, zh: 1480 };
+    var V151CNT = { de: 1887, es: 1885, fr: 1883, hi: 1873, ja: 1871, pt: 1889, ru: 1877, zh: 1490 };
     var nBad = [], nOk = 0, cntBad = [], toneBad = [];
     for (i = 0; i < D8.length; i++) {
       var lc = D8[i];
@@ -6247,7 +6247,7 @@
       }
     }
     ck('docs151 i18n: all 8 dicts carry all 9 keys (8 v149 + v151 Settings link) — non-empty, translated, no Hangul, exact v151 label (' + nOk + '/8 ok)', nOk === 8, nBad.join(','));
-    ck('docs151 i18n: dict key counts exact after +1 (de 1877 · es 1875 · fr 1873 · hi 1863 · ja 1861 · pt 1879 · ru 1867 · zh 1480)', cntBad.length === 0, cntBad.join(','));
+    ck('docs151 i18n: dict key counts exact after +10 (de 1887 · es 1885 · fr 1883 · hi 1873 · ja 1871 · pt 1889 · ru 1877 · zh 1490)', cntBad.length === 0, cntBad.join(','));
     ck('docs151 i18n: v151 tone/terminology audit applied (de Backup · es copia de seguridad · ru резервная копия) — 0 leftovers', toneBad.length === 0, toneBad.join(','));
     ck('docs151 index: v128 routine copy + .crs-go FOUT-safe width still present (unchanged in v151)', ix.indexOf('총 남은 시간') >= 0 && ix.indexOf('마지막 동작이에요') >= 0 && ix.indexOf('다음: {n}') >= 0 && ix.indexOf('.crs-go { flex: none; min-width: max-content;') >= 0, '');
     // v151: docs at 320px (about/privacy light × ko,de,hi,ru) no horizontal overflow + visible block
