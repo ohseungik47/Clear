@@ -162,8 +162,13 @@
         W.clearGameTimers(); W.closeGames(); await sleep(150);
         W.eval("openGames('stroop');"); await sleep(300);
         W.eval("openLeaderboard('stroop', 'mine');"); await sleep(760);
+        if (qs.get('focus') === 'mine') { W.eval("var tb=document.getElementById('lbTabMine'); if(tb) tb.focus();"); await sleep(180); }
         try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e2) {}
       }
+    } else if (go === 'closing') {
+      W.eval("openSettings()"); await sleep(650);
+      W.eval("(function(){ closeSettings(); setTimeout(function(){ document.getAnimations().forEach(function(a){ try { a.pause(); } catch(e){} }); }, 70); })()");
+      await sleep(400);
     } else if (go === 'rp') {
       W.eval("showReportFallback(reportSummaryText())"); await sleep(760);
       try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e0) {}
@@ -188,6 +193,10 @@
         W.eval("(function(){ var w=document.querySelector('#gameAlt .stroop-word'); var c=document.querySelector('#gameAlt .stroop-card'); if(w&&c){ w.style.color=stcHex(" + ci + "); c.style.setProperty('--tintc', stcHex(" + ci + ")); } })()");
         try { W.eval("clearGameTimers();"); } catch (et) {}
         await sleep(1200); // let the card sheen sweep finish so the shot is crisp
+      }
+      if (g === 'memory' && qs.get('pair') === '1') {
+        W.eval("(function(){ for (var i = 0; i < gameCards.length; i++) for (var j = i + 1; j < gameCards.length; j++) { if (gameCards[i].id === gameCards[j].id) { document.querySelectorAll('#memoryGrid .mcard')[i].click(); setTimeout(function(){ document.querySelectorAll('#memoryGrid .mcard')[" + j + "].click(); }, 60); return; } } })()");
+        await sleep(560);
       }
       await sleep(parseInt(qs.get('wait') || '300', 10));
     }
