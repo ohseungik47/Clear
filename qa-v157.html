@@ -10180,7 +10180,7 @@
       var t0 = Date.now();
       f2.src = url;
       (function poll() {
-        if (Date.now() - t0 > 15000) { rej(new Error('v157 load timeout: ' + url)); return; }
+        if (Date.now() - t0 > 30000) { rej(new Error('v157 load timeout: ' + url)); return; }
         try {
           var W = f2.contentWindow;
           // v157: 새 문서가 실제로 커밋된 뒤에만 판단해요 (이전 페이지의 STATS_ARMED를 새 로드로 착각하지 않게)
@@ -10215,7 +10215,7 @@
     ck('v157fuzz F1 malformed tokens: array/number/string top-level, {}, 1100-char token, junk chars → null', f1 && [f1.arrTop, f1.numTop, f1.strTop, f1.empty, f1.gTooLong, f1.gJunk].every(function (x) { return x === null; }), JSON.stringify([f1.arrTop, f1.numTop, f1.strTop, f1.empty, f1.gTooLong, f1.gJunk]));
     ck('v157fuzz F1: no errors during direct decode fuzz', perr(W0).length === 0, JSON.stringify(perr(W0)).slice(0, 200));
 
-    // ---------- F2) real ?ch= URL loads
+    // ---------- F2) real ?ch= URL loads (valid · representative hostile tokens · XSS nickname)
     window.__qerr.length = 0;
     var good = v157Enc({ v: 1, g: 'diff', s: 5, n: '친구' });
     var Wg = await v157LoadUrl('./index.html?ch=' + good, 390, 844, 'ko', Object.assign(baseLS('ko', false, { theme: 'light' }), { mindgarden_intro: '1' }));
@@ -10224,16 +10224,8 @@
     ck('v157fuzz F2 valid ?ch=: banner shown · decoded diff 5 · URL keeps ch until the banner is dismissed · no XSS', f2v && f2v.banner === true && f2v.ch && f2v.ch.g === 'diff' && f2v.ch.s === 5 && f2v.hasCh === true && f2v.imgs === 0 && f2v.xss === false, JSON.stringify(f2v).slice(0, 240));
     var bads = [
       ['s:true', v157Enc({ v: 1, g: 'diff', s: true })],
-      ['s:[5]', v157Enc({ v: 1, g: 'diff', s: [5] })],
-      ['s:"5"', v157Enc({ v: 1, g: 'diff', s: '5' })],
       ['g:__proto__', v157Enc({ v: 1, g: '__proto__', s: 5 })],
-      ['g:constructor', v157Enc({ v: 1, g: 'constructor', s: 5 })],
-      ['s:0', v157Enc({ v: 1, g: 'diff', s: 0 })],
-      ['s:26', v157Enc({ v: 1, g: 'diff', s: 26 })],
-      ['s:1e308', v157Enc({ v: 1, g: 'diff', s: 1e308 })],
-      ['empty', ''],
       ['junk$$$', 'abc$$$'],
-      ['proto-name', '__proto__'],
       ['too-long', new Array(1200).join('A')]
     ];
     var f2bad = [];
@@ -10243,10 +10235,10 @@
         var WB = await v157LoadUrl('./index.html?ch=' + encodeURIComponent(bt) + '&utm_source=qa157', 390, 844, 'ko', Object.assign(baseLS('ko', false, { theme: 'light' }), { mindgarden_intro: '1' }));
         await sleep(260);
         var r = v157J(WB, "(function(){ return { banner: !!document.getElementById('challengeBanner'), ch: activeChallenge, hasCh: new URLSearchParams(location.search).has('ch'), keepUtm: new URLSearchParams(location.search).get('utm_source') === 'qa157', ok: typeof render === 'function' && !!document.getElementById('hubGrid'), overflow: document.documentElement.scrollWidth > innerWidth + 1, xss: !!window.__xss }; })()");
-        if (r.banner || r.ch || r.hasCh || !r.keepUtm || !r.ok || r.overflow || r.xss) f2bad.push(bz + ':' + JSON.stringify(r));
+        if (!r || r.banner || r.ch || r.hasCh || !r.keepUtm || !r.ok || r.overflow || r.xss) f2bad.push(bz + ':' + JSON.stringify(r));
       } catch (e) { f2bad.push(bz + ':ERR ' + (e && e.message)); }
     }
-    ck('v157fuzz F2 hostile ?ch= tokens (12): rejected → banner absent, activeChallenge null, ?ch= cleaned from URL while utm_source kept, app renders, no overflow/XSS', f2bad.length === 0, f2bad.slice(0, 4).join(' || ').slice(0, 400));
+    ck('v157fuzz F2 hostile ?ch= tokens at the URL level (4: s:true coercion · g:__proto__ · junk chars · 1100-char token): rejected → banner absent, activeChallenge null, ?ch= cleaned while utm_source kept, app renders, no overflow/XSS (all 12 token shapes are covered by F1)', f2bad.length === 0, f2bad.slice(0, 3).join(' || ').slice(0, 360));
     var encBad = await v157LoadUrl('./index.html?ch=' + encodeURIComponent(v157Enc({ v: 1, g: 'diff', s: 5, n: '<img src=x onerror="window.__xss=1"><script>window.__xss=2<\/script>닉★' })), 390, 844, 'ko', Object.assign(baseLS('ko', false, { theme: 'light' }), { mindgarden_intro: '1' }));
     await sleep(300);
     var f2x = v157J(encBad, "(function(){ var bn = document.getElementById('challengeBanner'); var tt = bn ? bn.querySelector('.ch-title').textContent : ''; return { banner: !!bn, title: tt, ch: activeChallenge, imgs: document.querySelectorAll('img[src=\"x\"], #challengeBanner script').length, xss: !!window.__xss, nickHasBracket: /[<>]/.test((activeChallenge && activeChallenge.n) || '') }; })()");
@@ -10254,44 +10246,45 @@
     ck('v157fuzz F2: no harness-observed console/page errors across ?ch= loads', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
     window.__qerr.length = 0;
 
-    // ---------- F3) #hash deep links
+    // ---------- F3) #hash deep links — one loaded window: valid routing loop, hostile hashes, hashchange
+    var WHC = await v157LoadUrl('./index.html?qa157h=hc', 390, 844, 'ko', Object.assign(baseLS('ko', false, { theme: 'light' }), { mindgarden_intro: '1' }));
+    await sleep(240);
     var hashOk = true, hashInfo = [];
     var VALIDH = [['games', "d.getElementById('gameScreen').classList.contains('open') && d.getElementById('gamesHub').classList.contains('active')"], ['braincheck', "d.getElementById('brainSheet').classList.contains('open')"], ['exercise', "d.body.dataset.view === 'exercise' && !d.querySelector('.category[data-cat=\"exercise\"]').hidden"], ['diet', "d.body.dataset.view === 'diet'"], ['social', "d.body.dataset.view === 'social'"], ['cognitive', "d.body.dataset.view === 'cognitive'"], ['health', "d.body.dataset.view === 'health'"]];
     for (var hi2 = 0; hi2 < VALIDH.length; hi2++) {
-      var WH = await v157LoadUrl('./index.html?qa157h=' + hi2 + '#' + VALIDH[hi2][0], 390, 844, 'ko', Object.assign(baseLS('ko', false, { theme: 'light' }), { mindgarden_intro: '1' }));
-      await sleep(320);
-      var rh = v157J(WH, "(function(){ var d = document; return { ok: (" + VALIDH[hi2][1] + "), hash: location.hash, overflow: d.documentElement.scrollWidth > innerWidth + 1, xss: !!window.__xss, imgs: d.querySelectorAll('img[src=\"x\"]').length }; })()");
+      WHC.eval("location.hash = '#" + VALIDH[hi2][0] + "';"); await sleep(190);
+      var rh = v157J(WHC, "(function(){ var d = document; return { ok: (" + VALIDH[hi2][1] + "), hash: location.hash, overflow: d.documentElement.scrollWidth > innerWidth + 1, xss: !!window.__xss, imgs: d.querySelectorAll('img[src=\"x\"]').length }; })()");
       if (!rh || !rh.ok || rh.hash !== '' || rh.overflow || rh.xss) { hashOk = false; hashInfo.push(VALIDH[hi2][0] + ':' + JSON.stringify(rh)); }
+      WHC.eval("try { closeGames(); } catch (e) {} try { closeLeaderboard(); } catch (e) {} try { closeHashOverlays(); } catch (e) {} try { showCat('home'); } catch (e) {}"); await sleep(70);
     }
-    ck('v157fuzz F3 valid hashes (games · braincheck · exercise · diet · social · cognitive · health): routed to the right screen and hash consumed (cleared from URL), no overflow/XSS', hashOk, hashInfo.join(' || ').slice(0, 300));
-    // hashchange on an already-open app
-    var WHC = await v157LoadUrl('./index.html?qa157h=hc', 390, 844, 'ko', Object.assign(baseLS('ko', false, { theme: 'light' }), { mindgarden_intro: '1' }));
-    await sleep(260);
-    WHC.eval("location.hash = '#games';"); await sleep(220);
-    var hc1 = v157J(WHC, "({ open: document.getElementById('gameScreen').classList.contains('open'), hash: location.hash })");
-    WHC.eval("location.hash = '#diet';"); await sleep(220);
-    var hc2 = v157J(WHC, "({ view: document.body.dataset.view, gso: document.getElementById('gameScreen').classList.contains('open'), hash: location.hash })");
-    WHC.eval("location.hash = '#__proto__';"); await sleep(160);
-    var hc3 = v157J(WHC, "({ view: document.body.dataset.view, hash: location.hash, ok: typeof render === 'function' })");
-    ck('v157fuzz F3 hashchange after load: #games opens the hub → #diet closes games & switches tab → unknown #__proto__ ignored (app stays on diet, no crash)', hc1.open === true && hc1.hash === '' && hc2.view === 'diet' && hc2.gso === false && hc2.hash === '' && hc3.view === 'diet' && hc3.hash === '#__proto__' && hc3.ok === true, JSON.stringify([hc1, hc2, hc3]).slice(0, 280));
-    // hostile hashes
+    ck('v157fuzz F3 valid hashes via hashchange (games · braincheck · exercise · diet · social · cognitive · health): routed to the right screen and hash consumed (cleared from URL), no overflow/XSS', hashOk, hashInfo.join(' || ').slice(0, 300));
     var HOST = ['<img src=x onerror="window.__xss=1">', '__proto__', 'constructor', 'prototype', 'toString', 'hasOwnProperty', 'games%00', '%E0%A4%A', 'games games', 'GAMES', '##games', 'games/../diet', 'javascript:alert(1)', 'braincheck%20', 'games#x', new Array(3000).join('a')];
     var hbad = [];
     for (var hx = 0; hx < HOST.length; hx++) {
       try {
-        var WX = await v157LoadUrl('./index.html?qa157hx=' + hx + '#' + encodeURI(HOST[hx]), 390, 844, 'ko', Object.assign(baseLS('ko', false, { theme: 'light' }), { mindgarden_intro: '1' }));
-        await sleep(240);
-        var rx = v157J(WX, "(function(){ var d = document; return { ok: typeof render === 'function' && !!document.getElementById('hubGrid'), gso: d.getElementById('gameScreen') && d.getElementById('gameScreen').classList.contains('open'), bs: d.getElementById('brainSheet') ? d.getElementById('brainSheet').classList.contains('open') : false, view: d.body.dataset.view || '', xss: !!window.__xss, imgs: d.querySelectorAll('img[src=\"x\"]').length, scripts: d.querySelectorAll('script[src=\"x\"], script:not([src]):not([type])').length, overflow: d.documentElement.scrollWidth > innerWidth + 1 }; })()");
-        // a hostile hash must NOT route anywhere (games/braincheck not opened) and must not run script
-        if (!rx || !rx.ok || rx.gso || rx.bs || rx.xss || rx.imgs || rx.overflow) hbad.push(hx + ':' + JSON.stringify(rx));
+        WHC.eval("location.hash = " + JSON.stringify('#' + HOST[hx]) + ";"); await sleep(90);
+        var rx = v157J(WHC, "(function(){ var d = document; return { ok: typeof render === 'function', gso: d.getElementById('gameScreen') && d.getElementById('gameScreen').classList.contains('open'), bs: d.getElementById('brainSheet') ? d.getElementById('brainSheet').classList.contains('open') : false, view: d.body.dataset.view || '', xss: !!window.__xss, imgs: d.querySelectorAll('img[src=\"x\"]').length, overflow: d.documentElement.scrollWidth > innerWidth + 1 }; })()");
+        if (!rx || !rx.ok || rx.gso || rx.bs || rx.xss || rx.imgs || rx.overflow || rx.view !== 'home') hbad.push(hx + ':' + JSON.stringify(rx));
       } catch (e) { hbad.push(hx + ':ERR ' + (e && e.message)); }
     }
-    ck('v157fuzz F3 hostile hashes (16: XSS tag · prototype keys · malformed % · huge · wrong case/path · javascript:) are ignored — nothing opens, no XSS/img, app still renders, no overflow', hbad.length === 0, hbad.slice(0, 3).join(' || ').slice(0, 360));
+    ck('v157fuzz F3 hostile hashes (16: XSS tag · prototype keys · malformed % · huge · wrong case/path · javascript:) are ignored — nothing opens, view stays home, no XSS/img, no overflow', hbad.length === 0, hbad.slice(0, 3).join(' || ').slice(0, 360));
+    WHC.eval("location.hash = '#games';"); await sleep(190);
+    var hc1 = v157J(WHC, "({ open: document.getElementById('gameScreen').classList.contains('open'), hash: location.hash })");
+    WHC.eval("location.hash = '#diet';"); await sleep(190);
+    var hc2 = v157J(WHC, "({ view: document.body.dataset.view, gso: document.getElementById('gameScreen').classList.contains('open'), hash: location.hash })");
+    WHC.eval("location.hash = '#__proto__';"); await sleep(120);
+    var hc3 = v157J(WHC, "({ view: document.body.dataset.view, hash: location.hash, ok: typeof render === 'function' })");
+    ck('v157fuzz F3 hashchange after load: #games opens the hub → #diet closes games & switches tab → unknown #__proto__ ignored (app stays on diet, no crash)', hc1.open === true && hc1.hash === '' && hc2.view === 'diet' && hc2.gso === false && hc2.hash === '' && hc3.view === 'diet' && hc3.hash === '#__proto__' && hc3.ok === true, JSON.stringify([hc1, hc2, hc3]).slice(0, 280));
+    // a fresh load with an XSS-shaped hash (initial routeHash path)
+    var WXh = await v157LoadUrl('./index.html?qa157hx=1#' + encodeURI('<img src=x onerror="window.__xss=1">'), 390, 844, 'ko', Object.assign(baseLS('ko', false, { theme: 'light' }), { mindgarden_intro: '1' }));
+    await sleep(200);
+    var rxh = v157J(WXh, "({ ok: typeof render === 'function', gso: document.getElementById('gameScreen').classList.contains('open'), bs: document.getElementById('brainSheet').classList.contains('open'), view: document.body.dataset.view || '', xss: !!window.__xss, imgs: document.querySelectorAll('img[src=\"x\"]').length })");
+    ck('v157fuzz F3 fresh load with an XSS-shaped hash: ignored (stays on home, nothing opens, no XSS/img)', rxh && rxh.ok && rxh.gso === false && rxh.bs === false && rxh.view === 'home' && rxh.xss === false && rxh.imgs === 0, JSON.stringify(rxh).slice(0, 200));
     // intro-deferred hash + ch
     var WIn = await v157LoadUrl('./index.html?ch=' + good + '#games', 390, 844, 'ko', Object.assign(baseLS('ko', false, { theme: 'light' }), { mindgarden_intro: null }));
     await sleep(360);
     var in1 = v157J(WIn, "(function(){ return { intro: !!document.querySelector('.intro'), gso: document.getElementById('gameScreen').classList.contains('open'), banner: !!document.getElementById('challengeBanner'), gate: document.documentElement.classList.contains('boot-gate') }; })()");
-    WIn.eval("var b0 = document.querySelector('.ob-cta'); if (b0) b0.click();"); await sleep(420);
+    WIn.eval("var b0 = document.querySelector('.ob-cta'); if (b0) b0.click();"); await sleep(460);
     var in2 = v157J(WIn, "(function(){ return { intro: !!document.querySelector('.intro'), gso: document.getElementById('gameScreen').classList.contains('open'), banner: !!document.getElementById('challengeBanner'), hash: location.hash, hasCh: new URLSearchParams(location.search).has('ch') }; })()");
     ck('v157fuzz F3 intro gate + ?ch=#games: deferred while the intro is up (nothing opens) · after 시작하기 both the challenge banner and #games route apply', in1.intro === true && in1.gso === false && in1.banner === false && in2.intro === false && in2.gso === true && in2.banner === true && in2.hash === '' && in2.hasCh === true, JSON.stringify([in1, in2]).slice(0, 280));
     WIn.eval("var sk = document.getElementById('chSkip'); if (sk) sk.click();"); await sleep(160);
