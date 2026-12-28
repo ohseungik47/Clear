@@ -9951,11 +9951,8 @@
     var html = '';
     try { html = await (await fetch('./index.html?qa155p=' + Date.now(), { cache: 'no-store' })).text(); } catch (e) {}
     function perr(W) { try { return W.__perr || []; } catch (e) { return ['unreadable']; } }
-    var LS = baseLS('ko', false, { theme: 'light' });
-    LS.mindgarden_intro = '1'; LS.brainfit_lang = 'ko'; LS.ttoryeot_lang = 'ko';
-    var W = await v118LoadHtml(html, 'ko', LS);
+    var W = await v154LoadLocalized(390, 844, 'ko', v118SeedOpts('ko', { theme: 'light' }));
     await sleep(260);
-    try { W.eval("lbIsConfigured = function () { return false; };"); } catch (e) {}
     var d = W.document;
     W.eval("lbIsConfigured = function () { return false; }; localStorage.setItem('mindgarden_gb_touch', JSON.stringify({ stage: 5, sec: 999 })); openGames('touch');");
     var t10 = Date.now(), taps = 0, misses = 0, wrongs = 0, trans = [];
