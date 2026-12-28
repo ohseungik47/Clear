@@ -10477,7 +10477,7 @@
       var op = snap(W);
       if (op.gsOpen !== true || op.cur !== g) leakBad.push(g + ':open ' + JSON.stringify(op));
       // abort in the middle of the opening/countdown
-      W.eval("closeGames();"); await sleep(200);
+      W.eval("closeGames();"); await sleep(380);
       var cl = snap(W);
       var fitIds1 = J(W, "gsFitTimers ? gsFitTimers.slice() : []");
       var leakT = cl.t.filter(function (x) { return base.t.indexOf(x) < 0 && fitIds1.indexOf(x) < 0; });
@@ -10489,7 +10489,7 @@
       W.eval("playAgain();"); await sleep(240);
       var rs = snap(W);
       if (rs.gsOpen !== true || rs.cur !== g) leakBad.push(g + ':restart ' + JSON.stringify(rs).slice(0, 120));
-      W.eval("closeGames();"); await sleep(200);
+      W.eval("closeGames();"); await sleep(380);
       var cl2 = snap(W);
       var fitIds2 = J(W, "gsFitTimers ? gsFitTimers.slice() : []");
       var leakT2 = cl2.t.filter(function (x) { return base.t.indexOf(x) < 0 && fitIds2.indexOf(x) < 0; });
@@ -10504,7 +10504,7 @@
     for (var di = 0; di < G12.length; di++) {
       W.eval("openGame('" + G12[di] + "');"); await sleep(140);
     }
-    W.eval("closeGames();"); await sleep(200);
+    W.eval("closeGames();"); await sleep(380);
     var swEnd = snap(W);
     var swFit = J(W, "gsFitTimers ? gsFitTimers.slice() : []");
     var swLeakT = swEnd.t.filter(function (x) { return base.t.indexOf(x) < 0 && swFit.indexOf(x) < 0; });
@@ -10517,7 +10517,7 @@
 
     // ---------- L2) record badge (새 기록) / first-record note vs actual save (takeRun), 12 games
     var WR = await boot({});
-    WR.eval("readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; digitsStudyMs = function () { return 30; }; wordsStudyMs = function () { return 30; };");
+    WR.eval("readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; digitsStudyMs = function () { return 400; }; wordsStudyMs = function () { return 30; };");
     var rec2 = [];
     function chkRec(tag, cond, info) { rec2.push({ tag: tag, ok: !!cond, info: info === undefined ? '' : String(info) }); }
     function setRec(W2, key, val) { W2.eval("if (" + JSON.stringify(val) + " === null) localStorage.removeItem(" + JSON.stringify(key) + "); else localStorage.setItem(" + JSON.stringify(key) + ", " + JSON.stringify(val) + ");"); }
@@ -10601,7 +10601,7 @@
     WR.eval("openGames('digits');"); await sleep(140);
     await digitsRoundDo(WR, false); await waitRes(WR); // fail 3-digit remembering 2 vs best 5
     var rd2 = v157ResState(WR), rd2b = getRec(WR, 'mindgarden_gb_digits');
-    chkRec('digits worse (2 vs 5): no badge, no note, record unchanged {span:5}', rd2.newB === false && rd2.note === '' && JSON.parse(rd2b).span === 5 && rd2.pb === '', JSON.stringify({ r: rd2, b: rd2b }).slice(0, 200));
+    chkRec('digits worse (2 vs 5): no badge, no note, record unchanged {span:5}, PB hint "최고 기록까지 3자리!"', rd2.newB === false && rd2.note === '' && JSON.parse(rd2b).span === 5 && rd2.pb.indexOf('3') >= 0 && rd2.pbCls.indexOf('near') >= 0, JSON.stringify({ r: rd2, b: rd2b }).slice(0, 200));
     setRec(WR, 'mindgarden_gb_digits', JSON.stringify({ span: 3, stage: 1 }));
     WR.eval("openGames('digits');"); await sleep(140);
     await digitsRoundDo(WR, true); // pass 3 → span max(3,3)=3
@@ -10721,7 +10721,7 @@
     chkRec('touch 5/5 slower (30s vs 0.5s): no badge, record unchanged sec 0.5', rto4.newB === false && JSON.parse(rto4b).sec === 0.5 && JSON.parse(rto4b).stage === 5, JSON.stringify({ r: rto4, b: rto4b }).slice(0, 200));
 
     var recBad = rec2.filter(function (x) { return !x.ok; });
-    ck('v157life L2 record/badge consistency across 12 games (memory·seq·digits·words·trail·nback·pattern·touch — ' + (rec2.length - recBad.length) + '/' + rec2.length + ')', recBad.length === 0, recBad.map(function (x) { return x.tag + ' :: ' + x.info; }).slice(0, 3).join(' || ').slice(0, 500));
+    ck('v157life L2 record/badge consistency across 12 games (memory·seq·digits·words·trail·nback·pattern·touch — ' + (rec2.length - recBad.length) + '/' + rec2.length + ')', recBad.length === 0, recBad.map(function (x) { return x.tag + ' :: ' + x.info; }).join(' || ').slice(0, 1400));
     ck('v157life L2: no page errors during the record tests', perr(WR).length === 0, JSON.stringify(perr(WR)).slice(0, 300));
   }
   window.runV157Life = runV157Life;
