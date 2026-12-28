@@ -1458,7 +1458,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .toast:not(:has(button)) { padding-right: 18px; }
   .toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
   /* v154: 2단계 확인 토스트가 390/320px·삼중 확대에서도 단어 중간에서 끊기지 않고 두 줄로 균형 있게 접히도록 */
-  .toast { text-align: center; overflow-wrap: anywhere; }
+  .toast { width: max-content; text-align: center; overflow-wrap: anywhere; }
   .toast > span { flex: 1 1 auto; min-width: 0; line-height: 1.4; text-wrap: balance; }
   html[lang="ko"] .toast > span { word-break: keep-all; }
   .toast-btn { flex: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: 14px; background: #F2C14E; color: #2B3821; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
