@@ -9350,6 +9350,7 @@
 
     // ============================================================ H) habit 20-grapheme hint is now VISIBLE (not sr-only) + clears
     var WH = await boot({});
+    WH.showCat('health'); await sleep(450);
     var hint0 = JSON.parse(WH.eval("JSON.stringify((function(){ var h = document.getElementById('habitInHint'); if (!h) return { missing: true }; var cs = getComputedStyle(h); var r = h.getBoundingClientRect(); return { cls: h.className, display: cs.display, position: cs.position, clip: cs.clip, color: cs.color, live: h.getAttribute('aria-live'), role: h.getAttribute('role'), text: h.textContent, h: r.height }; })())"));
     WH.eval("(function(){ var i = document.getElementById('habitIn'); i.value = '😀'.repeat(21); i.dispatchEvent(new Event('input', { bubbles: true })); })()"); await sleep(60);
     var hint1 = JSON.parse(WH.eval("JSON.stringify((function(){ var h = document.getElementById('habitInHint'); var r = h.getBoundingClientRect(); var cs = getComputedStyle(h); return { text: h.textContent, g: splitGraphemes(document.getElementById('habitIn').value).length, h: r.height, w: r.width, display: cs.display, position: cs.position, color: cs.color, cls: h.className }; })())"));
@@ -9385,10 +9386,10 @@
     var bkObj = {}; bkObj[DY1] = { exercise: 45, diet: ['leafy', 'berries'], social: true, cognitive: ['puzzle'], health: ['sleep'], custom: [], sleepH: 7.5 };
     var backupTxt = JSON.stringify(bkObj);
     WR.eval("window.confirm = function () { return false; }; document.getElementById('restoreTxt').value = " + JSON.stringify(backupTxt) + "; restoreBackup();"); await sleep(120);
-    var b1 = JSON.parse(WR.eval("JSON.stringify((function(){ var b = document.getElementById('restoreBtn'); var st = JSON.parse(localStorage.getItem('mindgarden_v1') || '{}'); return { msg: document.getElementById('sheetMsg').textContent, label: b ? b.textContent : '', cls: b ? b.className : '', armed: restoreArmedText !== null, date: !!st[DY1] }; })())"));
+    var b1 = JSON.parse(WR.eval("JSON.stringify((function(){ var b = document.getElementById('restoreBtn'); var st = JSON.parse(localStorage.getItem('mindgarden_v1') || '{}'); return { msg: document.getElementById('sheetMsg').textContent, label: b ? b.textContent : '', cls: b ? b.className : '', armed: restoreArmedText !== null, date: !!st['" + DY1 + "'] }; })())"));
     ck('v153 R4 restoreBackup first tap (confirm() false): store unchanged · message asks for one more tap · button label → "한 번 더 누르면 바뀌어요" + armed', b1.armed === true && b1.date === false && b1.msg === '한 번 더 누르면 현재 기록이 백업 내용으로 바뀌어요.' && b1.label === '한 번 더 누르면 바뀌어요' && /armed/.test(b1.cls), JSON.stringify(b1));
     WR.eval("restoreBackup();"); await sleep(240);
-    var b2 = JSON.parse(WR.eval("JSON.stringify((function(){ var b = document.getElementById('restoreBtn'); var st = JSON.parse(localStorage.getItem('mindgarden_v1') || '{}'); return { msg: document.getElementById('sheetMsg').textContent, label: b ? b.textContent : '', cls: b ? b.className : '', armed: restoreArmedText !== null, date: !!st[DY1], ex: st[DY1] ? st[DY1].exercise : -1, txt: document.getElementById('restoreTxt').value }; })())"));
+    var b2 = JSON.parse(WR.eval("JSON.stringify((function(){ var b = document.getElementById('restoreBtn'); var st = JSON.parse(localStorage.getItem('mindgarden_v1') || '{}'); return { msg: document.getElementById('sheetMsg').textContent, label: b ? b.textContent : '', cls: b ? b.className : '', armed: restoreArmedText !== null, date: !!st['" + DY1 + "'], ex: st['" + DY1 + "'] ? st['" + DY1 + "'].exercise : -1, txt: document.getElementById('restoreTxt').value }; })())"));
     ck('v153 R5 restoreBackup second tap applies the backup: store has yesterday\'s backup day (exercise 45) · "복원했어요." · label html restored · armed off · textarea cleared', b2.armed === false && b2.date === true && b2.ex === 45 && b2.msg === '복원했어요.' && /복원하기/.test(b2.label) && !/armed/.test(b2.cls) && b2.txt === '', JSON.stringify(b2).slice(0, 260));
     // invalid backup is rejected immediately (no arm)
     WR.eval("document.getElementById('restoreTxt').value = '{bad json'; restoreBackup();"); await sleep(80);
