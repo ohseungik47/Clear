@@ -195,7 +195,7 @@
         await sleep(1200); // let the card sheen sweep finish so the shot is crisp
       }
       if (g === 'memory' && qs.get('pair') === '1') {
-        W.eval("(function(){ for (var i = 0; i < gameCards.length; i++) for (var j = i + 1; j < gameCards.length; j++) { if (gameCards[i].id === gameCards[j].id) { document.querySelectorAll('#memoryGrid .mcard')[i].click(); setTimeout(function(){ document.querySelectorAll('#memoryGrid .mcard')[" + j + "].click(); }, 60); return; } } })()");
+        W.eval("(function(){ for (var i = 0; i < gameCards.length; i++) for (var j = i + 1; j < gameCards.length; j++) { if (gameCards[i].id === gameCards[j].id) { var els = document.querySelectorAll('#memoryGrid .mcard'); els[i].click(); var jj = j; setTimeout(function(){ document.querySelectorAll('#memoryGrid .mcard')[jj].click(); }, 60); return; } } })()");
         await sleep(560);
       }
       await sleep(parseInt(qs.get('wait') || '300', 10));
