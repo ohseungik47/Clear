@@ -10112,6 +10112,7 @@
       try { W.eval("lbIsConfigured = function () { return false; };"); } catch (e) {}
       return W;
     }
+    function J(W, code) { return JSON.parse(W.eval("JSON.stringify(" + code + ")")); }
     for (var li = 0; li < L10.length; li++) {
       var lg = L10[li];
       var tag = 'v156lang ' + lg + ': ';
