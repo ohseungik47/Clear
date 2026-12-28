@@ -6269,15 +6269,19 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (storeCorrupt) { try { const v = localStorage.getItem(STORAGE_KEY); if (v !== null && v !== '') return v; } catch (e) {} }
     return null;
   }
-  // v151: 손상 원본을 덮어쓰기 전에 반드시 백업 키가 있도록 해요. 이미 있거나 새로 저장했으면 true, 저장할 수 없으면 false.
+  // v151: 손상 원본을 덮어쓰기 전에 반드시 검증된 백업 키가 있도록 해요. 이미 같은 원문이 백업돼 있거나 새로 저장해 읽어 확인했으면 true, 아니면 false.
   function ensureCorruptBackupSaved() {
-    if (findCorruptBackupKey()) { corruptBackupFailed = false; return true; }
+    let cur = null;
+    try { cur = localStorage.getItem(STORAGE_KEY); } catch (e) { return false; }
+    if (cur === null || cur === '') return false;
     try {
-      const cur = localStorage.getItem(STORAGE_KEY);
-      if (cur === null || cur === '') return false;
+      const bk0 = findCorruptBackupKey();
+      if (bk0 && localStorage.getItem(bk0) === cur) { corruptBackupFailed = false; return true; }
       let bk = STORAGE_KEY + '_corrupt_' + Date.now();
       while (localStorage.getItem(bk) !== null) bk += '_';
       localStorage.setItem(bk, cur);
+      // v151: 쓰기 직후 다시 읽어 원문과 같은지 확인해요 — 저장이 조용히 실패한 채 원본을 덮어쓰지 않도록
+      if (localStorage.getItem(bk) !== cur) return false;
       storeCorruptBackupKey = bk;
       corruptBackupFailed = false;
       return true;
@@ -6610,6 +6614,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
               let bk = STORAGE_KEY + '_corrupt_' + Date.now();
               while (localStorage.getItem(bk) !== null) bk += '_';
               localStorage.setItem(bk, raw);
+              if (localStorage.getItem(bk) !== raw) throw new Error('backup_verify');
               storeCorruptBackupKey = bk;
             }
             storePartialBackup = true;
@@ -6621,7 +6626,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
           let bk = STORAGE_KEY + '_corrupt_' + Date.now();
           while (localStorage.getItem(bk) !== null) bk += '_';
           localStorage.setItem(bk, raw);
-          storeCorruptBackupKey = bk;
+          // v151: 백업 쓰기를 다시 읽어 검증 — 실패한 백업을 '백업해 두었고'라고 안내하지 않고, 덮어쓰기 전에 막아요
+          if (localStorage.getItem(bk) === raw) storeCorruptBackupKey = bk; else corruptBackupFailed = true;
         } catch (e2) { corruptBackupFailed = true; }
         console.warn('저장 데이터가 손상되어 원본을 백업하고 새 저장을 멈췄어요', e, storeCorruptBackupKey);
         setTimeout(showCorruptNotice, 500);
@@ -12469,12 +12475,20 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       const id = ev.target.dataset.h;
       if (!id) return;
       // v118: 체크 즉시 달성도·처방 미션을 다시 그리고, 다른 타일처럼 실행취소를 제공해요
+      // v151: 저장 실패 시 체크를 되돌리고 성공 토스트를 띄우지 않아요 — 저장 실패 안내가 덮이지 않게요
       const snap = snapshotEntry();
       const e = getEntry(todayKey());
       e.custom = e.custom || [];
+      const prevCustom = e.custom.slice();
       const i = e.custom.indexOf(id);
       if (i >= 0) e.custom.splice(i, 1); else e.custom.push(id);
-      saveStore(); render();
+      if (!saveStore()) {
+        e.custom = prevCustom;
+        try { ev.target.checked = prevCustom.includes(id); } catch (eR) {}
+        render();
+        return;
+      }
+      render();
       toast(e.custom.includes(id) ? L('기록했어요', 'Logged', '已记录') : L('기록을 지웠어요', 'Removed', '已删除记录'), { undo: () => restoreEntry(snap) });
     });
     box.addEventListener('click', ev => {
@@ -12493,29 +12507,47 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (!prevItem) return;
     const tk = todayKey();
     const wasChecked = !!(store[tk] && Array.isArray(store[tk].custom) && store[tk].custom.includes(id));
+    const prevTodayCustom = wasChecked ? store[tk].custom.slice() : null;
     if (wasChecked) store[tk].custom = store[tk].custom.filter(x => x !== id);
     store._habits = hs.filter(x => x.id !== id);
-    saveStore(); render();
+    // v151: 저장 실패 시 삭제를 되돌리고 성공/실행취소 토스트를 띄우지 않아요
+    if (!saveStore()) {
+      store._habits = hs;
+      if (wasChecked && prevTodayCustom) store[tk].custom = prevTodayCustom;
+      render();
+      return;
+    }
+    render();
     // v118: 차단형 confirm 대신 실행취소 토스트 (4.2초 안에 되돌리기)
     // v151: 전체 스냅샷 덮어쓰기 대신 삭제한 항목만 외과적으로 되살려요 — 그사이 추가·삭제된 다른 습관을 덮지 않아요.
     toast(L('습관을 삭제했어요', 'Habit deleted', '已删除习惯'), { undo: () => {
+      const hadHabits = Array.isArray(store._habits);
       const cur = store._habits = store._habits || [];
+      const beforeH = cur.slice();
+      const e2 = wasChecked ? getEntry(tk) : null;
+      const beforeC = e2 ? (Array.isArray(e2.custom) ? e2.custom.slice() : null) : null;
       const pTxt = clipHabitText(prevItem.t);
       let present = cur.some(x => x.id === prevItem.id);
       if (!present && cur.length < 8 && pTxt && !cur.some(x => clipHabitText(x.t) === pTxt)) {
         cur.push({ id: prevItem.id, t: pTxt }); present = true;
       }
       if (wasChecked && present) {
-        const e2 = getEntry(tk);
         const cc = Array.isArray(e2.custom) ? e2.custom : (e2.custom = []);
         if (!cc.includes(prevItem.id)) cc.push(prevItem.id);
       }
-      saveStore(); render();
+      if (!saveStore()) {
+        if (hadHabits) store._habits = beforeH; else delete store._habits;
+        if (e2) { if (beforeC) e2.custom = beforeC; else delete e2.custom; }
+        render();
+        return;
+      }
+      render();
     } });
   }
   function addHabit() {
     const inp = document.getElementById('habitIn'), t = clipHabitText(inp.value);
     if (!t) return;
+    const hadHabits = Array.isArray(store._habits);
     const hs = store._habits = store._habits || [];
     if (hs.length >= 8) { toast(L('습관은 8개까지 추가할 수 있어요', 'You can add up to 8 habits')); return; }
     // v148: 같은 이름은 두 번 추가하지 않아요 (공백 정리 후 비교)
@@ -12525,8 +12557,15 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     let id = Date.now().toString(36), n = 0;
     while (hs.some(x => x.id === id)) id = Date.now().toString(36) + (++n);
     hs.push({ id: id, t: t });
+    // v151: 저장 실패 시 추가를 되돌리고 입력값을 유지해요 (저장 실패 토스트가 덮이지 않게)
+    if (!saveStore()) {
+      const idx = hs.findIndex(x => x.id === id);
+      if (idx >= 0) hs.splice(idx, 1);
+      if (!hadHabits && !hs.length) delete store._habits;
+      return;
+    }
     inp.value = '';
-    saveStore(); render();
+    render();
   }
   function renderHabits() {
     const box = document.getElementById('habitList');
@@ -14913,6 +14952,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   const LB_BURST_WINDOW_MS = 600000;       // v108: 10분 창
   const LB_BURST_MAX = 8;                  // v108: 10분 내 최대 제출 수
   const LB_DAILY_MAX = 30;                 // 24시간 내 최대 제출 수
+  const LB_FETCH_TIMEOUT_MS = 10000;       // v151: 순위표 조회(fetchTop·fetchMyRank) 응답 대기 상한
   function lbBaseUrl() { return String(CLEAR_LB_CONFIG.supabaseUrl || '').replace(/\/+$/, ''); }
   function lbIsConfigured() {
     const u = lbBaseUrl(), k = CLEAR_LB_CONFIG.supabaseAnonKey;
@@ -15007,6 +15047,30 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       });
     });
   }
+  // v151: 순위표 조회 fetch에 10초 상한 — 연결이 멈춰도 lbRefreshGlobal 로딩이 영원히 이어지지 않고 finally로 빠져나가 재시도 UI를 보여요.
+  function lbFetch(url, opts) {
+    let ac = null;
+    try { ac = new AbortController(); } catch (e) { ac = null; }
+    let timer = null;
+    let o = opts || {};
+    if (ac) { o = Object.assign({}, o, { signal: ac.signal }); }
+    let reqP;
+    try { reqP = fetch(url, o); } catch (errSync) { return Promise.reject(errSync); }
+    const guardP = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        try { if (ac) ac.abort(); } catch (e2) {}
+        const te = new Error('timeout'); te.name = 'TimeoutError';
+        reject(te);
+      }, LB_FETCH_TIMEOUT_MS);
+    });
+    return Promise.race([Promise.resolve(reqP), guardP]).then(res => {
+      clearTimeout(timer); return res;
+    }, err => {
+      clearTimeout(timer);
+      if (!(err && err.name === 'TimeoutError')) { try { if (ac) ac.abort(); } catch (e3) {} }
+      throw err;
+    });
+  }
   function fetchTop(gameId, mode, limit) {
     return Promise.resolve().then(() => {
       const meta = CH_META[gameId];
@@ -15030,7 +15094,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
           seen.add(key); out.push(r);
         }
       };
-      return fetch(tableUrl + '?' + baseQs + '&limit=' + fetchLim, { headers: lbHeaders() }).then(res => {
+      return lbFetch(tableUrl + '?' + baseQs + '&limit=' + fetchLim, { headers: lbHeaders() }).then(res => {
         if (!res.ok) throw new Error('http_' + res.status);
         return res.json();
       }).then(rows => {
@@ -15039,7 +15103,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         // v114: 중복 닉네임이 너무 많아 첫 요청(최대 200행)에서 lim명을 다 못 채웠을 때만
         //       Range로 다음 구간을 한 번 더 받아요 (추가 요청 최대 1회).
         if (out.length >= lim || rows.length < fetchLim) return out;
-        return fetch(tableUrl + '?' + baseQs, { headers: lbHeaders({ Range: fetchLim + '-' + (fetchLim * 2 - 1) }) })
+        return lbFetch(tableUrl + '?' + baseQs, { headers: lbHeaders({ Range: fetchLim + '-' + (fetchLim * 2 - 1) }) })
           .then(res2 => {
             if (!res2.ok && res2.status !== 206) throw new Error('http_' + res2.status);
             // v115: 2차 Range 응답의 Content-Range를 확인해요. 시작이 요청 위치(fetchLim)와 다르면
@@ -15072,7 +15136,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       const cmp = meta.dir === 'low' ? 'lt' : 'gt';
       const qs = 'game=eq.' + encodeURIComponent(gameId) + '&mode=eq.' + encodeURIComponent(m) +
         '&score=' + cmp + '.' + encodeURIComponent(String(s)) + '&select=nickname';
-      return fetch(lbBaseUrl() + '/rest/v1/' + encodeURIComponent(CLEAR_LB_CONFIG.table) + '?' + qs, {
+      return lbFetch(lbBaseUrl() + '/rest/v1/' + encodeURIComponent(CLEAR_LB_CONFIG.table) + '?' + qs, {
         headers: lbHeaders({ Prefer: 'count=exact', Range: '0-' + (LB_RANK_SCAN_MAX - 1) })
       }).then(res => {
         if (!res.ok && res.status !== 206) throw new Error('http_' + res.status);
@@ -15092,17 +15156,21 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     });
   }
   // 자동 등록(옵트인) — 개인 최고 기록이 갱신될 때만 조용히 제출
+  // v151: 이번 판 점수가 아니라 기기에 저장된 '개인 최고 기록(PB)'과 마지막 제출 점수를 비교하고, PB 값을 제출해요.
   function maybeSubmitPersonalBest(gameId, metric) {
     try {
       if (!metric || !lbIsConfigured() || !getOptIn()) return;
       const nick = getNickname(); if (!nick) return;
       const meta = CH_META[gameId]; if (!meta) return;
       const mode = lbNormMode(gameId, metric.d);
+      const pb = lbBestForCh(gameId, mode);
+      if (!pb || !isFinite(Number(pb.s))) return;
+      const pbS = Number(pb.s);
       const prev = lbSentMap()[lbSentKey(gameId, mode)];
-      const better = prev == null || (meta.dir === 'low' ? metric.s < Number(prev) - 0.001 : metric.s > Number(prev) + 0.001);
+      const better = prev == null || (meta.dir === 'low' ? pbS < Number(prev) - 0.001 : pbS > Number(prev) + 0.001);
       if (!better) return;
-      submitScore({ nickname: nick, game: gameId, mode: mode, score: metric.s, dir: meta.dir, lang: lang }).then(res => {
-        if (res && res.ok) lbRecordSent(gameId, mode, metric.s, nick);
+      submitScore({ nickname: nick, game: gameId, mode: mode, score: pbS, dir: meta.dir, lang: lang }).then(res => {
+        if (res && res.ok) lbRecordSent(gameId, mode, pbS, nick);
       }).catch(() => {});
     } catch (e) {}
   }

@@ -8664,6 +8664,9 @@
     ru: 'Некоторые некорректные сохранённые записи пропущены. Исходные данные можно скачать в настройках.',
     hi: 'कुछ अमान्य सहेजे गए रिकॉर्ड छोड़ दिए गए। आप मूल डेटा सेटिंग्स में डाउनलोड कर सकते हैं।'
   };
+  var K9_7 = '원본을 안전하게 백업하지 못해 지금은 바꿀 수 없어요. 저장 공간을 확인해 주세요.';
+  var K9_8 = '저장된 기록을 읽지 못했어요. 원본은 그대로 두었고 새 저장을 잠시 멈췄어요.';
+  function sbvNoSafe(t){ return String(t || '').indexOf('안전하게 백업해 두었고') < 0; }
   async function runFixV151() {
     var html = '';
     try { html = await (await fetch('./index.html?qa151fix=' + Date.now(), { cache: 'no-store' })).text(); } catch (e) {}
@@ -8848,6 +8851,86 @@
     await sleep(60);
     var sy2 = JSON.parse(Ws.eval("JSON.stringify({ r6: window.__r6, inflightBefore: " + JSON.stringify(sy.inflight) + ", calls: window.__calls.length, r7pending: window.__r7 })"));
     ck('fix151 throttle sync fetch throw: reservation released (rejects sync_throw) and retry starts a fetch', sy.r6 && /sync_throw/.test(sy.r6.err || '') && sy.inflight.length === 0 && sy2.calls === 1, JSON.stringify({ sy: sy, sy2: sy2 }));
+
+    // ============================================================ E) 1-3: verified backup before overwrite (silent write failure)
+    var Wsv = await boot({ mindgarden_v1: rawBad, mindgarden_theme: 'light' }, 'ko', { theme: 'light' });
+    await sleep(350);
+    Wsv.eval("(function(){ Object.keys(localStorage).filter(function(k){ return k.indexOf('mindgarden_v1_corrupt_') === 0; }).forEach(function(k){ localStorage.removeItem(k); }); storeCorruptBackupKey = ''; ensureCorruptBanner(); window.__origSet = Storage.prototype.setItem; Storage.prototype.setItem = function(k, v){ if (String(k).indexOf('mindgarden_v1_corrupt_') === 0) return undefined; return window.__origSet.call(this, k, v); }; })()");
+    await sleep(120);
+    Wsv.eval("document.getElementById('corruptFreshBtn').click();"); await sleep(140);
+    Wsv.eval("document.getElementById('corruptConfirmBtn').click();"); await sleep(240);
+    var svr = JSON.parse(Wsv.eval("(function(){ var o = { corrupt: storeCorrupt, main: localStorage.getItem('mindgarden_v1'), bkCount: Object.keys(localStorage).filter(function(k){ return k.indexOf('mindgarden_v1_corrupt_') === 0; }).length, toast: Array.prototype.map.call(document.querySelectorAll('.toast span'), function (e) { return e.textContent; }).join('|'), title: (document.querySelector('#corruptBanner .cb-head b') || {}).textContent || '' }; Storage.prototype.setItem = window.__origSet; return JSON.stringify(o); })()"));
+    ck('fix151 1-3 ensureCorruptBackupSaved: silent no-op backup write detected by readback → fresh blocked (K7 toast) · raw untouched · no backup key · title K8', svr.corrupt === true && svr.main === rawBad && svr.bkCount === 0 && svr.toast.indexOf(K9_7) >= 0 && svr.title.indexOf(K9_8) >= 0 && perr(Wsv).length === 0, JSON.stringify(svr).slice(0, 260));
+    // boot with silently failing backup write (stub injected before app script)
+    var htmlStub = html.replace('<head>', '<head><script>(function(){var o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){ if(String(k).indexOf("mindgarden_v1_corrupt_")===0) return undefined; return o.call(this,k,v);};})();<\\/script>');
+    var LSt = baseLS('ko', false, { theme: 'light' }); LSt.mindgarden_intro = '1'; LSt.brainfit_lang = 'ko'; LSt.ttoryeot_lang = 'ko'; LSt.mindgarden_v1 = rawBad;
+    var Wsv2 = await v118LoadHtml(htmlStub, 'ko', LSt);
+    await sleep(900);
+    var svb = JSON.parse(Wsv2.eval("JSON.stringify({ corrupt: storeCorrupt, failed: corruptBackupFailed, bkCount: Object.keys(localStorage).filter(function(k){ return k.indexOf('mindgarden_v1_corrupt_') === 0; }).length, title: (document.querySelector('#corruptBanner .cb-head b') || {}).textContent || '', toast: Array.prototype.map.call(document.querySelectorAll('.toast span'), function (e) { return e.textContent; }).join('|'), banner: !!document.getElementById('corruptBanner') })"));
+    ck('fix151 1-3 loadStore: backup readback fails → corruptBackupFailed true · no backup key claimed · honest K8 title/toast (not "backed up safely")', svb.corrupt === true && svb.failed === true && svb.bkCount === 0 && svb.title.indexOf(K9_8) >= 0 && svb.title.indexOf('안전하게 백업해 두었고') < 0 && svb.toast.indexOf(K9_8) >= 0 && sbvNoSafe(svb.toast), JSON.stringify(svb).slice(0, 260));
+
+    // ============================================================ F) 1-4: habit add/delete/check rollback on saveStore failure (error toast kept)
+    var habSeed2 = JSON.stringify({ _habits: [{ id: 'a', t: '물' }, { id: 'b', t: '산책' }], [d0]: { exercise: 0, diet: [], social: false, cognitive: [], health: [], custom: [] } });
+    var Wf2 = await boot({ mindgarden_v1: habSeed2, mindgarden_theme: 'light' }, 'ko', { theme: 'light' });
+    Wf2.eval("(function(){ window.__origSet = Storage.prototype.setItem; Storage.prototype.setItem = function(k, v){ if (k === 'mindgarden_v1') { var e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; } return window.__origSet.call(this, k, v); }; document.getElementById('habitIn').value = '요가'; addHabit(); })()");
+    await sleep(140);
+    var af1 = JSON.parse(Wf2.eval("JSON.stringify({ ids: (store._habits || []).map(function(h){return h.id + ':' + h.t;}), inp: document.getElementById('habitIn').value, toast: Array.prototype.map.call(document.querySelectorAll('.toast span'), function (e) { return e.textContent; }).join('|'), saved: JSON.parse(localStorage.getItem('mindgarden_v1') || '{}')._habits.length })"));
+    ck('fix151 1-4 addHabit save failure: rolls back (2 habits only · not persisted) · input kept (요가) · save-fail toast stays visible', af1.ids.length === 2 && af1.ids.join(',').indexOf('요가') < 0 && af1.inp === '요가' && af1.saved === 2 && af1.toast.indexOf('기기에 저장하지 못했어요') >= 0, JSON.stringify(af1).slice(0, 240));
+    Wf2.eval("Storage.prototype.setItem = window.__origSet; addHabit();"); await sleep(140);
+    var af2 = JSON.parse(Wf2.eval("JSON.stringify({ ids: (store._habits || []).map(function(h){return h.t;}), inp: document.getElementById('habitIn').value, saved: JSON.parse(localStorage.getItem('mindgarden_v1') || '{}')._habits.length })"));
+    ck('fix151 1-4 addHabit after storage recovers: succeeds (3 habits saved · input cleared)', af2.ids.length === 3 && af2.ids.indexOf('요가') >= 0 && af2.inp === '' && af2.saved === 3, JSON.stringify(af2));
+    Wf2.eval("(function(){ Storage.prototype.setItem = function(k, v){ if (k === 'mindgarden_v1') { var e = new Error('QuotaExceededError'); throw e; } return window.__origSet.call(this, k, v); }; deleteHabit('a'); })()");
+    await sleep(140);
+    var df1 = JSON.parse(Wf2.eval("JSON.stringify({ ids: (store._habits || []).map(function(h){return h.id;}), toast: Array.prototype.map.call(document.querySelectorAll('.toast span'), function (e) { return e.textContent; }).join('|'), undoBtn: !!document.querySelector('.toast .toast-btn'), saved: JSON.parse(localStorage.getItem('mindgarden_v1') || '{}')._habits.length })"));
+    ck('fix151 1-4 deleteHabit save failure: rolls back (a still there · 3 saved) · no delete toast/undo · save-fail toast stays', df1.ids.length === 3 && df1.ids.indexOf('a') >= 0 && df1.saved === 3 && df1.toast.indexOf('기기에 저장하지 못했어요') >= 0 && df1.toast.indexOf('습관을 삭제했어요') < 0 && df1.undoBtn === false, JSON.stringify(df1).slice(0, 240));
+    Wf2.eval("(function(){ var cb = document.querySelector('#habitList input[data-h]'); cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true })); })()");
+    await sleep(140);
+    var cf1 = JSON.parse(Wf2.eval("JSON.stringify({ custom: (store[realTodayKey()] || {}).custom || [], toast: Array.prototype.map.call(document.querySelectorAll('.toast span'), function (e) { return e.textContent; }).join('|'), checked: (document.querySelector('#habitList input[data-h]') || {}).checked, savedCustom: (JSON.parse(localStorage.getItem('mindgarden_v1') || '{}')[realTodayKey()] || {}).custom || [] })"));
+    ck('fix151 1-4 habit check save failure: rolls back custom · re-renders unchecked · save-fail toast stays (no 성공 토스트)', cf1.custom.length === 0 && cf1.savedCustom.length === 0 && cf1.checked === false && cf1.toast.indexOf('기기에 저장하지 못했어요') >= 0 && cf1.toast.indexOf('기록했어요') < 0, JSON.stringify(cf1).slice(0, 240));
+    Wf2.eval("Storage.prototype.setItem = window.__origSet;"); await sleep(60);
+    Wf2.eval("(function(){ var cb = document.querySelector('#habitList input[data-h]'); cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true })); })()");
+    await sleep(140);
+    var cf2 = JSON.parse(Wf2.eval("JSON.stringify({ custom: (store[realTodayKey()] || {}).custom || [], toast: Array.prototype.map.call(document.querySelectorAll('.toast span'), function (e) { return e.textContent; }).join('|') })"));
+    ck('fix151 1-4 habit check after storage recovers: persists + shows success/undo toast', cf2.custom.indexOf('a') >= 0 && cf2.toast.indexOf('기록했어요') >= 0, JSON.stringify(cf2));
+
+    // ============================================================ G) 1-7: maybeSubmitPersonalBest uses local PB, not last submitted score
+    var Wpb = await boot({}, 'ko', { theme: 'light' });
+    var pbSetup = "(function(){ localStorage.setItem('clear_nickname', '테스터'); localStorage.setItem('clear_lb_optin', '1'); localStorage.setItem('mindgarden_gb_digits', JSON.stringify({ span: 7 })); localStorage.setItem('mindgarden_best_normal', JSON.stringify({ moves: 12, sec: 3 })); localStorage.setItem('mindgarden_lb_sent', JSON.stringify({ '테스터:digits:default': 5, '테스터:memory:normal': 14 })); localStorage.removeItem('clear_lb_last_digits'); localStorage.removeItem('clear_lb_last_memory'); localStorage.removeItem('clear_lb_last_any'); localStorage.removeItem('clear_lb_hist'); window.__calls = []; window.__pend = []; window.fetch = function(url, opts){ window.__calls.push({ url: String(url), body: opts && opts.body }); return new Promise(function(res, rej){ window.__pend.push({ res: res, rej: rej }); }); }; })()";
+    Wpb.eval(pbSetup);
+    Wpb.eval("maybeSubmitPersonalBest('digits', { g: 'digits', s: 6, d: 'default' });");
+    await sleep(80);
+    var pb1 = JSON.parse(Wpb.eval("JSON.stringify({ calls: window.__calls.length, body: window.__calls[0] && window.__calls[0].body })"));
+    var pb1b = pb1.body ? JSON.parse(pb1.body) : {};
+    Wpb.eval("if (window.__pend[0]) window.__pend[0].res({ ok: true, status: 201 });"); await sleep(80);
+    var pb1c = JSON.parse(Wpb.eval("JSON.stringify({ sent: JSON.parse(localStorage.getItem('mindgarden_lb_sent') || '{}') })"));
+    ck('fix151 1-7 PB auto-submit: round 6 · local PB 7 · last sent 5 → submits PB 7 (not round 6) · records sent 7 · details', pb1.calls === 1 && pb1b.score === 7 && pb1b.game === 'digits' && pb1c.sent['테스터:digits:default'] === 7, JSON.stringify({ calls: pb1.calls, score: pb1b.score, sent: pb1c.sent }));
+    Wpb.eval("localStorage.setItem('mindgarden_lb_sent', JSON.stringify({ '테스터:digits:default': 9 })); window.__calls = []; window.__pend = []; maybeSubmitPersonalBest('digits', { g: 'digits', s: 8, d: 'default' });");
+    await sleep(80);
+    var pb2 = JSON.parse(Wpb.eval("JSON.stringify({ calls: window.__calls.length })"));
+    ck('fix151 1-7 PB auto-submit: local PB 7 not better than already-sent 9 → no submit even if this round was 8', pb2.calls === 0, JSON.stringify(pb2));
+    Wpb.eval("localStorage.setItem('mindgarden_lb_sent', JSON.stringify({ '테스터:memory:normal': 14 })); window.__calls = []; window.__pend = []; maybeSubmitPersonalBest('memory', { g: 'memory', s: 13, d: 'normal' });");
+    await sleep(80);
+    var pb3 = JSON.parse(Wpb.eval("JSON.stringify({ calls: window.__calls.length, body: window.__calls[0] && window.__calls[0].body })"));
+    var pb3b = pb3.body ? JSON.parse(pb3.body) : {};
+    Wpb.eval("if (window.__pend[0]) window.__pend[0].res({ ok: true, status: 201 });"); await sleep(60);
+    ck('fix151 1-7 PB auto-submit (low direction memory): local PB moves 12 · round 13 · last sent 14 → submits PB 12', pb3.calls === 1 && pb3b.score === 12 && pb3b.mode === 'normal', JSON.stringify({ calls: pb3.calls, score: pb3b.score }));
+
+    // ============================================================ H) 2-1 SW runtime cache lookups scoped to CACHE_NAME
+    var swTxt151 = '';
+    try { swTxt151 = await (await fetch('./sw.js?t=' + Date.now(), { cache: 'no-store' })).text(); } catch (eSw) {}
+    ck('fix151 2-1 SW: runtime lookups use cacheMatchCurrent → caches.open(CACHE_NAME).match (no global caches.match)', swTxt151.indexOf('async function cacheMatchCurrent(req, opts) {') >= 0 && swTxt151.indexOf('const cache = await caches.open(CACHE_NAME); return await cache.match(req, opts);') >= 0 && !/caches\.match\(/.test(swTxt151) && (swTxt151.match(/await cacheMatchCurrent\(/g) || []).length >= 5, 'uses=' + (swTxt151.match(/await cacheMatchCurrent\(/g) || []).length);
+
+    // ============================================================ I) 4-1 fetchTop/fetchMyRank timeout (AbortController)
+    var Wto = await boot({}, 'ko', { theme: 'light' });
+    var to = JSON.parse(Wto.eval("(function(){ window.__origST = window.setTimeout; window.setTimeout = function(fn, ms){ if (ms === 10000) ms = 60; return window.__origST(fn, ms); }; window.__sigs = []; window.__origFetch = window.fetch; window.fetch = function(url, opts){ window.__sigs.push(opts && opts.signal); return new Promise(function(){}); }; window.__te1 = null; window.__te2 = null; fetchTop('digits', 'default', 10).then(function(){ window.__te1 = 'resolved'; }, function(e){ window.__te1 = e && e.name; }); fetchMyRank('digits', 'default', 10, 'c1').then(function(){ window.__te2 = 'resolved'; }, function(e){ window.__te2 = e && e.name; }); return JSON.stringify({ timeoutMs: LB_FETCH_TIMEOUT_MS }); })()"));
+    await sleep(240);
+    var to2 = JSON.parse(Wto.eval("(function(){ var o = { te1: window.__te1, te2: window.__te2, sigs: window.__sigs.length, aborted: window.__sigs.map(function(s){ return !!(s && s.aborted); }) }; window.fetch = window.__origFetch; window.setTimeout = window.__origST; return JSON.stringify(o); })()"));
+    ck('fix151 4-1 timeout: fetchTop + fetchMyRank reject with TimeoutError via ~10s AbortController and abort their signals', to.timeoutMs === 10000 && to2.te1 === 'TimeoutError' && to2.te2 === 'TimeoutError' && to2.sigs === 2 && to2.aborted[0] === true && to2.aborted[1] === true, JSON.stringify({ to: to, to2: to2 }));
+    var to3 = JSON.parse(Wto.eval("(function(){ window.fetch = function(url, opts){ return Promise.resolve({ ok: true, status: 200, headers: { get: function(){ return null; } }, json: function(){ return Promise.resolve([{ nickname: 'A', game: 'digits', mode: 'default', score: 5 }]); } }); }; window.__okres = null; fetchTop('digits', 'default', 10).then(function(r){ window.__okres = r; }, function(e){ window.__okres = String(e); }); return JSON.stringify({}); })()"));
+    await sleep(80);
+    var to4 = JSON.parse(Wto.eval("JSON.stringify({ rows: (window.__okres && window.__okres.length) || -1, name: window.__okres && window.__okres[0] && window.__okres[0].nickname })"));
+    ck('fix151 4-1 timeout: normal fetchTop response still works after patched lbFetch (1 row)', to4.rows === 1 && to4.name === 'A' && perr(Wto).length === 0, JSON.stringify(to4));
+
     ck('fix151: no uncaught errors across fix tests', perr(Wp).length === 0 && perr(Wu).length === 0 && perr(Ws).length === 0 && perr(Wc).length === 0, JSON.stringify([perr(Wp), perr(Wu), perr(Ws)]).slice(0, 220));
   }
   window.runFixV151 = runFixV151;
