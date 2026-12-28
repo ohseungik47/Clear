@@ -4471,27 +4471,35 @@
 
     // P10: real touch run — a faster repeat full clear updates the best time and shows the time delta
     window.__qerr.length = 0;
-    var WP10 = await fresh({ theme: 'light' }, 390, 844, 'ko');
-    var dP10 = WP10.document;
-    WP10.eval("lbIsConfigured = function () { return false; }; localStorage.setItem('mindgarden_gb_touch', JSON.stringify({ stage: 5, sec: 999 })); openGames('touch');");
-    var t10 = Date.now();
-    while (Date.now() - t10 < 45000) {
-      if (v154ResShown(dP10)) break;
-      var nxEl = dP10.getElementById('touchNext'); var nx = nxEl ? nxEl.textContent.trim() : '';
-      if (nx && nx !== '✓' && /^\d+$/.test(nx)) {
-        var cells10 = Array.prototype.slice.call(dP10.querySelectorAll('#schGrid .numcell'));
-        var hit10 = null; for (var z = 0; z < cells10.length; z++) if (cells10[z].textContent.trim() === nx && !cells10[z].disabled) { hit10 = cells10[z]; break; }
-        if (hit10) { hit10.click(); await sleep(14); continue; }
+    // v155 harness robustness: the scripted tap loop runs after ~800 earlier iframe tests and occasionally misses the
+    // 45s window (standalone passes in ~7s) — retry once with diagnostics instead of a single fragile attempt.
+    var WP10 = null, dP10 = null, p10tries = [];
+    for (var p10try = 0; p10try < 2; p10try++) {
+      WP10 = await fresh({ theme: 'light' }, 390, 844, 'ko');
+      dP10 = WP10.document;
+      WP10.eval("lbIsConfigured = function () { return false; }; localStorage.setItem('mindgarden_gb_touch', JSON.stringify({ stage: 5, sec: 999 })); openGames('touch');");
+      var t10 = Date.now(), p10taps = 0;
+      while (Date.now() - t10 < 30000) {
+        if (v154ResShown(dP10)) break;
+        var nxEl = dP10.getElementById('touchNext'); var nx = nxEl ? nxEl.textContent.trim() : '';
+        if (nx && nx !== '✓' && /^\d+$/.test(nx)) {
+          var cells10 = Array.prototype.slice.call(dP10.querySelectorAll('#schGrid .numcell'));
+          var hit10 = null; for (var z = 0; z < cells10.length; z++) if (cells10[z].textContent.trim() === nx && !cells10[z].disabled) { hit10 = cells10[z]; break; }
+          if (hit10) { hit10.click(); p10taps++; await sleep(14); continue; }
+        }
+        await sleep(28);
       }
-      await sleep(28);
+      await waitFor(function () { return v154ResShown(dP10); }, 4000, 60);
+      if (v154ResShown(dP10)) { p10tries.push('try' + (p10try + 1) + ':ok ' + (Date.now() - t10) + 'ms ' + p10taps + 'taps'); break; }
+      p10tries.push('try' + (p10try + 1) + ':no-result ' + (Date.now() - t10) + 'ms ' + p10taps + 'taps ' + WP10.eval("JSON.stringify({st: schStage, nx: (document.getElementById('touchNext')||{}).textContent||'', cells: document.querySelectorAll('#schGrid .numcell').length, en: document.querySelectorAll('#schGrid .numcell:not([disabled])').length})"));
+      WP10.closeGames(); await sleep(60);
     }
-    await waitFor(function () { return v154ResShown(dP10); }, 5000, 60);
     await sleep(800);
     var p10pb = v154PbRead(WP10, dP10);
     var p10rec = !!dP10.querySelector('#gameResult .res-new');
     var p10best = JSON.parse(WP10.eval("localStorage.getItem('mindgarden_gb_touch')") || '{}');
     var p10stats = Array.prototype.slice.call(dP10.querySelectorAll('#gameResult .res-stat')).map(function (x) { return norm(x.textContent); });
-    ck('audit155 P10 real touch full clear (previous best time 999s): faster repeat updates the best ("최고 기록보다 N초 빨라요!"), 새 기록 badge, best sec < 999', !!p10pb && /\bnew\b/.test(p10pb.cls) && /^최고 기록보다 \d+(\.\d)?초 빨라요!$/.test(p10pb.text) && p10rec === true && typeof p10best.sec === 'number' && p10best.sec < 999 && p10best.stage === 5, JSON.stringify(p10pb) + ' rec=' + p10rec + ' best=' + JSON.stringify(p10best));
+    ck('audit155 P10 real touch full clear (previous best time 999s): faster repeat updates the best ("최고 기록보다 N초 빨라요!"), 새 기록 badge, best sec < 999', !!p10pb && /\bnew\b/.test(p10pb.cls) && /^최고 기록보다 \d+(\.\d)?초 빨라요!$/.test(p10pb.text) && p10rec === true && typeof p10best.sec === 'number' && p10best.sec < 999 && p10best.stage === 5, JSON.stringify(p10pb) + ' rec=' + p10rec + ' best=' + JSON.stringify(p10best) + ' tries=' + p10tries.join(' | '));
     ck('audit155 P10 touch best tile now shows the best TIME (seconds) once a full clear exists, not Stage 5/5 again', p10stats.length === 3 && /초/.test(p10stats[2]) && p10stats[2].indexOf('최고 기록') >= 0 && p10stats[2].indexOf('스테이지') < 0, p10stats.join(' | '));
     ck('audit155 P10 no console errors in the real touch PB flow', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
     WP10.closeGames(); await sleep(60);
