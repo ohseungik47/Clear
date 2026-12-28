@@ -10242,7 +10242,7 @@
     var encBad = await v157LoadUrl('./index.html?ch=' + encodeURIComponent(v157Enc({ v: 1, g: 'diff', s: 5, n: '<img src=x onerror="window.__xss=1"><script>window.__xss=2<\/script>닉★' })), 390, 844, 'ko', Object.assign(baseLS('ko', false, { theme: 'light' }), { mindgarden_intro: '1' }));
     await sleep(300);
     var f2x = v157J(encBad, "(function(){ var bn = document.getElementById('challengeBanner'); var tt = bn ? bn.querySelector('.ch-title').textContent : ''; return { banner: !!bn, title: tt, ch: activeChallenge, imgs: document.querySelectorAll('img[src=\"x\"], #challengeBanner script').length, xss: !!window.__xss, nickHasBracket: /[<>]/.test((activeChallenge && activeChallenge.n) || '') }; })()");
-    ck('v157fuzz F2 XSS nickname in valid ?ch=: name stripped & rendered as text (no img/script nodes, no __xss, no angle brackets in ch.n)', f2x && f2x.banner === true && f2x.imgs === 0 && f2x.xss === false && f2x.nickHasBracket === false && f2x.title.indexOf('닉★') >= 0, JSON.stringify(f2x).slice(0, 220));
+    ck('v157fuzz F2 XSS nickname in valid ?ch=: tag stripped to plain text "img src=x onerro" (16 cp) · rendered as text in the banner (no img/script nodes, no __xss, no angle brackets in ch.n)', f2x && f2x.banner === true && f2x.imgs === 0 && f2x.xss === false && f2x.nickHasBracket === false && f2x.title.indexOf('img src=x onerro님의 도전장') >= 0 && f2x.ch && f2x.ch.n === 'img src=x onerro', JSON.stringify(f2x).slice(0, 220));
     ck('v157fuzz F2: no harness-observed console/page errors across ?ch= loads', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
     window.__qerr.length = 0;
 

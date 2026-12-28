@@ -11714,7 +11714,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       li.querySelector('small').textContent = feats[i][1];
     });
     q('.ob-cta-txt').textContent = L('시작하기', 'Get Started');
-    q('.ob-cta').addEventListener('click', () => { finishStartGate(); ov.remove(); try { if (window.__modalSyncInert) window.__modalSyncInert(); } catch (e) {} try { routeHash(); } catch (e) {} });
+    // v157: 인트로(.intro)를 먼저 DOM에서 치운 뒤 finishStartGate를 불러요 — 인트로가 남아 있으면 maybeShowChallengeBanner가 보류한 도전장 배너가 영영 안 뜨던 버그
+    q('.ob-cta').addEventListener('click', () => { ov.remove(); finishStartGate(); try { if (window.__modalSyncInert) window.__modalSyncInert(); } catch (e) {} try { routeHash(); } catch (e) {} });
     document.body.appendChild(ov);
     document.body.style.overflow = 'hidden';
     try { ov.setAttribute('tabindex', '-1'); ov.focus({ preventScroll: true }); } catch (e) {}
