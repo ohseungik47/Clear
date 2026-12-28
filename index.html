@@ -7980,6 +7980,24 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (bn) { rippleRing(bn, '#2DD4BF'); if (hi) sparkBurst(bn, 14, ['#F2C14E', '#FFE9A6', '#5EEAD4', '#FFFFFF']); }
     }, 240);
     try { box.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' }); } catch (e) {}
+    /* v158: resCard63 팝 애니메이션(translateY 12px·scale .965)이 도는 동안 scrollIntoView가 계산되면
+       스크롤이 2~3px 덜 돼 카드 하단 여백이 화면 밖으로 살짝 잘려요 — 애니메이션이 끝난 뒤 넘친 만큼만 정확히 맞춰요 */
+    try {
+      const rcPop = box.querySelector('.res-card');
+      const alignResCard = () => {
+        try {
+          const gs = box.closest('.gscreen');
+          if (!gs) return;
+          const over = box.getBoundingClientRect().bottom - gs.getBoundingClientRect().bottom;
+          if (over > 0.5) gs.scrollTop += over;
+        } catch (e2) {}
+      };
+      if (rcPop) rcPop.addEventListener('animationend', function onResPop(ev) {
+        if (ev.target !== rcPop || ev.animationName !== 'resCard63') return;
+        rcPop.removeEventListener('animationend', onResPop);
+        alignResCard();
+      });
+    } catch (e) {}
   }
   // v130: 결과 카드의 '🔄 다시 하기' — 같은 게임을 같은 난이도로 바로 다시 시작해요 (카드를 닫고 게임 영역으로 포커스 이동)
   function playAgain() {
