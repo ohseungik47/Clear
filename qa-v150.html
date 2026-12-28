@@ -8599,6 +8599,33 @@
   }
   window.runShareShotV150 = runShareShotV150;
 
+  // ------------------------------------------------------------ corruptShot (v150 crisp screenshots: #corruptBanner ko · Settings re-download link ko)
+  async function runCorruptShotV150() {
+    var which = qs.get('which') || 'banner';
+    var lang = qs.get('lang') || 'ko';
+    window.__qerr.length = 0;
+    var LS = baseLS(lang, false, { theme: 'light' });
+    LS.mindgarden_v1 = '{this is not valid json!!';
+    var W = await v150LoadLocalized(390, 844, lang, LS);
+    for (var cs1 = 0; cs1 < 70; cs1++) { if (W.document.getElementById('corruptBanner')) break; await sleep(80); }
+    if (which === 'settings') {
+      W.eval("window.confirm = function () { return true; };");
+      W.eval('startFreshAfterCorrupt()'); await sleep(320);
+      W.eval('openSettings()'); await sleep(560);
+      W.eval("(function(){ var b = document.getElementById('corruptBackupDlBtn'); var sc = document.querySelector('#settings .sheet-card'); if (b && sc) { var rb = b.getBoundingClientRect(), rs = sc.getBoundingClientRect(); sc.scrollTop = sc.scrollTop + (rb.top - rs.top) - (rs.height * 0.62); } })()");
+      await sleep(260);
+    }
+    document.body.style.margin = '0'; document.body.style.background = '#FFFFFF';
+    try { out.style.display = 'none'; } catch (e) {}
+    try { document.documentElement.style.overflow = 'hidden'; document.body.style.overflow = 'hidden'; } catch (e) {}
+    await sleep(350);
+    var st = 'SHOT ' + which + ' ' + lang;
+    try { document.title = st; } catch (e) {}
+    window.QA.ready = true; window.QA.status = st; window.QA.result = { pass: 1, fail: 0, qerr: window.__qerr.slice(0, 4) };
+    window.__done = true;
+  }
+  window.runCorruptShotV150 = runCorruptShotV150;
+
   // ============================================================ v150 modes
   //   shareCard : canvas card render across ko/en/de/ru/hi/es/ja/zh (text clipping · fonts · pixels)
   //               + fallbacks when canvas.toBlob / navigator.share are unavailable, null or failing
@@ -9805,6 +9832,7 @@
       else if (mode === 'habits150') { await runHabitsV150(); finish('habits150'); }
       else if (mode === 'corrupt150') { await runCorruptV150(); finish('corrupt150'); }
       else if (mode === 'shareShot') { await runShareShotV150(); }
+      else if (mode === 'corruptShot') { await runCorruptShotV150(); }
       else if (mode === 'shareCard') { await runShareCard150(); finish('shareCard'); }
       else if (mode === 'brainCheck') { await runBrainCheck150(); finish('brainCheck'); }
       else if (mode === 'habits') { await runHabits150(); finish('habits'); }
