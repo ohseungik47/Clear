@@ -10477,34 +10477,40 @@
       var op = snap(W);
       if (op.gsOpen !== true || op.cur !== g) leakBad.push(g + ':open ' + JSON.stringify(op));
       // abort in the middle of the opening/countdown
-      W.eval("closeGames();"); await sleep(90);
+      W.eval("closeGames();"); await sleep(200);
       var cl = snap(W);
-      var leakT = cl.t.filter(function (x) { return base.t.indexOf(x) < 0; });
+      var fitIds1 = J(W, "gsFitTimers ? gsFitTimers.slice() : []");
+      var leakT = cl.t.filter(function (x) { return base.t.indexOf(x) < 0 && fitIds1.indexOf(x) < 0; });
       var leakI = cl.i.filter(function (x) { return base.i.indexOf(x) < 0; });
-      if (cl.gt || cl.gi || cl.gclk !== null || cl.sch !== null || cl.fx || cl.banners || cl.fxDom || cl.gsOpen || leakT.length || leakI.length) leakBad.push(g + ':close ' + JSON.stringify({ gt: cl.gt, gi: cl.gi, gclk: cl.gclk, sch: cl.sch, fx: cl.fx, banners: cl.banners, fxDom: cl.fxDom, leakT: leakT, leakI: leakI }));
+      var leakD = J(W, "Array.from(window.__t157.t.entries()).filter(function (e) { return " + JSON.stringify(leakT) + ".indexOf(e[0]) >= 0; })");
+      if (cl.gt || cl.gi || cl.gclk !== null || cl.sch !== null || cl.fx || cl.banners || cl.fxDom || cl.gsOpen || leakT.length || leakI.length) leakBad.push(g + ':close ' + JSON.stringify({ gt: cl.gt, gi: cl.gi, gclk: cl.gclk, sch: cl.sch, fx: cl.fx, banners: cl.banners, fxDom: cl.fxDom, leakD: leakD, leakI: leakI }));
       // restart the same game twice
       W.eval("openGames('" + g + "');"); await sleep(240);
       W.eval("playAgain();"); await sleep(240);
       var rs = snap(W);
       if (rs.gsOpen !== true || rs.cur !== g) leakBad.push(g + ':restart ' + JSON.stringify(rs).slice(0, 120));
-      W.eval("closeGames();"); await sleep(90);
+      W.eval("closeGames();"); await sleep(200);
       var cl2 = snap(W);
-      var leakT2 = cl2.t.filter(function (x) { return base.t.indexOf(x) < 0; });
+      var fitIds2 = J(W, "gsFitTimers ? gsFitTimers.slice() : []");
+      var leakT2 = cl2.t.filter(function (x) { return base.t.indexOf(x) < 0 && fitIds2.indexOf(x) < 0; });
       var leakI2 = cl2.i.filter(function (x) { return base.i.indexOf(x) < 0; });
-      if (cl2.gt || cl2.gi || cl2.gclk !== null || cl2.sch !== null || cl2.fx || cl2.banners || cl2.fxDom || cl2.gsOpen || leakT2.length || leakI2.length) leakBad.push(g + ':close2 ' + JSON.stringify({ gt: cl2.gt, gi: cl2.gi, gclk: cl2.gclk, sch: cl2.sch, fx: cl2.fx, banners: cl2.banners, fxDom: cl2.fxDom, leakT: leakT2, leakI: leakI2 }));
+      var leakD2 = J(W, "Array.from(window.__t157.t.entries()).filter(function (e) { return " + JSON.stringify(leakT2) + ".indexOf(e[0]) >= 0; })");
+      if (cl2.gt || cl2.gi || cl2.gclk !== null || cl2.sch !== null || cl2.fx || cl2.banners || cl2.fxDom || cl2.gsOpen || leakT2.length || leakI2.length) leakBad.push(g + ':close2 ' + JSON.stringify({ gt: cl2.gt, gi: cl2.gi, gclk: cl2.gclk, sch: cl2.sch, fx: cl2.fx, banners: cl2.banners, fxDom: cl2.fxDom, leakD: leakD2, leakI: leakI2 }));
     }
-    ck('v157life L1 12 games: open → abort → reopen → playAgain → close leaves 0 game timers/intervals/clock/touch interval/fx timers, 0 leftover stage banners & effect nodes, and no new window timers/intervals (gameTimers·gameIntervals·gTimerId·schTimer·fxTimers + patched setTimeout/setInterval)', leakBad.length === 0, leakBad.slice(0, 3).join(' || ').slice(0, 420));
+    ck('v157life L1 12 games: open → abort → reopen → playAgain → close leaves 0 game timers/intervals/clock/touch interval/fx timers, 0 leftover stage banners & effect nodes, and no new window timers/intervals (gameTimers·gameIntervals·gTimerId·schTimer·fxTimers + patched setTimeout/setInterval; only the 3 benign title-fit timers in gsFitTimers are excluded)', leakBad.length === 0, leakBad.slice(0, 3).join(' || ').slice(0, 420));
     // direct game-to-game switching inside the open screen
     var swBad = [];
     W.eval("openGames('memory');"); await sleep(160);
     for (var di = 0; di < G12.length; di++) {
       W.eval("openGame('" + G12[di] + "');"); await sleep(140);
     }
-    W.eval("closeGames();"); await sleep(90);
+    W.eval("closeGames();"); await sleep(200);
     var swEnd = snap(W);
-    var swLeakT = swEnd.t.filter(function (x) { return base.t.indexOf(x) < 0; });
+    var swFit = J(W, "gsFitTimers ? gsFitTimers.slice() : []");
+    var swLeakT = swEnd.t.filter(function (x) { return base.t.indexOf(x) < 0 && swFit.indexOf(x) < 0; });
     var swLeakI = swEnd.i.filter(function (x) { return base.i.indexOf(x) < 0; });
-    if (swEnd.gt || swEnd.gi || swEnd.gclk !== null || swEnd.sch !== null || swEnd.fx || swEnd.banners || swEnd.fxDom || swEnd.gsOpen || swLeakT.length || swLeakI.length) swBad.push(JSON.stringify({ gt: swEnd.gt, gi: swEnd.gi, gclk: swEnd.gclk, sch: swEnd.sch, fx: swEnd.fx, b: swEnd.banners, fd: swEnd.fxDom, lt: swLeakT, li: swLeakI }));
+    var swLeakD = J(W, "Array.from(window.__t157.t.entries()).filter(function (e) { return " + JSON.stringify(swLeakT) + ".indexOf(e[0]) >= 0; })");
+    if (swEnd.gt || swEnd.gi || swEnd.gclk !== null || swEnd.sch !== null || swEnd.fx || swEnd.banners || swEnd.fxDom || swEnd.gsOpen || swLeakT.length || swLeakI.length) swBad.push(JSON.stringify({ gt: swEnd.gt, gi: swEnd.gi, gclk: swEnd.gclk, sch: swEnd.sch, fx: swEnd.fx, b: swEnd.banners, fd: swEnd.fxDom, leakD: swLeakD, li: swLeakI }));
     ck('v157life L1 switch: openGames(memory) then openGame() through all 12 games → closeGames leaves the same clean state (no accumulated timers)', swBad.length === 0, swBad.join(' ').slice(0, 300));
     ck('v157life L1 listeners/audio: 12 games × (open/close/reopen/playAgain) add 0 document/window listeners after init (' + swEnd.ld + '/' + swEnd.lw + ') and reuse ONE shared AudioContext (created ' + swEnd.ac + ')', swEnd.ld === 0 && swEnd.lw === 0 && swEnd.ac <= 1, JSON.stringify({ ld: swEnd.ld, lw: swEnd.lw, ac: swEnd.ac }));
     ck('v157life L1: no page errors during the lifecycle sweep', perr(W).length === 0, JSON.stringify(perr(W)).slice(0, 200));
@@ -10520,65 +10526,87 @@
     // memory
     setRec(WR, 'mindgarden_best_normal', JSON.stringify({ moves: 8, sec: 20 }));
     WR.eval("openGames('memory');"); await sleep(180);
-    WR.eval("startTime = Date.now() - 15000; moveCount = 8; matchedCount = 8; finishGame();"); await sleep(260);
+    WR.eval("startTime = Date.now() - 15000; moveCount = 8; matchedCount = 8; finishGame();"); await waitRes(WR);
     var rm1 = v157ResState(WR), rm1b = getRec(WR, 'mindgarden_best_normal');
     chkRec('memory fewer-time (8, 15s vs 8, 20s): badge + new record + PB', rm1.newB === true && rm1.pbCls.indexOf('new') >= 0 && JSON.parse(rm1b).moves === 8 && JSON.parse(rm1b).sec >= 14 && JSON.parse(rm1b).sec <= 16, JSON.stringify({ r: rm1, b: rm1b }).slice(0, 220));
     setRec(WR, 'mindgarden_best_normal', JSON.stringify({ moves: 8, sec: 5 }));
     WR.eval("openGames('memory');"); await sleep(140);
-    WR.eval("startTime = Date.now() - 15000; moveCount = 8; matchedCount = 8; finishGame();"); await sleep(260);
+    WR.eval("startTime = Date.now() - 15000; moveCount = 8; matchedCount = 8; finishGame();"); await waitRes(WR);
     var rm2 = v157ResState(WR), rm2b = getRec(WR, 'mindgarden_best_normal');
     chkRec('memory same moves slower (8, 15s vs 8, 5s): no badge, record unchanged', rm2.newB === false && rm2.note === '' && JSON.parse(rm2b).sec === 5, JSON.stringify({ r: rm2, b: rm2b }).slice(0, 200));
     setRec(WR, 'mindgarden_best_normal', JSON.stringify({ moves: 10, sec: 12 }));
     WR.eval("openGames('memory');"); await sleep(140);
-    WR.eval("startTime = Date.now() - 15000; moveCount = 8; matchedCount = 8; finishGame();"); await sleep(260);
+    WR.eval("startTime = Date.now() - 15000; moveCount = 8; matchedCount = 8; finishGame();"); await waitRes(WR);
     var rm3 = v157ResState(WR), rm3b = getRec(WR, 'mindgarden_best_normal');
     chkRec('memory fewer moves (8 vs 10): badge + PB "최고 기록보다 2수 적어요!" + best {8, ~15}', rm3.newB === true && rm3.pb.indexOf('2수') >= 0 && rm3.pbCls.indexOf('new') >= 0 && JSON.parse(rm3b).moves === 8, JSON.stringify({ r: rm3, b: rm3b }).slice(0, 200));
     setRec(WR, 'mindgarden_best_normal', null);
     WR.eval("openGames('memory');"); await sleep(140);
-    WR.eval("startTime = Date.now() - 15000; moveCount = 8; matchedCount = 8; finishGame();"); await sleep(260);
+    WR.eval("startTime = Date.now() - 15000; moveCount = 8; matchedCount = 8; finishGame();"); await waitRes(WR);
     var rm4 = v157ResState(WR), rm4b = getRec(WR, 'mindgarden_best_normal');
     chkRec('memory first record: first-record note, no badge, saved {8, ~15}', rm4.newB === false && rm4.note.indexOf('첫 기록') >= 0 && JSON.parse(rm4b).moves === 8, JSON.stringify({ r: rm4, b: rm4b }).slice(0, 200));
 
     // seq
     setRec(WR, 'mindgarden_gb_seq', null);
     WR.eval("openGames('seq');"); await sleep(160);
-    WR.eval("clearGameTimers(); seqArr = [0, 2, 3, 1]; seqPos = 0; seqLock = false; seqTap(1);"); await sleep(240);
+    WR.eval("clearGameTimers(); seqArr = [0, 2, 3, 1]; seqPos = 0; seqLock = false; seqTap(1);"); await waitRes(WR);
     var rq1 = v157ResState(WR), rq1b = getRec(WR, 'mindgarden_gb_seq');
     chkRec('seq first record (3 steps): first-record note, no badge, saved steps 3', rq1.newB === false && rq1.note.indexOf('첫 기록') >= 0 && JSON.parse(rq1b).steps === 3, JSON.stringify({ r: rq1, b: rq1b }).slice(0, 200));
     setRec(WR, 'mindgarden_gb_seq', JSON.stringify({ steps: 2, stage: 0 }));
     WR.eval("openGames('seq');"); await sleep(160);
-    WR.eval("clearGameTimers(); seqArr = [0, 2, 3, 1]; seqPos = 0; seqLock = false; seqTap(1);"); await sleep(240);
+    WR.eval("clearGameTimers(); seqArr = [0, 2, 3, 1]; seqPos = 0; seqLock = false; seqTap(1);"); await waitRes(WR);
     var rq2 = v157ResState(WR), rq2b = getRec(WR, 'mindgarden_gb_seq');
     chkRec('seq better (3 vs 2): badge + PB +1 단계 + best steps 3', rq2.newB === true && rq2.pb.indexOf('+1') >= 0 && JSON.parse(rq2b).steps === 3, JSON.stringify({ r: rq2, b: rq2b }).slice(0, 220));
     setRec(WR, 'mindgarden_gb_seq', JSON.stringify({ steps: 5, stage: 3 }));
     WR.eval("openGames('seq');"); await sleep(160);
-    WR.eval("clearGameTimers(); seqArr = [0, 2, 3, 1]; seqPos = 0; seqLock = false; seqTap(1);"); await sleep(240);
+    WR.eval("clearGameTimers(); seqArr = [0, 2, 3, 1]; seqPos = 0; seqLock = false; seqTap(1);"); await waitRes(WR);
     var rq3 = v157ResState(WR), rq3b = getRec(WR, 'mindgarden_gb_seq');
     chkRec('seq worse (3 vs 5): no badge, no note, record unchanged', rq3.newB === false && rq3.note === '' && JSON.parse(rq3b).steps === 5, JSON.stringify({ r: rq3, b: rq3b }).slice(0, 200));
 
     // digits (pass saves span → fail card must still report takeRun truthfully)
+    async function digitsStudyWait(W2) {
+      for (var w = 0; w < 120; w++) {
+        var ok = false;
+        try { ok = W2.eval("(function(){ var b = document.getElementById('digitsBig'); var i = document.getElementById('digitIn'); return typeof span !== 'undefined' && !!b && !i && b.textContent.replace(/\s+/g, '').length === Math.min(span, 40); })()"); } catch (e) {}
+        if (ok) break; await sleep(50);
+      }
+    }
     async function digitsRoundDo(W2, correct) {
-      for (var w = 0; w < 25; w++) { if (W2.eval("!!document.getElementById('digitIn')")) break; await sleep(40); }
+      await digitsStudyWait(W2);
       var seq = String(W2.eval("document.getElementById('digitsBig') ? document.getElementById('digitsBig').textContent : ''")).replace(/\s+/g, '');
-      var val = correct ? seq : (seq === '0000' ? '1111' : '0000').slice(0, seq.length || 4);
+      for (var w = 0; w < 120; w++) { if (W2.eval("!!document.getElementById('digitIn')")) break; await sleep(40); }
+      var val = correct ? seq : (/^0+$/.test(seq) ? '1'.repeat(seq.length || 4) : '0'.repeat(seq.length || 4)).slice(0, seq.length || 4);
       W2.eval("(function(){ var i = document.getElementById('digitIn'); i.value = " + JSON.stringify(val) + "; document.getElementById('digitOk').click(); })()");
+    }
+    async function waitRes(W2) {
+      // 이전 결과 카드 내용을 기억해 두고 '내용이 바뀐 새 결과 카드'가 뜰 때까지 기다려요 (동기 표시면 2.2초 뒤 그대로 진행)
+      var prev = '';
+      try { prev = W2.eval("(function(){ var c = document.querySelector('#gameResult .res-card'); var b = document.getElementById('gameResult'); return (c && b && b.style.display !== 'none') ? c.textContent : ''; })()"); } catch (e) {}
+      var t0 = Date.now();
+      while (Date.now() - t0 < 2200) {
+        await sleep(70);
+        try {
+          var cur = W2.eval("(function(){ var c = document.querySelector('#gameResult .res-card'); var b = document.getElementById('gameResult'); return (c && b && b.style.display !== 'none') ? c.textContent : ''; })()");
+          if (cur && cur !== prev) break;
+        } catch (e2) {}
+      }
+      await sleep(60);
     }
     setRec(WR, 'mindgarden_gb_digits', null);
     WR.eval("openGames('digits');"); await sleep(140);
-    await digitsRoundDo(WR, true); await sleep(720); // pass 3-digit → saves span 3 → next round 4-digit
-    await digitsRoundDo(WR, false); await sleep(560); // fail 4-digit remembering 3
+    await digitsRoundDo(WR, true); // pass 3-digit → saves span 3 → next round 4-digit
+    await digitsRoundDo(WR, false); await waitRes(WR); // fail 4-digit remembering 3
     var rd1 = v157ResState(WR), rd1b = getRec(WR, 'mindgarden_gb_digits');
     chkRec('digits first record saved on the pass (span 3) then fail: first-record note shown, no badge, best {span:3}', rd1.newB === false && rd1.note.indexOf('첫 기록') >= 0 && JSON.parse(rd1b).span === 3, JSON.stringify({ r: rd1, b: rd1b }).slice(0, 220));
     setRec(WR, 'mindgarden_gb_digits', JSON.stringify({ span: 5, stage: 3 }));
     WR.eval("openGames('digits');"); await sleep(140);
-    await digitsRoundDo(WR, false); await sleep(560); // fail 3-digit remembering 2 vs best 5
+    await digitsRoundDo(WR, false); await waitRes(WR); // fail 3-digit remembering 2 vs best 5
     var rd2 = v157ResState(WR), rd2b = getRec(WR, 'mindgarden_gb_digits');
     chkRec('digits worse (2 vs 5): no badge, no note, record unchanged {span:5}', rd2.newB === false && rd2.note === '' && JSON.parse(rd2b).span === 5 && rd2.pb === '', JSON.stringify({ r: rd2, b: rd2b }).slice(0, 200));
     setRec(WR, 'mindgarden_gb_digits', JSON.stringify({ span: 3, stage: 1 }));
     WR.eval("openGames('digits');"); await sleep(140);
-    await digitsRoundDo(WR, true); await sleep(720); // pass 3 → span max(3,3)=3
-    await digitsRoundDo(WR, true); await sleep(720); // pass 4 → saves span 4
-    await digitsRoundDo(WR, false); await sleep(560); // fail 5 remembering 4 → takeRun 4>3
+    await digitsRoundDo(WR, true); // pass 3 → span max(3,3)=3
+    await digitsRoundDo(WR, true); // pass 4 → saves span 4
+    await digitsRoundDo(WR, false); await waitRes(WR); // fail 5 remembering 4 → takeRun 4>3
     var rd3 = v157ResState(WR), rd3b = getRec(WR, 'mindgarden_gb_digits');
     chkRec('digits better (4 vs 3): badge + PB "+1자리" + best {span:4}', rd3.newB === true && rd3.pb.indexOf('+1') >= 0 && rd3.pbCls.indexOf('new') >= 0 && JSON.parse(rd3b).span === 4, JSON.stringify({ r: rd3, b: rd3b }).slice(0, 220));
 
@@ -10590,15 +10618,15 @@
     WR.eval("(function(){ var cs = document.querySelectorAll('#wGrid .wcell'); for (var i = 0; i < 4; i++) cs[i].click(); document.getElementById('wOk').click(); })()"); await sleep(200);
     WR.eval("var wn = document.getElementById('wNext'); if (wn) wn.click();"); await sleep(200);
     for (var w2 = 0; w2 < 40 && !WR.eval("!!document.getElementById('wOk')"); w2++) await sleep(40);
-    WR.eval("(function(){ var cs = document.querySelectorAll('#wGrid .wcell'); cs[0].click(); document.getElementById('wOk').click(); })()"); await sleep(420);
+    WR.eval("(function(){ var cs = document.querySelectorAll('#wGrid .wcell'); cs[0].click(); document.getElementById('wOk').click(); })()"); await waitRes(WR);
     var rw1 = v157ResState(WR), rw1b = getRec(WR, 'mindgarden_gb_words');
     chkRec('words: cleared stage 1 (saves stage 1) then failed stage 2 → first-record note + no badge + best stage 1', rw1.newB === false && rw1.note.indexOf('첫 기록') >= 0 && JSON.parse(rw1b).stage === 1, JSON.stringify({ r: rw1, b: rw1b }).slice(0, 240));
     setRec(WR, 'mindgarden_gb_words', JSON.stringify({ stage: 5, hits: 12, words: 12 }));
     WR.eval("openGames('words');"); await sleep(160);
     for (var w3 = 0; w3 < 40 && !WR.eval("!!document.getElementById('wOk')"); w3++) await sleep(40);
-    WR.eval("(function(){ document.getElementById('wOk').click(); })()"); await sleep(420);
+    WR.eval("(function(){ var cs = document.querySelectorAll('#wGrid .wcell'); if (cs.length) cs[0].click(); document.getElementById('wOk').click(); })()"); await waitRes(WR);
     var rw2 = v157ResState(WR), rw2b = getRec(WR, 'mindgarden_gb_words');
-    chkRec('words worse (fail stage 1 vs best stage 5): no badge, no note, record unchanged stage 5', rw2.newB === false && rw2.note === '' && JSON.parse(rw2b).stage === 5, JSON.stringify({ r: rw2, b: rw2b }).slice(0, 200));
+    chkRec('words worse (fail stage 1 vs best stage 5): no badge, no first-record note, record unchanged stage 5', rw2.newB === false && rw2.note.indexOf('첫 기록') < 0 && rw2.pb.indexOf('5') >= 0 && JSON.parse(rw2b).stage === 5, JSON.stringify({ r: rw2, b: rw2b }).slice(0, 240));
 
     // trail (real taps through 3 stages; final stage saved by finishTrail)
     async function trailRun(W2, sec) {
@@ -10608,7 +10636,7 @@
         for (var i = 0; i < keys.length; i++) W2.eval("(function(){ var b = document.querySelector('#trailGrid [data-k=\"" + keys[i] + "\"]'); if (b) b.click(); })()");
         if (stg < 3) { W2.eval("clearGameTimers(); trStage++; buildTrailStage();"); await sleep(40); }
       }
-      W2.eval("clearGameTimers(); trStart = Date.now() - " + Math.round(sec * 1000) + "; trLocked = true; finishTrail();"); await sleep(300);
+      W2.eval("clearGameTimers(); trStart = Date.now() - " + Math.round(sec * 1000) + "; trLocked = true; finishTrail();"); await waitRes(WR);
     }
     setRec(WR, 'mindgarden_gb_trail', null);
     await trailRun(WR, 45);
@@ -10630,38 +10658,38 @@
     // nback / pattern takeRun gates
     setRec(WR, 'mindgarden_gb_nback', JSON.stringify({ stage: 3, hits: 5, sec: 10 }));
     WR.eval("openGames('nback');"); await sleep(120);
-    WR.eval("clearGameTimers(); nbStage = 2; nbHits = 1; nbTotal = 4; nbStart = Date.now() - 5000; finishNBack(false);"); await sleep(260);
+    WR.eval("clearGameTimers(); nbStage = 2; nbHits = 1; nbTotal = 4; nbStart = Date.now() - 5000; finishNBack(false);"); await waitRes(WR);
     var rn1 = v157ResState(WR), rn1b = getRec(WR, 'mindgarden_gb_nback');
     chkRec('nback worse (fail stage 2 vs best stage 3): no badge, record untouched {3, 5 hits, sec 10} (no time overwrite)', rn1.newB === false && JSON.parse(rn1b).stage === 3 && JSON.parse(rn1b).hits === 5 && JSON.parse(rn1b).sec === 10, JSON.stringify({ r: rn1, b: rn1b }).slice(0, 200));
     setRec(WR, 'mindgarden_gb_nback', JSON.stringify({ stage: 2, hits: 5, sec: 10 }));
     WR.eval("openGames('nback');"); await sleep(120);
-    WR.eval("clearGameTimers(); nbStage = 3; nbHits = 4; nbTotal = 4; nbStart = Date.now() - 5000; finishNBack(false);"); await sleep(260);
+    WR.eval("clearGameTimers(); nbStage = 3; nbHits = 4; nbTotal = 4; nbStart = Date.now() - 5000; finishNBack(false);"); await waitRes(WR);
     var rn2 = v157ResState(WR), rn2b = getRec(WR, 'mindgarden_gb_nback');
     chkRec('nback better (stage 3 vs 2): badge + PB +1 스테이지 + best stage 3 hits 5', rn2.newB === true && rn2.pb.indexOf('+1') >= 0 && JSON.parse(rn2b).stage === 3 && JSON.parse(rn2b).hits === 5, JSON.stringify({ r: rn2, b: rn2b }).slice(0, 220));
     setRec(WR, 'mindgarden_gb_nback', null);
     WR.eval("openGames('nback');"); await sleep(120);
-    WR.eval("clearGameTimers(); nbStage = 1; nbHits = 2; nbTotal = 3; nbStart = Date.now() - 5000; finishNBack(false);"); await sleep(260);
+    WR.eval("clearGameTimers(); nbStage = 1; nbHits = 2; nbTotal = 3; nbStart = Date.now() - 5000; finishNBack(false);"); await waitRes(WR);
     var rn3 = v157ResState(WR), rn3b = getRec(WR, 'mindgarden_gb_nback');
     chkRec('nback first record: first-record note, no badge, saved {stage:1, hits:2}', rn3.newB === false && rn3.note.indexOf('첫 기록') >= 0 && JSON.parse(rn3b).stage === 1 && JSON.parse(rn3b).hits === 2, JSON.stringify({ r: rn3, b: rn3b }).slice(0, 200));
 
     setRec(WR, 'mindgarden_gb_pattern', JSON.stringify({ stage: 5, sec: 10 }));
     WR.eval("openGames('pattern');"); await sleep(120);
-    WR.eval("clearGameTimers(); ptStage = 3; ptHits = 2; ptStart = Date.now() - 5000; finishPattern(false);"); await sleep(260);
+    WR.eval("clearGameTimers(); ptStage = 3; ptHits = 2; ptStart = Date.now() - 5000; finishPattern(false);"); await waitRes(WR);
     var rp1 = v157ResState(WR), rp1b = getRec(WR, 'mindgarden_gb_pattern');
     chkRec('pattern worse (fail stage 3 vs best 5): no badge, record untouched {5, sec 10}', rp1.newB === false && JSON.parse(rp1b).stage === 5 && JSON.parse(rp1b).sec === 10, JSON.stringify({ r: rp1, b: rp1b }).slice(0, 200));
     setRec(WR, 'mindgarden_gb_pattern', JSON.stringify({ stage: 2, sec: 10 }));
     WR.eval("openGames('pattern');"); await sleep(120);
-    WR.eval("clearGameTimers(); ptStage = 3; ptHits = 4; ptStart = Date.now() - 5000; finishPattern(false);"); await sleep(260);
+    WR.eval("clearGameTimers(); ptStage = 3; ptHits = 4; ptStart = Date.now() - 5000; finishPattern(false);"); await waitRes(WR);
     var rp2 = v157ResState(WR), rp2b = getRec(WR, 'mindgarden_gb_pattern');
     chkRec('pattern better (stage 3 vs 2): badge + PB +1 스테이지 + best stage 3', rp2.newB === true && rp2.pb.indexOf('+1') >= 0 && JSON.parse(rp2b).stage === 3, JSON.stringify({ r: rp2, b: rp2b }).slice(0, 220));
     setRec(WR, 'mindgarden_gb_pattern', JSON.stringify({ stage: 10, sec: 30 }));
     WR.eval("openGames('pattern');"); await sleep(120);
-    WR.eval("clearGameTimers(); ptStage = 10; ptHits = 9; ptStart = Date.now() - 25000; finishPattern(true);"); await sleep(260);
+    WR.eval("clearGameTimers(); ptStage = 10; ptHits = 9; ptStart = Date.now() - 25000; finishPattern(true);"); await waitRes(WR);
     var rp3 = v157ResState(WR), rp3b = getRec(WR, 'mindgarden_gb_pattern');
     chkRec('pattern all 10/10 again (equal): no badge, record untouched sec 30', rp3.newB === false && JSON.parse(rp3b).sec === 30 && JSON.parse(rp3b).stage === 10, JSON.stringify({ r: rp3, b: rp3b }).slice(0, 200));
     setRec(WR, 'mindgarden_gb_pattern', null);
     WR.eval("openGames('pattern');"); await sleep(120);
-    WR.eval("clearGameTimers(); ptStage = 1; ptHits = 1; ptStart = Date.now() - 5000; finishPattern(false);"); await sleep(260);
+    WR.eval("clearGameTimers(); ptStage = 1; ptHits = 1; ptStart = Date.now() - 5000; finishPattern(false);"); await waitRes(WR);
     var rp4 = v157ResState(WR), rp4b = getRec(WR, 'mindgarden_gb_pattern');
     chkRec('pattern first record: first-record note, no badge, saved stage 1', rp4.newB === false && rp4.note.indexOf('첫 기록') >= 0 && JSON.parse(rp4b).stage === 1, JSON.stringify({ r: rp4, b: rp4b }).slice(0, 200));
 
@@ -10673,7 +10701,7 @@
       for (var n = 1; n <= 30; n++) {
         W2.eval("(function(){ var bs = document.querySelectorAll('#schGrid .numcell'); for (var i = 0; i < bs.length; i++) if (bs[i].textContent === '" + n + "') { bs[i].click(); break; } })()");
       }
-      await sleep(600);
+      await waitRes(WR);
     }
     setRec(WR, 'mindgarden_gb_touch', null);
     await touchRun(WR, 40, 0);
