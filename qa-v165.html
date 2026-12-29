@@ -14151,7 +14151,7 @@ function v163CtScan(sel, optsJson) {
 
     // ================================================================ C. LEADERBOARD — 다수 행 + 내 순위 고정 바 + 내 기록 탭 + 실패
     if (has('lb')) {
-      var rowsJson = "[{nickname:'지민', game:'stroop', mode:'default', score:18, lang:'ko'}, {nickname:'Minho', game:'stroop', mode:'default', score:16, lang:'en'}, {nickname:'다나카', game:'stroop', mode:'default', score:15, lang:'ja'}, {nickname:'Lena', game:'stroop', mode:'default', score:15, lang:'de'}, {nickname:'승익', game:'stroop', mode:'default', score:14, lang:'ko'}, {nickname:'Aiko', game:'stroop', mode:'default', score:12, lang:'zh'}, {nickname:'Иван', game:'stroop', mode:'default', score:11, lang:'ru'}, {nickname:'Sofía', game:'stroop', mode:'default', score:10, lang:'es'}, {nickname:'Lucas', game:'stroop', mode:'default', score:9, lang:'pt'}, {nickname:'राहुल', game:'stroop', mode:'default', score:8, lang:'hi'}, {nickname:'Claire', game:'stroop', mode:'default', score:7, lang:'fr'}]";
+      var rowsJson = "[{nickname:'지민', game:'stroop', mode:'default', score:18, lang:'ko'}, {nickname:'Minho', game:'stroop', mode:'default', score:16, lang:'en'}, {nickname:'다나카', game:'stroop', mode:'default', score:15, lang:'ja'}, {nickname:'Lena', game:'stroop', mode:'default', score:14, lang:'de'}, {nickname:'승익', game:'stroop', mode:'default', score:12, lang:'ko'}, {nickname:'Aiko', game:'stroop', mode:'default', score:11, lang:'zh'}, {nickname:'Иван', game:'stroop', mode:'default', score:10, lang:'ru'}, {nickname:'Sofía', game:'stroop', mode:'default', score:9, lang:'es'}, {nickname:'Lucas', game:'stroop', mode:'default', score:8, lang:'pt'}, {nickname:'राहुल', game:'stroop', mode:'default', score:7, lang:'hi'}, {nickname:'Claire', game:'stroop', mode:'default', score:6, lang:'fr'}]";
       for (var lc = 0; lc < LCFG.length; lc++) {
         var lcfg = LCFG[lc], LCM = CFGMAP[lcfg]; if (!LCM) continue;
         for (var ll = 0; ll < LL.length; ll++) {
@@ -14163,12 +14163,12 @@ function v163CtScan(sel, optsJson) {
           seedX.mindgarden_gb_stroop = JSON.stringify({ stage: 12, score: 36, sec: 48.5 });
           seedX.mindgarden_bench = JSON.stringify({ stroop: 12, memory: 20 });
           seedX.mindgarden_plays = JSON.stringify({ stroop: 3 });
-          seedX.mindgarden_lb_sent = JSON.stringify({ '승익:stroop:default': 14 });
+          seedX.mindgarden_lb_sent = JSON.stringify({ '승익:stroop:default': 12 });
           var WL = await v154LoadLocalized(LCM.w, LCM.h, llang, seedX);
           await sleep(480);
           var dL = WL.document;
           prep(WL);
-          try { WL.eval("lbIsConfigured = function(){ return true; }; fetchTop = function(g, m, lim){ return Promise.resolve(" + rowsJson + "); }; fetchMyRank = function(){ return Promise.resolve({ rank: 5, betterCount: 4, score: 14, game: 'stroop', mode: 'default', exact: true }); };"); } catch (eL0) {}
+          try { WL.eval("lbIsConfigured = function(){ return true; }; fetchTop = function(g, m, lim){ return Promise.resolve(" + rowsJson + "); }; fetchMyRank = function(){ return Promise.resolve({ rank: 5, betterCount: 4, score: 12, game: 'stroop', mode: 'default', exact: true }); };"); } catch (eL0) {}
           try { WL.eval("openLeaderboard('stroop', 'global');"); } catch (eL1) {}
           await sleep(620); sh154Settle(WL); await sleep(120);
           var lbN = 0; try { lbN = dL.querySelectorAll('#lbBody .lb-row').length; } catch (eL2) {}
