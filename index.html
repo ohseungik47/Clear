@@ -5210,6 +5210,17 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .res-primary .res-next { border: 1.5px solid color-mix(in srgb, var(--accent) 46%, var(--line)); font-weight: 700; color: var(--ink); }
   .gscreen .game-btn.res-act { min-height: 48px; font-size: 14.5px; box-shadow: none; background: color-mix(in srgb, var(--surface) 60%, transparent); border: 1px solid color-mix(in srgb, var(--line) 92%, transparent); color: var(--ink); }
   .gscreen .game-btn.res-act.res-ch-btn { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 36%, var(--line)); }
+  /* v159: 러시아어 하단 탭 라벨 'Здоровье'(#1909 Пульс→Здоровье)가 341~380px에서도 한 줄에 들어오게 —
+     플로팅 바 좌우 여백만 4px로 줄이고(탭 border 0) 러시아어 라벨 자간을 살짝 조여요 (글자 크기 9.5px 그대로) */
+  @media (min-width: 341px) and (max-width: 380px) {
+    .tabs.bottombar { width: min(calc(100% - 8px), 560px); }
+    .bottombar .tab { border: 0; }
+    html[lang="ru"] .bottombar .tab span:last-child { letter-spacing: -.05em; }
+  }
+  /* v159: 320px대 러시아어 라벨도 같은 이유로 자간만 아주 조금 더 조여요 */
+  @media (max-width: 340px) {
+    html[lang="ru"] .bottombar .tab span:last-child { letter-spacing: -.055em; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
