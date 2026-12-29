@@ -517,4 +517,4 @@ self.addEventListener('fetch', (event) => {
     })());
   }
 });
-// v161: 최종 배포 — mindgarden-v161 캐시에 야광 제거·또렷한 컬러 최종 index.html을 새로 담아요 (사전 ?v=159 변경 없음) · QA 하네스 제거 최종본
+// v162: 최종 배포 — mindgarden-v162 캐시에 단어 기억 칸 넘침 수정·12게임 플레이 화면 마감 최종 index.html을 새로 담아요 (사전 ?v=159 변경 없음) · QA 하네스 제거 최종본
