@@ -498,11 +498,11 @@
     // PT pt-BR computed tab label sizes across widths (sanity)
     var WB = await load(768, 900, 'pt', baseLS('pt', 'full', {}));
     var fs768 = WB.getComputedStyle(WB.document.querySelector('.bottombar .tab span:last-child')).fontSize;
-    ck('layout pt 768: bottombar label 10px (pt rule still applies)', fs768 === '10px', fs768);
+    ck('layout pt 768: bottombar label 13px (v106 >=641px full-label rule)', fs768 === '13px', fs768);
     // SW version served
     var swTxt = '';
     try { swTxt = await (await fetch('./sw.js?t=' + Date.now())).text(); } catch (e) {}
-    ck('sw.js served is v114', /const CACHE_NAME = 'mindgarden-v114';/.test(swTxt), (swTxt.match(/mindgarden-v\d+/) || [''])[0]);
+    ck('sw.js served is v159', /const CACHE_NAME = 'mindgarden-v159';/.test(swTxt), (swTxt.match(/mindgarden-v\d+/) || [''])[0]);
     finish('layout');
   }
 
