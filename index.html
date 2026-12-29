@@ -5231,7 +5231,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   }
   /* =====================================================================
      v161 · 야광·글로우 제거 — 차분하고 또렷한 솔리드 컬러 (라이트·다크)
-     형광·네온 그라디언트, 색 번짐 그림자(글로우), 글자/아이콘 drop-shadow, 글래스 블러,
+     형광·네온 그라디언트, 색 번짐 그림자(글로우), 글자·아이콘 번짐 필터, 글래스 블러,
      광택 스윕을 걷어내고 토스·애플 헬스·노션처럼 깔끔한 플랫 면 + 1px 구분선 + 미세 그림자로 정리.
      아이콘(.ci)은 그라디언트·광택·림을 빼고 또렷한 단색 타일 + 흰 글리프로 바꿔요.
      (기능·문구·레이아웃·치수 무변경 — 색·그림자·필터 표현만)
@@ -5420,11 +5420,11 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .hub-lb-btn:hover { box-shadow: none !important; transform: none !important; }
   .hub-lb-btn .ci > rect:nth-of-type(2) { display: none !important; }
   .hub-goal { background: var(--surface) !important; }
-  .hub-goal.hit {
+  .hub-prog .hub-goal.hit {
     background: color-mix(in srgb, #14B8A6 10%, var(--surface)) !important;
     border-color: color-mix(in srgb, #14B8A6 46%, var(--line)) !important;
   }
-  .hub-goal-dots i.on { background: var(--exercise) !important; box-shadow: none !important; transform: none !important; }
+  .hub-goal .hub-goal-dots i.on { background: var(--exercise) !important; box-shadow: none !important; transform: none !important; }
   .hub-goal.hit .hub-goal-dots i { background: #B4760A !important; box-shadow: none !important; }
   .hub-prog-track i { background: var(--accent) !important; box-shadow: none !important; }
   .hub-prog-track i::after { display: none !important; }
@@ -5460,7 +5460,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .hub-ico svg { filter: none !important; }
   .hub-card .hub-done { box-shadow: none !important; }
   .hub-done { box-shadow: none !important; }
-  .hub-crown { filter: none !important; }
+  .hub-ico .hub-crown { filter: none !important; }
   .hub-bench {
     background: #0F4C3A !important;
     box-shadow: none !important;
@@ -5527,6 +5527,18 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .g-chip.g-stage, :root:not([data-theme="light"]) .g-chip.g-stage b {
+      background: color-mix(in srgb, var(--accent) var(--solid-btn), #000) !important;
+      color: var(--on-solid) !important;
+      box-shadow: none !important;
+    }
+  }
+  .nb-answers .game-btn.match, :root[data-theme="dark"] .nb-answers .game-btn.match {
+    background: color-mix(in srgb, var(--accent) var(--solid-btn), #000) !important;
+    color: var(--on-solid) !important;
+    box-shadow: none !important;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .nb-answers .game-btn.match {
       background: color-mix(in srgb, var(--accent) var(--solid-btn), #000) !important;
       color: var(--on-solid) !important;
       box-shadow: none !important;
