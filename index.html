@@ -5166,7 +5166,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '156';};
+    window.__i18nV=function(x){return '159';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -5193,7 +5193,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     <section class="today">
       <h2 class="daynav"><button type="button" class="dn" onclick="shiftDay(-1)" aria-label="이전 날" data-en-aria="Previous day" data-zh-aria="前一天">‹</button><span id="todayDate"></span><button type="button" class="dn" onclick="shiftDay(1)" aria-label="다음 날" data-en-aria="Next day" data-zh-aria="后一天">›</button></h2>
 
-      <nav class="tabs" aria-label="항목 선택" data-en-aria="Choose category" data-zh-aria="选择项目">
+      <nav class="tabs" aria-label="항목 선택" data-en-aria="Choose category" data-zh-aria="选择类别">
         <button type="button" class="tab" data-tab="all" aria-pressed="true" style="--accent: var(--ink)" onclick="showCat('all')">전체</button>
         <button type="button" class="tab" data-tab="exercise" aria-pressed="false" style="--accent: var(--exercise)" onclick="showCat('exercise')">운동</button>
         <button type="button" class="tab" data-tab="diet" aria-pressed="false" style="--accent: var(--diet)" onclick="showCat('diet')">식단</button>
@@ -5309,7 +5309,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
           <div id="gameAlt" style="display:none"></div>
           <div class="game-footer">
             <button type="button" class="game-btn" onclick="setGame(curGame)" data-en="New Game" data-zh="新游戏">새 게임</button>
-            <span class="game-complete" id="gameCompleteMsg" data-en="✓ Logged in today’s cognitive activity" data-zh="✓ 已记录到今日认知活动">✓ 오늘 인지활동에 기록됐어요</span>
+            <span class="game-complete" id="gameCompleteMsg" data-en="✓ Added to today’s cognitive activity log" data-zh="✓ 已记录到今日认知活动">✓ 오늘 인지활동에 기록됐어요</span>
           </div>
         </div>
       </div>
@@ -7098,7 +7098,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     saveStore();
     render();
     const on = entry.diet.includes(id);
-    toast(on ? L('식단에 기록했어요', 'Logged in Diet', '已记入饮食') : L('식단 기록을 지웠어요', 'Diet entry removed', '已删除饮食记录'), { undo: () => restoreEntry(snap) });
+    toast(on ? L('식단에 기록했어요', 'Added to your diet log', '已记入饮食') : L('식단 기록을 지웠어요', 'Diet entry removed', '已删除饮食记录'), { undo: () => restoreEntry(snap) });
   }
 
   function toggleSocial() {
@@ -8483,8 +8483,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     { id: 'give', ic: ciIcon('give'), ko: '함께 활동·나눔', en: 'Shared & Giving', zh: '共同活动·分享',
       n: { ko: '함께 활동·나눔', en: 'Shared & Giving', zh: '共同活动·分享', ja: '共同活動・分かち合い', ru: 'Вместе и помощь', es: 'Actividad y ayuda', fr: 'Activité et entraide', de: 'Gemeinsam & Helfen', pt: 'Atividade e ajuda', hi: 'साथ-साथ और दान' },
       f: { ko: '나눔', en: 'Giving', zh: '分享', ja: '分かち合い', ru: 'Помощь', es: 'Ayuda', fr: 'Entraide', de: 'Helfen', pt: 'Ajuda', hi: 'मदद' } },
-    { id: 'care', ic: ciIcon('heart'), ko: '정서 연결·외로움 돌봄', en: 'Emotional Care', zh: '情感联结·关照孤独',
-      n: { ko: '정서 연결·외로움 돌봄', en: 'Emotional Care', zh: '情感联结·关照孤独', ja: '心のつながり・孤独ケア', ru: 'Эмоциональная связь', es: 'Cuidado emocional', fr: 'Lien émotionnel', de: 'Emotionale Nähe', pt: 'Cuidado emocional', hi: 'भावनात्मक जुड़ाव' },
+    { id: 'care', ic: ciIcon('heart'), ko: '정서 연결·외로움 돌봄', en: 'Emotional Care', zh: '情感联结·缓解孤独',
+      n: { ko: '정서 연결·외로움 돌봄', en: 'Emotional Care', zh: '情感联结·缓解孤独', ja: '心のつながり・孤独ケア', ru: 'Эмоциональная поддержка', es: 'Cuidado emocional', fr: 'Lien émotionnel', de: 'Emotionale Nähe', pt: 'Cuidado emocional', hi: 'भावनात्मक जुड़ाव' },
       f: { ko: '정서', en: 'Care', zh: '情感', ja: 'こころ', ru: 'Чувства', es: 'Emoción', fr: 'Émotion', de: 'Gefühle', pt: 'Emoção', hi: 'भावना' } }
   ];
   // 타일 id는 v70 이전 기록(family·call·club·volunteer·meal)과 100% 호환돼요.
@@ -8492,7 +8492,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     { id: 'family', p: 'ties', ko: '가족·친구 만남', en: 'Meeting family & friends', zh: '与家人·朋友相聚' },
     { id: 'call', p: 'ties', ko: '전화·영상통화', en: 'Calls & video calls', zh: '电话·视频通话' },
     { id: 'meal', p: 'ties', ko: '함께 식사·커피', en: 'Meals & coffee together', zh: '一起吃饭·喝咖啡' },
-    { id: 'msg', p: 'ties', ko: '문자·메신저 안부', en: 'Text or message hello', zh: '短信·聊天问候' },
+    { id: 'msg', p: 'ties', ko: '문자·메신저 안부', en: 'Send a quick hello by text', zh: '短信·聊天问候' },
     { id: 'club', p: 'groups', ko: '모임·동호회', en: 'Clubs & groups', zh: '聚会·社团' },
     { id: 'class', p: 'groups', ko: '배움·수업 모임', en: 'Class or learning group', zh: '学习活动·课程小组' },
     { id: 'sport', p: 'groups', ko: '운동 모임·팀', en: 'Exercise group or team', zh: '运动小组·球队' },
@@ -8631,7 +8631,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   // 타일 id는 v71 이전 기록(reading·puzzle·learning·writing·music·language·crossword·craft·boardgame)과 100% 호환돼요.
   //  · puzzle은 두뇌 게임을 끝내면 자동으로 체크되는 기존 신호(puzzle)를 그대로 두뇌 훈련 필러에 이어받아요.
   const CG_ITEMS = [
-    { id: 'puzzle', p: 'train', ko: '두뇌 게임 한 판', en: 'A brain game round', zh: '玩一局脑力游戏' },
+    { id: 'puzzle', p: 'train', ko: '두뇌 게임 한 판', en: 'Brain game round', zh: '玩一局脑力游戏' },
     { id: 'quickcalc', p: 'train', ko: '빠른 암산·계산', en: 'Quick mental math', zh: '快速心算' },
     { id: 'spot', p: 'train', ko: '빠른 찾기·다른 그림', en: 'Speed Spot & Odd One Out', zh: '快速寻找·找不同' },
     { id: 'recall', p: 'train', ko: '숫자·단어 기억', en: 'Number & word recall', zh: '数字·单词记忆' },
@@ -8761,15 +8761,15 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   const DT_PILLARS = [
     { id: 'greens', ic: ciIcon('leaf'), ko: '채소·베리·항산화', en: 'Greens & Berries', zh: '蔬菜·浆果·抗氧化物',
       n: { ko: '채소·베리·항산화', en: 'Greens & Berries', zh: '蔬菜·浆果·抗氧化物', ja: '野菜・ベリー・抗酸化', ru: 'Овощи, ягоды, антиоксиданты', es: 'Verduras, bayas y antioxidantes', fr: 'Légumes, baies et antioxydants', de: 'Gemüse, Beeren & Antioxidantien', pt: 'Vegetais, frutas vermelhas e antioxidantes', hi: 'सब्ज़ियाँ, बेरी व एंटीऑक्सीडेंट' },
-      f: { ko: '채소·베리', en: 'Greens & berries', zh: '蔬菜·浆果', ja: '野菜・ベリー', ru: 'Овощи', es: 'Verduras', fr: 'Légumes', de: 'Gemüse', pt: 'Vegetais', hi: 'सब्ज़ी व बेरी' } },
-    { id: 'plants', ic: ciIcon('grain'), ko: '통곡물·콩·견과·올리브유', en: 'Whole Plants & Good Fats', zh: '全谷物·豆类·坚果·橄榄油',
-      n: { ko: '통곡물·콩·견과·올리브유', en: 'Whole Plants & Good Fats', zh: '全谷物·豆类·坚果·橄榄油', ja: '全粒穀物・豆・木の実・オリーブ油', ru: 'Злаки, бобы, орехи, оливковое масло', es: 'Granos integrales, legumbres, frutos secos y aceite de oliva', fr: 'Céréales complètes, légumineuses, noix et huile d’olive', de: 'Vollkorn, Hülsenfrüchte, Nüsse & Olivenöl', pt: 'Grãos integrais, leguminosas, castanhas e azeite', hi: 'साबुत अनाज, दालें, मेवा व ज़ैतून तेल' },
-      f: { ko: '통곡·견과', en: 'Grains & nuts', zh: '全谷·坚果', ja: '穀物・木の実', ru: 'Крупы', es: 'Granos', fr: 'Céréales', de: 'Vollkorn', pt: 'Grãos', hi: 'अनाज व मेवे' } },
-    { id: 'omega', ic: ciIcon('fish'), ko: '등푸른 생선·오메가3', en: 'Omega-3 & Lean Protein', zh: '鱼类·Omega-3',
-      n: { ko: '등푸른 생선·오메가3', en: 'Omega-3 & Lean Protein', zh: '鱼类·Omega-3', ja: '青魚・オメガ3', ru: 'Жирная рыба и омега-3', es: 'Pescado azul y omega-3', fr: 'Poisson gras et oméga-3', de: 'Fetter Fisch & Omega-3', pt: 'Peixe gordo e ômega-3', hi: 'तैलीय मछली व ओमेगा-3' },
-      f: { ko: '생선·단백', en: 'Fish & protein', zh: '鱼类·蛋白', ja: '魚・たんぱく', ru: 'Белок', es: 'Proteína', fr: 'Protéines', de: 'Protein', pt: 'Proteína', hi: 'मछली व प्रोटीन' } },
-    { id: 'limit', ic: ciIcon('trend'), ko: '초가공·당·튀김 줄이기', en: 'Low UPF & Smart Limits', zh: '少超加工·糖·油炸',
-      n: { ko: '초가공·당·튀김 줄이기', en: 'Low UPF & Smart Limits', zh: '少超加工·糖·油炸', ja: '超加工・糖・揚げ物を控える', ru: 'Меньше УПФ, сахара и фритюра', es: 'Menos ultraprocesados, azúcar y fritos', fr: 'Moins d’ultra-transformés, de sucre et de friture', de: 'Weniger UPF, Zucker & Frittiertes', pt: 'Menos ultraprocessados, açúcar e frituras', hi: 'अल्ट्रा-प्रोसेस्ड, चीनी व तला खाना कम' },
+      f: { ko: '채소·베리', en: 'Greens & berries', zh: '蔬菜·浆果', ja: '野菜・ベリー', ru: 'Овощи и ягоды', es: 'Verduras de hoja y bayas', fr: 'Légumes verts et baies', de: 'Gemüse', pt: 'Vegetais folhosos e frutas vermelhas', hi: 'सब्ज़ी व बेरी' } },
+    { id: 'plants', ic: ciIcon('grain'), ko: '통곡물·콩·견과·올리브유', en: 'Whole grains, beans, nuts & olive oil', zh: '全谷物·豆类·坚果·橄榄油',
+      n: { ko: '통곡물·콩·견과·올리브유', en: 'Whole grains, beans, nuts & olive oil', zh: '全谷物·豆类·坚果·橄榄油', ja: '全粒穀物・豆類・ナッツ類・オリーブオイル', ru: 'Злаки, бобы, орехи, оливковое масло', es: 'Granos integrales, legumbres, frutos secos y aceite de oliva', fr: 'Céréales complètes, légumineuses, noix et huile d’olive', de: 'Vollkorn, Hülsenfrüchte, Nüsse & Olivenöl', pt: 'Grãos integrais, leguminosas, castanhas e azeite', hi: 'साबुत अनाज, दालें, मेवा व ज़ैतून तेल' },
+      f: { ko: '통곡·견과', en: 'Grains & nuts', zh: '全谷·坚果', ja: '穀物・ナッツ類', ru: 'Злаки и орехи', es: 'Cereales integrales y frutos secos', fr: 'Céréales complètes et fruits à coque', de: 'Getreide & Nüsse', pt: 'Grãos integrais e castanhas', hi: 'अनाज व मेवे' } },
+    { id: 'omega', ic: ciIcon('fish'), ko: '등푸른 생선·오메가3', en: 'Oily fish & omega-3', zh: '鱼类·Omega-3',
+      n: { ko: '등푸른 생선·오메가3', en: 'Oily fish & omega-3', zh: '鱼类·Omega-3', ja: '青魚・オメガ3', ru: 'Жирная рыба и омега-3', es: 'Pescado azul y omega-3', fr: 'Poisson gras et oméga-3', de: 'Fetter Fisch & Omega-3', pt: 'Peixe gordo e ômega-3', hi: 'तैलीय मछली व ओमेगा-3' },
+      f: { ko: '생선·단백', en: 'Fish & protein', zh: '鱼类·蛋白', ja: '魚・たんぱく', ru: 'Рыба и белок', es: 'Pescado y proteínas', fr: 'Poisson et protéines', de: 'Fisch & Eiweiß', pt: 'Peixe e proteínas', hi: 'मछली व प्रोटीन' } },
+    { id: 'limit', ic: ciIcon('trend'), ko: '초가공·당·튀김 줄이기', en: 'Cut back on ultra-processed food, sugar & fried food', zh: '少超加工·糖·油炸',
+      n: { ko: '초가공·당·튀김 줄이기', en: 'Cut back on ultra-processed food, sugar & fried food', zh: '少超加工·糖·油炸', ja: '超加工・糖・揚げ物を控える', ru: 'Меньше УПФ, сахара и фритюра', es: 'Menos ultraprocesados, azúcar y fritos', fr: 'Moins d’ultra-transformés, de sucre et de friture', de: 'Weniger UPF, Zucker & Frittiertes', pt: 'Menos ultraprocessados, açúcar e frituras', hi: 'अल्ट्रा-प्रोसेस्ड, चीनी व तला खाना कम' },
       f: { ko: '줄이기', en: 'Less UPF', zh: '少吃', ja: '控える', ru: 'Меньше', es: 'Menos', fr: 'Moins', de: 'Weniger', pt: 'Menos', hi: 'कम' } }
   ];
   // 타일 id는 v72 이전 기록(leafy·veg·berries·nuts·oil·grains·fish·poultry)과 100% 호환돼요.
@@ -8911,13 +8911,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       f: { ko: '수면·회복', en: 'Sleep', zh: '睡眠', ja: '睡眠', ru: 'Сон', es: 'Sueño', fr: 'Sommeil', de: 'Schlaf', pt: 'Sono', hi: 'नींद' } },
     { id: 'vascular', ic: ciIcon('pulse'), ko: '혈압·혈당·혈관', en: 'Vascular & Metabolic', zh: '血压·血糖·血管',
       n: { ko: '혈압·혈당·혈관', en: 'Vascular & Metabolic', zh: '血压·血糖·血管', ja: '血圧・血糖・血管', ru: 'Давление, сахар и сосуды', es: 'Presión, glucosa y vasos', fr: 'Tension, glycémie et vaisseaux', de: 'Blutdruck, Zucker & Gefäße', pt: 'Pressão, glicose e vasos', hi: 'रक्तचाप, शुगर व नसें' },
-      f: { ko: '혈관·대사', en: 'Vascular & metabolic', zh: '血管·代谢', ja: '血管', ru: 'Сосуды', es: 'Vascular', fr: 'Vaisseaux', de: 'Gefäße', pt: 'Vascular', hi: 'नसें व चयापचय' } },
+      f: { ko: '혈관·대사', en: 'Vascular & metabolic', zh: '血管·代谢', ja: '血管', ru: 'Сосуды и обмен веществ', es: 'Vascular y metabólico', fr: 'Santé vasculaire et métabolique', de: 'Gefäße & Stoffwechsel', pt: 'Vascular', hi: 'नसें व चयापचय' } },
     { id: 'senses', ic: ciIcon('eye'), ko: '감각·머리 보호', en: 'Hearing, Vision & Head Safety', zh: '感官·头部保护',
-      n: { ko: '감각·머리 보호', en: 'Hearing, Vision & Head Safety', zh: '感官·头部保护', ja: '聴覚・視覚・頭の保護', ru: 'Слух, зрение и защита головы', es: 'Oído, vista y cabeza', fr: 'Ouïe, vue et tête', de: 'Hören, Sehen & Kopfschutz', pt: 'Audição, visão e cabeça', hi: 'श्रवण, दृष्टि व सिर' },
+      n: { ko: '감각·머리 보호', en: 'Hearing, Vision & Head Safety', zh: '感官·头部保护', ja: '聴覚・視覚・頭の保護', ru: 'Слух, зрение и защита головы', es: 'Oído, vista y cabeza', fr: 'Protection de l’ouïe, de la vue et de la tête', de: 'Hören, Sehen & Kopfschutz', pt: 'Audição, visão e proteção da cabeça', hi: 'सुनने, देखने और सिर की सुरक्षा' },
       f: { ko: '감각·머리', en: 'Senses', zh: '感官·头部', ja: '感覚・頭', ru: 'Органы чувств', es: 'Sentidos', fr: 'Sens', de: 'Sinne', pt: 'Sentidos', hi: 'इंद्रियाँ व सिर' } },
     { id: 'mind', ic: ciIcon('calm'), ko: '마음·정기검진', en: 'Mood & Checkups', zh: '心情·定期检查',
       n: { ko: '마음·정기검진', en: 'Mood & Checkups', zh: '心情·定期检查', ja: 'こころ・定期検診', ru: 'Настроение и осмотры', es: 'Ánimo y revisiones', fr: 'Humeur et bilans', de: 'Stimmung & Vorsorge', pt: 'Humor e exames', hi: 'मनोदशा व जाँच' },
-      f: { ko: '마음·검진', en: 'Mood & checks', zh: '心情·检查', ja: 'こころ・検診', ru: 'Настроение', es: 'Ánimo', fr: 'Humeur', de: 'Stimmung', pt: 'Humor', hi: 'मनोदशा व जाँच' } }
+      f: { ko: '마음·검진', en: 'Mood & checks', zh: '心情·检查', ja: 'こころ・検診', ru: 'Настроение и медосмотры', es: 'Ánimo', fr: 'Humeur et bilans de santé', de: 'Stimmung & Vorsorge', pt: 'Humor e exames de rotina', hi: 'मनोदशा व जाँच' } }
   ];
   // 타일 id는 v73 이전 기록(sleep·nosmoke·alcohol·bp·vision·ldl·safe)과 100% 호환돼요.
   const HL_ITEMS = [
@@ -9374,7 +9374,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     }).join('');
     setHtml(box, '<div class="rdr-head"><div class="rdr-titles"><span class="rdr-kicker">' + L('FINGER · 5대 영역 균형', 'FINGER · 5-domain balance', 'FINGER · 五大领域均衡') + '</span>' +
       '<h2 id="rdrTitle">' + L('이번 주 뇌 건강 레이더', 'This Week’s Brain Health Radar', '本周脑健康雷达') + '</h2>' +
-      '<p class="rdr-sub">' + L('최근 7일 동안 다섯 영역을 얼마나 고르게 챙겼는지 보여드려요', 'See how consistently you have maintained habits across all five areas over the past 7 days', '为您展示最近7天在五大领域中的习惯分布是否均衡。') + '</p></div>' +
+      '<p class="rdr-sub">' + L('최근 7일 동안 다섯 영역을 얼마나 고르게 챙겼는지 보여드려요', 'See how evenly you have covered all five areas over the past 7 days', '为您展示最近7天在五大领域中的习惯分布是否均衡。') + '</p></div>' +
       '<div class="rdr-delta' + dcls + '"><small>' + L('지난주 대비', 'vs last week', '较上周') + '</small><b>' + dtxt + '</b></div></div>' +
       fingerRadarSvg(st) +
       '<div class="rdr-legend">' + legend + '</div>' +
@@ -9397,7 +9397,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       sko: '한 사람에게라도 안부를 전해보세요', sen: 'Send a hello to even one person', szh: '哪怕只向一个人问候一声也好。',
       bko: '사회 탭 ›', ben: 'Social ›', bzh: '社交页 ›' },
     cognitive: { ic: ciIcon('brain'),
-      ko: '두뇌 게임 1판', en: 'A brain game round', zh: '玩一局脑力游戏',
+      ko: '두뇌 게임 1판', en: 'Brain game round', zh: '玩一局脑力游戏',
       sko: '오늘의 추천: ', sen: "Today’s pick: ", szh: '今日推荐：',
       bko: '게임 시작 ›', ben: 'Play ›', bzh: '开始游戏 ›' },
     health: { ic: ciIcon('calm'),
@@ -9455,7 +9455,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     { id: 'walk', ic: ciIcon('exercise'), ko: '10분 걷기', en: '10-minute walk', zh: '走10分钟' },
     { id: 'nuts', ic: ciIcon('nuts'), ko: '견과류 한 줌', en: 'A handful of nuts', zh: '一把坚果' },
     { id: 'text', ic: ciIcon('chat'), ko: '가족·친구에게 톡', en: 'Text family or a friend', zh: '给家人·朋友发条消息' },
-    { id: 'game', ic: ciIcon('game'), ko: '두뇌 게임 1판', en: 'A brain game round', zh: '玩一局脑力游戏' },
+    { id: 'game', ic: ciIcon('game'), ko: '두뇌 게임 1판', en: 'Brain game round', zh: '玩一局脑力游戏' },
     { id: 'screen', ic: ciIcon('moon'), ko: '11시 전 화면 끄기', en: 'Screens off before 11 pm', zh: '11点前关掉屏幕' }
   ];
   let pledgeState = null;
@@ -9540,7 +9540,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (navigator.vibrate) { try { navigator.vibrate(24); } catch (e) {} }
       toast(L('오늘 하루의 약속을 지켰어요 🌟', 'You kept today’s promise 🌟', '您守住了今天的约定 🌟'), { undo: () => { savePledge(prev); renderPledge(); } });
     } else {
-      toast(L('약속을 잠시 풀었어요. 다시 도전해도 좋아요', 'Promise unchecked — you can try again', '已取消勾选，可以再试一次'), { undo: () => { savePledge(prev); renderPledge(); } });
+      toast(L('약속을 잠시 풀었어요. 다시 도전해도 좋아요', 'You’ve unmarked your promise for now. You can try again.', '已取消勾选，可以再试一次'), { undo: () => { savePledge(prev); renderPledge(); } });
     }
   }
 
@@ -11324,7 +11324,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       : score >= 70
       ? ['good', L('양호해요', 'Good', '良好'), L('전반적으로 양호해요. 아래 처방 미션으로 부족한 부분을 채워보세요.', 'Overall good. Use the suggested missions below to fill the gaps.', '整体良好，用下方的处方任务补齐不足。')]
       : score >= 55
-      ? ['caution', L('주의가 필요해요', 'Caution', '需要注意'), L('챙길 점이 몇 가지 있어요. 오늘의 5분 처방부터 가볍게 시작해요.', 'A few things to look after. Start lightly with today’s 5-minute plan.', '有几项需要照顾，从今天的5分钟处方轻松开始吧。')]
+      ? ['caution', L('주의가 필요해요', 'Caution', '需要注意'), L('챙길 점이 몇 가지 있어요. 오늘의 5분 처방부터 가볍게 시작해요.', 'There are a few areas to work on. Start with today’s 5-minute plan.', '有几项需要照顾，从今天的5分钟处方轻松开始吧。')]
       : ['care', L('집중 관리가 필요해요', 'Needs focused care', '需要重点管理'), L('여러 위험요인이 겹쳐 있어요. 처방 미션을 하나씩 실천하고, 걱정되는 점은 의사와 상담하세요.', 'Several risk factors overlap. Practice the suggested missions one at a time, and talk with your doctor about any concerns.', '多个危险因素叠加。请逐一实践处方任务，有担心的地方咨询医生。')];
     const improve = [], check = [], keep = [];
     BRISK.forEach(x => {
@@ -11334,7 +11334,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (h.logged > 0) {
       const H = [
         [h.exW < goals.aerobic, '🏃', L('운동', 'Exercise', '运动'), h.exW < 35 ? L('오늘 5분이라도 걸어보세요', 'Try to walk today, even for just 5 minutes', '今天哪怕走5分钟也好') : L('주 ' + goals.aerobic + '분을 향해 조금씩 늘려요', 'Build up toward ' + goals.aerobic + ' minutes a week', '慢慢增加到每周' + goals.aerobic + '分钟')],
-        [h.dietAvg < goals.diet, '🥗', L('식단', 'Diet', '饮食'), L('채소·견과·생선을 한 가지씩 더 챙겨요', 'Add one more serving of greens, nuts, or fish', '再多吃一样蔬菜、坚果或鱼')],
+        [h.dietAvg < goals.diet, '🥗', L('식단', 'Diet', '饮食'), L('채소·견과·생선을 한 가지씩 더 챙겨요', 'Add one more serving each of greens, nuts, and fish', '再多吃一样蔬菜、坚果或鱼')],
         [h.socDays < goals.socialDays, '👥', L('사회활동', 'Social activity', '社交活动'), L('오늘 누군가에게 안부를 전해보세요', 'Say hello or check in with someone today', '今天向某人问候一下吧')],
         [h.cogDays < 3, '🧠', L('인지활동', 'Cognitive activity', '认知活动'), L('독서·게임·새로운 배움을 오늘 5분 해보세요', 'Read, play a game, or learn something new for 5 minutes today', '今天读书、玩游戏或学点新东西5分钟')]
       ];
@@ -11349,7 +11349,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     { id: 'stretch', slot: 'body', ico: '🧘', min: 2, ko: L('2분 목·어깨 스트레칭', '2-minute neck & shoulder stretch', '2分钟肩颈拉伸'), sub: L('굳은 곳을 풀어줘요', 'Loosen up stiff spots', '放松僵硬部位'),
       done: e => (e.exercise || 0) >= 2, go: () => goCat('exercise'),
       need: (a, h) => 1 + (a.head ? 2 : 0) + (a.bp ? 1 : 0) + (h.exW < 35 ? 2 : 0) },
-    { id: 'game', slot: 'brain', ico: '🧠', min: 2, ko: L('두뇌 게임 1판', 'A brain game round', '玩一局脑力游戏'), sub: L('기억력·집중력 깨우기', 'Sharpen Memory & Focus', '唤醒记忆与专注'),
+    { id: 'game', slot: 'brain', ico: '🧠', min: 2, ko: L('두뇌 게임 1판', 'Brain game round', '玩一局脑力游戏'), sub: L('기억력·집중력 깨우기', 'Sharpen Memory & Focus', '唤醒记忆与专注'),
       done: e => (e.games || []).length > 0 || (e.cognitive || []).includes('puzzle'), go: () => openGames(),
       need: (a, h) => 3 + (a.memory ? 3 : 0) + (h.cogDays < 2 ? 3 : h.cogDays < 4 ? 1 : 0) },
     { id: 'read', slot: 'brain', ico: '📖', min: 2, ko: L('책·신문 2분 읽기', 'Read a book or paper for 2 minutes', '读书或报纸2分钟'), sub: L('새로운 문장으로 머리 깨우기', 'Wake your mind with new sentences', '用新句子唤醒大脑'),
@@ -12361,7 +12361,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   }
 
   // ---- 치매안심센터 · 큰 글씨 · 위험요인 점검 · 수면 일기 · 호흡 ----
-  CHECKUPS.push(['screen', '🏛️', L('치매 선별검사 (치매안심센터)', 'Dementia Screening at a Dementia Care Center'), L('만 60세 이상은 치매안심센터·보건소에서 무료로 받을 수 있어요.', 'Adults 60 and older can get this free at a Dementia Care Center or public health center.'), 12]);
+  CHECKUPS.push(['screen', '🏛️', L('치매 선별검사 (치매안심센터)', 'Dementia Screening at a Dementia Care Center'), L('만 60세 이상은 치매안심센터·보건소에서 무료로 받을 수 있어요.', 'Adults aged 60 and older can get this free screening at a Dementia Care Center or public health center in Korea.'), 12]);
   const FS = [1, 1.12], FS_QUICK = lang === 'ko' ? ['가', '가+'] : lang === 'zh' ? ['字', '字+'] : ['A', 'A+'];
   let fsIdx = 0, breathTimer = null;
   const RISKS = [
@@ -12591,7 +12591,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     ['📞', L('안부 인사 4일 하기', 'Check in with someone on 4 days'), 4, x => x.social],
     ['🧩', L('두뇌 게임 5일 완료하기', 'Finish a brain game on 5 days'), 5, x => (x.cognitive || []).includes('puzzle')],
     ['🙂', L('감사 한 줄 5일 적기', 'Write a gratitude line on 5 days'), 5, x => x.note],
-    ['🍺', L('과음하지 않기 6일', 'No heavy drinking 6 days'), 6, x => (x.health || []).includes('alcohol')],
+    ['🍺', L('과음하지 않기 6일', '6 days without heavy drinking'), 6, x => (x.health || []).includes('alcohol')],
     ['🫐', L('베리류 3일 먹기', 'Eat berries 3 days'), 3, x => (x.diet || []).includes('berries')]
   ];
   const MENU = {
@@ -13513,7 +13513,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     rows.forEach(r => { wd[r.d.getDay()] += dayScore(r.x); wn[r.d.getDay()]++; });
     let bi = -1, bv = 0;
     wd.forEach((v, i) => { if (wn[i] && v / wn[i] > bv) { bv = v / wn[i]; bi = i; } });
-    if (bi >= 0) lines.push(L('가장 활발한 요일: ', 'Most active day: ', '最活跃的一天：') + DAY_LABELS_LONG[bi]);
+    if (bi >= 0) lines.push(L('가장 활발한 요일: ', 'Most active day: ', '最活跃的星期几：') + DAY_LABELS_LONG[bi]);
     const cats = [
       [L('운동', 'Exercise'), x => x.exercise > 0],
       [L('식단', 'Diet'), x => (x.diet || []).length > 0],
@@ -13560,7 +13560,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     ['balance', '🧘', L('허벅지 뒤쪽 스트레칭', 'Hamstring Stretch'), L('쉬움', 'Easy'), L('20초 × 양쪽 2회, 운동 뒤', '20 s × 2 per side, after exercise'), [L('의자 끝에 앉아 한쪽 다리를 앞으로 펴고 발끝을 몸쪽으로 당겨요', 'Sit at the edge of a chair, extend one leg forward, and pull your toes toward you'), L('등을 펴고 상체를 살짝 숙여 허벅지 뒤가 당기는 곳에서 멈춰요', 'Keep your back straight, lean slightly forward, and stop where you feel the stretch'), L('숨을 천천히 쉬며 20초 유지해요', 'Breathe slowly and hold for 20 seconds')], L('반동을 주지 마세요. 아플 정도로 당기지 않고 \'시원한\' 정도까지만 하세요.', "Don’t bounce. Pull only to a comfortable stretch, not to the point of pain."), 'hamstring-stretch'],
     ['balance', '🦵', L('고관절·발목 돌리기', 'Hip & Ankle Mobility', '转髋·转脚踝'), L('쉬움', 'Easy', '简单'), L('양쪽 10회씩, 매일', '10 reps each side, daily', '两侧各10次，每天'), [L('의자에 앉아 한쪽 무릎을 들어 발목을 천천히 돌려요', 'Sit in a chair, lift one knee, and circle the ankle slowly', '坐在椅子上抬起一侧膝盖，慢慢转动脚踝'), L('발끝을 앞뒤로 천천히 당겼다 펴요', 'Slowly point and flex your toes back and forth', '慢慢交替勾脚尖、绷脚尖'), L('선 자세에서는 벽을 잡고 다리를 앞뒤로 가볍게 흔들어요', 'While standing, hold on to a wall and swing each leg gently forward and back', '站立时扶着墙，轻轻前后摆腿')], L('저림이나 통증이 있으면 멈추세요. 크게 힘주어 돌리지 마세요.', 'Stop if you feel numbness or pain, and do not force the circles.', '如有麻木或疼痛请停止，不要用力大幅转动。'), 'hip-ankle'],
     // ---- 🧠 이중과제 (뇌+몸) ----
-    ['dual', '🔢', L('걸으며 숫자 세기', 'Walking Countdown'), L('보통', 'Normal'), L('5분, 주 2~3회', '5 min, 2–3 times a week'), [L('안전한 평지에서 천천히 걸어요', 'Walk slowly on safe, flat ground'), L('걸으면서 100부터 3씩(익숙하면 7씩) 거꾸로 세요', 'While walking, count down from 100 by 3s (by 7s once it feels easy)'), L('틀려도 괜찮아요. 멈추지 말고 이어가요', "It’s okay to slip — keep going without stopping")], L('몸과 두뇌를 동시에 쓰는 \'이중과제\' 운동이에요. 걸음이 불안정하면 앉아서 하세요.', "A ‘dual-task’ exercise using body and brain at once. If your steps feel unsteady, do it sitting down."), 'walking-countdown'],
+    ['dual', '🔢', L('걸으며 숫자 세기', 'Walking Countdown'), L('보통', 'Normal'), L('5분, 주 2~3회', '5 min, 2–3 times a week'), [L('안전한 평지에서 천천히 걸어요', 'Walk slowly on safe, flat ground'), L('걸으면서 100부터 3씩(익숙하면 7씩) 거꾸로 세요', 'While walking, count down from 100 by 3s (by 7s once it feels easy)'), L('틀려도 괜찮아요. 멈추지 말고 이어가요', "It’s okay to make a mistake — keep going without stopping")], L('몸과 두뇌를 동시에 쓰는 \'이중과제\' 운동이에요. 걸음이 불안정하면 앉아서 하세요.', "A ‘dual-task’ exercise using body and brain at once. If your steps feel unsteady, do it sitting down."), 'walking-countdown'],
     ['dual', '🗣️', L('걸으며 낱말 말하기', 'Naming While Walking', '边走边说词语'), L('보통', 'Normal', '普通'), L('5분, 주 2~3회', '5 min, 2–3 times a week', '5分钟，每周2~3次'), [L('안전한 평지에서 천천히 걸어요', 'Walk slowly on safe, flat ground', '在安全的平地上慢慢走'), L('동물·도시·과일 이름을 번갈아 말해요', 'Name an animal, a city, and a fruit, switching each time', '轮流说出动物、城市、水果的名字'), L('익숙해지면 30초마다 주제를 바꿔요', 'Once it feels easy, switch the topic every 30 seconds', '熟练后每30秒换一个主题')], L('숨이 차면 잠시 멈추고, 뒤뚱거리면 벽이나 동행을 곁에 두세요.', 'Pause if you get out of breath, and keep a wall or companion nearby if you feel unsteady.', '如果感到气喘，请暂时休息；如果步态不稳，请在墙边进行，或请同伴陪同。'), 'naming-walk'],
     ['dual', '👏', L('손뼉·무릎·발 구르기', 'Clap–knee–stomp rhythm'), L('보통', 'Normal'), L('2분 × 3세트', '2 min × 3 sets'), [L('의자에 앉아 4박자를 세요', 'Sit in a chair and count a 4-beat rhythm'), L('1 손뼉 → 2 무릎 치기 → 3 손뼉 → 4 발 구르기를 반복해요', '1 clap → 2 knee pat → 3 clap → 4 foot stomp, repeat'), L('익숙해지면 속도를 올리거나 순서를 바꿔보세요', 'Once it feels easy, speed up or change the order')], L('리듬에 맞춰 즐겁게 하는 게 핵심이에요. 좋아하는 음악을 틀어도 좋아요.', 'The point is to have fun with the rhythm. Putting on music you like is great too.'), 'clap-rhythm']
   ];
@@ -13657,13 +13657,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
        L('배우고 싶었던 수업 하나 신청하기', 'Sign up for one class you have wanted to try', '报名一门想学的课程')],
       L('처음엔 어색해도 괜찮아요. 두 번 가보면 훨씬 편해져요.', 'Feeling awkward at first is normal — the second visit feels much easier.', '刚开始觉得不自在也没关系，去过两次后就会轻松许多。')],
     ['groups', '🚶‍♀️', L('작은 모임부터 가볍게', 'Ease in with a small gathering', '从小型聚会开始'),
-      L('혼자서도 부담 없이', 'Easy even alone', '一个人也能轻松完成'),
+      L('혼자서도 부담 없이', 'You can do this on your own, too', '一个人也能轻松完成'),
       [L('도서관·복지관의 정기 프로그램을 확인해 보기', 'Check regular programs at the library or community center', '看看图书馆·社区中心的定期活动'),
        L('온라인 모임이나 취미 클래스도 좋아요', 'Online groups and hobby classes count too', '线上社团或兴趣班也可以'),
        L('친구에게 "같이 가보자"고 부탁하기', 'Ask a friend to come along', '约朋友“一起去看看”')],
       L('사람이 많은 곳이 부담되면 작은 모임부터 시작하세요.', 'If big crowds feel like too much, start with a small group.', '如果觉得人多的场合有压力，可以先从小型聚会开始。')],
     // ---- 🤝 함께 활동·나눔 ----
-    ['give', '🤝', L('작은 나눔·도움 시작하기', 'Start with small giving or helping', '从小小的付出与帮助开始'),
+    ['give', '🤝', L('작은 나눔·도움 시작하기', 'Start with small acts of kindness or helping others', '从小小的付出与帮助开始'),
       L('주 1회 이상', 'Once a week or more', '每周1次以上'),
       [L('동네 봉사활동이나 기부처 한 곳 알아보기', 'Look into one local volunteering or donation option', '了解一处附近的志愿服务或捐赠点'),
        L('가족·후배에게 아는 것을 알려주거나 도와주기', 'Teach or help family members or younger people with what you know', '把会的教给家人·后辈或帮他们一把'),
@@ -13761,7 +13761,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '<div class="gpicks" id="soGuideChips"></div><div id="soGuideList"></div>' +
       '<div class="gd-sec">' + L('근거 · 출처', 'Evidence & Sources', '依据 · 来源') + '</div><ul class="gd-src" id="soGuideSrc"></ul>' +
       '<div class="rk-card"><h4>' + L('마음이 힘들 때', 'When It Feels Heavy') + '</h4><p>' + L('외로움이나 기분 저하가 2주 넘게 이어지거나 일상이 힘들면 혼자 견디지 말고 의사·상담 전문가와 이야기해 보세요.', 'If loneliness or low mood lasts more than 2 weeks or makes daily life hard, do not carry it alone — talk with a doctor or a counselor.') + '</p><p class="rk-care">' + L('자해나 죽음에 대한 생각이 들면 혼자 두지 말고 즉시 119 또는 자살예방상담전화 109로 연락하세요.', 'If thoughts of self-harm or death come up, do not stay alone — call 119 or the suicide-prevention helpline 109 right away (in Korea).') + '</p></div>' +
-      '<p class="why-note">' + L('※ 연구 기반 일반 정보예요. 의학적 진단·치료가 아니며, 질환이 있거나 기분 저하가 계속되면 의사·전문가와 상의하세요.', '※ General information based on research. This is not medical diagnosis or treatment; talk with your doctor or a professional if you have a condition or low mood persists.', '※ 基于研究的一般信息，不是医学诊断或治疗；如有疾病或情绪持续低落，请咨询医生或专业人士。') + '</p></div>';
+      '<p class="why-note">' + L('※ 연구 기반 일반 정보예요. 의학적 진단·치료가 아니며, 질환이 있거나 기분 저하가 계속되면 의사·전문가와 상의하세요.', '※ General information based on research. This is not a medical diagnosis or treatment; talk with your doctor or a professional if you have a condition or low mood persists.', '※ 基于研究的一般信息，不是医学诊断或治疗；如有疾病或情绪持续低落，请咨询医生或专业人士。') + '</p></div>';
     document.body.appendChild(o);
     document.getElementById('soGuideChips').innerHTML = '<button type="button" class="gpick" data-gc="all" aria-pressed="true" onclick="renderSocialGuide(\'all\', this)">' + L('전체', 'All', '全部') + '</button>' +
       SO_PILLARS.map(p => '<button type="button" class="gpick" data-gc="' + p.id + '" aria-pressed="false" onclick="renderSocialGuide(\'' + p.id + '\', this)">' + soPName(p) + '</button>').join('');
@@ -13792,19 +13792,19 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     ['train', '⚡', L('두뇌 게임으로 처리속도 깨우기', 'Exercise your processing speed with brain games', '通过脑力游戏锻炼处理速度'),
       L('주 3일 이상 · 3~5분', '3+ days a week · 3–5 min', '每周3天以上 · 3~5分钟'),
       [L('Clear 게임 중 주변 시야·처리속도·빠른 암산·색깔 맞추기 한 판', 'Try one round of a Clear game involving peripheral vision, processing speed, quick mental math, or color matching.', '在清朗玩一局周边视野·处理速度、快速心算或颜色配对游戏'),
-       L('게임을 끝내면 ‘두뇌 게임 한 판’ 타일이 자동으로 체크돼요', 'Finishing a game checks off the ‘A brain game round’ tile automatically', '完成游戏后“玩一局脑力游戏”会自动勾选'),
-       L('장보기 합계 암산이나 표지판 빠르게 읽기도 좋은 훈련이에요', 'Doing shopping totals in your head or reading signs quickly counts too', '心算购物总价或快速读路牌也是很好的训练')],
+       L('게임을 끝내면 ‘두뇌 게임 한 판’ 타일이 자동으로 체크돼요', 'When you finish a game, the ‘Brain game round’ tile is checked automatically', '完成游戏后“玩一局脑力游戏”会自动勾选'),
+       L('장보기 합계 암산이나 표지판 빠르게 읽기도 좋은 훈련이에요', 'Adding up your shopping total in your head or reading signs quickly counts too', '心算购物总价或快速读路牌也是很好的训练')],
       L('짧게 자주가 핵심이에요. 주 3일, 하루 3~5분이면 충분해요.', 'Short and often is the key — 3 days a week, 3–5 minutes a day is enough.', '关键是短时间、多次练习。每周3天，每天3~5分钟即可。')],
     ['train', '🔁', L('부스터 · 한 번 더', 'Booster · One More Round', '强化训练 · 再进行一次'),
-      L('꾸준히 한 판 더', 'One more round, consistently', '坚持再来一局'),
+      L('꾸준히 한 판 더', 'Keep it up: one more round, regularly', '坚持再来一局'),
       [L('어제 기록을 보고 주 1~2번은 게임을 한 판 더 해보세요', 'Look at yesterday’s log and play one extra round once or twice a week', '查看昨天的记录，建议每周额外多玩1~2局游戏。'),
        L('숫자·단어 기억, 번갈아 잇기, N-백처럼 다른 영역도 섞어보세요', 'Mix in other areas like number & word memory, Trail Switch, or N-Back', '也混合数字·单词记忆、交替连线、N-back等不同领域'),
-       L('점수가 낮아도 괜찮아요. 다시 하는 것 자체가 훈련이에요', 'A low score is fine — coming back and trying again is the training', '分数低也没关系，重新尝试本身就是一种训练。')],
+       L('점수가 낮아도 괜찮아요. 다시 하는 것 자체가 훈련이에요', 'A low score is fine — coming back and trying again is training in itself.', '分数低也没关系，重新尝试本身就是一种训练。')],
       L('ACTIVE 20년 추적에서도 부스터를 꾸준히 받은 사람에게서만 효과가 유지됐어요.', 'In the 20-year ACTIVE follow-up, the benefit held only for those who kept up booster sessions.', 'ACTIVE研究的20年随访也显示，只有持续参加强化训练的人，效果才能得以维持。')],
     // ---- 📖 독서·글쓰기·퍼즐 ----
     ['read', '📖', L('오늘의 10쪽 독서', 'Today’s 10 Pages', '今天的10页阅读'),
       L('주 3회 이상', '3+ times a week', '每周3次以上'),
-      [L('잠들기 전 10쪽만 읽어요. 종이책·전자책·오디오북 모두 괜찮아요', 'Read just 10 pages before bed — paper, e-book, or audiobook all count', '睡前只读10页，纸质书、电子书、有声书都可以'),
+      [L('잠들기 전 10쪽만 읽어요. 종이책·전자책·오디오북 모두 괜찮아요', 'Read just 10 pages before bed — a print book, e-book, or audiobook all count', '睡前只读10页，纸质书、电子书、有声书都可以'),
        L('읽은 내용을 한 줄 메모나 글쓰기로 남겨보세요', 'Leave a one-line note or write a short entry about what you read', '把读到的内容记成一句简短的笔记，或写下来。'),
        L('신문·뉴스 요약을 내 말로 정리해도 좋은 독서예요', 'Summarizing a news article in your own words is good reading too', '用自己的话概括报纸·新闻也是很好的阅读')],
       L('완독보다 매일 조금씩 이어가는 게 중요해요.', 'Reading a little every day matters more than finishing a whole book.', '比起读完一整本，每天读一点更重要。')],
@@ -13826,7 +13826,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       [L('배운 것을 오늘 사용해 보거나 누군가에게 설명해 보세요', 'Use what you learned today or explain it to someone', '今天试着用上学到的东西，或讲给别人听'),
        L('강의 노트·단어장처럼 작은 기록을 남겨보세요', 'Keep a small record like lecture notes or a word list', '做一些简单记录，比如写讲座笔记或单词卡片。'),
        L('배운 내용을 글쓰기 타일에 함께 남겨도 좋아요', 'You can also log it in the Writing tile', '也可以把学到的东西记在写作里')],
-      L('새로운 배움은 초기(HR 0.82)·중년(HR 0.91)·노년(HR 0.81) 모두에서 뇌를 보호하는 것과 연관됐어요(27개 연구).', 'Novel learning was linked to brain protection in early life (HR 0.82), midlife (HR 0.91), and late life (HR 0.81) across 27 studies.', '27项研究显示，持续学习新知识与生命早期（HR 0.82）、中年期（HR 0.91）和老年期（HR 0.81）较低的痴呆风险相关。')],
+      L('새로운 배움은 초기(HR 0.82)·중년(HR 0.91)·노년(HR 0.81) 모두에서 뇌를 보호하는 것과 연관됐어요(27개 연구).', 'Learning new things was linked to better brain health in early life (HR 0.82), midlife (HR 0.91), and late life (HR 0.81) across 27 studies.', '27项研究显示，持续学习新知识与生命早期（HR 0.82）、中年期（HR 0.91）和老年期（HR 0.81）较低的痴呆风险相关。')],
     // ---- 🎨 음악·예술·손작업 ----
     ['arts', '🎵', L('악기·노래로 귀와 손 쓰기', 'Use Your Ears and Hands with Music', '玩乐器、唱歌，耳手并用'),
       L('주 1회 이상', 'Once a week or more', '每周1次以上'),
@@ -13860,7 +13860,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       'https://pmc.ncbi.nlm.nih.gov/articles/PMC12884427/', 'pmc.ncbi.nlm.nih.gov ↗'],
     ['ACTIVE Trial 10-year function · Rebok et al. 2014 · J Am Geriatr Soc (N=2,832)',
       L('기억·추론·처리속도 세 훈련 모두 10년 뒤 일상 기능(IADL) 보존이 더 좋았음(약 60% vs 약 50%)',
-        'Memory, reasoning, and speed training all preserved better daily living function (IADL) over 10 years (~60% vs ~50%)',
+        'Memory, reasoning, and processing-speed training all helped preserve independence in everyday activities over 10 years (~60% vs ~50%)',
         '在记忆、推理和处理速度三种训练组中，10年后的日常生活能力（IADL）保持情况均更好（约60% vs 约50%）。'),
       'https://pmc.ncbi.nlm.nih.gov/articles/PMC4055506/', 'pmc.ncbi.nlm.nih.gov ↗'],
     ['Su et al. 2022 · Neurology (38 studies, N=2,154,818)',
@@ -13875,7 +13875,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       'https://pmc.ncbi.nlm.nih.gov/articles/PMC11047126/', 'pmc.ncbi.nlm.nih.gov ↗'],
     ['Lancet Commission 2024 · Livingston et al., The Lancet',
       L('직장에서의 인지 자극이 높았던 사람은 10년 추적에서 치매 위험이 낮았어요(107,896명 연구 HR 0.79, 95% CI 0.66–0.95)',
-        'People with high cognitive stimulation at work had a lower dementia risk over 10-year follow-up (107,896-person study, HR 0.79, 95% CI 0.66–0.95)',
+        'People with high cognitive stimulation at work had a lower dementia risk over a 10-year follow-up (study of 107,896 people, HR 0.79, 95% CI 0.66–0.95)',
         '工作中认知刺激较高的人，在10年随访中痴呆风险较低（107,896人研究，HR 0.79，95% CI 0.66–0.95）'),
       'https://doi.org/10.1016/S0140-6736(24)01296-0', 'doi.org ↗']
   ];
@@ -13902,16 +13902,16 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<div class="rk-card cg-fun"><h4><span>🧩 ' + L('10년 뒤 일상 기능도 지켜냈어요', 'Better Preservation of Daily Function 10 Years Later', '10年后，日常生活能力也得以保持') + '</span></h4>' +
         '<p>' + L('ACTIVE 연구 10년 추적(N=2,832)에서 기억·추론·처리속도 세 훈련 모두 일상 기능(IADL) 보존이 더 좋았어요(약 60% vs 약 50%). 두뇌 훈련이 ‘생활 속에서 스스로 하던 일’을 지키는 것과 이어졌어요.',
-          'In the 10-year ACTIVE follow-up (N=2,832), all three training groups — memory, reasoning, and speed — preserved daily living function (IADL) better (~60% vs ~50%). Brain training was linked to keeping the everyday tasks you do on your own.',
+          'In the 10-year ACTIVE follow-up (N=2,832), all three training groups — memory, reasoning, and speed — better maintained participants’ ability to manage everyday tasks independently (~60% vs ~50%). Brain training was linked to keeping independence in daily life.',
           'ACTIVE研究10年随访（N=2,832）显示，记忆、推理、处理速度三组训练的日常功能（IADL）保持都更好（约60% vs 约50%）。脑力训练与保住“生活中自己能做的事”相关。') + '</p></div>' +
       '<div class="rk-card"><h4><span>🎮 ' + L('Clear 두뇌 게임 12종으로 바로 시작', 'Jump Right In with Clear’s 12 Brain Games', '从清朗的12种脑力游戏直接开始') + '</span></h4>' +
         '<p>' + L('주변 시야·처리속도(Speed Spot)·빠른 암산·색깔 맞추기처럼 처리속도를 쓰는 게임이 들어 있어요. 한 판을 끝내면 오늘의 ‘두뇌 게임 한 판’ 타일이 자동으로 체크돼요.',
-          'Games that use processing speed, like Speed Spot, Quick Math, and Color Match, are included. Finishing one round checks off today’s ‘A brain game round’ tile automatically.',
+          'Games that train peripheral vision and processing speed, such as Speed Spot, Quick Math, and Color Match, are included. Finishing one round checks off today’s ‘Brain game round’ tile automatically.',
           '里面有周边视野·处理速度（Speed Spot）、快速心算、颜色配对等锻炼处理速度的游戏。完成一局后，今天的“玩一局脑力游戏”会自动勾选。') + '</p>' +
         '<button type="button" class="cg-go" onclick="closeSheet(\'cgGuideSheet\');openGames()">' + icoEmoji(L('🎮 두뇌 게임 12종 열기', '🎮 Open All 12 Brain Games', '🎮 打开12种脑力游戏')) + '</button></div>' +
       '<div class="gpicks" id="cgGuideChips"></div><div id="cgGuideList"></div>' +
       '<div class="gd-sec">' + L('근거 · 출처', 'Evidence & Sources', '依据 · 来源') + '</div><ul class="gd-src" id="cgGuideSrc"></ul>' +
-      '<p class="why-note">' + L('※ 인지 자극·예방 보조 정보예요. 의학적 진단·치료가 아니며, 기억·언어 문제나 걱정되는 증상이 있으면 의사·치매안심센터와 상의하세요.', '※ Supportive information on cognitive stimulation and prevention. This is not medical diagnosis or treatment; if you notice memory or language problems or other worrying symptoms, talk with a doctor or a Dementia Care Center.', '※ 这是认知刺激与预防的辅助信息，不是医学诊断或治疗；如出现记忆·语言问题或其他担心的症状，请咨询医生或痴呆安心中心。') + '</p></div>';
+      '<p class="why-note">' + L('※ 인지 자극·예방 보조 정보예요. 의학적 진단·치료가 아니며, 기억·언어 문제나 걱정되는 증상이 있으면 의사·치매안심센터와 상의하세요.', '※ Supportive information on cognitive stimulation and prevention. This is not a medical diagnosis or treatment; if you notice memory or language problems or other worrying symptoms, talk with a doctor or a Dementia Care Center.', '※ 这是认知刺激与预防的辅助信息，不是医学诊断或治疗；如出现记忆·语言问题或其他担心的症状，请咨询医生或痴呆安心中心。') + '</p></div>';
     document.body.appendChild(o);
     document.getElementById('cgGuideChips').innerHTML = '<button type="button" class="gpick" data-gc="all" aria-pressed="true" onclick="renderCognitiveGuide(\'all\', this)">' + L('전체', 'All', '全部') + '</button>' +
       CG_PILLARS.map(p => '<button type="button" class="gpick" data-gc="' + p.id + '" aria-pressed="false" onclick="renderCognitiveGuide(\'' + p.id + '\', this)">' + cgFName(p) + '</button>').join('');
@@ -13942,8 +13942,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     ['greens', '🥬', L('초록 잎채소·베리로 채우는 하루', 'Fill Your Day with Greens & Berries', '用绿叶蔬菜和浆果丰富每天的饮食'),
       L('주 5일 이상 · 매 끼니 곁들여요', '5+ days a week · with every meal', '每周5天以上 · 每餐搭配'),
       [L('MIND 기준은 녹색잎채소 주 6회 이상, 베리류 주 2회 이상이에요.', 'The MIND guideline is 6+ servings of leafy greens and 2+ of berries a week.', 'MIND标准是绿叶蔬菜每周至少6次、浆果每周至少2次。'),
-       L('냉동 베리·브로콜리도 영양이 좋아요. 장 볼 때 챙겨두면 매일 먹기 쉬워요.', 'Frozen berries and broccoli are just as nutritious — keep them on hand to eat daily.', '冷冻浆果、西兰花同样营养丰富，买回来备着更容易每天吃。'),
-       L('쌈 채소·나물·샐러드처럼 우리 밥상에 이미 익숙한 방식이면 돼요.', 'Korean wraps, seasoned greens, or salad — whatever fits your table already works.', '采用生菜叶包饭、凉拌蔬菜或沙拉等熟悉的饮食方式就可以。')],
+       L('냉동 베리·브로콜리도 영양이 좋아요. 장 볼 때 챙겨두면 매일 먹기 쉬워요.', 'Frozen berries and broccoli are nutritious too — keep them on hand to eat daily.', '冷冻浆果、西兰花同样营养丰富，买回来备着更容易每天吃。'),
+       L('쌈 채소·나물·샐러드처럼 우리 밥상에 이미 익숙한 방식이면 돼요.', 'Wrap vegetables, seasoned vegetable side dishes, or salads — choose familiar options that fit your usual meals.', '采用生菜叶包饭、凉拌蔬菜或沙拉等熟悉的饮食方式就可以。')],
       L('Morris 2015 MIND 연구(관찰, N=960)에서 상위군은 인지 저하가 약 7.5년 젊은 수준이었어요. 관찰 연구라 인과를 증명하진 않아요.', 'In the observational Morris 2015 MIND study (N=960), the top group had a rate of cognitive decline comparable to that of people about 7.5 years younger. As an observational study, it does not establish causation.', '在Morris 2015 MIND观察性研究（N=960）中，高分组认知衰退程度相当于年轻约7.5岁。观察性研究不能证明因果关系。')],
     ['greens', '🍵', L('녹차·허브차로 술 대신 기분 전환', 'Switch to Green or Herbal Tea Instead of Alcohol', '喝杯绿茶或草本茶，代替饮酒来放松心情。'),
       L('주 5일 이상 · 물·차로 수분', '5+ days a week · hydrate with water & tea', '每周至少5天 · 通过饮水和喝茶补充水分'),
@@ -13971,7 +13971,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
        L('튀김보다 구이·찜이 포화지방을 줄이는 데 좋아요.', 'Grilling or steaming instead of frying may help reduce saturated fat intake.', '比起油炸，烤或蒸更有利于减少饱和脂肪。'),
        L('생선이 부담스러우면 새우·조개 같은 해산물로 챙겨요.', 'If you do not care for fish, try seafood such as shrimp or clams instead.', '如果不爱吃鱼，可以用虾、贝类等海鲜代替。')],
       L('Fekete 2025에서 지중해식 식단의 오메가-3 생선·견과·올리브유가 인지 기능에 보호적이었어요(인지장애 HR 0.82).', 'In Fekete 2025, the omega-3 fish, nuts, and olive oil of a Mediterranean diet were protective for cognition (cognitive impairment HR 0.82).', 'Fekete 2025研究显示，地中海饮食中的富含Omega-3的鱼类、坚果和橄榄油与认知功能保护作用相关（认知障碍HR 0.82）。')],
-    ['omega', '🍗', L('닭고기·달걀로 가볍게 단백질 채우기', 'Fill Up on Lean Protein with Poultry & Eggs', '用鸡肉·鸡蛋轻松补充蛋白质'),
+    ['omega', '🍗', L('닭고기·달걀로 가볍게 단백질 채우기', 'Get protein from poultry & eggs', '用鸡肉·鸡蛋轻松补充蛋白质'),
       L('주 2회 이상 · 튀기지 않고', '2+ times a week · not fried', '每周2次以上 · 非油炸'),
       [L('닭가슴살·닭다리살·오리고기·달걀을 튀기지 않고 구이·삶기·찜으로.', 'Chicken, duck, or eggs — grilled, boiled, or steamed rather than fried.', '鸡胸肉、鸡腿肉、鸭肉、鸡蛋，用烤、煮、蒸而不是油炸。'),
        L('달걀은 하루 1개 정도면 아주 좋은 단백질 간식이에요.', 'About one egg a day makes a great protein snack.', '每天吃1个左右的鸡蛋，是补充优质蛋白质的不错选择。'),
@@ -14008,7 +14008,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   const DT_SOURCES = [
     ['Morris et al. 2015 · Alzheimer’s & Dementia (N=960)',
       L('MIND 식단을 처음 제시한 관찰 연구. 상위 3분위군은 인지 저하 속도가 약 7.5년 젊은 수준이었어요(관찰 연구).',
-        'In the original observational MIND diet study, participants in the highest tertile had a rate of cognitive decline comparable to that of people about 7.5 years younger.',
+        'In the original observational MIND diet study, participants with the highest MIND diet scores had a rate of cognitive decline comparable to that of people about 7.5 years younger.',
         '最早提出MIND饮食的观察性研究显示，得分最高的三分位组，其认知衰退程度相当于比实际年龄年轻约7.5岁的人群（观察性研究）。'),
       'https://pmc.ncbi.nlm.nih.gov/articles/PMC4581900/', 'pmc.ncbi.nlm.nih.gov ↗'],
     ['Chen et al. 2023 · JAMA Psychiatry (11 cohorts, N=224,049)',
@@ -14018,12 +14018,12 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       'https://jamanetwork.com/journals/jamapsychiatry/fullarticle/2804268', 'jamanetwork.com ↗'],
     ['Barnes et al. 2023 · NEJM (3-year RCT, N=604)',
       L('3년 무작위 대조시험에서 MIND 식단과 적정 열량 조절 대조군 모두 비슷하게 개선됐어요(P=0.23). 전체 식단 패턴과 적정 열량이 핵심임을 보여줘요.',
-        'In a 3-year RCT, both the MIND diet and a mild-calorie-restriction control improved similarly (P=0.23), showing overall diet pattern and balanced calories are key.',
+        'In a 3-year randomized controlled trial, both the MIND diet group and the control group following a moderate calorie-restricted diet showed similar improvements (P=0.23). This suggests that overall diet pattern and balanced calorie intake are important.',
         '3年随机对照试验中，MIND饮食和适度控制热量的对照组改善程度相似（P=0.23），说明整体饮食模式和适当热量才是关键。'),
       'https://www.nejm.org/doi/full/10.1056/NEJMoa2302368', 'nejm.org ↗'],
     ['Wang et al. 2025 · Nutrition Reviews (14 cohorts)',
       L('14개 코호트 분석에서 MIND 식단 HR 0.78(95% CI 0.68–0.89)은 치매 위험과 유의미한 연관을 보였고, 지중해식(HR 0.85, 95% CI 0.71–1.03)과 DASH(HR 0.80, 95% CI 0.60–1.06)는 낮은 경향만 보였어요(신뢰구간이 1을 포함).',
-        'Across 14 cohorts, the MIND diet was significantly associated with lower dementia risk (HR 0.78, 95% CI 0.68–0.89), while the Mediterranean (HR 0.85, 95% CI 0.71–1.03) and DASH (HR 0.80, 95% CI 0.60–1.06) diets showed lower point estimates whose confidence intervals included 1.',
+        'Across 14 cohorts, the MIND diet was significantly associated with lower dementia risk (HR 0.78, 95% CI 0.68–0.89). The Mediterranean (HR 0.85, 95% CI 0.71–1.03) and DASH (HR 0.80, 95% CI 0.60–1.06) diets showed a trend toward lower risk, but their confidence intervals included 1.',
         '14项队列分析显示，MIND饮食与较低的痴呆风险显著相关（HR 0.78，95% CI 0.68–0.89），而地中海饮食（HR 0.85，95% CI 0.71–1.03）和DASH饮食（HR 0.80，95% CI 0.60–1.06）虽呈较低趋势，但置信区间包含1。'),
       'https://doi.org/10.1093/nutrit/nuaf121', 'doi.org ↗'],
     ['Fekete et al. 2025 · GeroScience (23 studies)',
@@ -14056,7 +14056,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
           '<div class="t2"><b>-22%</b><span>' + L('상위군 위험 · Wang 2025', 'risk in the top-scoring group · Wang 2025', '最高分组的风险 · Wang 2025') + '</span></div>' +
           '<div class="t3"><b>P=0.23</b><span>' + L('3년 RCT MIND vs 대조군', '3-yr RCT MIND vs control', '3年RCT MIND对比对照组') + '</span></div>' +
         '</div>' +
-        '<p class="rk-care">' + L('그래서 오늘의 목표는 완벽한 식단이 아니라, 4-필러를 조금씩 더 자주 챙기는 거예요. 관찰 연구의 연관성은 인과를 뜻하지 않아요.', 'So today’s goal is not a perfect diet — it is hitting the four pillars a little more often. Associations from observational studies do not prove cause.', '因此，今天的目标不是追求完美饮食，而是逐步养成四大支柱的健康习惯。观察性研究的关联并不等于因果。') + '</p></div>' +
+        '<p class="rk-care">' + L('그래서 오늘의 목표는 완벽한 식단이 아니라, 4-필러를 조금씩 더 자주 챙기는 거예요. 관찰 연구의 연관성은 인과를 뜻하지 않아요.', 'So today’s goal is not a perfect diet — it is to follow the four pillars a little more consistently. Associations from observational studies do not prove causation.', '因此，今天的目标不是追求完美饮食，而是逐步养成四大支柱的健康习惯。观察性研究的关联并不等于因果。') + '</p></div>' +
       '<div class="rk-card dt-alcohol"><h4><span>🚫 ' + L('와인·술은 권장하지 않아요', 'We Do Not Recommend Wine or Alcohol', '不建议饮用葡萄酒等酒类') + '</span></h4>' +
         '<p>' + L('원래 MIND 식단에는 와인 한 잔이 들어 있지만, 2024 Lancet Commission은 과도한 음주를 조절 가능한 치매 위험요인으로 꼽았어요. 안 마시는 사람은 시작할 이유가 없고, 마신다면 적을수록 좋아요. 물·녹차·허브차를 곁들이면 충분해요. 많이 마신다면 의사와 상의하세요.',
           'The original MIND diet includes a glass of wine, but the 2024 Lancet Commission lists excessive alcohol as a modifiable dementia risk factor. If you do not drink, there is no reason to start; if you do, less is better. Water, green tea, or herbal tea is plenty. If you drink heavily, talk with a doctor.',
@@ -14069,7 +14069,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '<div class="dt-swap">' + DT_SWAPS.map(s => '<div><span class="from">' + L(s[0], s[1], s[2]) + '</span><i>→</i><span class="to">' + L(s[3], s[4], s[5]) + '</span></div>').join('') + '</div></div>' +
       '<div class="gpicks" id="dtGuideChips"></div><div id="dtGuideList"></div>' +
       '<div class="gd-sec">' + L('근거 · 출처', 'Evidence & Sources', '依据 · 来源') + '</div><ul class="gd-src" id="dtGuideSrc"></ul>' +
-      '<p class="why-note">' + L('※ 영양·식생활 참고 정보예요. 의학적 진단·처방이 아니며, 질환·알레르기가 있거나 약을 복용 중이면 의사·영양사와 상의하세요.', '※ General nutrition and lifestyle information — not medical diagnosis or prescription. If you have a health condition, allergies, or take medication, talk with a doctor or dietitian.', '※ 这是营养·饮食参考信息，不是医学诊断或处方。如有疾病、过敏或正在服药，请咨询医生或营养师。') + '</p></div>';
+      '<p class="why-note">' + L('※ 영양·식생활 참고 정보예요. 의학적 진단·처방이 아니며, 질환·알레르기가 있거나 약을 복용 중이면 의사·영양사와 상의하세요.', '※ General nutrition and lifestyle information — not a medical diagnosis or prescription. If you have a health condition, allergies, or take medication, talk with a doctor or dietitian.', '※ 这是营养·饮食参考信息，不是医学诊断或处方。如有疾病、过敏或正在服药，请咨询医生或营养师。') + '</p></div>';
     document.body.appendChild(o);
     document.getElementById('dtGuideChips').innerHTML = '<button type="button" class="gpick" data-gc="all" aria-pressed="true" onclick="renderDietGuide(\'all\', this)">' + L('전체', 'All', '全部') + '</button>' +
       DT_PILLARS.map(p => '<button type="button" class="gpick" data-gc="' + p.id + '" aria-pressed="false" onclick="renderDietGuide(\'' + p.id + '\', this)">' + dtFName(p) + '</button>').join('');
@@ -14098,10 +14098,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   const HLG = [
     ['sleep', '😴', L('매일 같은 시간에 자고 일어나기', 'Sleep & Wake at the Same Times Daily', '每天在固定时间入睡和起床'),
       L('7~8시간 · 주 5일 이상', '7–8 hours · 5+ days a week', '7~8小时 · 每周5天以上'),
-      [L('주말에도 기상 시간을 평일과 1시간 안쪽으로 맞춰요.', 'Even on weekends, keep your wake time within about an hour of weekdays.', '周末起床时间也尽量和平时相差不超过1小时。'),
+      [L('주말에도 기상 시간을 평일과 1시간 안쪽으로 맞춰요.', 'Even on weekends, keep your wake-up time within about an hour of your weekday wake-up time.', '周末起床时间也尽量和平时相差不超过1小时。'),
        L('잠들기 1시간 전에는 밝은 화면과 카페인을 줄여요.', 'In the hour before bed, dim bright screens and cut caffeine.', '睡前1小时尽量减少接触明亮屏幕，并避免摄入咖啡因。'),
        L('낮에 20~30분 걷고 햇빛을 받으면 밤 수면에 도움이 돼요.', 'A 20–30 minute walk in daylight can help you sleep better at night.', '白天散步20~30分钟并晒晒太阳，有助于夜间睡眠。')],
-      L('Sabia 2021(Whitehall II, N=7,959, 25년 추적): 50·60세에 지속적으로 6시간 이하로 자는 사람은 7시간 자는 사람보다 치매 위험이 높았어요(50세 HR 1.22, 60세 HR 1.37). 관찰 연구예요.', 'Sabia 2021 (Whitehall II, N=7,959, 25-year follow-up): persistent sleep of 6 hours or less at 50 and 60 was linked to higher dementia risk than 7 hours (age 50 HR 1.22, age 60 HR 1.37). Observational study.', 'Sabia 2021（Whitehall II，N=7,959，25年追踪）：50岁、60岁时持续睡眠6小时以下的人，痴呆风险高于睡7小时的人（50岁 HR 1.22，60岁 HR 1.37）。属观察性研究。')],
+      L('Sabia 2021(Whitehall II, N=7,959, 25년 추적): 50·60세에 지속적으로 6시간 이하로 자는 사람은 7시간 자는 사람보다 치매 위험이 높았어요(50세 HR 1.22, 60세 HR 1.37). 관찰 연구예요.', 'Sabia 2021 (Whitehall II, N=7,959, 25-year follow-up): people who consistently slept 6 hours or less at ages 50 and 60 had a higher dementia risk than those who slept 7 hours (age 50 HR 1.22, age 60 HR 1.37). This was an observational study.', 'Sabia 2021（Whitehall II，N=7,959，25年追踪）：50岁、60岁时持续睡眠6小时以下的人，痴呆风险高于睡7小时的人（50岁 HR 1.22，60岁 HR 1.37）。属观察性研究。')],
     ['sleep', '🌙', L('잠들기 전 이완 루틴 만들기', 'Build a Wind-Down Routine', '养成睡前放松习惯'),
       L('매일 저녁 · 5분', 'Every evening · 5 minutes', '每晚 · 5分钟'),
       [L('잠들기 전 1분 호흡(4초 들이쉬고 6초 내쉬기)으로 몸을 이완해요.', 'Before bed, relax with 1-minute breathing (in 4 seconds, out 6 seconds).', '睡前做1分钟呼吸（吸气4秒、呼气6秒）放松身体。'),
@@ -14113,7 +14113,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       [L('의자에 앉아 5분 쉬고 팔을 심장 높이로 해서 재요.', 'Sit for 5 minutes, then measure with your arm at heart level.', '坐着休息5分钟，手臂与心脏同高再测量。'),
        L('수축기·이완기 혈압을 기록하고, 140 이상이면 의사와 상의해요.', 'Log systolic and diastolic numbers — if systolic is 140 or above, talk with your doctor.', '记录收缩压和舒张压，若达到140以上请咨询医生。'),
        L('싱겁게 먹고 처방약은 임의로 끊지 않아요.', 'Eat less salt, and never stop prescribed medication on your own.', '吃得清淡，不要自行停用处方药。')],
-      L('SPRINT MIND(Williamson 2019, JAMA, N=9,361): 수축기 혈압을 120 미만으로 집중 관리한 군에서 경도인지장애 위험이 19% 낮았어요(HR 0.81, 95% CI 0.69–0.95).', 'SPRINT MIND (Williamson 2019, JAMA, N=9,361): intensive systolic control to under 120 lowered mild cognitive impairment risk by 19% (HR 0.81, 95% CI 0.69–0.95).', 'SPRINT MIND（Williamson 2019，JAMA，N=9,361）：把收缩压集中控制在120以下的一组，轻度认知障碍风险低19%（HR 0.81，95% CI 0.69–0.95）。')],
+      L('SPRINT MIND(Williamson 2019, JAMA, N=9,361): 수축기 혈압을 120 미만으로 집중 관리한 군에서 경도인지장애 위험이 19% 낮았어요(HR 0.81, 95% CI 0.69–0.95).', 'SPRINT MIND (Williamson 2019, JAMA, N=9,361): intensive systolic blood pressure control to below 120 mmHg lowered the risk of mild cognitive impairment by 19% (HR 0.81, 95% CI 0.69–0.95).', 'SPRINT MIND（Williamson 2019，JAMA，N=9,361）：把收缩压集中控制在120以下的一组，轻度认知障碍风险低19%（HR 0.81，95% CI 0.69–0.95）。')],
     ['vascular', '🧈', L('금연·절주·LDL 확인', 'Quit Smoking, Drink Less, Check LDL', '戒烟·限酒·查LDL'),
       L('매일 · 검진은 40세 전후부터', 'Daily · screening from around age 40', '每日习惯 · 建议从40岁左右开始定期检查'),
       [L('담배를 피운다면 오늘 한 개비라도 줄이고 금연 지원을 찾아요.', 'If you smoke, cut back by even one cigarette today and look for quit-smoking support.', '如果吸烟，今天哪怕少抽一支也好，并寻求戒烟帮助。'),
@@ -14125,7 +14125,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       [L('대화 중 자주 되묻거나 TV 소리를 키운다면 청력 검사를 받아보세요.', 'If you often ask people to repeat themselves or turn the TV up, get a hearing test.', '如果聊天时常让对方重复或把电视音量开大，请做听力检查。'),
        L('보청기는 적응 기간이 필요해요. 불편하면 이비인후과와 상의해요.', 'Hearing aids need an adjustment period — ask an ear, nose, and throat (ENT) specialist if they feel uncomfortable.', '助听器需要适应期，不舒服时请咨询耳鼻喉科。'),
        L('이어폰·헤드폰 볼륨은 줄이고 큰 소음 속에 오래 있지 않아요.', 'Lower earphone volume and avoid long exposure to loud noise.', '降低耳机音量，避免长时间处于强噪音中。')],
-      L('ACHIEVE(Lin 2023, The Lancet, N=977): 보청기 중재는 3년간 전체 인지 저하 차이가 없었지만, 위험이 더 높은 참여자(ARIC 코호트)에서는 인지 저하가 느려졌어요(p for interaction = 0.010).', 'ACHIEVE (Lin 2023, The Lancet, N=977): hearing aids showed no overall 3-year difference in cognitive decline, but slowed decline in higher-risk participants (ARIC cohort, p for interaction = 0.010).', 'ACHIEVE（Lin 2023，The Lancet，N=977）：助听器干预3年内整体认知下降无差异，但在风险更高的参与者（ARIC队列）中认知下降变慢（交互作用 p=0.010）。')],
+      L('ACHIEVE(Lin 2023, The Lancet, N=977): 보청기 중재는 3년간 전체 인지 저하 차이가 없었지만, 위험이 더 높은 참여자(ARIC 코호트)에서는 인지 저하가 느려졌어요(p for interaction = 0.010).', 'ACHIEVE (Lin 2023, The Lancet, N=977): there was no significant overall difference in cognitive decline between the hearing-aid group and the control group over 3 years. However, cognitive decline was slower in higher-risk participants (ARIC cohort, p for interaction = 0.010).', 'ACHIEVE（Lin 2023，The Lancet，N=977）：助听器干预3年内整体认知下降无差异，但在风险更高的参与者（ARIC队列）中认知下降变慢（交互作用 p=0.010）。')],
     ['senses', '👁️', L('시력 교정·헬멧·낙상 예방', 'Vision, Helmets & Fall Safety', '矫正视力·戴头盔·预防跌倒'),
       L('매일 · 안과 검진은 1년에 한 번', 'Daily · eye exam once a year', '每天 · 每年一次眼科检查'),
       [L('안경·렌즈를 잘 쓰고 1년에 한 번 안과 검진을 받아요.', 'Wear your glasses or lenses, and get an eye exam once a year.', '戴好眼镜或隐形眼镜，每年做一次眼科检查。'),
@@ -14137,7 +14137,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       [L('오늘 기분을 1~5점으로 기록하고 한 줄 일기를 써요.', 'Rate your mood 1–5 and write a one-line diary today.', '把今天的心情记为1~5分，并写一句日记。'),
        L('마음이 2주 넘게 가라앉으면 혼자 견디지 말고 상담받아요.', 'If your mood stays low for more than 2 weeks, do not bear it alone — get support.', '心情低落超过2周时，不要独自承受，请寻求咨询。'),
        L('1분 호흡(4초 들이쉬고 6초 내쉬기 6번)을 하루 한 번 해요.', 'Practice 1-minute breathing once a day: in for 4 seconds, out for 6, six times.', '每天做一次1分钟呼吸（吸气4秒、呼气6秒，重复6次）。')],
-      L('Lancet Commission 2024는 지속되는 우울을 조절 가능한 위험요인으로 꼽았고, 우울 치료가 위험을 낮출 수 있다는 근거가 있어요.', 'The 2024 Lancet Commission lists depression as a modifiable risk factor, and there is evidence that treating it can lower risk.', '《柳叶刀》委员会2024将持续性抑郁列为可干预危险因素，并有证据表明治疗抑郁可降低风险。')],
+      L('Lancet Commission 2024는 지속되는 우울을 조절 가능한 위험요인으로 꼽았고, 우울 치료가 위험을 낮출 수 있다는 근거가 있어요.', 'The 2024 Lancet Commission lists persistent depression as a modifiable risk factor, and there is evidence that treating it can lower dementia risk.', '《柳叶刀》委员会2024将持续性抑郁列为可干预危险因素，并有证据表明治疗抑郁可降低风险。')],
     ['mind', '🏥', L('정기 건강검진·예약·복용약 챙기기', 'Keep Up Checkups, Appointments & Medications', '定期体检·预约·按时服药'),
       L('검진 주기는 의사와 상의', 'Checkup interval: ask your doctor', '体检周期与医生商定'),
       [L('혈압·혈당·콜레스테롤·청력·시력 검진 날짜를 앱에 기록해요.', 'Record the dates of your blood pressure, blood sugar, cholesterol, hearing, and vision screenings in the app.', '在应用里记录血压、血糖、胆固醇、听力、视力检查日期。'),
@@ -14162,7 +14162,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       L('70~84세 청력 저하 참여자에서 보청기 중재는 3년간 전체 인지 저하 차이가 유의하지 않았지만, 치매 위험 요인이 더 많은 참여자에서는 인지 저하가 느려졌어요(상호작용 p=0.010).', 'In adults 70–84 with hearing loss, hearing-aid intervention showed no significant overall 3-year difference in cognitive decline, but slowed decline in participants with more dementia risk factors (p for interaction = 0.010).', '在70~84岁听力下降参与者中，助听器干预3年内整体认知下降差异不显著，但在痴呆危险因素更多的参与者中认知下降变慢（交互作用 p=0.010）。'),
       'https://pmc.ncbi.nlm.nih.gov/articles/PMC10529382/', 'pmc.ncbi.nlm.nih.gov ↗'],
     ['Sabia 2021 · Nature Communications (Whitehall II, N=7,959)',
-      L('25년 추적 연구에서 50·60·70세 모두 수면이 6시간 이하로 지속되면 7시간과 비교해 치매 위험이 약 30% 높았어요(50세 HR 1.22, 60세 HR 1.37). 관찰 연구이며, Lancet Commission 2024는 수면의 인과 관계가 아직 확정되지 않았다고 봤어요.', 'In a 25-year follow-up, persistent sleep of 6 hours or less at ages 50, 60, and 70 was linked to about 30% higher dementia risk vs 7 hours (age 50 HR 1.22, age 60 HR 1.37). Observational study — and the 2024 Lancet Commission judged the link between sleep and dementia not yet established.', '在25年追踪研究中，50、60、70岁时持续睡眠6小时以下，相比7小时痴呆风险高约30%（50岁 HR 1.22，60岁 HR 1.37）。属观察性研究，《柳叶刀》委员会2024认为睡眠的因果作用尚未确立。'),
+      L('25년 추적 연구에서 50·60·70세 모두 수면이 6시간 이하로 지속되면 7시간과 비교해 치매 위험이 약 30% 높았어요(50세 HR 1.22, 60세 HR 1.37). 관찰 연구이며, Lancet Commission 2024는 수면의 인과 관계가 아직 확정되지 않았다고 봤어요.', 'In a 25-year follow-up, people who consistently slept 6 hours or less at ages 50, 60, and 70 had about 30% higher dementia risk than those who slept 7 hours (age 50 HR 1.22, age 60 HR 1.37). This was an observational study — the 2024 Lancet Commission judged the link between sleep and dementia not yet established.', '在25年追踪研究中，50、60、70岁时持续睡眠6小时以下，相比7小时痴呆风险高约30%（50岁 HR 1.22，60岁 HR 1.37）。属观察性研究，《柳叶刀》委员会2024认为睡眠的因果作用尚未确立。'),
       'https://pmc.ncbi.nlm.nih.gov/articles/PMC8058039/', 'pmc.ncbi.nlm.nih.gov ↗'],
     ['KSSO 2022 · JOMES 2023 (Korean Society for the Study of Obesity)',
       L('한국·아시아태평양 기준은 BMI 23 이상 과체중, 25 이상 비만으로, WHO 글로벌 기준(25 이상 과체중, 30 이상 비만)보다 낮아요. 같은 BMI라도 아시아인은 더 낮은 수치에서 대사 위험이 커질 수 있어요.', 'The Korean and Asia-Pacific criteria classify a BMI of 23 or higher as overweight and 25 or higher as obesity, compared with the WHO global cutoffs of 25 and 30. Compared with other populations, people of Asian descent may face higher metabolic risk, even at lower BMI levels.', '韩国·亚太标准为BMI 23以上超重、25以上肥胖，低于WHO全球标准（25以上超重、30以上肥胖）。同样的BMI，亚洲人可能在更低数值就出现代谢风险升高。'),
@@ -14183,17 +14183,17 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
           '<div class="t2"><b>≥30</b><span>' + L('중년기 비만 BMI 기준 · Lancet 2024', 'midlife obesity BMI cutoff · Lancet 2024', '中年期肥胖 BMI 标准 · Lancet 2024') + '</span></div>' +
           '<div class="t3"><b>&lt;20</b><span>' + L('65세 이상 주의 BMI · 참고', 'BMI note for ages 65+ · for reference', '65岁以上注意 BMI · 参考') + '</span></div>' +
         '</div>' +
-        '<p class="rk-care">' + L('BMI는 키와 몸무게만의 참고 지표예요. 근육량·허리둘레·혈압·혈당을 함께 보고, 진단·치료 목표는 의사와 상의해 정하세요.', 'BMI is a reference from height and weight alone. Look at muscle mass, waist, blood pressure, and blood sugar together — and talk with your doctor about any diagnosis and treatment goals.', 'BMI只是身高和体重的参考指标。请结合肌肉量、腰围、血压、血糖一起看，诊断和治疗目标与医生商定。') + '</p></div>' +
+        '<p class="rk-care">' + L('BMI는 키와 몸무게만의 참고 지표예요. 근육량·허리둘레·혈압·혈당을 함께 보고, 진단·치료 목표는 의사와 상의해 정하세요.', 'BMI is a reference measure based only on height and weight. Look at muscle mass, waist, blood pressure, and blood sugar together — and talk with your doctor about any diagnosis and treatment goals.', 'BMI只是身高和体重的参考指标。请结合肌肉量、腰围、血压、血糖一起看，诊断和治疗目标与医生商定。') + '</p></div>' +
       '<div class="rk-card hl-sprint"><h4><span>🩸 ' + L('SPRINT MIND 2019 — 혈압을 더 엄격히 관리하면', 'SPRINT MIND 2019 — What If Blood Pressure Is Controlled More Tightly?', 'SPRINT MIND 2019 — 更严格管理血压会怎样') + '</span></h4>' +
         '<p>' + L('50세 이상 고혈압·심혈관 위험군 9,361명을 수축기 혈압 120 미만(집중 관리)과 140 미만(표준 관리)으로 나눠 추적한 무작위 시험이에요. 집중 관리군에서 경도인지장애 위험이 19% 낮았고(HR 0.81, 95% CI 0.69–0.95), 경도인지장애·치매 복합 위험도 낮았어요(HR 0.85, 95% CI 0.74–0.97).', 'A randomized trial of 9,361 adults aged 50+ with high blood pressure and cardiovascular risk compared intensive control (systolic under 120) with standard control (under 140). In the intensive group, the risk of mild cognitive impairment (MCI) was 19% lower (HR 0.81, 95% CI 0.69–0.95), and the combined risk of MCI or dementia was lower too (HR 0.85, 95% CI 0.74–0.97).', '一项随机试验将9,361名50岁以上高血压·心血管风险人群分为收缩压120以下（集中管理）和140以下（标准管理）。集中管理组轻度认知障碍风险低19%（HR 0.81，95% CI 0.69–0.95），轻度认知障碍·痴呆复合风险也更低（HR 0.85，95% CI 0.74–0.97）。') + '</p>' +
         '<div class="hl-3">' +
           '<div class="t1"><b>HR 0.81</b><span>' + L('경도인지장애 · 95% CI 0.69–0.95', 'mild cognitive impairment · 95% CI 0.69–0.95', '轻度认知障碍 · 95% CI 0.69–0.95') + '</span></div>' +
           '<div class="t2"><b>HR 0.85</b><span>' + L('경도인지장애+치매 · 0.74–0.97', 'MCI + dementia · 0.74–0.97', '轻度认知障碍+痴呆 · 0.74–0.97') + '</span></div>' +
-          '<div class="t3"><b>&lt;120</b><span>' + L('집중 관리 vs &lt;140 표준 관리', 'intensive vs &lt;140 standard', '集中管理 vs &lt;140 标准管理') + '</span></div>' +
+          '<div class="t3"><b>&lt;120</b><span>' + L('집중 관리 vs &lt;140 표준 관리', 'Intensive control vs. standard control (systolic blood pressure below 140 mmHg)', '集中管理 vs &lt;140 标准管理') + '</span></div>' +
         '</div>' +
         '<p class="rk-care">' + L('⚠️ 혈압을 너무 낮추면 어지러움·저혈압·전해질 이상이 늘 수 있어요. 목표 혈압은 나이·질환·약에 따라 다르니, 약을 임의로 바꾸지 말고 의사와 상의하세요.', '⚠️ Lowering blood pressure too far can increase dizziness, low blood pressure, and electrolyte problems. Target BP varies by age, condition, and medication — do not change medication on your own; talk with your doctor.', '⚠️ 血压降得过低可能增加头晕、低血压、电解质异常的风险。目标血压因年龄、疾病、用药而异，请勿自行改药，应与医生商讨。') + '</p></div>' +
       '<div class="rk-card hl-achieve"><h4><span>🦻 ' + L('ACHIEVE 2023 — 보청기와 인지 저하', 'ACHIEVE 2023 — Hearing Aids and Cognitive Decline', 'ACHIEVE 2023 — 助听器与认知下降') + '</span></h4>' +
-        '<p>' + L('70~84세, 치료받지 않은 청력 저하가 있는 977명을 대상으로 한 3년 무작위 시험이에요. 전체 참여자에서는 보청기 중재 군과 대조군의 인지 저하 차이가 유의하지 않았어요. 하지만 치매 위험 요인이 더 많은 고위험 참여자(ARIC 코호트)에서는 보청기군의 인지 저하가 느려졌어요(상호작용 p=0.010).', 'A 3-year randomized trial in 977 adults aged 70–84 with untreated hearing loss. Overall, cognitive decline did not differ significantly between the hearing-aid group and control. But among higher-risk participants with more dementia risk factors (ARIC cohort), decline was slower with hearing aids (p for interaction = 0.010).', '一项针对977名70~84岁未治疗听力下降者的3年随机试验。整体上助听器组与对照组的认知下降差异不显著，但在痴呆危险因素更多的高风险参与者（ARIC队列）中，助听器组认知下降变慢（交互作用 p=0.010）。') + '</p>' +
+        '<p>' + L('70~84세, 치료받지 않은 청력 저하가 있는 977명을 대상으로 한 3년 무작위 시험이에요. 전체 참여자에서는 보청기 중재 군과 대조군의 인지 저하 차이가 유의하지 않았어요. 하지만 치매 위험 요인이 더 많은 고위험 참여자(ARIC 코호트)에서는 보청기군의 인지 저하가 느려졌어요(상호작용 p=0.010).', 'A 3-year randomized trial in 977 adults aged 70–84 with untreated hearing loss. Overall, cognitive decline did not differ significantly between the hearing-aid group and the control group. But among higher-risk participants with more dementia risk factors (ARIC cohort), decline was slower with hearing aids (p for interaction = 0.010).', '一项针对977名70~84岁未治疗听力下降者的3年随机试验。整体上助听器组与对照组的认知下降差异不显著，但在痴呆危险因素更多的高风险参与者（ARIC队列）中，助听器组认知下降变慢（交互作用 p=0.010）。') + '</p>' +
         '<div class="hl-3">' +
           '<div class="t1"><b>N=977</b><span>' + L('참여자 · 70~84세', 'participants · ages 70–84', '参与者 · 70~84岁') + '</span></div>' +
           '<div class="t2"><b>3' + L('년', ' yr', '年') + '</b><span>' + L('추적 기간', 'follow-up', '追踪时间') + '</span></div>' +
@@ -14201,25 +14201,25 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '</div>' +
         '<p class="rk-care">' + L('청력 저하는 Lancet Commission 2024가 꼽은 가장 큰 조절 가능 위험요인 중 하나(약 7%)예요. 대화가 잘 들리지 않거나 TV 볼륨이 커졌다면 청력 검사를 받고, 보청기는 적응 기간을 두고 상의해 보세요.', 'Hearing loss is one of the leading modifiable dementia risk factors identified by the 2024 Lancet Commission (about 7%). If you have trouble following conversations or the TV keeps getting louder, get your hearing checked, and ask about hearing aids — they take some time to get used to.', '听力下降是《柳叶刀》委员会2024列出的最重要的可干预危险因素之一（约7%）。如果听不清对话或需要调高电视音量，请接受听力检查，并咨询医生是否需要佩戴助听器，给自己足够的适应时间。') + '</p></div>' +
       '<div class="rk-card hl-sleep"><h4><span>😴 ' + L('수면과 치매: Sabia 2021 vs Lancet 2024', 'Sleep & Dementia: Sabia 2021 vs Lancet 2024', '睡眠与痴呆：Sabia 2021 对比 Lancet 2024') + '</span></h4>' +
-        '<p>' + L('Whitehall II 코호트 7,959명을 25년 추적한 연구에서 50·60·70세에 지속적으로 6시간 이하로 자는 사람은 7시간 자는 사람보다 치매 위험이 약 30% 높았어요(50세 HR 1.22, 60세 HR 1.37, Sabia 2021, Nature Communications). 다만 관찰 연구예요. Lancet Commission 2024는 수면을 14가지 확립된 위험요인에 넣지 않았고, 수면과 치매의 인과 관계는 아직 결정적으로 확립되지 않았다고 봤어요.', 'In a 25-year follow-up of the 7,959-person Whitehall II cohort, persistent sleep of 6 hours or less at ages 50, 60, and 70 was linked to about 30% higher dementia risk than 7 hours (age 50 HR 1.22, age 60 HR 1.37; Sabia 2021, Nature Communications). It is observational. The 2024 Lancet Commission did not include sleep among its 14 established risk factors and considered the causal link not yet definitively established.', '在一项对Whitehall II队列中的7,959名参与者进行25年随访的研究中，50、60、70岁时持续睡眠6小时以下者，痴呆风险比睡7小时者高约30%（50岁 HR 1.22，60岁 HR 1.37，Sabia 2021，Nature Communications）。但属观察性研究。《柳叶刀》委员会2024未把睡眠列入14项已确立危险因素，并认为睡眠与痴呆的因果关系尚未最终确立。') + '</p>' +
+        '<p>' + L('Whitehall II 코호트 7,959명을 25년 추적한 연구에서 50·60·70세에 지속적으로 6시간 이하로 자는 사람은 7시간 자는 사람보다 치매 위험이 약 30% 높았어요(50세 HR 1.22, 60세 HR 1.37, Sabia 2021, Nature Communications). 다만 관찰 연구예요. Lancet Commission 2024는 수면을 14가지 확립된 위험요인에 넣지 않았고, 수면과 치매의 인과 관계는 아직 결정적으로 확립되지 않았다고 봤어요.', 'In a 25-year follow-up of the 7,959-person Whitehall II cohort, people who consistently slept 6 hours or less at ages 50, 60, and 70 had about 30% higher dementia risk than those who slept 7 hours (age 50 HR 1.22, age 60 HR 1.37; Sabia 2021, Nature Communications). This was an observational study. The 2024 Lancet Commission did not include sleep among its 14 established risk factors and considered the causal link not yet definitively established.', '在一项对Whitehall II队列中的7,959名参与者进行25年随访的研究中，50、60、70岁时持续睡眠6小时以下者，痴呆风险比睡7小时者高约30%（50岁 HR 1.22，60岁 HR 1.37，Sabia 2021，Nature Communications）。但属观察性研究。《柳叶刀》委员会2024未把睡眠列入14项已确立危险因素，并认为睡眠与痴呆的因果关系尚未最终确立。') + '</p>' +
         '<div class="hl-3">' +
           '<div class="t1"><b>+30%</b><span>' + L('지속적 짧은 수면 · 치매 위험', 'persistent short sleep · dementia risk', '长期睡眠时间过短 · 痴呆风险') + '</span></div>' +
           '<div class="t2"><b>HR 1.22</b><span>' + L('50세 · 6시간 이하 vs 7시간', 'age 50 · ≤6 h vs 7 h', '50岁 · ≤6小时 vs 7小时') + '</span></div>' +
           '<div class="t3"><b>HR 1.37</b><span>' + L('60세 · 6시간 이하 vs 7시간', 'age 60 · ≤6 h vs 7 h', '60岁 · ≤6小时 vs 7小时') + '</span></div>' +
         '</div>' +
-        '<p class="rk-care">' + L('그래서 목표는 ‘7시간대 수면을 주 5일 이상’이에요. 규칙적인 시간에 자고 일어나고, 잠들기 전 화면·카페인을 줄여보세요. 수면 문제가 계속되면 의사와 상의하세요.', 'So the goal is about 7 hours of sleep at least 5 days a week. Sleep and wake at regular times, and cut screens and caffeine before bed. If sleep problems persist, talk with your doctor.', '所以目标是“每周至少5天保持每晚约7小时的睡眠”。规律作息，睡前减少屏幕和咖啡因。若睡眠问题持续，请咨询医生。') + '</p></div>' +
+        '<p class="rk-care">' + L('그래서 목표는 ‘7시간대 수면을 주 5일 이상’이에요. 규칙적인 시간에 자고 일어나고, 잠들기 전 화면·카페인을 줄여보세요. 수면 문제가 계속되면 의사와 상의하세요.', 'So the goal is about 7 hours of sleep at least 5 days a week. Go to bed and wake up at regular times, and reduce screen time and caffeine before bed. If sleep problems persist, talk with your doctor.', '所以目标是“每周至少5天保持每晚约7小时的睡眠”。规律作息，睡前减少屏幕和咖啡因。若睡眠问题持续，请咨询医生。') + '</p></div>' +
       '<div class="rk-card hl-bmi"><h4><span>⚖️ ' + L('BMI 기준표: 한국·아시아태평양 vs WHO 글로벌', 'BMI Table: Korea · Asia-Pacific vs WHO Global', 'BMI标准表：韩国·亚太 vs WHO全球') + '</span></h4>' +
-        '<p>' + L('같은 BMI라도 기준에 따라 ‘정상’과 ‘과체중’이 달라져요. 기본값은 한국어에서는 한국·아시아태평양 기준, 다른 언어에서는 WHO 글로벌 기준이며 언제든 바꿀 수 있어요.', 'The same BMI can fall in “normal” or “overweight” depending on the standard. The default is Korea · Asia-Pacific for Korean and WHO Global for other languages — you can switch anytime.', '同样的BMI，按不同标准可能落在“正常”或“超重”。韩语默认韩国·亚太标准，其他语言默认WHO全球标准，随时可以切换。') + '</p>' +
+        '<p>' + L('같은 BMI라도 기준에 따라 ‘정상’과 ‘과체중’이 달라져요. 기본값은 한국어에서는 한국·아시아태평양 기준, 다른 언어에서는 WHO 글로벌 기준이며 언제든 바꿀 수 있어요.', 'The same BMI can fall in “normal” or “overweight” depending on the standard. The default is the Korea/Asia-Pacific standard when the app is set to Korean, and the WHO global standard for other languages. You can switch anytime.', '同样的BMI，按不同标准可能落在“正常”或“超重”。韩语默认韩国·亚太标准，其他语言默认WHO全球标准，随时可以切换。') + '</p>' +
         '<table class="hl-bmi-tbl"><tr><th>' + L('구분', 'Category', '类别') + '</th><th>' + L('한국·아시아태평양', 'Korea · Asia-Pacific', '韩国·亚太') + '</th><th>' + L('WHO 글로벌', 'WHO Global', 'WHO全球') + '</th></tr>' +
           '<tr><td>' + L('저체중', 'Underweight', '体重过轻') + '</td><td class="c0">&lt;18.5</td><td class="c0">&lt;18.5</td></tr>' +
           '<tr><td>' + L('정상', 'Normal', '正常') + '</td><td class="c1">18.5–22.9</td><td class="c1">18.5–24.9</td></tr>' +
           '<tr><td>' + L('과체중', 'Overweight', '超重') + '</td><td class="c2">23–24.9</td><td class="c2">25–29.9</td></tr>' +
           '<tr><td>' + L('비만', 'Obesity range', '肥胖') + '</td><td class="c3">≥25</td><td class="c3">≥30</td></tr></table>' +
-        '<p class="rk-care">' + L('65세 이상 체중 변화 주의: BMI 20 미만이거나 최근 체중이 줄었다면 근감소증·영양 부족의 신호일 수 있어요. 무리하게 체중을 줄이기보다 단백질·근력운동을 챙기고 의사와 상담하세요.', 'Age 65+ weight-change caution: a BMI under 20 or recent weight loss can be a sign of muscle loss or poor nutrition. Rather than trying to lose weight, focus on protein and strength exercise — and talk with your doctor.', '65岁以上体重变化注意：BMI低于20或近期体重下降，可能是肌少症·营养不足的信号。比起勉强减重，更应关注蛋白质和力量训练，并咨询医生。') + '</p>' +
-        '<p>' + L('BMI는 키와 몸무게만 반영하는 참고 지표예요. 근육량이 많은 사람·노인·임산부 등에서는 체지방을 잘 반영하지 못할 수 있어 허리둘레·혈압·혈당과 함께 봐야 해요.', 'BMI reflects only height and weight. For muscular people, older adults, and pregnant women it may not reflect body fat well — look at waist, blood pressure, and blood sugar together.', 'BMI只反映身高和体重。对于肌肉量较大的人、老年人和孕妇，BMI可能无法准确反映体脂情况，因此应结合腰围、血压和血糖综合评估。') + '</p></div>' +
+        '<p class="rk-care">' + L('65세 이상 체중 변화 주의: BMI 20 미만이거나 최근 체중이 줄었다면 근감소증·영양 부족의 신호일 수 있어요. 무리하게 체중을 줄이기보다 단백질·근력운동을 챙기고 의사와 상담하세요.', 'For adults aged 65 and older, watch for weight changes: a BMI under 20 or recent weight loss can be a sign of muscle loss or poor nutrition. Rather than trying to lose weight, focus on protein and strength training — and talk with your doctor.', '65岁以上体重变化注意：BMI低于20或近期体重下降，可能是肌少症·营养不足的信号。比起勉强减重，更应关注蛋白质和力量训练，并咨询医生。') + '</p>' +
+        '<p>' + L('BMI는 키와 몸무게만 반영하는 참고 지표예요. 근육량이 많은 사람·노인·임산부 등에서는 체지방을 잘 반영하지 못할 수 있어 허리둘레·혈압·혈당과 함께 봐야 해요.', 'BMI reflects only height and weight. For muscular people, older adults, and pregnant women it may not reflect body fat well — consider waist circumference, blood pressure, and blood sugar together.', 'BMI只反映身高和体重。对于肌肉量较大的人、老年人和孕妇，BMI可能无法准确反映体脂情况，因此应结合腰围、血压和血糖综合评估。') + '</p></div>' +
       '<div class="gpicks" id="hlGuideChips"></div><div id="hlGuideList"></div>' +
       '<div class="gd-sec">' + L('근거 · 출처', 'Evidence & Sources', '依据 · 来源') + '</div><ul class="gd-src" id="hlGuideSrc"></ul>' +
-      '<p class="why-note">' + L('※ 일반적인 건강·연구 참고 정보예요. 의학적 진단·처방이 아니며, 검사·약·치료 목표는 반드시 의사와 상의해 정하세요. 입력한 키·몸무게·허리둘레·혈압 기록은 이 기기에만 저장돼요.', '※ General health and research information — not medical diagnosis or prescription. Always decide tests, medication, and treatment goals with your doctor. Your height, weight, waist, and blood pressure entries stay only on this device.', '※ 这是一般健康·研究参考信息，不是医学诊断或处方。检查、用药和治疗目标请务必与医生商定。输入的身高、体重、腰围、血压记录只保存在本设备。') + '</p></div>';
+      '<p class="why-note">' + L('※ 일반적인 건강·연구 참고 정보예요. 의학적 진단·처방이 아니며, 검사·약·치료 목표는 반드시 의사와 상의해 정하세요. 입력한 키·몸무게·허리둘레·혈압 기록은 이 기기에만 저장돼요.', '※ General health and research information — not a medical diagnosis or prescription. Always discuss tests, medication, and treatment goals with your doctor. Your height, weight, waist, and blood pressure entries stay only on this device.', '※ 这是一般健康·研究参考信息，不是医学诊断或处方。检查、用药和治疗目标请务必与医生商定。输入的身高、体重、腰围、血压记录只保存在本设备。') + '</p></div>';
     document.body.appendChild(o);
     document.getElementById('hlGuideChips').innerHTML = '<button type="button" class="gpick" data-gc="all" aria-pressed="true" onclick="renderHealthGuide(\'all\', this)">' + L('전체', 'All', '全部') + '</button>' +
       HL_PILLARS.map(p => '<button type="button" class="gpick" data-gc="' + p.id + '" aria-pressed="false" onclick="renderHealthGuide(\'' + p.id + '\', this)">' + hlFName(p) + '</button>').join('');
@@ -14679,7 +14679,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const hOk = isFinite(v.h) && v.h >= 100 && v.h <= 230;
     const wOk = isFinite(v.w) && v.w >= 20 && v.w <= 300;
     if (!hOk || !wOk) {
-      setText(el, L('BMI 간편 계산 · 이 기기에만 저장', 'Quick BMI check · stored on this device only', '快速BMI计算 · 仅保存在本设备'));
+      setText(el, L('BMI 간편 계산 · 이 기기에만 저장', 'Quick BMI calculator · stored on this device only', '快速BMI计算 · 仅保存在本设备'));
       return;
     }
     const bmi = v.w / Math.pow(v.h / 100, 2);
@@ -14797,7 +14797,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         });
         const shown = names.slice(0, 3).join(' · ');
         setHtml(msg, L('남은 것: ', 'Still to go: ', '还可补充：') + '<b>' + esc(shown) + '</b>' +
-          (names.length > 3 ? L(' 외 {n}가지', ' +{n} more', ' 等 {n} 种').replace('{n}', names.length - 3) : ''));
+          (names.length > 3 ? L(' 외 {n}가지', ' +{n} more', ' 另有 {n} 项').replace('{n}', names.length - 3) : ''));
       }
     }
 
@@ -14926,15 +14926,15 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '<span class="lc-i" aria-hidden="true">' + r[0] + '</span>' +
         '<span class="lc-n">' + r[1] + '</span>' +
         '<span class="lc-p" title="' + L('전 세계 치매 사례 중 이 요인과 연관된 비중', 'Share of dementia cases linked to this factor', '全球痴呆病例中与该因素相关的比例') + '">' + L('약 ', '~', '约 ') + r[3] + '%</span>' +
-        '<span class="lc-s">' + (tracked ? L('앱에서 챙김', 'Tracked here', '应用内跟进') : L('직접 챙기기', 'Check yourself', '自行留意')) + '</span>' +
+        '<span class="lc-s">' + (tracked ? L('앱에서 챙김', 'Tracked here', '应用内跟进') : L('직접 챙기기', 'Manage these factors yourself', '自行留意')) + '</span>' +
         '</div>';
     }).join('');
     card.innerHTML =
-      '<div class="lc-head"><span class="lc-ico" aria-hidden="true">🌍</span><div><b>' + L('글로벌 근거 · 치매 예방 14가지 체크', 'Global Evidence · 14 Dementia Risk-Factor Checks', '全球依据 · 预防痴呆14项检查') + '</b><small>' + L('Lancet Commission 2024 · WHO · FINGER · MIND', '2024 Lancet Commission · WHO · FINGER · MIND', 'Lancet Commission 2024 · WHO · FINGER · MIND') + '</small></div></div>' +
-      '<p class="lc-intro">' + L('2024년 Lancet Commission은 조절할 수 있는 <b>14가지 위험요인</b>이 전 세계 치매의 약 45%와 관련된다고 보고했어요. 매일 챙길 수 있는 요인은 앱이 기록하고, 나머지는 직접 점검해 보세요.', 'The 2024 Lancet Commission reported that <b>14 modifiable risk factors</b> are linked to about 45% of dementia cases worldwide. The app tracks the daily ones — check the rest yourself.', '2024年《柳叶刀》委员会报告指出，<b>14项可干预危险因素</b>与全球约45%的痴呆病例相关。应用会记录可日常跟进的项，其余请自行留意。') + '</p>' +
+      '<div class="lc-head"><span class="lc-ico" aria-hidden="true">🌍</span><div><b>' + L('글로벌 근거 · 치매 예방 14가지 체크', 'Global Evidence · 14 Dementia Risk-Factor Checks', '全球依据 · 预防痴呆14项检查') + '</b><small>' + L('Lancet Commission 2024 · WHO · FINGER · MIND', '2024 Lancet Commission · WHO · FINGER · MIND', '《柳叶刀》委员会2024 · WHO · FINGER · MIND') + '</small></div></div>' +
+      '<p class="lc-intro">' + L('2024년 Lancet Commission은 조절할 수 있는 <b>14가지 위험요인</b>이 전 세계 치매의 약 45%와 관련된다고 보고했어요. 매일 챙길 수 있는 요인은 앱이 기록하고, 나머지는 직접 점검해 보세요.', 'The 2024 Lancet Commission reported that <b>14 modifiable risk factors</b> are linked to about 45% of dementia cases worldwide. The app tracks the factors you can work on daily — review the remaining risk factors yourself.', '2024年《柳叶刀》委员会报告指出，<b>14项可干预危险因素</b>与全球约45%的痴呆病例相关。应用会记录可日常跟进的项，其余请自行留意。') + '</p>' +
       '<div class="lc-new"><span>' + L('🆕 2024년 새로 추가', '🆕 New in 2024', '🆕 2024年新增') + '</span><span>👁️ ' + L('교정하지 않은 시력 저하', 'Untreated vision loss', '未矫正的视力下降') + '</span><span>🧈 ' + L('높은 LDL 콜레스테롤', 'High LDL cholesterol', '高LDL胆固醇') + '</span></div>' +
       '<div class="lc-grid">' + items + '</div>' +
-      '<p class="lc-foot">' + L('※ Lancet Commission 2024(Livingston et al., The Lancet) · WHO 2019 지침 · FINGER 연구 · MIND 식단의 근거를 요약했어요. 진단이 아니에요.', '※ Summarizes the 2024 Lancet Commission (Livingston et al., The Lancet), WHO 2019 guidelines, the FINGER trial, and MIND diet evidence. This is not a diagnosis.', '※ 综合《柳叶刀》委员会2024（Livingston等）、WHO 2019指南、FINGER研究与MIND饮食证据。非诊断。') + '</p>' +
+      '<p class="lc-foot">' + L('※ Lancet Commission 2024(Livingston et al., The Lancet) · WHO 2019 지침 · FINGER 연구 · MIND 식단의 근거를 요약했어요. 진단이 아니에요.', '※ This guide summarizes the 2024 Lancet Commission (Livingston et al., The Lancet), WHO 2019 guidelines, the FINGER trial, and MIND diet evidence. This is not a diagnosis.', '※ 综合《柳叶刀》委员会2024（Livingston等）、WHO 2019指南、FINGER研究与MIND饮食证据。非诊断。') + '</p>' +
       '<button type="button" class="lc-btn" onclick="openRisk()">' + L('🧭 내 위험요인 직접 점검하기 ›', '🧭 Review My Risk Factors ›', '🧭 自行检查我的危险因素 ›') + '</button>';
     const note = cat.querySelector('.why-note');
     if (note) cat.insertBefore(card, note); else cat.appendChild(card);
@@ -15906,7 +15906,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const ov = document.getElementById('lbModal');
     if (!ov) return;
     const nick = getNickname();
-    document.getElementById('lbKicker').innerHTML = icoEmoji(L('🏆 클리어 랭킹', '🏆 Clear Ranking', '🏆 清朗排行'));
+    document.getElementById('lbKicker').innerHTML = icoEmoji(L('🏆 클리어 랭킹', '🏆 Clear Leaderboard', '🏆 清朗排行'));
     document.getElementById('lbTitle').textContent = L('순위표', 'Leaderboard', '排行榜');
     document.getElementById('lbTabGlobal').innerHTML = ciIcon('globe') + '<span>' + esc(L('전 세계', 'Global', '全球')) + '</span>';
     document.getElementById('lbTabMine').innerHTML = ciIcon('star') + '<span>' + esc(L('내 기록', 'My Bests', '我的记录')) + '</span>';
@@ -16029,7 +16029,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (!lbIsConfigured()) {
         body.innerHTML = '<div class="lb-setup">' +
           '<div class="lb-setup-ico" aria-hidden="true">🛰️</div>' +
-          '<b>' + esc(L('글로벌 순위표 곧 열려요', 'Global rankings are coming soon', '全球排行榜即将开启')) + '</b>' +
+          '<b>' + esc(L('글로벌 순위표 곧 열려요', 'Global leaderboard coming soon', '全球排行榜即将开启')) + '</b>' +
           '<p>' + esc(L('무료 클라우드 저장소(Supabase)를 연결하면 전 세계 플레이어의 기록이 실시간으로 여기에 표시돼요. 지금은 내 기록과 친구 도전장을 바로 써볼 수 있어요.', 'Once the free cloud database (Supabase) is connected, scores from players around the world will show up here in real time. Until then, your own best records and friend challenges work right away.', '连接免费云端存储服务（Supabase）后，全球玩家的成绩就会实时显示在这里。现在可以先使用我的记录和好友挑战书。')) + '</p>' +
           '<div class="lb-setup-acts">' +
             '<button type="button" class="lb-btn primary" onclick="lbSwitchTab(\'mine\')">' + esc(L('내 기록 보기 →', 'View my bests →', '查看我的记录 →')) + '</button>' +
