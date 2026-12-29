@@ -14017,7 +14017,7 @@ function v163CtScan(sel, optsJson) {
       var okS = bad.length === 0;
       ck('v165edge ' + tagname + ': styles clean [' + parts.join(' ') + '] (n=' + (r && r.n) + ')', okS, bad.join(' ## ').slice(0, 700));
       var ct = null;
-      try { ct = J(W.eval('window.__ct154(' + JSON.stringify(ctSel || rootSel) + ',\"{\\\\\"ignoreDisabled\\\\\":true}\")')); } catch (e2) {}
+      try { ct = J(W.eval('window.__ct154(' + JSON.stringify(ctSel || rootSel) + ',"{\\"ignoreDisabled\\":true}")')); } catch (e2) {}
       var okC = false;
       if (ct && !ct.missing) {
         var fsum = (ct.fails || []).slice(0, 5).map(function (f) { return '"' + String(f.t || '').slice(0, 20) + '" ' + f.el + ' r=' + f.r + '<' + f.need + ' [' + f.fg + ' on ' + f.bg + '] ' + f.px + 'px'; });
@@ -14057,8 +14057,8 @@ function v163CtScan(sel, optsJson) {
           await sleep(480);
           var d = W.document;
           prep(W);
-          var st0 = J(W.eval("JSON.stringify({ days: Object.keys(store).filter(function(k){return k.length===10 && k.charAt(4)==='-' && k.charAt(7)==='-';}).length, games: Object.keys(getPlays()).length, habits: (store._habits||[]).length, bestKeys: Object.keys(localStorage).filter(function(k){return k.indexOf('mindgarden_best_')===0||k.indexOf('mindgarden_gb_')===0;}).length, lang: lang })"));
-          ck('v165edge ' + cfg + ' ' + lang + ' empty: fresh user store (days=' + (st0 && st0.days) + ' · plays=' + (st0 && st0.games) + ' · habits=' + (st0 && st0.habits) + ' · bestKeys=' + (st0 && st0.bestKeys) + ' · lang=' + (st0 && st0.lang) + ')', !!st0 && st0.days === 0 && st0.games === 0 && st0.habits === 0 && st0.bestKeys === 0 && st0.lang === lang, JSON.stringify(st0));
+          var st0 = J(W.eval("JSON.stringify({ days: Object.keys(store).filter(function(k){return k.length===10 && k.charAt(4)==='-' && k.charAt(7)==='-';}).length, active: Object.keys(store).filter(function(k){return k.length===10 && k.charAt(4)==='-';}).reduce(function(a,k){var e=store[k]||{}; return a + ((e.exercise||0)>0?1:0) + ((e.diet||[]).length?1:0) + (e.social?1:0) + ((e.cognitive||[]).length?1:0) + ((e.health||[]).length?1:0) + ((e.games||[]).length?1:0) + (e.sleepH?1:0) + (e.mood?1:0) + ((e.custom||[]).length?1:0);}, 0), games: Object.keys(getPlays()).length, habits: (store._habits||[]).length, bestKeys: Object.keys(localStorage).filter(function(k){return k.indexOf('mindgarden_best_')===0||k.indexOf('mindgarden_gb_')===0;}).length, lang: lang })"));
+          ck('v165edge ' + cfg + ' ' + lang + ' empty: fresh user store (days=' + (st0 && st0.days) + ' · activeFields=' + (st0 && st0.active) + ' · plays=' + (st0 && st0.games) + ' · habits=' + (st0 && st0.habits) + ' · bestKeys=' + (st0 && st0.bestKeys) + ' · lang=' + (st0 && st0.lang) + ')', !!st0 && st0.days <= 1 && st0.active === 0 && st0.games === 0 && st0.habits === 0 && st0.bestKeys === 0 && st0.lang === lang, JSON.stringify(st0));
           for (var ti = 0; ti < EMPTY_TABS.length; ti++) {
             var tab = EMPTY_TABS[ti];
             try { W.eval("showCat('" + tab + "');"); } catch (e0) {}
