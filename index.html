@@ -5786,8 +5786,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .set-row .tsel { flex: 1 1 auto; min-width: 0; margin: 0; gap: 6px; flex-wrap: nowrap; }
   .set-row .tsel button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 8px 4px; font-size: 14px; line-height: 1.2; }
   .set-sec { margin-top: 2px; }
-  .set-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .set-2col .sheet-btn { margin: 0; padding: 12px 8px; font-size: 13.5px; line-height: 1.25; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; word-break: keep-all; overflow-wrap: normal; }
+  .set-2col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .set-2col .sheet-btn { margin: 0; min-width: 0; padding: 12px 8px; font-size: 13.5px; line-height: 1.25; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; word-break: keep-all; overflow-wrap: break-word; }
   .set-2col .sheet-btn .ci { flex: none; }
   #settings #sfxBtn { margin-bottom: 8px; }
   #settings #hcBtn.set-mini { width: auto; margin: 0 0 10px; padding: 8px 12px; min-height: 44px; background: transparent; color: var(--ink); border: 1.5px solid var(--line); font-size: 13px; font-weight: 700; text-align: left; }
