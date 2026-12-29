@@ -5857,6 +5857,60 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     :root:not([data-theme="light"]) .cg-3 .t3 b { color: var(--p-arts) !important; }
     :root:not([data-theme="light"]) .gd-introw em { background: #0E7C70 !important; color: #FFFFFF !important; }
   }
+  /* =====================================================================
+     v164 · 설정 2차 다듬기 + 미점검 화면(온보딩) 잔여 야광 마감 + about/privacy 링크
+     ① 설정: 효과음·고대비 보기를 한 줄 2열 대칭(보조 토글)으로 묶고, 백업 두 버튼은 짧은 1줄 라벨로 대칭.
+     ② 온보딩(.lg63·.ob63): 오로라·오브·노이즈·블러·유색 그림자 → 단색 숲 배경 + 단색 카드/버튼.
+     ③ 도전장 결과 VS 배지·순위표 '나' 행의 남은 유색 그림자 제거.
+     ===================================================================== */
+
+  /* ---------- ① 설정 2차: 효과음·고대비 2열 대칭 ---------- */
+  #settings .set-toggles { margin: 0 0 8px; }
+  #settings #sfxBtn { margin-bottom: 0; }
+  #settings .set-toggles .sheet-btn {
+    margin: 0; min-width: 0; padding: 10px 6px; min-height: 46px; border-radius: 12px;
+    border: 1.5px solid var(--line); background: transparent; color: var(--ink);
+    font-size: 13.5px; font-weight: 700; line-height: 1.2; box-shadow: none;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    word-break: keep-all; overflow-wrap: break-word;
+  }
+  #settings .set-toggles .sheet-btn .ci { flex: none; }
+  #settings #hcBtn[aria-pressed="true"] { background: var(--ink) !important; color: var(--bg) !important; border-color: var(--ink) !important; }
+  html.easy-mode #settings .set-toggles .sheet-btn { font-size: 16px; min-height: 48px; }
+  @media (max-width: 340px) {
+    #settings .set-toggles .sheet-btn { font-size: 12.5px; padding: 9px 4px; }
+  }
+
+  /* ---------- ② 온보딩(.lg63·.ob63) — 오로라·오브·노이즈·블러 제거 ---------- */
+  .intro.lg63 { background: #071A15 !important; }
+  :root[data-theme="dark"] .intro.lg63 { background: #030B09 !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .intro.lg63 { background: #030B09 !important; }
+  }
+  .lg63 .lg-bg { display: none !important; }
+  .lg63 .lg-emblem { background: #123A32 !important; border: 1px solid #2F7264 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .lg63 .lg-emblem::after { display: none !important; }
+  .lg63 .lg-emblem img { box-shadow: none !important; animation: none !important; }
+  .lg63 .lg-title { text-shadow: none !important; }
+  .lg63 .lg-pills li { background: #123A32 !important; border: 1px solid #2F7264 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .lg63 .lg-pick { background: #0E2A24 !important; border: 1px solid #2F7264 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .lg63 .lg-pick::before, .lg63 .lg-pick::after { display: none !important; }
+  .lg63 .lang-opts button.lg-lang { background: #102E27 !important; border: 1px solid #2F7264 !important; box-shadow: none !important; color: #EAF6F2 !important; }
+  .lg63 .lang-opts button.lg-lang:hover { background: #143B32 !important; border-color: #4FA893 !important; box-shadow: none !important; }
+  .lg63 .lang-opts button.lg-lang[aria-pressed="true"] { background: #0F6B5C !important; border-color: #7FE3CF !important; box-shadow: none !important; color: #FFFFFF !important; }
+  .lg63 .lo-tag { opacity: 1 !important; color: #9FE7D2 !important; }
+  .lg63 button.lg-lang[aria-pressed="true"] .lo-tag { color: #FFFFFF !important; }
+  .lg63 .lg-cta { background: #2DD4BF !important; color: #04231F !important; box-shadow: none !important; }
+  .lg63 .lg-cta:hover { box-shadow: none !important; }
+  .ob63 .ob-card { background: #0E2A24 !important; border: 1px solid #2F7264 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .ob63 .ob-card::before { display: none !important; }
+  .ob63 .ob-brand { text-shadow: none !important; }
+  .ob63 .ob-feats li { background: #133830 !important; border: 1px solid #2B6154 !important; }
+  .ob63 .ob-i { background: #1A4A40 !important; border: 1px solid #357668 !important; }
+
+  /* ---------- ③ 남은 유색 그림자 ---------- */
+  .ch-vs-badge { box-shadow: none !important; }
+  .lb-row.is-me { box-shadow: none !important; }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -5881,7 +5935,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '159';};
+    window.__i18nV=function(x){return '164';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -12773,11 +12827,11 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '<div class="set-row"><span class="set-k">' + L('쉬운 화면', 'Easy view', '简易视图') + '</span>' +
           '<div class="tsel tsel-2"><button type="button" data-easy-btn="off" onclick="setEasyMode(false)">' + L('기본', 'Default', '默认') + '</button><button type="button" data-easy-btn="on" onclick="setEasyMode(true)">' + L('쉬운 화면', 'Easy view', '简易视图') + '</button></div></div>' +
       '</div>' +
-      '<button type="button" class="sheet-btn" id="sfxBtn" onclick="toggleSfx()"></button>' +
+      '<div class="set-2col set-toggles"><button type="button" class="sheet-btn set-toggle" id="sfxBtn" onclick="toggleSfx()"></button></div>' +
       '<div class="set-sec">' +
         '<div class="set-2col">' +
-          '<button type="button" class="sheet-btn" id="backupDlBtn" onclick="downloadBackup()">' + icoEmoji(L('⬇️ 백업 파일로 저장', '⬇️ Save backup file', '⬇️ 保存为备份文件')) + '</button>' +
-          '<button type="button" class="sheet-btn file-btn" id="backupLoadBtn" onclick="pickBackupFile()">' + icoEmoji(L('📂 백업 파일에서 불러오기', '📂 Load from a backup file', '📂 从备份文件导入')) + '</button>' +
+          '<button type="button" class="sheet-btn" id="backupDlBtn" onclick="downloadBackup()">' + icoEmoji(L('⬇️ 백업 저장', '⬇️ Save backup', '⬇️ 保存备份')) + '</button>' +
+          '<button type="button" class="sheet-btn file-btn" id="backupLoadBtn" onclick="pickBackupFile()">' + icoEmoji(L('📂 백업 불러오기', '📂 Load backup', '📂 导入备份')) + '</button>' +
         '</div>' +
         '<input type="file" id="backupFile" accept="application/json,.json" hidden aria-hidden="true" tabindex="-1" onchange="loadBackupFile(this)">' +
         '<button type="button" class="corrupt-backup-link" id="corruptBackupDlBtn" onclick="downloadCorruptBackup()" data-backup="0" hidden><span aria-hidden="true">⚠️</span> ' + esc(L('손상된 원본 백업 다시 내려받기', 'Download the damaged original backup again')) + '</button>' +
@@ -12809,13 +12863,35 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '</div>' +
       '</details>' +
       '<div class="set-links">' +
-        '<a class="sheet-link" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('클리어 소개 · 근거 기반 뇌 건강 가이드', 'About Clear · Evidence-Based Brain Health Guide', '关于清朗 · 基于证据的脑健康指南') + '</a>' +
-        '<a class="sheet-link" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보처리방침', 'Privacy Policy') + '</a>' +
+        '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('클리어 소개 · 근거 기반 뇌 건강 가이드', 'About Clear · Evidence-Based Brain Health Guide', '关于清朗 · 基于证据的脑健康指南') + '</a>' +
+        '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보처리방침', 'Privacy Policy') + '</a>' +
       '</div>' +
-      '<p class="sheet-p set-ver">' + L('클리어 v163', 'Clear v163') + '</p></div>';
+      '<p class="sheet-p set-ver">' + L('클리어 v164', 'Clear v164') + '</p></div>';
     document.body.appendChild(ov);
     applyLangButtons();
+    applyDocLinks();
     try { renderGoalSettings(); renderRemUI(); renderStatsUI(); renderEasyButtons(); renderInstallCard(); renderCorruptBackupRow(); } catch (e) {}
+  }
+  // v164: 미니앱(pickle/sandbox)처럼 about.html·privacy.html이 index.html 옆에 없는 환경에서는 절대 라이브 URL로 이어요.
+  //   일반 웹 호스팅(GitHub Pages·로컬)에서는 기존 ./about.html · ./privacy.html 상대 링크 그대로.
+  var DOC_LIVE_BASE = 'https://ohseungik47.github.io/Clear/';
+  function docsAreLocal() {
+    try {
+      var h = String(location.hostname || '').toLowerCase(), p = String(location.protocol || '').toLowerCase();
+      if (p !== 'http:' && p !== 'https:') return false;
+      if (!h || location.origin === 'null') return false;
+      return h === 'ohseungik47.github.io' || h === 'localhost' || h === '127.0.0.1' || /\.github\.io$/.test(h);
+    } catch (e) { return false; }
+  }
+  function applyDocLinks() {
+    try {
+      var local = docsAreLocal();
+      document.querySelectorAll('#settings a.doc-link').forEach(function (a) {
+        var doc = a.getAttribute('data-doc');
+        if (doc !== 'about' && doc !== 'privacy') return;
+        a.setAttribute('href', local ? ('./' + doc + '.html') : (DOC_LIVE_BASE + doc + '.html'));
+      });
+    } catch (e) {}
   }
   function applyLangButtons() {
     document.querySelectorAll('[data-lang-btn]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.langBtn === lang)));
@@ -12846,7 +12922,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function openSettings(section) {
     const s = document.getElementById('settings');
     if (!s) return;
-    s.classList.add('open'); applyLangButtons();
+    s.classList.add('open'); applyLangButtons(); applyDocLinks();
     try { renderGoalSettings(); renderRemUI(); renderStatsUI(); renderEasyButtons(); renderInstallCard(); renderCorruptBackupRow(); } catch (e) {}
     if (section) {
       const blk = document.getElementById(section === 'goals' ? 'goalsBlock' : 'remBlock');
@@ -13160,7 +13236,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function buildMore() {
     const dn = document.querySelector('.daynav');
     if (dn) dn.insertAdjacentHTML('beforeend', '<span class="top-tools"><button type="button" id="themeBtn" class="tool-btn theme-toggle" onclick="toggleThemeQuick()"></button><button type="button" id="fsBtn" class="tool-btn" onclick="toggleFs()"></button></span>');
-    document.getElementById('sfxBtn').insertAdjacentHTML('afterend', '<button type="button" class="sheet-btn set-mini" id="hcBtn" aria-pressed="false" onclick="toggleHc()">' + icoEmoji(L('🌓 고대비 보기 켜기/끄기', '🌓 Toggle high contrast', '🌓 高对比度显示 开/关')) + '</button>');
+    document.getElementById('sfxBtn').insertAdjacentHTML('afterend', '<button type="button" class="sheet-btn set-toggle" id="hcBtn" aria-pressed="false" onclick="toggleHc()">' + icoEmoji(L('🌓 고대비 보기', '🌓 High contrast', '🌓 高对比度')) + '</button>');
     document.getElementById('opt-health').insertAdjacentHTML('afterend',
       '<div class="hcard" id="dementiaCard"><b>' + icoEmoji(L('🏛️ 치매안심센터', '🏛️ Dementia Care Center')) + '</b><p>' + L('만 60세 이상이면 신분증만 가져가면 약 15분 문답식 선별검사를 무료로 받을 수 있어요. 걱정되는 증상이 있다면 미루지 마세요.', "Adults 60 and older can take a free 15-minute questionnaire screening at a Dementia Care Center with just an ID. If a symptom worries you, don’t put it off.") + '</p><a class="call-btn" href="tel:18999988" target="_top" rel="noopener noreferrer">' + icoEmoji(L('📞 치매상담콜센터 1899-9988', '📞 Dementia Helpline 1899-9988')) + '</a><small>' + L('매일 오전 7시~오후 10시 운영 · 지원 대상은 가까운 치매안심센터에 확인하세요.', 'Open daily 7 AM–10 PM · Check with your local Dementia Care Center for eligibility.') + '</small>' + (lang === 'ko' ? '' : '<small class="hcard-note">' + L('이 번호와 센터는 한국 기준이에요. 다른 나라에 있다면 거주 지역의 치매·알츠하이머 협회에 문의하세요.', 'This number and center are in Korea. Outside Korea, contact your local dementia or Alzheimer’s association.', '该电话与中心仅限韩国。在其他国家请咨询当地的痴呆/阿尔茨海默协会。') + '</small>') + '</div>' +
       '<div class="hcard" id="riskCard"><b>' + icoEmoji(L('🧭 내 위험요인 점검', '🧭 My Risk Check')) + '</b><p>' + L('해당되는 것만 체크하면 챙길 점을 알려드려요. 진단이 아니에요.', "Select only the items that apply to you to see which areas you may want to focus on. This is not a diagnosis.") + '</p><button type="button" class="sheet-btn" onclick="openRisk()">' + L('점검하기', 'Start check') + '</button></div>' +
@@ -14091,7 +14167,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function chime() { beep(660, .18, 0); beep(880, .22, .12); beep(1175, .3, .26); }
   function renderSfx() {
     const b = document.getElementById('sfxBtn');
-    if (b) b.innerHTML = icoEmoji(sfxOn ? L('🔔 효과음 켜짐 (누르면 끄기)', '🔔 Sound on (tap to turn off)') : L('🔕 효과음 꺼짐 (누르면 켜기)', '🔕 Sound off (tap to turn on)'));
+    if (b) b.innerHTML = icoEmoji(sfxOn ? L('🔔 효과음 켜짐', '🔔 Sound on', '🔔 音效开启') : L('🔕 효과음 꺼짐', '🔕 Sound off', '🔕 音效关闭'));
     const g = document.getElementById('gsSfxBtn');
     if (g) {
       g.innerHTML = sfxOn ? ciIcon('sound') : ciIcon('soundOff');

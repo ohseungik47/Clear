@@ -13170,6 +13170,98 @@ function v163CtScan(sel, optsJson) {
     out.off = out.off.slice(0, 8); out.clip = out.clip.slice(0, 8); out.clipRange = out.clipRange.slice(0, 8); out.small = out.small.slice(0, 10); out.below = out.below.slice(0, 8);
     return JSON.stringify(out);
   }
+  function v164GeomScan(sel, optsJson) {
+    var opts = {}; try { opts = JSON.parse(optsJson || '{}'); } catch (e) {}
+    function Z() { return parseFloat(getComputedStyle(document.body).zoom) || 1; }
+    var z = Z(), vw = innerWidth / z, vh = innerHeight / z;
+    var root = document.querySelector(sel) || document.body;
+    var out = { vw: Math.round(vw * 10) / 10, vh: Math.round(vh * 10) / 10, z: z,
+      docOver: document.documentElement.scrollWidth - innerWidth,
+      rootOver: Math.max(0, root.scrollWidth - root.clientWidth),
+      off: [], clip: [], clipRange: [], small: [], below: [], n: 0 };
+    function desc(el) {
+      var c = String(el.getAttribute('class') || '').trim().split(/\s+/).slice(0, 2).join('.');
+      return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (c ? '.' + c : '');
+    }
+    function ownText(el) { var s = ''; for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3) s += n.nodeValue; return s.replace(/\s+/g, ' ').trim(); }
+    function clipAnc(el) {
+      var cur = el.parentElement;
+      while (cur && cur.nodeType === 1 && cur !== root) {
+        var cs = getComputedStyle(cur);
+        if (/(hidden|clip)/.test(cs.overflowX) || /(hidden|clip)/.test(cs.overflowY)) return cur;
+        cur = cur.parentElement;
+      }
+      return null;
+    }
+    function inHScroll(el) {
+      var cur = el.parentElement;
+      while (cur && cur.nodeType === 1) {
+        var cs = getComputedStyle(cur);
+        if (cs.overflowX === 'auto' || cs.overflowX === 'scroll') return true;
+        cur = cur.parentElement;
+      }
+      return false;
+    }
+    var all = (root.nodeType === 1 ? [root] : []).concat(Array.prototype.slice.call(root.querySelectorAll('*')));
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.closest('[hidden]') || (el.closest('.sr-only') || el.closest('.lg-sr')) || el.getAttribute('aria-hidden') === 'true') continue;
+      if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue;
+      if (el.closest('.gpicks')) continue; // horizontal chip strip (intentional)
+      if (inHScroll(el)) continue; // horizontal scroller (lb-pills etc.) — intentional
+      var cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse') continue;
+      var rr = el.getBoundingClientRect();
+      if (rr.width < 2 || rr.height < 2) continue;
+      out.n++;
+      var rl = rr.left / z, rgt = rr.right / z;
+      if (rgt > vw + 0.6 || rl < -0.6) out.off.push(desc(el) + ' ' + Math.round(rl) + '..' + Math.round(rgt));
+      var own = ownText(el);
+      if (own) {
+        var hx = cs.overflowX === 'hidden' || cs.overflowX === 'clip' || cs.overflow === 'hidden' || cs.overflow === 'clip';
+        if (hx && el.scrollWidth > el.clientWidth + 1) out.clip.push(desc(el) + ' "' + own.slice(0, 24) + '" sw' + el.scrollWidth + ' cw' + el.clientWidth);
+        var hy = cs.overflowY === 'hidden' || cs.overflowY === 'clip' || cs.overflow === 'hidden' || cs.overflow === 'clip';
+        if (hy && el.scrollHeight > el.clientHeight + 1) out.clip.push(desc(el) + ' "' + own.slice(0, 24) + '" sh' + el.scrollHeight + ' ch' + el.clientHeight);
+      }
+      if (el.tagName === 'BUTTON') {
+        if (!el.closest('.bottombar') && rr.height < 43.9) out.small.push(desc(el) + ' ' + Math.round(rr.width) + '×' + Math.round(rr.height));
+        if (rr.bottom / z > vh + 0.6 || rr.top / z < -0.6) out.below.push(desc(el) + ' ' + Math.round(rr.top / z) + '..' + Math.round(rr.bottom / z));
+      }
+    }
+    try {
+      var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+      var tn, seen = [];
+      while ((tn = walker.nextNode())) {
+        var tx = (tn.nodeValue || '').replace(/\s+/g, ' ').trim();
+        if (!tx) continue;
+        var pe = tn.parentElement;
+        if (!pe || seen.indexOf(pe) >= 0) continue;
+        if (pe.closest('[hidden]') || (pe.closest('.sr-only') || pe.closest('.lg-sr')) || pe.closest('.gpicks') || pe.closest('svg')) continue;
+        if (inHScroll(pe)) continue;
+        var pcs = getComputedStyle(pe);
+        if (pcs.display === 'none' || pcs.visibility === 'hidden') continue;
+        seen.push(pe);
+        var ca = clipAnc(pe);
+        var rng = document.createRange(); rng.selectNodeContents(tn);
+        var rs = rng.getClientRects(), broke = false;
+        for (var k = 0; k < rs.length && !broke; k++) {
+          var q = rs[k]; if (q.width < 0.5 || q.height < 0.5) continue;
+          var ql = q.left / z, qr = q.right / z;
+          if (qr > vw + 0.6 || ql < -0.6) { out.clipRange.push(desc(pe) + ' "' + tx.slice(0, 20) + '" view ' + Math.round(ql) + '..' + Math.round(qr)); broke = true; break; }
+          if (ca && ca !== root) {
+            var cr = ca.getBoundingClientRect(), ccs = getComputedStyle(ca);
+            var cl = cr.left / z, crgt = cr.right / z, ct = cr.top / z, cb = cr.bottom / z;
+            var hx2 = /(hidden|clip)/.test(ccs.overflowX), hy2 = /(hidden|clip)/.test(ccs.overflowY);
+            if ((hx2 && (qr > crgt + 0.6 || ql < cl - 0.6)) || (hy2 && (q.bottom / z > cb + 0.6 || q.top / z < ct - 0.6))) {
+              out.clipRange.push(desc(pe) + ' "' + tx.slice(0, 20) + '" in ' + desc(ca)); broke = true; break;
+            }
+          }
+        }
+      }
+    } catch (e) {}
+    out.off = out.off.slice(0, 8); out.clip = out.clip.slice(0, 8); out.clipRange = out.clipRange.slice(0, 8); out.small = out.small.slice(0, 10); out.below = out.below.slice(0, 8);
+    return JSON.stringify(out);
+  }
   function v163BtnScan(sel) {
     var vw = innerWidth, vh = innerHeight;
     var root = document.querySelector(sel) || document.body;
@@ -13261,7 +13353,7 @@ function v163CtScan(sel, optsJson) {
     function prep(W) {
       W.eval("lbIsConfigured = function(){ return false; }; readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; wordsStudyMs = function () { return 40; }; digitsStudyMs = function () { return 40; };");
       W.eval('window.__v163style = ' + v163StyleScan.toString() + ';');
-      W.eval('window.__v163geom = ' + v163GeomScan.toString() + ';');
+      W.eval('window.__v163geom = ' + v164GeomScan.toString() + ';');
       W.eval('window.__v163btns = ' + v163BtnScan.toString() + ';');
       W.eval('window.__ct154 = ' + v163CtScan.toString() + ';');
     }
@@ -13747,7 +13839,7 @@ function v163CtScan(sel, optsJson) {
             try { WC.eval("openGames('stroop');"); } catch (eC1) {}
             await waitFor(function () { try { return dC.getElementById('gameScreen').classList.contains('open'); } catch (e) { return false; } }, 5000, 60);
             await sleep(260);
-            WC.eval("clearGameTimers(); activeChallenge = { g: 'stroop', s: " + sval + ", t: 48.5, n: '지민', b: 20 }; curGame = 'stroop'; document.getElementById('gameAlt').innerHTML = ''; showResult({ title: L('스테이지 12까지 도전했어요!', 'Reached Stage 12!', '挑战到第12关！'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('14개', '14', '14个'), L('정답', 'Correct')]], bench: 0.5, challenge: activeChallenge });");
+            WC.eval("clearGameTimers(); activeChallenge = { g: 'stroop', s: " + sval + ", t: 48.5, n: '지민', b: 20 }; curGame = 'stroop'; document.getElementById('gameAlt').innerHTML = ''; showResult({ title: L('스테이지 12까지 도전했어요!', 'Reached Stage 12!', '挑战到第12关！'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('14개', '14', '14个'), L('정답', 'Correct')]], bench: 0.5, challenge: { s: 14 } });");
             await sleep(300);
             var vsOk = false;
             try { vsOk = WC.eval("!!document.querySelector('#gameResult .ch-vs.ch-vs-" + sname + "') && !!document.querySelector('#gameResult .ch-vs .ch-vs-cols .ch-vs-col.me')"); } catch (eC2) {}
