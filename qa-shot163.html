@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Clear v163 Shot Harness (temporary)</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; }
+  iframe#f { border: 0; display: block; width: 390px; height: 844px; background: #fff; }
+  iframe#d1, iframe#d2 { border: 0; width: 390px; height: 700px; display: block; }
+  #out { font: 12px/1.4 monospace; white-space: pre-wrap; padding: 8px; }
+  body.clean #out { display: none; }
+  body.clean { overflow: hidden; }
+  body.clean #d1, body.clean #d2 { display: none; }
+</style>
+</head>
+<body>
+<iframe id="f" title="qa frame" aria-hidden="true" tabindex="-1"></iframe>
+<pre id="out">running…</pre>
+<script>
+(function () {
+  var qs = new URLSearchParams(location.search);
+  var mode = qs.get('mode') || 'langfix';
+  if (qs.get('clean') === '1') document.body.classList.add('clean');
+  var f = document.getElementById('f'), out = document.getElementById('out');
+  var lines = [], fails = 0, passes = 0;
+  window.QA = { ready: false, result: null, status: '' };
+  function log(s) { lines.push(s); out.textContent = lines.join('\n'); }
+  function ck(name, cond, info) {
+    if (cond) { passes++; log('PASS ' + name + (info !== undefined && info !== '' ? ' [' + info + ']' : '')); }
+    else { fails++; log('FAIL ' + name + (info !== undefined && info !== '' ? ' [' + info + ']' : '')); }
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  async function waitFor(fn, timeout, step) {
+    var t0 = Date.now();
+    while (Date.now() - t0 < (timeout || 5000)) {
+      var v = false;
+      try { v = fn(); } catch (e) {}
+      if (v) return v;
+      await sleep(step || 40);
+    }
+    return false;
+  }
+  window.__qerr = [];
+  function hook() {
+    try {
+      var w = f.contentWindow; if (!w || w.__h) return; w.__h = 1;
+      w.addEventListener('error', function (ev) { window.__qerr.push('err:' + (ev.message || ev.type)); });
+      w.addEventListener('unhandledrejection', function (ev) { window.__qerr.push('rej:' + ((ev.reason && ev.reason.message) || ev.reason)); });
+      var oe = w.console.error; w.console.error = function () { window.__qerr.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 200)); oe.apply(w.console, arguments); };
+    } catch (e) {}
+  }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function keyFor(off) { var d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function seedStore(full) {
+    var st = {};
+    var SLEEP = [7.0, 7.9, 7.3, 6.8, null, 7.6, 7.4, 8.0, null, 6.5, 7.8, 7.5];
+    var MOOD  = [4, 5, 3, 4, 4, 0, 3, 5, 4, 2, 4, 3];
+    var DIET  = [['leafy', 'berries', 'tea', 'grains', 'fish'], ['leafy', 'veg', 'grains', 'oil', 'fish'], ['leafy', 'tea', 'grains'], ['veg', 'berries', 'nuts', 'seafood'], ['leafy', 'beans', 'poultry'], ['grains', 'fish'], ['berries', 'nuts', 'egg']];
+    for (var off = 11; off >= 0; off--) {
+      var k = keyFor(off);
+      var e = {
+        exercise: [20, 15, 0, 25, 10, 0, 0][off % 7],
+        exerciseTypes: off % 2 ? ['walk'] : ['strength'],
+        diet: DIET[off % DIET.length],
+        social: off % 3 === 0,
+        socialTypes: off % 3 === 0 ? ['family'] : [],
+        cognitive: ['reading', 'puzzle'],
+        health: ['sleep', 'bp', 'mood', 'breath'],
+        games: off % 4 === 0 ? ['memory'] : []
+      };
+      if (SLEEP[off] != null) e.sleepH = SLEEP[off];
+      if (MOOD[off]) e.mood = MOOD[off];
+      st[k] = e;
+    }
+    if (full) {
+      st._habits = [{ id: 'h1', t: '물 2잔 마시기' }, { id: 'h2', t: '아침 산책 10분' }];
+      st._goals = { aerobic: 180, socialDays: 4, diet: 6, cognitive: 3, health: 5 };
+      for (var o2 = 11; o2 >= 0; o2--) { st[keyFor(o2)].custom = o2 % 4 === 0 ? ['h1'] : []; }
+    }
+    return JSON.stringify(st);
+  }
+  function baseLS(lang, seed, opts) {
+    opts = opts || {};
+    var o = { brainfit_lang: lang, ttoryeot_lang: lang, mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: opts.theme || 'light', mindgarden_easy_mode: opts.easy ? '1' : '0' };
+    if (opts.fs) o.mindgarden_prefs = JSON.stringify({ fs: 1, hc: !!opts.hc });
+    if (seed) o.mindgarden_v1 = seedStore(seed === 'full');
+    return o;
+  }
+  function seed(lang, extra, clear) {
+    try { if (clear !== false) localStorage.clear(); } catch (e) {}
+    if (lang) { try { localStorage.setItem('brainfit_lang', lang); localStorage.setItem('ttoryeot_lang', lang); } catch (e) {} }
+    if (extra) Object.keys(extra).forEach(function (k) { if (extra[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, extra[k]); });
+  }
+  function load(w, h, lang, extra, clear) {
+    f.style.width = (w || 390) + 'px'; f.style.height = (h || 844) + 'px';
+    seed(lang, extra, clear);
+    // v157: iframe onload는 웹폰트 스타일시트가 늦게 오면 막혀요 — 앱 초기화 완료(STATS_ARMED)를 폴링해요
+    var oldDoc = null;
+    try { oldDoc = f.contentWindow.document; } catch (e0) {}
+    return new Promise(function (res, rej) {
+      var t0 = Date.now();
+      f.src = './index.html?qa163=' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      (function poll() {
+        if (Date.now() - t0 > 45000) { rej(new Error('load timeout')); return; }
+        try {
+          var w = f.contentWindow;
+          if (w && w.document && w.document !== oldDoc && w.document.body && w.eval("typeof STATS_ARMED !== 'undefined' && STATS_ARMED === true")) { hook(); setTimeout(function () { res(w); }, 380); return; }
+        } catch (e) {}
+        setTimeout(poll, 80);
+      })();
+    });
+  }
+  function finish(tag) {
+    var st = 'DONE ' + tag + ' pass=' + passes + ' fail=' + fails + ' qerr=' + window.__qerr.length + (window.__qerr.length ? ' :: ' + window.__qerr.slice(0, 4).join(' | ') : '');
+    try { document.title = st; } catch (e) {}
+    log(st);
+    window.QA.ready = true; window.QA.status = st; window.QA.result = { pass: passes, fail: fails, qerr: window.__qerr.slice(0, 8) };
+    window.__done = true;
+  }
+  function norm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+  function captureFillText(W) {
+    W.eval("(function(){ window.__ft = []; var p = CanvasRenderingContext2D.prototype; if (!p.__o) p.__o = p.fillText; p.fillText = function(t){ window.__ft.push(String(t)); return p.__o.apply(this, arguments); }; })()");
+  }
+
+  var L10 = ['ko', 'en', 'zh', 'ja', 'es', 'pt', 'fr', 'de', 'ru', 'hi'];
+  var SLEEP_UNIT = { ko: '시간', en: 'hr', zh: '小时', ja: '時間', es: 'h', pt: 'h', fr: 'h', de: 'Std.', ru: 'ч', hi: 'घंटे' };
+  var DIALOG = { ko: '대화상자', en: 'Dialog', zh: '对话框', ja: 'ダイアログ', es: 'Cuadro de diálogo', pt: 'Caixa de diálogo', fr: 'Boîte de dialogue', de: 'Dialog', ru: 'Диалог', hi: 'डायलॉग' };
+  var GLOBAL = { ko: '전 세계', en: 'Global', zh: '全球', ja: 'グローバル', es: 'Global', pt: 'Global', fr: 'Mondial', de: 'Global', ru: 'Глобальный', hi: 'वैश्विक' };
+
+
+  // ============================================================ mode: shot154 (clean screenshots)
+  async function runShot154() {
+    var go = qs.get('go') || 'game';
+    var g = qs.get('g') || 'memory';
+    var tab = qs.get('tab') || 'health';
+    var lang = qs.get('lang') || 'ko';
+    var triple = qs.get('triple') !== '0';
+    var w0 = parseInt(qs.get('w') || '360', 10), h0 = parseInt(qs.get('h') || '640', 10);
+    var opts = triple ? { theme: 'dark', easy: true, fs: true } : { theme: qs.get('theme') || 'light' };
+    var LS = baseLS(lang, 'full', opts);
+    LS['mindgarden_stats_optout'] = '1';
+    var W = await load(w0, h0, lang, LS);
+    var d = W.document;
+    try { var fit = Math.min(1, (window.innerWidth - 8) / (w0 + 8), (window.innerHeight - 8) / (h0 + 8)); if (fit < 1) document.documentElement.style.zoom = fit; } catch (ez) {}
+    await sleep(420);
+    try { d.getElementById('swLaterBtn') && d.getElementById('swLaterBtn').click(); } catch (e) {}
+    try { d.documentElement.style.scrollBehavior = 'auto'; } catch (e) {}
+    W.eval("lbIsConfigured = function () { return false; };");
+    W.eval("readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; wordsStudyMs = function () { return 40; }; digitsStudyMs = function () { return 40; };");
+    if (go === 'home') {
+      await sleep(500);
+    } else if (go === 'tab') {
+      W.showCat(tab); await sleep(700);
+    } else if (go === 'settings') {
+      W.eval("openSettings()"); await sleep(700);
+      try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e0) {}
+      if (qs.get('y')) { W.eval("document.querySelector('#settings .sheet-card').scrollTop = " + parseInt(qs.get('y'), 10)); await sleep(200); }
+    } else if (go === 'hub') {
+      W.eval("openGames();"); await sleep(900);
+    } else if (go === 'result' || go === 'lb') {
+      W.eval("openGames('stroop');"); await sleep(420);
+      var pbkind = qs.get('pb') || 'stage';
+      W.eval("store[todayKey()].games = ['calc', 'words']; saveStore(); clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; showResult({ title: L('집중력이 대단해요! 스테이지 12 도전!', 'Amazing focus! Reached Stage 12!', '专注力惊人！挑战到第12关！'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('36개', '36', '36个'), L('정답', 'Correct')], [fmtDec(48.5, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: false, bench: benchZFor('stroop', { stage: 12 }), challenge: { s: 12 }, pb: " + (pbkind === 'steps' ? "{ kind: 'steps', cur: 12, prev: 10 }" : pbkind === 'sec' ? "{ kind: 'sec', cur: 40.2, prev: 42.6 }" : "{ kind: 'stage', cur: 12, prev: 10 }") + " });");
+      await sleep(800);
+      try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e1) {}
+      if (go === 'result') {
+        var gs = d.getElementById('gameScreen'); if (gs) gs.scrollTop = parseInt(qs.get('scroll') || '0', 10) || 0;
+        await sleep(150);
+      } else {
+        W.clearGameTimers(); W.closeGames(); await sleep(150);
+        W.eval("openGames('stroop');"); await sleep(300);
+        W.eval("openLeaderboard('stroop', 'mine');"); await sleep(760);
+        if (qs.get('focus') === 'mine') { W.eval("var tb=document.getElementById('lbTabMine'); if(tb) tb.focus();"); await sleep(180); }
+        try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e2) {}
+      }
+    } else if (go === 'lbmem') {
+      // v154: memory per-difficulty — easy record + bench, leaderboard opens on the normal difficulty
+      W.eval("level = 'normal'; localStorage.setItem('mindgarden_best_easy', JSON.stringify({moves:12,sec:34})); localStorage.setItem('mindgarden_bench', JSON.stringify({memory:12})); localStorage.setItem('mindgarden_plays', JSON.stringify({memory:1})); openGames('memory');"); await sleep(320);
+      W.eval("openLeaderboard('memory', 'mine');"); await sleep(760);
+      try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e3) {}
+    } else if (go === 'lbmem2') {
+      W.eval("level = 'normal'; localStorage.setItem('mindgarden_best_easy', JSON.stringify({moves:12,sec:34})); localStorage.setItem('mindgarden_bench', JSON.stringify({memory:12})); localStorage.setItem('mindgarden_plays', JSON.stringify({memory:1})); openGames('memory');"); await sleep(320);
+      W.eval("openLeaderboard('memory', 'mine'); lbSelectMode('easy');"); await sleep(760);
+      try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e3) {}
+    } else if (go === 'lbreal') {
+      W.eval("localStorage.setItem('mindgarden_gb_stroop', JSON.stringify({stage:12,score:36,sec:48.5})); localStorage.setItem('mindgarden_bench', JSON.stringify({stroop:3})); localStorage.setItem('mindgarden_plays', JSON.stringify({stroop:1})); openGames('stroop');"); await sleep(320);
+      W.eval("openLeaderboard('stroop', 'mine');"); await sleep(760);
+      try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e3) {}
+    } else if (go === 'lbpartial') {
+      W.eval("localStorage.setItem('mindgarden_gb_touch', JSON.stringify({stage:3,sec:25.2})); localStorage.setItem('mindgarden_bench', JSON.stringify({touch:20})); localStorage.setItem('mindgarden_plays', JSON.stringify({touch:1})); openGames('touch');"); await sleep(320);
+      W.eval("openLeaderboard('touch', 'mine');"); await sleep(760);
+      try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e3) {}
+    } else if (go === 'habit') {
+      W.showCat('health'); await sleep(650);
+      W.eval("(function(){ var i = document.getElementById('habitIn'); i.value = '\\uD83D\\uDE00'.repeat(21); i.dispatchEvent(new Event('input', { bubbles: true })); var c = document.getElementById('habitCard'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center' }); })()");
+      await sleep(420);
+    } else if (go === 'resetarm') {
+      W.eval("window.scrollTo(0, document.documentElement.scrollHeight || document.body.scrollHeight); resetAllAsk();"); await sleep(320);
+    } else if (go === 'hubhonest') {
+      // v154: bench + plays without a record → hubBench hidden, no crown, 기록 없음
+      W.eval("localStorage.setItem('mindgarden_bench', JSON.stringify({ stroop: 3, calc: 50 })); localStorage.setItem('mindgarden_plays', JSON.stringify({ stroop: 1 })); openGames();"); await sleep(420);
+    } else if (go === 'hubmem') {
+      // v154: easy record only at level normal → memory hub card "최고 쉬움 · 12수 · 0:34" + hubBench with valid record
+      W.eval("level = 'normal'; localStorage.setItem('mindgarden_best_easy', JSON.stringify({ moves: 12, sec: 34 })); localStorage.setItem('mindgarden_bench', JSON.stringify({ memory: 12, stroop: 3, calc: 50 })); localStorage.setItem('mindgarden_plays', JSON.stringify({ memory: 1, stroop: 1 })); openGames();"); await sleep(520);
+    } else if (go === 'lbmemauto') {
+      // v154: leaderboard opened from hub with easy record only → auto-selected easy
+      W.eval("level = 'normal'; localStorage.setItem('mindgarden_best_easy', JSON.stringify({ moves: 12, sec: 34 })); localStorage.setItem('mindgarden_bench', JSON.stringify({ memory: 12 })); localStorage.setItem('mindgarden_plays', JSON.stringify({ memory: 1 })); openGames('memory');"); await sleep(320);
+      W.eval("openLeaderboard();"); await sleep(760);
+      try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e3) {}
+    } else if (go === 'resetarmtoast') {
+      W.eval("window.scrollTo(0, document.documentElement.scrollHeight || document.body.scrollHeight); resetAllAsk();"); await sleep(420);
+      try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e3) {}
+    } else if (go === 'diffbest') {
+      // v155: diff best record shows its mistakes in the hub card + spotlight (valid record → best appended)
+      W.eval("localStorage.setItem('mindgarden_gb_diff', JSON.stringify({ stage: 7, sec: 41.2, wrong: 2 })); localStorage.setItem('mindgarden_plays', JSON.stringify({ memory: 1, touch: 1, digits: 1, stroop: 1, seq: 1, words: 1, calc: 1, speed: 1, trail: 1, nback: 1, pattern: 1 })); openGames();"); await sleep(520);
+    } else if (go === 'spotfirst') {
+      // v155: fresh hub spotlight — first-try reason only (no redundant " · 최고 기록 없음")
+      W.eval("localStorage.removeItem('mindgarden_gb_diff'); openGames();"); await sleep(420);
+    } else if (go === 'spotrec') {
+      // v156: spotlight with a record ("... · 최고 스테이지 2/25 · 0회 실수") at 320x568 triple for long languages
+      W.eval("localStorage.setItem('mindgarden_gb_diff', JSON.stringify({ stage: 2, sec: 30, wrong: 0 })); localStorage.setItem('mindgarden_plays', JSON.stringify({ memory: 1, touch: 1, digits: 1, stroop: 1, seq: 1, words: 1, calc: 1, speed: 1, trail: 1, nback: 1, pattern: 1 })); openGames();"); await sleep(560);
+    } else if (go === 'diffres') {
+      // v156: diff result card — same stage 7, mistakes 2 → 1 (wrong delta) · 새 기록 badge
+      W.eval("localStorage.setItem('mindgarden_gb_diff', JSON.stringify({ stage: 7, sec: 41.2, wrong: 2 })); openGames('diff');"); await sleep(260);
+      W.eval("clearGameTimers(); document.getElementById('gameResult').innerHTML = ''; curGame = 'diff'; diffBestBefore = 7; diffBestWrong = 2; diffBestSec = 41.2; diffStart = Date.now() - 30000; diffStage = 7; diffWrong = 1; finishDiff(false);"); await sleep(600);
+    } else if (go === 'diffres2') {
+      // v156: diff result card — same stage 7, same mistakes, 1.3s slower (near "최고 기록까지 1.3초!")
+      W.eval("localStorage.setItem('mindgarden_gb_diff', JSON.stringify({ stage: 7, sec: 41.2, wrong: 2 })); openGames('diff');"); await sleep(260);
+      W.eval("clearGameTimers(); document.getElementById('gameResult').innerHTML = ''; curGame = 'diff'; diffBestBefore = 7; diffBestWrong = 2; diffBestSec = 41.2; diffStart = Date.now() - 42500; diffStage = 7; diffWrong = 2; finishDiff(false);"); await sleep(600);
+    } else if (go === 'closing') {
+      W.eval("openSettings()"); await sleep(650);
+      W.eval("(function(){ var s=document.getElementById('settings'); s.classList.remove('open'); void s.offsetWidth; s.classList.add('closing'); document.getAnimations().forEach(function(a){ try { a.pause(); a.currentTime = 55; } catch(e){} }); })()");
+      await sleep(400);
+    } else if (go === 'rp') {
+      W.eval("showReportFallback(reportSummaryText())"); await sleep(760);
+      try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e0) {}
+      if (qs.get('y')) { W.eval("document.querySelector('#rpSheet .sheet-card').scrollTop = " + parseInt(qs.get('y'), 10)); await sleep(160); }
+
+    } else if (go === 'corrupt') {
+      W.eval("storeCorrupt = true; corruptConfirmMode = ''; ensureCorruptBanner();"); await sleep(420);
+      try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e0) {}
+      try { W.eval("storeCorrupt = false;"); } catch (e1) {}
+    } else if (go === 'corruptConfirm') {
+      W.eval("storeCorrupt = true; corruptConfirmMode = 'fresh'; ensureCorruptBanner();"); await sleep(420);
+      try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e0) {}
+      try { W.eval("storeCorrupt = false;"); } catch (e1) {}
+    } else if (go === 'challenge') {
+      W.eval("activeChallenge = { g: 'stroop', s: 12, t: 48.5, n: '지민', b: 20 }; showChallengeBanner(activeChallenge);"); await sleep(520);
+      try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e0) {}
+    } else if (go === 'month') {
+      W.eval("openMonth()"); await sleep(620);
+      try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e0) {}
+    } else if (go === 'brain') {
+      W.eval("openBrainCheck()"); await sleep(620);
+      try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e0) {}
+    } else if (go === 'badge') {
+      W.eval("document.getElementById('bdBtn').click()"); await sleep(620);
+      try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e0) {}
+    } else if (go === 'risk') {
+      W.eval("openRisk()"); await sleep(620);
+      try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e0) {}
+    } else if (go === 'guide') {
+      W.eval("openGuide()"); await sleep(620);
+      try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e0) {}
+    } else if (go === 'doc') {
+      // about / privacy at 390 or 320 in the iframe itself (theme via prefers-color-scheme: light default)
+      var dname = qs.get('doc') || 'about';
+      var rawDoc = await (await fetch('./' + dname + '.html?qa163s=' + Date.now())).text();
+      var dark = qs.get('dark') === '1';
+      var dhtml = dark ? rawDoc.replace(/@media \(prefers-color-scheme: dark\)/g, '@media all') : rawDoc.replace(/@media \(prefers-color-scheme: dark\)/g, '@media not all');
+      var docLang = qs.get('lang') || 'ko';
+      seed(docLang, null, true);
+      f.style.width = w0 + 'px'; f.style.height = h0 + 'px';
+      await new Promise(function (res) { var t = setTimeout(res, 4000); f.onload = function () { clearTimeout(t); setTimeout(res, 420); }; f.srcdoc = dhtml; });
+      d = f.contentDocument;
+      try { d.documentElement.style.scrollBehavior = 'auto'; } catch (e0) {}
+      if (qs.get('scroll')) { try { W.scrollTo(0, parseInt(qs.get('scroll'), 10) || 0); } catch (e1) {} await sleep(120); }
+    } else {
+      if (g === 'words') W.eval("Math.random = function () { return 0.999999; };");
+      W.eval("openGames(" + JSON.stringify(g) + ");");
+      if (g === 'memory') await waitFor(function () { return d.querySelectorAll('#memoryGrid .mcard').length > 0; }, 6000, 60);
+      else await waitFor(function () { var alt = d.getElementById('gameAlt'); return !!alt && alt.innerHTML.length > 40 && !!d.querySelector('#gameAlt .g-hud'); }, 6000, 60);
+      if (g === 'speed') await waitFor(function () { return !!d.querySelector('#spAnswer .sp-shape-btn'); }, 4500, 60);
+      else if (g === 'digits') await waitFor(function () { return !!d.getElementById('digitPad'); }, 1500, 60);
+      else if (g === 'words') await waitFor(function () { return !!d.getElementById('wOk'); }, 4000, 60);
+      else if (g === 'pattern') await waitFor(function () { return W.eval('ptInput') === true; }, 4000, 100);
+      else if (g === 'nback') await waitFor(function () { return !!d.querySelector('#nbGrid .nb-tile.on'); }, 5000, 60);
+      else if (g === 'stroop') await waitFor(function () { return !!d.querySelector('#gameAlt .stbtns .swbtn'); }, 5000, 60);
+      else if (g === 'seq') await waitFor(function () { return d.querySelectorAll('#seqPads .pad').length > 0; }, 5000, 60);
+      else if (g === 'calc') await waitFor(function () { return !!d.querySelector('#gameAlt .calc-btn'); }, 5000, 60);
+      else if (g === 'touch') await waitFor(function () { return d.querySelectorAll('#schGrid .numcell').length > 0; }, 5000, 60);
+      else if (g === 'trail') await waitFor(function () { return d.querySelectorAll('#trailGrid .trcell').length > 0; }, 5000, 60);
+      else if (g === 'diff') await waitFor(function () { return d.querySelectorAll('#diffGrid .diffcell').length > 0; }, 5000, 60);
+      if (g === 'stroop' && qs.get('color') !== null) {
+        var ci = parseInt(qs.get('color'), 10) || 0;
+        W.eval("(function(){ var w=document.querySelector('#gameAlt .stroop-word'); var c=document.querySelector('#gameAlt .stroop-card'); if(w&&c){ w.style.color=stcHex(" + ci + "); c.style.setProperty('--tintc', stcHex(" + ci + ")); } })()");
+        try { W.eval("clearGameTimers();"); } catch (et) {}
+        await sleep(1200); // let the card sheen sweep finish so the shot is crisp
+      }
+      if (g === 'memory' && qs.get('pair') === '1') {
+        W.eval("(function(){ for (var i = 0; i < gameCards.length; i++) for (var j = i + 1; j < gameCards.length; j++) { if (gameCards[i].id === gameCards[j].id) { var els = document.querySelectorAll('#memoryGrid .mcard'); els[i].click(); var jj = j; setTimeout(function(){ document.querySelectorAll('#memoryGrid .mcard')[jj].click(); }, 60); return; } } })()");
+        await sleep(560);
+      }
+      await sleep(parseInt(qs.get('wait') || '300', 10));
+    }
+    try { d.querySelectorAll('.toast').forEach(function (t) { t.remove(); }); } catch (e0) {}
+    if (qs.get('scroll') && go !== 'result') {
+      var sv = parseInt(qs.get('scroll'), 10);
+      if (!isNaN(sv)) { try { var gs2 = d.getElementById('gameScreen'); if (gs2 && gs2.classList.contains('open')) gs2.scrollTop = sv; else W.scrollTo(0, sv); } catch (e1) {} }
+      await sleep(120);
+    }
+    if (qs.get('toast') !== '1') { try { d.querySelectorAll('.toast').forEach(function (t) { t.remove(); }); } catch (e2) {} }
+    var title = 'SHOT163 ' + go + (go === 'game' ? ' ' + g : (go === 'tab' ? ' ' + tab : '')) + ' ' + lang + ' ' + w0 + 'x' + h0 + (triple ? ' triple' : ' light');
+    document.title = title;
+    out.style.display = 'none';
+    out.setAttribute('aria-hidden', 'true');
+    document.getElementById('f').setAttribute('aria-hidden', 'true');
+    log(title);
+    window.QA.ready = true; window.QA.status = title; window.__done = true;
+  }
+  window.runShot154 = runShot154;
+
+  (async function () {
+    try {
+      await runShot154();
+    } catch (e) {
+      ck('harness exception', false, (e && e.message) || String(e));
+      log((e && e.stack) || '');
+      finish('shot163');
+    }
+  })();
+})();
+</script>
+</body>
+</html>
