@@ -14692,7 +14692,9 @@ function v163CtScan(sel, optsJson) {
       if (r.bottom / z > lastBot) lastBot = r.bottom / z;
     }
     var cellMinW = 1e9, cellMinH = 1e9, cellSel = '', cellN = 0;
-    var grid = alt ? alt.querySelector('.memory-grid, .num-grid, .seq-grid, .nb-grid, .pt-grid') : null;
+    var grids = alt ? alt.querySelectorAll('.memory-grid, .num-grid, .seq-grid, .nb-grid, .pt-grid') : [];
+    var grid = null;
+    for (var gq = 0; gq < grids.length; gq++) { var gr0 = grids[gq].getBoundingClientRect(); if (gr0.width >= 1 && gr0.height >= 1) { grid = grids[gq]; break; } }
     if (grid) {
       var kids = grid.children;
       for (var i = 0; i < kids.length; i++) {
