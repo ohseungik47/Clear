@@ -5735,7 +5735,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .digit-row.ok .digit-input { box-shadow: none !important; }
 
   /* ②-3 순서 기억 패드 — 단색 c1, 광택 오버레이·광·아이콘 그림자 제거 */
-  .pad { background: var(--c1) !important; box-shadow: none !important; }
+  .pad { background: color-mix(in srgb, var(--c1) 50%, var(--c2)) !important; box-shadow: none !important; }
   .pad::before { display: none !important; }
   .pad::after { display: none !important; }
   .pad.lit { box-shadow: 0 0 0 4px var(--ink) !important; }
