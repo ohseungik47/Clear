@@ -95,18 +95,11 @@
     border-radius: 28px;
     padding: 34px 28px 30px;
     color: #F2FBF8;
-    background:
-      radial-gradient(120% 110% at 100% 0%, rgba(45, 212, 191, .16), transparent 56%),
-      linear-gradient(150deg, #124C3C 0%, var(--pine) 42%, var(--pine-deep) 100%);
-    box-shadow: 0 22px 44px -26px rgba(7, 33, 28, .75), inset 0 1px 0 rgba(255, 255, 255, .12);
+    background: var(--pine);
+    box-shadow: none;
   }
-  .hero::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: repeating-radial-gradient(circle at 94% 8%, rgba(255, 255, 255, .07) 0 2px, transparent 2px 26px);
-  }
+  /* v163: 평평한 솔리드 히어로 — 도트 패턴·유색 그림자 제거 */
+  .hero::after { display: none; }
   .brand { display: inline-flex; align-items: center; gap: 10px; color: #F2FBF8; text-decoration: none; font-weight: 800; font-size: 19px; }
   .brand img { width: 44px; height: 44px; border-radius: 13px; box-shadow: 0 8px 18px -8px rgba(0, 0, 0, .5); }
   .kicker {
@@ -122,7 +115,7 @@
     border-radius: 999px; text-decoration: none; font-weight: 700; font-size: 15.5px;
     background: rgba(255, 255, 255, .10); color: #F2FBF8; border: 1.5px solid rgba(255, 255, 255, .34);
   }
-  .btn.primary { background: linear-gradient(140deg, #2DD4BF, #14B8A6); border-color: transparent; color: #06251F; box-shadow: 0 12px 24px -12px rgba(45, 212, 191, .8); }
+  .btn.primary { background: #14B8A6; border-color: transparent; color: #06251F; box-shadow: none; }
   .btn:active { transform: scale(.98); }
 
   /* ── Sections ── */
@@ -185,6 +178,11 @@
     a { text-decoration: underline !important; }
     footer a { border: 0 !important; padding: 0 !important; min-height: 0 !important; }
   }
+
+  /* v163: 320px 좁은 화면에서도 긴 낱말(Verarbeitungsgeschwindigkeit 등)이 카드 밖으로 넘치지 않게 */
+  .pillars li { min-width: 0; }
+  .pillars li > div { min-width: 0; }
+  .pillars b, .pillars small { overflow-wrap: anywhere; }
 </style>
 </head>
 <body>

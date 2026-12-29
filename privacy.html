@@ -57,7 +57,9 @@
   * { box-sizing: border-box; }
   html { background: var(--bg); }
   body { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; background: var(--bg); color: var(--ink); font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Manrope', sans-serif; line-height: 1.75; font-size: 16.5px; }
-  h1 { font-size: 26px; margin: 0 0 4px; color: var(--ink); }
+  h1 { font-size: 26px; margin: 0 0 4px; color: var(--ink); overflow-wrap: anywhere; }
+  /* v163: 320px 좁은 화면에서 러시아어 긴 제목 낱말(конфиденциальности)이 넘치지 않게 24px */
+  @media (max-width: 360px) { h1 { font-size: 24px; } }
   h2 { font-size: 18px; margin: 28px 0 6px; color: var(--ink); }
   p, li { margin: 6px 0; }
   .date { color: var(--muted); font-size: 14px; }
