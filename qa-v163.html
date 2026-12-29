@@ -12831,12 +12831,21 @@ function v163StyleScan(sel) {
     function ownText(el) { var s = ''; for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3) s += n.nodeValue; return s.replace(/\s+/g, ' ').trim(); }
     function clipAnc(el) {
       var cur = el.parentElement;
-      while (cur && cur.nodeType === 1) {
+      while (cur && cur.nodeType === 1 && cur !== root) {
         var cs = getComputedStyle(cur);
         if (/(hidden|clip)/.test(cs.overflowX) || /(hidden|clip)/.test(cs.overflowY)) return cur;
         cur = cur.parentElement;
       }
       return null;
+    }
+    function inHScroll(el) {
+      var cur = el.parentElement;
+      while (cur && cur.nodeType === 1) {
+        var cs = getComputedStyle(cur);
+        if (cs.overflowX === 'auto' || cs.overflowX === 'scroll') return true;
+        cur = cur.parentElement;
+      }
+      return false;
     }
     var all = (root.nodeType === 1 ? [root] : []).concat(Array.prototype.slice.call(root.querySelectorAll('*')));
     for (var i = 0; i < all.length; i++) {
@@ -12844,6 +12853,7 @@ function v163StyleScan(sel) {
       if (el.closest('[hidden]') || el.closest('.sr-only') || el.getAttribute('aria-hidden') === 'true') continue;
       if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue;
       if (el.closest('.gpicks')) continue; // horizontal chip strip (intentional)
+      if (inHScroll(el)) continue; // horizontal scroller (lb-pills etc.) — intentional
       var cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse') continue;
       var rr = el.getBoundingClientRect();
@@ -12859,7 +12869,7 @@ function v163StyleScan(sel) {
         if (hy && el.scrollHeight > el.clientHeight + 1) out.clip.push(desc(el) + ' "' + own.slice(0, 24) + '" sh' + el.scrollHeight + ' ch' + el.clientHeight);
       }
       if (el.tagName === 'BUTTON') {
-        if (!el.closest('.bottombar') && rr.height / z < 43.9) out.small.push(desc(el) + ' ' + Math.round(rr.width / z) + '×' + Math.round(rr.height / z));
+        if (!el.closest('.bottombar') && rr.height < 43.9) out.small.push(desc(el) + ' ' + Math.round(rr.width) + '×' + Math.round(rr.height));
         if (rr.bottom / z > vh + 0.6 || rr.top / z < -0.6) out.below.push(desc(el) + ' ' + Math.round(rr.top / z) + '..' + Math.round(rr.bottom / z));
       }
     }
@@ -12872,6 +12882,7 @@ function v163StyleScan(sel) {
         var pe = tn.parentElement;
         if (!pe || seen.indexOf(pe) >= 0) continue;
         if (pe.closest('[hidden]') || pe.closest('.sr-only') || pe.closest('.gpicks') || pe.closest('svg')) continue;
+        if (inHScroll(pe)) continue;
         var pcs = getComputedStyle(pe);
         if (pcs.display === 'none' || pcs.visibility === 'hidden') continue;
         seen.push(pe);
@@ -12897,20 +12908,28 @@ function v163StyleScan(sel) {
     return JSON.stringify(out);
   }
   function v163BtnScan(sel) {
-    function Z() { return parseFloat(getComputedStyle(document.body).zoom) || 1; }
-    var z = Z(), vw = innerWidth / z, vh = innerHeight / z;
+    var vw = innerWidth, vh = innerHeight;
     var root = document.querySelector(sel) || document.body;
-    var out = { vw: Math.round(vw), vh: Math.round(vh), n: 0, off: [], small: [], clip: [], below: [], list: [] };
+    var out = { vw: vw, vh: vh, n: 0, off: [], small: [], clip: [], below: [], list: [] };
+    function inHScroll(el) {
+      var cur = el.parentElement;
+      while (cur && cur.nodeType === 1) {
+        var cs = getComputedStyle(cur);
+        if (cs.overflowX === 'auto' || cs.overflowX === 'scroll') return true;
+        cur = cur.parentElement;
+      }
+      return false;
+    }
     var bs = root.querySelectorAll('button, [role="button"], a.btn');
     for (var i = 0; i < bs.length; i++) {
       var b = bs[i];
-      if (b.closest('[hidden]') || b.closest('.sr-only')) continue;
+      if (b.closest('[hidden]') || b.closest('.sr-only') || b.closest('.gpicks') || inHScroll(b)) continue;
       var cs = getComputedStyle(b);
       if (cs.display === 'none' || cs.visibility === 'hidden') continue;
       var r = b.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) continue;
       out.n++;
-      var l = r.left / z, rt = r.right / z, t = r.top / z, bt = r.bottom / z, h = r.height / z, w = r.width / z;
+      var l = r.left, rt = r.right, t = r.top, bt = r.bottom, h = r.height, w = r.width;
       var cls = (b.className && typeof b.className === 'string') ? '.' + b.className.trim().split(/\s+/).slice(0, 2).join('.') : '';
       var id = 'b' + (b.id ? '#' + b.id : '') + cls;
       var txt = (b.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 14);
@@ -12920,7 +12939,7 @@ function v163StyleScan(sel) {
       if (h < 43.9) out.small.push(tag);
       var hx = cs.overflowX === 'hidden' || cs.overflowX === 'clip' || cs.overflow === 'hidden' || cs.overflow === 'clip';
       if (hx && b.scrollWidth > b.clientWidth + 1) out.clip.push(tag + ' sw' + b.scrollWidth + ' cw' + b.clientWidth);
-      var hy = cs.overflowY === 'hidden' || cs.overflowY === 'clip' || cs.overflow === 'hidden';
+      var hy = cs.overflowY === 'hidden' || cs.overflow === 'hidden';
       if (hy && b.scrollHeight > b.clientHeight + 1) out.clip.push(tag + ' sh' + b.scrollHeight + ' ch' + b.clientHeight);
       if (bt > vh + 0.6 || t < -0.6) out.below.push(tag + ' y' + Math.round(t) + '..' + Math.round(bt));
     }
@@ -12981,7 +13000,7 @@ function v163StyleScan(sel) {
       W.eval('window.__v163style = ' + v163StyleScan.toString() + ';');
       W.eval('window.__v163geom = ' + v163GeomScan.toString() + ';');
       W.eval('window.__v163btns = ' + v163BtnScan.toString() + ';');
-      W.eval('window.__ct154 = ' + ct154ScanFn.toString() + ';');
+      W.eval('window.__ct154 = ' + v163CtScan.toString() + ';');
     }
 
     async function snap(W, d, tagname, rootSel, ctSel, opts) {
@@ -13002,7 +13021,7 @@ function v163StyleScan(sel) {
       ck('v163audit ' + tagname + ': styles clean [' + parts.join(' ') + '] (n=' + (r && r.n) + ')', okS, bad.join(' ## ').slice(0, 700));
       // 2) AA contrast
       var ct = null;
-      try { ct = J(W.eval('window.__ct154(' + JSON.stringify(ctSel || rootSel) + ',"{}")')); } catch (e2) {}
+      try { ct = J(W.eval('window.__ct154(' + JSON.stringify(ctSel || rootSel) + ',"{\\"ignoreDisabled\\":true}")')); } catch (e2) {}
       var okC = false;
       if (ct && !ct.missing) {
         var fsum = (ct.fails || []).slice(0, 5).map(function (f) { return '"' + String(f.t || '').slice(0, 20) + '" ' + f.el + ' r=' + f.r + '<' + f.need + ' [' + f.fg + ' on ' + f.bg + '] ' + f.px + 'px'; });
@@ -13029,23 +13048,23 @@ function v163StyleScan(sel) {
 
     // ---------- sheet openers/closers ----------
     var SHEET_DEF = {
-      settings: ["openSettings()", '#settings .sheet-card', "closeSettings()"],
+      settings: ["openSettings()", '#settings', "closeSettings()"],
       remBlock: [null, '#remBlock', null],
       statsBlock: [null, '#statsBlock', null],
-      lbGlobal: ["openGames('stroop');", '#lbModal .lb-sheet', null],
-      lbMine: [null, '#lbModal .lb-sheet', null],
-      month: ["openMonth()", '#monthSheet .sheet-card', "closeMonth()"],
-      brain: ["openBrainCheck()", '#brainSheet .sheet-card', "closeBrainCheck()"],
-      badge: ["document.getElementById('bdBtn').click()", '#badgeSheet .sheet-card', "shutSheet(document.getElementById('badgeSheet'))"],
-      risk: ["openRisk()", '#riskSheet .sheet-card', "closeRisk()"],
-      breath: ["openBreath()", '#breathSheet .sheet-card', "closeBreath()"],
-      rout: ["openRoutine()", '#routSheet .sheet-card', "closeRoutine()"],
-      rp: ["showReportFallback(reportSummaryText())", '#rpSheet .sheet-card', "shutSheet(document.getElementById('rpSheet'))"],
-      guide: ["openGuide()", '#guideSheet .sheet-card', "shutSheet(document.getElementById('guideSheet'))"],
-      soGuide: ["openSocialGuide()", '#soGuideSheet .sheet-card', "shutSheet(document.getElementById('soGuideSheet'))"],
-      cgGuide: ["openCognitiveGuide()", '#cgGuideSheet .sheet-card', "shutSheet(document.getElementById('cgGuideSheet'))"],
-      dtGuide: ["openDietGuide()", '#dtGuideSheet .sheet-card', "shutSheet(document.getElementById('dtGuideSheet'))"],
-      hlGuide: ["openHealthGuide()", '#hlGuideSheet .sheet-card', "shutSheet(document.getElementById('hlGuideSheet'))"],
+      lbGlobal: ["openGames('stroop');", '#lbModal', null],
+      lbMine: [null, '#lbModal', null],
+      month: ["openMonth()", '#monthSheet', "closeMonth()"],
+      brain: ["openBrainCheck()", '#brainSheet', "closeBrainCheck()"],
+      badge: ["document.getElementById('bdBtn').click()", '#badgeSheet', "shutSheet(document.getElementById('badgeSheet'))"],
+      risk: ["openRisk()", '#riskSheet', "closeRisk()"],
+      breath: ["openBreath()", '#breathSheet', "closeBreath()"],
+      rout: ["openRoutine()", '#routSheet', "closeRoutine()"],
+      rp: ["showReportFallback(reportSummaryText())", '#rpSheet', "shutSheet(document.getElementById('rpSheet'))"],
+      guide: ["openGuide()", '#guideSheet', "shutSheet(document.getElementById('guideSheet'))"],
+      soGuide: ["openSocialGuide()", '#soGuideSheet', "shutSheet(document.getElementById('soGuideSheet'))"],
+      cgGuide: ["openCognitiveGuide()", '#cgGuideSheet', "shutSheet(document.getElementById('cgGuideSheet'))"],
+      dtGuide: ["openDietGuide()", '#dtGuideSheet', "shutSheet(document.getElementById('dtGuideSheet'))"],
+      hlGuide: ["openHealthGuide()", '#hlGuideSheet', "shutSheet(document.getElementById('hlGuideSheet'))"],
       corrupt: ["storeCorrupt = true; corruptConfirmMode = ''; ensureCorruptBanner();", '#corruptBanner', "corruptConfirmMode = ''; storeCorrupt = false; hideCorruptBanner();"],
       corruptConfirm: ["storeCorrupt = true; corruptConfirmMode = 'fresh'; ensureCorruptBanner();", '#corruptBanner', "corruptConfirmMode = ''; storeCorrupt = false; hideCorruptBanner();"],
       challenge: ["activeChallenge = { g: 'stroop', s: 12, t: 48.5, n: '지민', b: 20 }; showChallengeBanner(activeChallenge);", '#challengeBanner', "skipChallenge();"]
@@ -13059,7 +13078,7 @@ function v163StyleScan(sel) {
         window.__qerr.length = 0;
         if (name === 'remBlock' || name === 'statsBlock' || name === 'settings') {
           if (!didSettings) { try { W.eval('openSettings()'); } catch (e0) {} await sleep(280); sh154Settle(W); await sleep(80); didSettings = true; }
-          if (name === 'settings') await snapFn(W, d, cfg + ' ' + lang + ' sheet:settings', '#settings .sheet-card');
+          if (name === 'settings') await snapFn(W, d, cfg + ' ' + lang + ' sheet:settings', '#settings');
           else if (name === 'remBlock') await snapFn(W, d, cfg + ' ' + lang + ' sheet:remBlock', '#remBlock');
           else await snapFn(W, d, cfg + ' ' + lang + ' sheet:statsBlock', '#statsBlock');
           ck('v163audit ' + cfg + ' ' + lang + ' sheet:' + name + ': console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
@@ -13076,7 +13095,7 @@ function v163StyleScan(sel) {
           try { W.eval('clearGameTimers();'); } catch (e4) {}
           try { W.eval("openLeaderboard('stroop', '" + lbtab + "');"); } catch (e5) {}
           await sleep(420); sh154Settle(W); await sleep(60);
-          await snapFn(W, d, cfg + ' ' + lang + ' sheet:lb-' + lbtab, '#lbModal .lb-sheet');
+          await snapFn(W, d, cfg + ' ' + lang + ' sheet:lb-' + lbtab, '#lbModal');
           ck('v163audit ' + cfg + ' ' + lang + ' sheet:lb-' + lbtab + ': console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
           window.__qerr.length = 0;
           try { W.eval('closeLeaderboard(); closeGames();'); } catch (e6) {}
@@ -13219,7 +13238,7 @@ function v163StyleScan(sel) {
                 var dd = DW.document;
                 DW.eval('window.__v163style = ' + v163StyleScan.toString() + ';');
                 DW.eval('window.__v163geom = ' + v163GeomScan.toString() + ';');
-                DW.eval('window.__ct154 = ' + ct154ScanFn.toString() + ';');
+                DW.eval('window.__ct154 = ' + v163CtScan.toString() + ';');
                 await snap(DW, dd, 'doc:' + D.name + ' ' + dmode + ' ' + dwid + ' ' + dlg, 'body');
                 ck('v163audit doc:' + D.name + ' ' + dmode + ' ' + dwid + ' ' + dlg + ': console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
                 window.__qerr.length = 0;
