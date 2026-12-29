@@ -965,8 +965,9 @@
     var cachedIndex = false, hasReg = false;
     try {
       var ks = await caches.keys();
-      if (ks.indexOf('mindgarden-v161') >= 0) {
-        var cc = await caches.open('mindgarden-v161'); var kk = await cc.keys();
+      var __ec = ks.indexOf('mindgarden-v161') >= 0 ? 'mindgarden-v161' : (ks.indexOf('mindgarden-v160') >= 0 ? 'mindgarden-v160' : '');
+      if (__ec) {
+        var cc = await caches.open(__ec); var kk = await cc.keys();
         cachedIndex = kk.some(function (r) { return /\/Clear\/index\.html$/.test(r.url) && r.url.indexOf('?') < 0; });
       }
       var regs = await navigator.serviceWorker.getRegistrations();
@@ -990,8 +991,9 @@
     for (var i = 0; i < 600; i++) {
       try {
         var kk2 = await caches.keys();
-        if (kk2.indexOf('mindgarden-v161') >= 0 && navigator.serviceWorker.controller) {
-          var c = await caches.open('mindgarden-v161'); var k = await c.keys();
+        var __ec2 = kk2.indexOf('mindgarden-v161') >= 0 ? 'mindgarden-v161' : (kk2.indexOf('mindgarden-v160') >= 0 ? 'mindgarden-v160' : '');
+        if (__ec2 && navigator.serviceWorker.controller) {
+          var c = await caches.open(__ec2); var k = await c.keys();
           if (k.some(function (r) { return /\/Clear\/index\.html$/.test(r.url) && r.url.indexOf('?') < 0; })) return true;
         }
       } catch (e6) {}
