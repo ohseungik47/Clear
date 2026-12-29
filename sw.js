@@ -517,4 +517,4 @@ self.addEventListener('fetch', (event) => {
     })());
   }
 });
-// v159: 캐시 mindgarden-v159 재설치 트리거 — 314건 반영·가독성 디자인 최종 index.html과 ?v=159 사전 8개를 SW 캐시에 새로 담아요
+// v159: 최종 배포 — mindgarden-v159 캐시에 314건 반영·가독성 디자인 최종 index.html과 ?v=159 사전 8개를 새로 담아요
