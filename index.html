@@ -5222,6 +5222,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   @media (max-width: 340px) {
     html[lang="ru"] .bottombar .tab span:last-child { letter-spacing: -.055em; }
   }
+  /* =====================================================================
+     v160 · 게임 허브 카드 번호(01~12) 정리 — v159 휴대폰 카드 패딩 규칙이 윗여백을 16px로 덮어써 .hub-no(top 12px)가
+     아이콘 박스(.hub-ico)에 가리던 것만 되돌려요. 361~759px만 윗여백 32px 복원(360px 이하는 v134 규칙대로 번호 숨김, ≥760px은 원래 32px).
+     ===================================================================== */
+  @media (min-width: 361px) and (max-width: 759px) {
+    .hub-card { padding-top: 32px; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
