@@ -965,7 +965,7 @@
     var cachedIndex = false, hasReg = false;
     try {
       var ks = await caches.keys();
-      var __ec = ks.indexOf('mindgarden-v162') >= 0 ? 'mindgarden-v162' : (ks.indexOf('mindgarden-v162') >= 0 ? 'mindgarden-v162' : '');
+      var __ec = ks.indexOf('mindgarden-v162') >= 0 ? 'mindgarden-v162' : (ks.indexOf('mindgarden-v161') >= 0 ? 'mindgarden-v161' : '');
       if (__ec) {
         var cc = await caches.open(__ec); var kk = await cc.keys();
         cachedIndex = kk.some(function (r) { return /\/Clear\/index\.html$/.test(r.url) && r.url.indexOf('?') < 0; });
@@ -991,7 +991,7 @@
     for (var i = 0; i < 600; i++) {
       try {
         var kk2 = await caches.keys();
-        var __ec2 = kk2.indexOf('mindgarden-v162') >= 0 ? 'mindgarden-v162' : (kk2.indexOf('mindgarden-v162') >= 0 ? 'mindgarden-v162' : '');
+        var __ec2 = kk2.indexOf('mindgarden-v162') >= 0 ? 'mindgarden-v162' : (kk2.indexOf('mindgarden-v161') >= 0 ? 'mindgarden-v161' : '');
         if (__ec2 && navigator.serviceWorker.controller) {
           var c = await caches.open(__ec2); var k = await c.keys();
           if (k.some(function (r) { return /\/Clear\/index\.html$/.test(r.url) && r.url.indexOf('?') < 0; })) return true;
@@ -1019,7 +1019,7 @@
     var cached = false;
     try {
       var ks = await caches.keys();
-      var __lc = ks.indexOf('mindgarden-v162') >= 0 ? 'mindgarden-v162' : (ks.indexOf('mindgarden-v162') >= 0 ? 'mindgarden-v162' : '');
+      var __lc = ks.indexOf('mindgarden-v162') >= 0 ? 'mindgarden-v162' : (ks.indexOf('mindgarden-v161') >= 0 ? 'mindgarden-v161' : '');
       if (__lc && navigator.serviceWorker && navigator.serviceWorker.controller) {
         var cc = await caches.open(__lc); var kk = await cc.keys();
         cached = kk.some(function (r) { return /\/Clear\/index\.html$/.test(r.url) && r.url.indexOf('?') < 0; });
@@ -1115,7 +1115,7 @@
     for (var i = 0; i < L8.length; i++) {
       var u = './i18n/' + L8[i] + '.js?v=159';
       for (var k = 0; k < 5; k++) {
-        try { var __ks = await caches.keys(); var __nm = __ks.indexOf('mindgarden-v162') >= 0 ? 'mindgarden-v162' : (__ks.indexOf('mindgarden-v162') >= 0 ? 'mindgarden-v162' : ''); if (__nm) { var __cc = await caches.open(__nm); var __hit = await __cc.match(u); if (__hit && __hit.ok) { done++; break; } } } catch (ec) {}
+        try { var __ks = await caches.keys(); var __nm = __ks.indexOf('mindgarden-v162') >= 0 ? 'mindgarden-v162' : (__ks.indexOf('mindgarden-v161') >= 0 ? 'mindgarden-v161' : ''); if (__nm) { var __cc = await caches.open(__nm); var __hit = await __cc.match(u); if (__hit && __hit.ok) { done++; break; } } } catch (ec) {}
         try { var r = await fetch(u, { cache: 'no-store' }); if (r && r.ok) { done++; break; } } catch (e) {}
         await sleep(1000);
       }
@@ -12645,7 +12645,7 @@
           if (miss.length) gbad.push('missing words=' + miss.join(','));
           for (var b = 0; b < gr.items.length; b++) {
             var c = gr.items[b];
-            if (!widest || c.sw > widest.sw) widest = c;
+            if (!widest || c.txtW > widest.txtW) widest = c;
             if (!c.inCol) gbad.push('"' + c.txt + '" off-column ' + c.r.l + '..' + c.r.r);
             if (c.sw > c.cw + 1) gbad.push('"' + c.txt + '" sw' + c.sw + '/cw' + c.cw);
             if (c.sh > c.ch + 1) gbad.push('"' + c.txt + '" sh' + c.sh + '/ch' + c.ch);
@@ -12656,11 +12656,11 @@
           if (gr.clipped.length) gbad.push('clip=' + gr.clipped.slice(0, 4).join(' | '));
           if (gr.off.length) gbad.push('off=' + gr.off.slice(0, 4).join(' | '));
         }
-        ck(tg + 'grid: 20/20 words fit their cells (fs ' + (widest && widest.fs) + 'px · widest "' + (widest && widest.txt) + '" sw/cw ' + (widest ? widest.sw + '/' + widest.cw : '') + ' · lines ' + (widest && widest.tr && widest.tr.lines) + ')',
+        ck(tg + 'grid: 20/20 words fit their cells (fs ' + (widest && widest.fs) + 'px · widest "' + (widest && widest.txt) + '" txt ' + (widest && widest.txtW) + 'px in cell sw/cw ' + (widest ? widest.sw + '/' + widest.cw : '') + ' · lines ' + (widest && widest.tr && widest.tr.lines) + ')',
           gbad.length === 0, gbad.slice(0, 6).join(' | ').slice(0, 600));
         ck(tg + 'no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
         window.QA.data.runs.push({ cfg: cfg, lang: lang, studyOk: sbad.length === 0, gridOk: gbad.length === 0,
-          widest: widest ? { t: widest.txt, fs: widest.fs, sw: widest.sw, cw: widest.cw, lines: widest.tr && widest.tr.lines } : null,
+          widest: widest ? { t: widest.txt, fs: widest.fs, sw: widest.sw, cw: widest.cw, txtW: widest.txtW, lines: widest.tr && widest.tr.lines } : null,
           cellW: gr && gr.items[0] ? gr.items[0].r.w : 0 });
         totalRuns++;
         if (sbad.length || gbad.length) { totalBad++; worstAll.push(cfg + ' ' + lang); }
@@ -12689,7 +12689,7 @@
       var t0 = Date.now();
       while (Date.now() - t0 < 90000) {
         var ks = []; try { ks = await caches.keys(); } catch (e) {}
-        var __cnA = ks.indexOf('mindgarden-v162') >= 0 ? 'mindgarden-v162' : (ks.indexOf('mindgarden-v162') >= 0 ? 'mindgarden-v162' : '');
+        var __cnA = ks.indexOf('mindgarden-v162') >= 0 ? 'mindgarden-v162' : (ks.indexOf('mindgarden-v161') >= 0 ? 'mindgarden-v161' : '');
         var hasC = !!__cnA;
         var n = 0, okIdx = false;
         if (hasC) {
