@@ -14657,7 +14657,7 @@ function v163CtScan(sel, optsJson) {
       var cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden') continue;
       var r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
-      var ls = v167TextLines(el);
+      var ls = window.__v167textlines(el);
       if (!ls.length) continue;
       n++;
       var txt = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 26);
@@ -14768,7 +14768,7 @@ function v163CtScan(sel, optsJson) {
       goH: gr ? Math.round(gr.height) : 0, goHRaw: gr ? Math.round(gr.height) : 0,
       skipH: sr ? Math.round(sr.height) : 0,
       goW: gr ? Math.round(gr.width) : 0, skipW: sr ? Math.round(sr.width) : 0,
-      goLines: go ? v167TextLines(go).length : 0, skipLines: sk ? v167TextLines(sk).length : 0,
+      goLines: go ? window.__v167textlines(go).length : 0, skipLines: sk ? window.__v167textlines(sk).length : 0,
       overlap: !!(gr && sr && !(gr.bottom <= sr.top + 0.5 || sr.bottom <= gr.top + 0.5)),
       parts: parts
     });
