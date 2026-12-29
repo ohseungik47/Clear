@@ -5932,6 +5932,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         flex 0 0 auto로 라벨 전체 표시 (제목은 fitGsTitle이 맞춤)
      ④ ≤330px 삼중 순위표 내 순위 바(.lb-myrank-in): de '⚔️ Herausforderung' 버튼이 한 줄에 남아 글자 칸이
         눌려 바 높이 317px·화면 밖으로 잘리던 것 → 버튼을 아래 줄 전체 폭으로 내림
+     ⑤ ≤340px 일반 모드(320×568 라이트): ru '← Список игр' 뒤로가기가 말줄임되고 색깔 맞추기 'красный'·'Зелёный'이
+        5px 넘치던 것 → 뒤로가기 flex 0 0 auto·답 버튼 여백 4px·간격 4px·15.5px 글자 (360×640·삼중 규칙은 그대로)
      ===================================================================== */
   @media (min-width: 760px) {
     .gs-title { line-height: 1.45; }
@@ -5941,6 +5943,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html.easy-mode .gscreen .stbtns.cols2 .game-btn.swbtn, html.fs-large .gscreen .stbtns.cols2 .game-btn.swbtn { padding: 12px 6px !important; gap: 6px; font-size: 16px; }
     html.easy-mode .gscreen .stbtns.cols2 .color-dot, html.fs-large .gscreen .stbtns.cols2 .color-dot { width: 14px; height: 14px; }
     html.easy-mode .gs-back, html.fs-large .gs-back { flex: 0 0 auto; }
+  }
+  @media (max-width: 340px) {
+    html:not(.easy-mode):not(.fs-large) .gs-back { flex: 0 0 auto; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .stbtns.cols2 .game-btn.swbtn { padding: 12px 4px; gap: 4px; font-size: 15.5px; }
   }
   @media (max-width: 330px) {
     html.easy-mode .lb-myrank-in, html.fs-large .lb-myrank-in { flex-wrap: wrap; row-gap: 6px; }
