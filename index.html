@@ -5787,7 +5787,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .set-row .tsel button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 8px 4px; font-size: 14px; line-height: 1.2; }
   .set-sec { margin-top: 2px; }
   .set-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .set-2col .sheet-btn { margin: 0; padding: 12px 8px; font-size: 14px; line-height: 1.25; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+  .set-2col .sheet-btn { margin: 0; padding: 12px 8px; font-size: 13.5px; line-height: 1.25; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; word-break: keep-all; overflow-wrap: normal; }
   .set-2col .sheet-btn .ci { flex: none; }
   #settings #sfxBtn { margin-bottom: 8px; }
   #settings #hcBtn.set-mini { width: auto; margin: 0 0 10px; padding: 8px 12px; min-height: 44px; background: transparent; color: var(--ink); border: 1.5px solid var(--line); font-size: 13px; font-weight: 700; text-align: left; }
@@ -5834,6 +5834,12 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .ch-go:hover { box-shadow: none !important; transform: none !important; }
   .ch-vs-win, .ch-vs-tie, .ch-vs-loss { background: var(--surface) !important; }
   .ch-vs-badge { background: var(--pine) !important; }
+
+  /* 단어 5단계(20칸) 1280×800 노트북에서 확인 버튼이 화면 아래로 6px 잘리던 것 — 칸 세로 간격 10→8px · 버튼 위 여백 12→8px (게임 로직 무변경) */
+  @media (min-width: 760px) and (max-height: 860px) {
+    #wGrid { row-gap: 8px !important; }
+    #wGrid + .game-footer { margin-top: 8px !important; }
+  }
 
   /* ---------- ③ AA 대비 보완 ---------- */
   .mc { background: color-mix(in srgb, var(--exercise) min(var(--s, 0%), 35%), var(--surface)) !important; }
