@@ -12978,7 +12978,7 @@ function v163StyleScan(sel) {
 
     function prep(W) {
       W.eval("lbIsConfigured = function(){ return false; }; readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; wordsStudyMs = function () { return 40; }; digitsStudyMs = function () { return 40; };");
-      W.eval('window.__v163style = ' + v163StyleScanFn.toString() + ';');
+      W.eval('window.__v163style = ' + v163StyleScan.toString() + ';');
       W.eval('window.__v163geom = ' + v163GeomScan.toString() + ';');
       W.eval('window.__v163btns = ' + v163BtnScan.toString() + ';');
       W.eval('window.__ct154 = ' + ct154ScanFn.toString() + ';');
@@ -13217,7 +13217,7 @@ function v163StyleScan(sel) {
                 var DW = await v154LoadDocSrc(f, dsrc, dlg, dwid, dhgt);
                 await sleep(140);
                 var dd = DW.document;
-                DW.eval('window.__v163style = ' + v163StyleScanFn.toString() + ';');
+                DW.eval('window.__v163style = ' + v163StyleScan.toString() + ';');
                 DW.eval('window.__v163geom = ' + v163GeomScan.toString() + ';');
                 DW.eval('window.__ct154 = ' + ct154ScanFn.toString() + ';');
                 await snap(DW, dd, 'doc:' + D.name + ' ' + dmode + ' ' + dwid + ' ' + dlg, 'body');
