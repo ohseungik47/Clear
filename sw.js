@@ -517,4 +517,4 @@ self.addEventListener('fetch', (event) => {
     })());
   }
 });
-// v164(작업 중): 최종 배포 문구는 release_v164.py가 갱신
+// v164: 최종 배포 — mindgarden-v164 캐시에 설정 2차 다듬기(백업 2버튼 1줄 대칭·효과음/고대비 2열) · 미점검 화면(온보딩 lg63·ob63 · 도전장 결과) 잔여 야광 마감 · about/privacy 링크 미니앱 대비 최종 index.html을 새로 담아요 (사전 ?v=164 이관) · QA 하네스 제거 최종본
