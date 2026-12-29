@@ -5683,6 +5683,24 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   /* ---------- 11) 시트 · 설정 ---------- */
   .sheet-head { background: var(--bg) !important; }
   .sheet-btn.goal-ics, #icsBtn.sheet-btn.goal-ics { background: #0F4C3A !important; color: #FFFFFF !important; box-shadow: none !important; }
+  /* =====================================================================
+     v162 · 단어 기억 칸 넘침 근본 수정 — 'Regenschirm' 세로 넘침 0
+     (v160 hub154에서 1회 걸린 간헐 버그: 768px 라이트 단어 기억 답 칸은 4열·22px 칸(내용 폭 ~137px)인데
+      독일어 최장 낱말 'Regenschirm'이 145px이라 8px 넘쳐 overflow:hidden에 잘렸어요 — sw157/cw149)
+     칸 안에서 long word를 자연스럽게 줄바꿈: 먼저 언어별 하이픈(hyphens: auto — de 'Regen-/schirm')을 쓰고,
+     하이픈 사전이 없는 환경에서도 overflow-wrap: anywhere 로 안에 들어오게 해요.
+     모든 폭·라이트/다크·확대 모드(≤360×640 삼중의 white-space: nowrap 포함)에서 동일하게 적용.
+     학습 카드(.word-show)·아주 긴 낱말도 같은 안전 규칙을 적용하고, 글자 크기·색·기능은 그대로예요. */
+  .gscreen .wcell {
+    overflow-wrap: anywhere;
+    word-break: normal;
+    hyphens: auto;
+    -webkit-hyphens: auto;
+    line-height: 1.15;
+  }
+  html.easy-mode .gscreen .wcell, html.fs-large .gscreen .wcell { white-space: normal; }
+  .word-show { max-width: 100%; }
+  .word-show span { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
