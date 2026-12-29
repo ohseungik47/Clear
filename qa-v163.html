@@ -12807,6 +12807,268 @@ function v163StyleScan(sel) {
     return JSON.stringify({ n: all.length, gradBg: gradBg, coloredSh: coloredSh, textSh: textSh, dropF: dropF, blurF: blurF, backdrop: backdrop, svgGrad: svgGrad, glossInset: glossInset });
   }
 
+function v163CtScan(sel, optsJson) {
+    var opts = {}; try { opts = JSON.parse(optsJson || '{}'); } catch (e) {}
+    var win = window, doc = document;
+    function cl(v) { return v < 0 ? 0 : (v > 255 ? 255 : v); }
+    function parseCol(str) {
+      if (!str) return null;
+      str = String(str).trim();
+      var m;
+      if ((m = str.match(/^rgba?\(([^)]+)\)$/i))) {
+        var p = m[1].split(/[\s,\/]+/).filter(function (x) { return x !== ''; });
+        var a = p.length > 3 ? parseFloat(p[3]) : 1;
+        if (p.length < 3) return null;
+        return { r: parseFloat(p[0]), g: parseFloat(p[1]), b: parseFloat(p[2]), a: isNaN(a) ? 1 : a };
+      }
+      if ((m = str.match(/^color\(\s*srgb\s+([^)]+)\)$/i))) {
+        var q = m[1].split(/[\s\/]+/).filter(function (x) { return x !== ''; });
+        var a2 = q.length > 3 ? parseFloat(q[3]) : 1;
+        return { r: cl(parseFloat(q[0]) * 255), g: cl(parseFloat(q[1]) * 255), b: cl(parseFloat(q[2]) * 255), a: isNaN(a2) ? 1 : a2 };
+      }
+      if ((m = str.match(/^color\(\s*display-p3\s+([^)]+)\)$/i))) {
+        var q2 = m[1].split(/[\s\/]+/).filter(function (x) { return x !== ''; });
+        var a3 = q2.length > 3 ? parseFloat(q2[3]) : 1;
+        function lin(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+        function gam(c) { return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; }
+        var R = lin(parseFloat(q2[0])), G = lin(parseFloat(q2[1])), B = lin(parseFloat(q2[2]));
+        return { r: cl(gam(1.2249 * R - 0.2247 * G) * 255), g: cl(gam(-0.0420 * R + 1.0419 * G) * 255), b: cl(gam(-0.0197 * R - 0.0786 * G + 1.0979 * B) * 255), a: isNaN(a3) ? 1 : a3 };
+      }
+      // v154: Chrome serialises some color-mix()/CSS Color 4 values as oklab()/oklch()/lab()/color(srgb-linear …) — convert to sRGB
+      if ((m = str.match(/^(oklab|oklch|lab|lch)\(([^)]+)\)$/i))) {
+        var kind = m[1].toLowerCase();
+        var parts = m[2].split(/[\s\/]+/).filter(function (x) { return x !== ''; });
+        var al = parts.length > 3 ? parseFloat(parts[3]) : 1;
+        if (parts.length > 3 && /%$/.test(parts[3])) al = parseFloat(parts[3]) / 100;
+        function pn(x) { return /%$/.test(x) ? parseFloat(x) / 100 : parseFloat(x); }
+        function ang(x) { if (/deg$/.test(x)) return parseFloat(x); if (/rad$/.test(x)) return parseFloat(x) * 180 / Math.PI; if (/turn$/.test(x)) return parseFloat(x) * 360; if (/grad$/.test(x)) return parseFloat(x) * 0.9; return parseFloat(x); }
+        function lin2(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+        function gam2(c) { return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; }
+        var L0, a0, b0;
+        if (kind === 'oklab') { L0 = pn(parts[0]); a0 = parseFloat(parts[1]); b0 = parseFloat(parts[2]); }
+        else if (kind === 'oklch') { L0 = pn(parts[0]); var c0 = parseFloat(parts[1]), h0 = ang(parts[2]) * Math.PI / 180; a0 = c0 * Math.cos(h0); b0 = c0 * Math.sin(h0); }
+        else if (kind === 'lab') {
+          // CIE Lab (D50) → sRGB: Lab → XYZ(D50) → Bradford D50→D65 → linear sRGB
+          var LL = pn(parts[0]) * 100, aa = parseFloat(parts[1]), bb = parseFloat(parts[2]);
+          var fy = (LL + 16) / 116, fx = fy + aa / 500, fz = fy - bb / 200;
+          var e = 216 / 24389, k = 24389 / 27;
+          function finv(t) { var t3 = t * t * t; return t3 > e ? t3 : (116 * t - 16) / k; }
+          var X = 0.96422 * (fx * fx * fx > e ? fx * fx * fx : (116 * fx - 16) / k), Y = 1.0 * (LL > k * e ? Math.pow((LL + 16) / 116, 3) : LL / k), Z = 0.82521 * (fz * fz * fz > e ? fz * fz * fz : (116 * fz - 16) / k);
+          var Xd = X * 0.9555766 - Y * 0.0230393 + Z * 0.0631636, Yd = -X * 0.0282895 + Y * 1.0099416 + Z * 0.0210077, Zd = X * 0.0122982 - Y * 0.0204830 + Z * 1.3299098;
+          var lr = 3.2404542 * Xd - 1.5371385 * Yd - 0.4985314 * Zd, lg = -0.9692660 * Xd + 1.8760108 * Yd + 0.0415560 * Zd, lb = 0.0556434 * Xd - 0.2040259 * Yd + 1.0572252 * Zd;
+          return { r: cl(gam2(lr) * 255), g: cl(gam2(lg) * 255), b: cl(gam2(lb) * 255), a: isNaN(al) ? 1 : al };
+        }
+        else { // lch → lab → handled above via recursion is messy; approximate by converting to Lab then reusing formula
+          var LL2 = pn(parts[0]) * 100, C2 = parseFloat(parts[1]), H2 = ang(parts[2]) * Math.PI / 180;
+          return parseCol('lab(' + (LL2 / 100 * 100) + '% ' + (C2 * Math.cos(H2)).toFixed(4) + ' ' + (C2 * Math.sin(H2)).toFixed(4) + ' / ' + (isNaN(al) ? 1 : al) + ')');
+        }
+        var l_ = L0 + 0.3963377774 * a0 + 0.2158037573 * b0;
+        var m_ = L0 - 0.1055613458 * a0 - 0.0638541728 * b0;
+        var s_ = L0 - 0.0894841775 * a0 - 1.2914855480 * b0;
+        var l3 = l_ * l_ * l_, m3 = m_ * m_ * m_, s3 = s_ * s_ * s_;
+        var rr = 4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3;
+        var gg = -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3;
+        var bb2 = -0.0041960863 * l3 - 0.7034186147 * m3 + 1.7076147010 * s3;
+        return { r: cl(gam2(rr) * 255), g: cl(gam2(gg) * 255), b: cl(gam2(bb2) * 255), a: isNaN(al) ? 1 : al };
+      }
+      if ((m = str.match(/^#([0-9a-f]{3,8})$/i))) {
+        var h = m[1];
+        if (h.length === 3 || h.length === 4) h = h.split('').map(function (c) { return c + c; }).join('');
+        var a4 = h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1;
+        return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16), a: a4 };
+      }
+      return null;
+    }
+    function over(src, dst) {
+      var a = src.a == null ? 1 : src.a;
+      return { r: src.r * a + dst.r * (1 - a), g: src.g * a + dst.g * (1 - a), b: src.b * a + dst.b * (1 - a), a: 1 };
+    }
+    function lum(c) {
+      function f(v) { v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+      return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+    }
+    function ratio(a, b) { var l1 = lum(a), l2 = lum(b); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); }
+    function key(c) { return Math.round(c.r) + ',' + Math.round(c.g) + ',' + Math.round(c.b); }
+    function dedupe(arr) { var seen = {}, out = []; for (var i = 0; i < arr.length; i++) { var k = key(arr[i]); if (!seen[k]) { seen[k] = 1; out.push(arr[i]); } } return out; }
+    function layers(bi) {
+      // split a computed background-image into top-level comma layers (paren depth aware)
+      var out = [], cur = '', d = 0;
+      for (var i = 0; i < bi.length; i++) {
+        var ch = bi.charAt(i);
+        if (ch === '(') d++;
+        else if (ch === ')') d--;
+        if (ch === ',' && d === 0) { out.push(cur.trim()); cur = ''; } else cur += ch;
+      }
+      if (cur.trim()) out.push(cur.trim());
+      return out;
+    }
+    function gradColors(layer) {
+      var out = [], re = /(?:rgba?|color)\([^()]*\)/g, mm;
+      while ((mm = re.exec(layer))) { var c = parseCol(mm[0]); if (c && c.a > 0.001) out.push(c); }
+      return out;
+    }
+    function cssTag(el) {
+      var cn = el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '';
+      return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + cn;
+    }
+    function emojiOnly(t) {
+      // pictographs in the SMP (💡 🥗 🛰️ …) render as colour bitmaps and ignore `color` — not a contrast subject
+      var str = String(t).replace(/[\uFE0E\uFE0F\u200D\u20E3\u200B]/g, '').replace(/\s+/g, '');
+      if (!str) return true;
+      for (var i = 0; i < str.length; i++) { if (str.charCodeAt(i) < 0xD800) return false; }
+      return true;
+    }
+    function bgCands(el) {
+      var chain = [], cur = el;
+      while (cur && cur.nodeType === 1) { chain.push(cur); cur = cur.parentElement; }
+      chain.reverse();
+      var cands = [{ r: 255, g: 255, b: 255, a: 1 }], notes = [];
+      for (var i = 0; i < chain.length; i++) {
+        var cs = win.getComputedStyle(chain[i]);
+        var bc = parseCol(cs.backgroundColor);
+        if (bc && bc.a > 0.001) {
+          for (var j = 0; j < cands.length; j++) cands[j] = over(bc, cands[j]);
+          cands = dedupe(cands);
+        }
+        var bi = cs.backgroundImage || '';
+        if (bi && bi !== 'none') {
+          var ls = layers(bi);
+          for (var li = ls.length - 1; li >= 0; li--) { // last layer is lowest
+            var L = ls[li];
+            if (/gradient\(/.test(L)) {
+              var stops = gradColors(L);
+              if (stops.length) {
+                var next = [];
+                for (var k = 0; k < stops.length && next.length < 64; k++) {
+                  for (var j2 = 0; j2 < cands.length && next.length < 64; j2++) next.push(over(stops[k], cands[j2]));
+                }
+                cands = dedupe(next);
+              }
+            } else if (/url\(/.test(L)) notes.push('urlbg ' + cssTag(chain[i]));
+          }
+        }
+      }
+      return { cands: cands, notes: notes };
+    }
+    function visInfo(el) {
+      var r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return null;
+      if (el.closest && el.closest('.sr-only')) return null;
+      var cs = win.getComputedStyle(el);
+      if (cs.visibility === 'hidden' || cs.visibility === 'collapse') return null;
+      var op = 1, cur = el;
+      while (cur && cur.nodeType === 1) {
+        var c2 = win.getComputedStyle(cur);
+        if (c2.display === 'none') return null;
+        var o = parseFloat(c2.opacity); if (!isNaN(o)) op *= o;
+        cur = cur.parentElement;
+      }
+      if (op < 0.06) return null;
+      return { op: op, cs: cs };
+    }
+    function measure(fg, op, bg) {
+      var ea = fg.a * op, min = 99, wbg = null;
+      for (var i = 0; i < bg.cands.length; i++) {
+        var b = bg.cands[i];
+        var eff = ea >= 1 ? fg : over({ r: fg.r, g: fg.g, b: fg.b, a: ea }, b);
+        var rt = ratio(eff, b);
+        if (rt < min) { min = rt; wbg = b; }
+      }
+      var effF = ea >= 1 ? fg : over({ r: fg.r, g: fg.g, b: fg.b, a: ea }, wbg);
+      return { ratio: min, wbg: wbg, eff: effF };
+    }
+    function rgb(c) { return 'rgb(' + Math.round(c.r) + ',' + Math.round(c.g) + ',' + Math.round(c.b) + ')'; }
+    var root = typeof sel === 'string' ? doc.querySelector(sel) : sel;
+    if (!root) return JSON.stringify({ missing: true, n: 0, skipped: 0, fails: [], spec: [] });
+    var zoom = parseFloat(win.getComputedStyle(doc.body).zoom) || 1;
+    var fails = [], n = 0, skipped = 0, unparsed = 0, worst = { ratio: 99 };
+    var seen = [];
+    var walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+    var tn;
+    while ((tn = walker.nextNode())) {
+      var txt = (tn.nodeValue || '').replace(/\s+/g, ' ').trim();
+      if (!txt || emojiOnly(txt)) continue;
+      var el = tn.parentElement;
+      if (!el || seen.indexOf(el) >= 0) continue;
+      if (opts.ignoreDisabled && el.closest && el.closest('button:disabled, [disabled], [aria-disabled="true"]')) { skipped++; continue; }
+      seen.push(el);
+      var vi = visInfo(el);
+      if (!vi) { skipped++; continue; }
+      var cs = vi.cs;
+      var fg = parseCol(cs.color);
+      if (!fg) { unparsed++; skipped++; continue; } // v154: never silently skip an unparsed colour (counts as gate failure)
+      if (fg.a < 0.001) { skipped++; continue; } // transparent (e.g. background-clip:text)
+      var fs = parseFloat(cs.fontSize) || 14;
+      var fw = cs.fontWeight; fw = fw === 'bold' ? 700 : fw === 'normal' ? 400 : parseInt(fw, 10) || 400;
+      var rpx = fs * zoom;
+      var need = (rpx >= 24 || (rpx >= 18.66 && fw >= 700)) ? 3.0 : 4.5;
+      var bg = bgCands(el);
+      var m = measure(fg, vi.op, bg);
+      n++;
+      if (m.ratio < worst.ratio) worst = { ratio: Math.round(m.ratio * 100) / 100, txt: txt.slice(0, 26), el: cssTag(el), need: need };
+      if (m.ratio < need - 0.005) {
+        fails.push({
+          t: txt.slice(0, 30), el: cssTag(el), p: el.parentElement ? cssTag(el.parentElement) : '',
+          r: Math.round(m.ratio * 100) / 100, need: need, px: Math.round(fs * 10) / 10, z: Math.round(zoom * 100) / 100, rpx: Math.round(rpx * 10) / 10, fw: fw,
+          fg: rgb(fg) + (fg.a < 1 ? '/' + Math.round(fg.a * 100) / 100 : '') + (vi.op < 1 ? 'o' + Math.round(vi.op * 100) / 100 : ''),
+          eff: rgb(m.eff), bg: rgb(m.wbg), nbg: bg.cands.length, note: bg.notes.slice(0, 2).join(';')
+        });
+      }
+    }
+    // form fields: value text (color) and ::placeholder colour over the field background
+    var flds = root.querySelectorAll ? root.querySelectorAll('input, textarea') : [];
+    for (var fi = 0; fi < flds.length; fi++) {
+      var fe = flds[fi];
+      if (fe.tagName === 'INPUT') {
+        var ityp = String(fe.type || 'text').toLowerCase();
+        if (['text', 'search', 'number', 'email', 'tel', 'url', 'password'].indexOf(ityp) < 0) { skipped++; continue; } // checkbox/radio/range render native UI, not `color` text
+      }
+      var fvi = visInfo(fe);
+      if (!fvi) { skipped++; continue; }
+      var fcs = fvi.cs;
+      var fbg = bgCands(fe);
+      var vfg = parseCol(fcs.color), texts = [];
+      if (fcs.webkitTextFillColor && parseCol(fcs.webkitTextFillColor) && parseCol(fcs.webkitTextFillColor).a < 0.001) vfg = null;
+      var val = String(fe.value == null ? '' : fe.value);
+      if (vfg && val.length > 0) texts.push({ t: 'val:' + val.slice(0, 20), fg: vfg });
+      if (fe.getAttribute && fe.getAttribute('placeholder')) {
+        var phs = win.getComputedStyle(fe, '::placeholder');
+        var ph = parseCol(phs.color);
+        if (ph && ph.a > 0.001) texts.push({ t: 'ph:' + fe.getAttribute('placeholder').slice(0, 20), fg: ph });
+      }
+      for (var ti = 0; ti < texts.length; ti++) {
+        var ff = parseFloat(fcs.fontSize) || 14, fw2 = parseInt(fcs.fontWeight, 10) || 400, rpx2 = ff * zoom;
+        var need2 = (rpx2 >= 24 || (rpx2 >= 18.66 && fw2 >= 700)) ? 3.0 : 4.5;
+        var mm = measure(texts[ti].fg, fvi.op, fbg);
+        n++;
+        if (mm.ratio < worst.ratio) worst = { ratio: Math.round(mm.ratio * 100) / 100, txt: texts[ti].t, el: cssTag(fe), need: need2 };
+        if (mm.ratio < need2 - 0.005) fails.push({ t: texts[ti].t, el: cssTag(fe), p: fe.parentElement ? cssTag(fe.parentElement) : '', r: Math.round(mm.ratio * 100) / 100, need: need2, px: Math.round(ff * 10) / 10, z: Math.round(zoom * 100) / 100, rpx: Math.round(rpx2 * 10) / 10, fw: fw2, fg: rgb(texts[ti].fg), eff: rgb(mm.eff), bg: rgb(mm.wbg), nbg: fbg.cands.length, note: fbg.notes.slice(0, 2).join(';') });
+      }
+    }
+    // named elements (opts.spec: [{sel, name}]) → their ratio regardless of pass/fail
+    var spec = [];
+    if (opts.spec && root.querySelectorAll) {
+      for (var si = 0; si < opts.spec.length; si++) {
+        var sp = opts.spec[si];
+        var els = [];
+        if (root.matches && root.matches(sp.sel)) els.push(root);
+        var qels = root.querySelectorAll(sp.sel);
+        for (var qe = 0; qe < qels.length && els.length < 4; qe++) els.push(qels[qe]);
+        for (var ei = 0; ei < els.length && ei < 4; ei++) {
+          var se = els[ei];
+          var svi = visInfo(se);
+          if (!svi) { spec.push({ name: sp.name || sp.sel, skip: 'vis', rect: (function () { var rr = se.getBoundingClientRect(); return Math.round(rr.width) + 'x' + Math.round(rr.height); })(), opa: (function () { var o = 1, c = se; while (c && c.nodeType === 1) { var q = parseFloat(win.getComputedStyle(c).opacity); if (!isNaN(q)) o *= q; c = c.parentElement; } return Math.round(o * 100) / 100; })() }); continue; }
+          var sfg = parseCol(svi.cs.color); if (!sfg) { unparsed++; spec.push({ name: sp.name || sp.sel, skip: 'fg', raw: String(svi.cs.color).slice(0, 80) }); continue; }
+          var sfs = parseFloat(svi.cs.fontSize) || 14, sfw = parseInt(svi.cs.fontWeight, 10) || 400, srpx = sfs * zoom;
+          var sneed = (srpx >= 24 || (srpx >= 18.66 && sfw >= 700)) ? 3.0 : 4.5;
+          var sbg = bgCands(se);
+          var sm = measure(sfg, svi.op, sbg);
+          spec.push({ name: sp.name || sp.sel, t: (se.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 26), r: Math.round(sm.ratio * 100) / 100, need: sneed, fg: rgb(sfg), bg: rgb(sm.wbg), px: Math.round(sfs * 10) / 10, z: Math.round(zoom * 100) / 100 });
+        }
+      }
+    }
+    return JSON.stringify({ n: n, skipped: skipped, unparsed: unparsed, fails: fails, worst: worst, spec: spec, root: cssTag(root) });
+  }
   // ============================================================ v163: 남은 화면 전수 감사 (5탭 · 시트 · 문서 · 긴 언어 · 삼중 게임)
   //  v161audit(7화면)·v162audit(12게임)에서 빠진 나머지를 전수 점검해요.
   //  ① 5탭(exercise·diet·social·cognitive·health) × 라이트/다크 × 390×844 · 320×568 — 계산 스타일 + AA 대비 + 넘침/클립
