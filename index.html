@@ -5704,6 +5704,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     line-height: 1.15;
   }
   html.easy-mode .gscreen .wcell, html.fs-large .gscreen .wcell { white-space: normal; }
+  /* 760~819px 일반 모드: 768px 4열 칸 내용 폭 137px — 22px 'Regenschirm'(140.6px)이 한 줄에 들어오도록 20px(원 894행 4열 크기로 복귀) */
+  @media (min-width: 760px) and (max-width: 819px) {
+    html:not(.easy-mode):not(.fs-large) .gscreen .wcell { font-size: 20px !important; }
+  }
+  /* ≤340px 일반 모드: 320px 2열 칸 내용 폭 105px — 17px 'Regenschirm'(108.7px)이 들어오도록 15.5px */
+  @media (max-width: 340px) {
+    html:not(.easy-mode):not(.fs-large) .gscreen .wcell { font-size: 15.5px !important; }
+  }
   .word-show { max-width: 100%; }
   .word-show span { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; background: var(--surface) !important; }
 
