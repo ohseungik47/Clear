@@ -14386,6 +14386,8 @@ function v163CtScan(sel, optsJson) {
           var flow = J(W.eval("(function(){ var gs=document.getElementById('gameScreen'), lb=document.getElementById('lbModal'), gv=document.getElementById('gameView'); return JSON.stringify({ gsOpen: !!(gs && gs.classList.contains('open')), lbOpen: !!(lb && lb.classList.contains('open')), gvActive: !!(gv && gv.classList.contains('active')), curGame: (typeof curGame!=='undefined' ? curGame : ''), chooser: !!document.querySelector('#gameAlt .stbtns .swbtn') }); })()"));
           ck('v166 ' + cfg + ' ' + lang + ' empty:first-challenge flow — CTA opens the game screen and starts stroop (curGame=' + (flow && flow.curGame) + ' chooser=' + (flow && flow.chooser) + ')', !!flow && flow.gsOpen && !flow.lbOpen && flow.gvActive && flow.curGame === 'stroop' && flow.chooser, JSON.stringify(flow));
           await snap(W, d, cfg + ' ' + lang + ' empty:first-challenge-game', '#gameScreen');
+          var foldI = J(W.eval("(function(){ var z=parseFloat(getComputedStyle(document.body).zoom)||1; var bs=document.querySelectorAll('#gameAlt .stbtns .swbtn'); var out=[]; for(var i=0;i<bs.length;i++){ var r=bs[i].getBoundingClientRect(); out.push(Math.round(r.top/z)+'..'+Math.round(r.bottom/z)); } var w=document.querySelector('#gameAlt .stroop-word'); var wr=w?w.getBoundingClientRect():null; var b=document.querySelector('#gameScreen .gs-bar'); var br=b.getBoundingClientRect(); return JSON.stringify({ vh: innerHeight, z: z, btns: out, word: wr? Math.round(wr.top/z)+'..'+Math.round(wr.bottom/z) : '', gsbar: Math.round(br.top/z)+'..'+Math.round(br.bottom/z), h: document.querySelector('#gameScreen').scrollHeight }); })()"));
+          ck('v166 ' + cfg + ' ' + lang + ' empty:first-challenge stroop first screen (gsbar ' + (foldI && foldI.gsbar) + ' · word ' + (foldI && foldI.word) + ' · buttons ' + (foldI && foldI.btns.join(',')) + ' / vh ' + (foldI && foldI.vh) + ' · z ' + (foldI && foldI.z) + ')', true, '');
           ck('v166 ' + cfg + ' ' + lang + ' empty:first-challenge console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
           try { W.eval('clearGameTimers(); closeGames();'); } catch (e5) {}
           await sleep(260);
@@ -14558,8 +14560,9 @@ function v163CtScan(sel, optsJson) {
           await snap(W, d, cfg + ' ' + lang + ' hud:' + gid, '#gameScreen', '#gameScreen');
           var qsel = { stroop: '#gameAlt .stbtns .swbtn', digits: '#digitPad button', words: '#wGrid .wcell' }[gid];
           if (qsel) {
+            var preBtn = J(W.eval("(function(){ var el=document.querySelector(" + JSON.stringify(qsel) + "); if(!el) return 'null'; var z=parseFloat(getComputedStyle(document.body).zoom)||1; var r=el.getBoundingClientRect(); return JSON.stringify({ top: Math.round(r.top/z), bottom: Math.round(r.bottom/z), vh: innerHeight, z: z, inFirst: r.bottom/z <= innerHeight + 0.6 }); })()"));
             var btnR = v166Reach(W, qsel);
-            ck('v166hud ' + cfg + ' ' + lang + ' ' + gid + ': first play control reachable (' + qsel + ' ' + btnR.w + '×' + btnR.h + ' @' + btnR.top + '..' + btnR.bottom + ' / vh ' + btnR.vh + ')', !!btnR.ok && btnR.h >= 43 && btnR.w >= 43, JSON.stringify(btnR));
+            ck('v166hud ' + cfg + ' ' + lang + ' ' + gid + ': first play control reachable (' + qsel + ' ' + btnR.w + '×' + btnR.h + ' @' + btnR.top + '..' + btnR.bottom + ' / vh ' + btnR.vh + ' · first-screen ' + (preBtn && preBtn.inFirst) + ' pre ' + (preBtn && preBtn.top) + '..' + (preBtn && preBtn.bottom) + ')', !!btnR.ok && btnR.h >= 43 && btnR.w >= 43, JSON.stringify(btnR));
           }
           ck('v166hud ' + cfg + ' ' + lang + ' ' + gid + ': console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
           window.__qerr.length = 0;
