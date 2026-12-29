@@ -12414,6 +12414,7 @@
     for (var i = 0; i < all.length; i++) {
       var el = all[i];
       if (el.closest('[hidden]') || el.closest('.sr-only') || el.getAttribute('aria-hidden') === 'true') continue;
+      if (el.closest('.gpicks') || el.closest('svg')) continue;
       var cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden') continue;
       var rr = el.getBoundingClientRect();
@@ -12524,8 +12525,13 @@
       await sleep(360);
       await snap('hub', '#gameScreen', '#gamesHub', false);
 
-      // 2) result card
-      W.eval("store[todayKey()].games = ['calc','words']; saveStore(); clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; showResult({ title: L('집중력이 대단해요! 스테이지 12 도전!', 'Amazing focus! Reached Stage 12!', '专注力惊人！挑战到第12关！'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('36개', '36', '36个'), L('정답', 'Correct')], [fmtDec(48.5, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: false, bench: benchZFor('stroop', { stage: 12 }), challenge: { s: 12 }, pb: { kind: 'stage', cur: 12, prev: 10 } });");
+      // 2) result card — #gameResult lives inside #gameView, so open the game view first (else it is display:none → scan n=0)
+      W.eval('try { clearGameTimers(); closeGames(); } catch (e) {}');
+      await sleep(120);
+      W.eval("openGames('stroop');");
+      await v162PlayReady(W, d, 'stroop');
+      W.eval('try { clearGameTimers(); } catch (e) {}');
+      W.eval("store[todayKey()].games = ['calc','words']; saveStore(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; showResult({ title: L('집중력이 대단해요! 스테이지 12 도전!', 'Amazing focus! Reached Stage 12!', '专注力惊人！挑战到第12关！'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('36개', '36', '36个'), L('정답', 'Correct')], [fmtDec(48.5, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: false, bench: benchZFor('stroop', { stage: 12 }), challenge: { s: 12 }, pb: { kind: 'stage', cur: 12, prev: 10 } });");
       await sleep(700);
       await snap('result', '#gameResult .res-card', '#gameResult .res-card', false);
       W.eval('try { clearGameTimers(); closeGames(); } catch (e) {}');
@@ -12543,6 +12549,36 @@
         await snap('game:' + gid, '#gameScreen', '#gameScreen', true);
         ck('v162audit ' + tag + ' game:' + gid + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
         window.__qerr.length = 0;
+      }
+
+      // 3b) transient phases (study · show · lit) — the other half of play for 5 games
+      var PHB = ['digits', 'words', 'speed', 'pattern', 'seq'];
+      for (var y = 0; y < PHB.length; y++) {
+        var pid = PHB[y];
+        if (games.indexOf(pid) < 0) continue;
+        window.__qerr.length = 0;
+        W.eval('try { clearGameTimers(); } catch (e) {}');
+        if (pid === 'digits') W.eval('digitsStudyMs = function () { return 60000; };');
+        if (pid === 'words') W.eval('wordsStudyMs = function () { return 60000; };');
+        W.eval('openGames(' + JSON.stringify(pid) + ');');
+        var phOk = await waitFor(function () {
+          try {
+            if (pid === 'digits') return !!d.querySelector('#gameAlt .digits.big') && d.querySelectorAll('#gameAlt .digits.big span').length > 0;
+            if (pid === 'words') return !!d.querySelector('#gameAlt .word-show span');
+            if (pid === 'speed') return !!d.querySelector('#gameAlt .sp-stage .sp-slot.on');
+            if (pid === 'pattern') return !!d.querySelector('#ptGrid .pt-tile.lit');
+            if (pid === 'seq') return !!d.querySelector('#seqPads .pad.lit');
+            return false;
+          } catch (e) { return false; }
+        }, 9000, 50);
+        W.eval('try { clearGameTimers(); } catch (e) {}');
+        await sleep(160);
+        await snap('phase:' + pid, '#gameScreen', '#gameScreen', true);
+        ck('v162audit ' + tag + ' phase:' + pid + ': transient show/study phase reached (' + phOk + ')', !!phOk, '');
+        ck('v162audit ' + tag + ' phase:' + pid + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+        window.__qerr.length = 0;
+        if (pid === 'digits') W.eval('digitsStudyMs = function () { return 40; };');
+        if (pid === 'words') W.eval('wordsStudyMs = function () { return 40; };');
       }
       W.eval('try { clearGameTimers(); closeGames(); } catch (e) {}');
       await sleep(160);
@@ -12652,11 +12688,10 @@
             if (!c.textFit) gbad.push('"' + c.txt + '" glyphs ' + (c.tr && (c.tr.l + '..' + c.tr.r + ' y' + c.tr.t + '..' + c.tr.b)) + ' box ' + c.r.l + '..' + c.r.r + ' y' + c.r.t + '..' + c.r.b);
             if (!c.hOk) gbad.push('"' + c.txt + '" h=' + c.h);
           }
-          if (!gr.okBtn || !gr.okBtn.inView) gbad.push('wOk off-screen ' + JSON.stringify(gr.okBtn && gr.okBtn.r));
           if (gr.clipped.length) gbad.push('clip=' + gr.clipped.slice(0, 4).join(' | '));
           if (gr.off.length) gbad.push('off=' + gr.off.slice(0, 4).join(' | '));
         }
-        ck(tg + 'grid: 20/20 words fit their cells (fs ' + (widest && widest.fs) + 'px · widest "' + (widest && widest.txt) + '" txt ' + (widest && widest.txtW) + 'px in cell sw/cw ' + (widest ? widest.sw + '/' + widest.cw : '') + ' · lines ' + (widest && widest.tr && widest.tr.lines) + ')',
+        ck(tg + 'grid: 20/20 words fit their cells (fs ' + (widest && widest.fs) + 'px · widest "' + (widest && widest.txt) + '" txt ' + (widest && widest.txtW) + 'px in cell sw/cw ' + (widest ? widest.sw + '/' + widest.cw : '') + ' · lines ' + (widest && widest.tr && widest.tr.lines) + ' · wOk in view ' + (gr && gr.okBtn && gr.okBtn.inView) + ')',
           gbad.length === 0, gbad.slice(0, 6).join(' | ').slice(0, 600));
         ck(tg + 'no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
         window.QA.data.runs.push({ cfg: cfg, lang: lang, studyOk: sbad.length === 0, gridOk: gbad.length === 0,

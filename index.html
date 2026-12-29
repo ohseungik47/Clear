@@ -5684,13 +5684,18 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .sheet-head { background: var(--bg) !important; }
   .sheet-btn.goal-ics, #icsBtn.sheet-btn.goal-ics { background: #0F4C3A !important; color: #FFFFFF !important; box-shadow: none !important; }
   /* =====================================================================
-     v162 · 단어 기억 칸 넘침 근본 수정 — 'Regenschirm' 세로 넘침 0
-     (v160 hub154에서 1회 걸린 간헐 버그: 768px 라이트 단어 기억 답 칸은 4열·22px 칸(내용 폭 ~137px)인데
-      독일어 최장 낱말 'Regenschirm'이 145px이라 8px 넘쳐 overflow:hidden에 잘렸어요 — sw157/cw149)
-     칸 안에서 long word를 자연스럽게 줄바꿈: 먼저 언어별 하이픈(hyphens: auto — de 'Regen-/schirm')을 쓰고,
-     하이픈 사전이 없는 환경에서도 overflow-wrap: anywhere 로 안에 들어오게 해요.
-     모든 폭·라이트/다크·확대 모드(≤360×640 삼중의 white-space: nowrap 포함)에서 동일하게 적용.
-     학습 카드(.word-show)·아주 긴 낱말도 같은 안전 규칙을 적용하고, 글자 크기·색·기능은 그대로예요. */
+     v162 · 단어 기억 칸 넘침 근본 수정 + 12게임 플레이 화면 잔여 야광·글로우 마감
+     ① 단어 기억(v160 hub154에서 1회 걸린 간헐 버그): 768px 라이트 답 칸(4열·22px, 내용 폭 ~137px)에서
+        독일어 최장 낱말 'Regenschirm'이 145px이라 8px 넘쳐 overflow:hidden에 잘렸어요(sw157/cw149).
+        칸 안에서 자연스럽게 줄바꿈 — 언어별 하이픈(hyphens:auto, de 'Regen-/schirm') 우선, 하이픈 사전이 없어도
+        overflow-wrap:anywhere 로 들어오게. 모든 폭·라이트/다크·확대 모드(≤360×640 삼중 nowrap 포함) 공통.
+        학습 카드(.word-show)도 같은 안전 규칙. 글자 크기·색·기능은 그대로.
+     ② 12게임 실제 플레이 화면에서 v161audit(7개 화면)가 보지 못한 잔여 그라디언트·글로우·광택 제거:
+        짝 맞추기 카드 면(.mcard-back·.mcard-front·로고 후광), 숫자 기억 입력 포커스 링(그림자→외곽선)·숫자 원판,
+        순서 기억 패드(.pad 그라디언트·광·아이콘 그림자), 처리속도 모양 버튼·점(.sp-shape-btn·.sp-slot·.sp-center),
+        N-백 칸(.nb-tile), 패턴 칸(.pt-tile) — 모두 단색 면 + 1px 선, 색 번짐 그림자·글로우 없음.
+        기억력 카드 그림·로고 이미지(SVG 아트)는 유지.
+     ===================================================================== */
   .gscreen .wcell {
     overflow-wrap: anywhere;
     word-break: normal;
@@ -5700,7 +5705,57 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   }
   html.easy-mode .gscreen .wcell, html.fs-large .gscreen .wcell { white-space: normal; }
   .word-show { max-width: 100%; }
-  .word-show span { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
+  .word-show span { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; background: var(--surface) !important; }
+
+  /* ②-1 짝 맞추기(기억력) 카드 — 카드 면·로고 후광을 단색으로 (그림 아트는 유지) */
+  .mcard-back { background: #14332C !important; box-shadow: none !important; }
+  .mcard-back::before { display: none !important; }
+  .cb-logo { box-shadow: none !important; }
+  .mcard-front { background: var(--tint, #EFF3E8) !important; box-shadow: none !important; }
+  .mcard.matched .mcard-front { background: color-mix(in srgb, var(--accent) 16%, var(--tint, #EFF3E8)) !important; }
+  :root[data-theme="dark"] .mcard-front { background: color-mix(in srgb, var(--tint, #2DD4BF) 14%, #1B262C) !important; }
+  :root[data-theme="dark"] .mcard.matched .mcard-front { background: color-mix(in srgb, var(--accent) 22%, #1B262C) !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .mcard-front { background: color-mix(in srgb, var(--tint, #2DD4BF) 14%, #1B262C) !important; }
+    :root:not([data-theme="light"]) .mcard.matched .mcard-front { background: color-mix(in srgb, var(--accent) 22%, #1B262C) !important; }
+  }
+
+  /* ②-2 숫자 기억 — 입력 포커스 링은 그림자 대신 외곽선, 숫자 원판·링 광 제거 */
+  .dr-fg { filter: none !important; }
+  .digit-stage::before { background: var(--surface) !important; box-shadow: none !important; }
+  .digit-input:focus { outline: 2px solid var(--accent) !important; outline-offset: 2px; box-shadow: inset 0 2px 4px rgba(0,0,0,.05) !important; }
+  .digit-row.ok .digit-input { box-shadow: none !important; }
+
+  /* ②-3 순서 기억 패드 — 단색 c1, 광택 오버레이·광·아이콘 그림자 제거 */
+  .pad { background: var(--c1) !important; box-shadow: none !important; }
+  .pad::before { display: none !important; }
+  .pad.lit { box-shadow: 0 0 0 4px var(--ink) !important; }
+  .pad svg { filter: none !important; }
+
+  /* ②-4 처리속도·주변 시야 — 모양 버튼·점·중앙원 */
+  .sp-shape-btn { background: var(--surface) !important; box-shadow: none !important; }
+  .sp-shape-btn svg { filter: none !important; }
+  .sp-shape-btn.ok { background: color-mix(in srgb, #4FAE6A 16%, var(--surface)) !important; box-shadow: none !important; }
+  .sp-shape-btn.bad { background: color-mix(in srgb, var(--social) 12%, var(--surface)) !important; box-shadow: none !important; }
+  .sp-ring.flash .sp-slot.on { background: #F2C14E !important; box-shadow: none !important; }
+  .sp-slot.ok { background: #4FAE6A !important; box-shadow: none !important; }
+  .sp-slot.reveal { animation: none !important; box-shadow: none !important; }
+  .sp-center { background: var(--surface) !important; box-shadow: none !important; }
+  .sp-center svg { filter: none !important; }
+  .sp-center.win, .sp-center.lose { box-shadow: none !important; }
+
+  /* ②-5 N-백 칸 — 단색 면, 켜진 칸은 단색 accent */
+  .nb-tile { background: var(--surface) !important; box-shadow: none !important; }
+  .nb-tile.on { background: var(--accent) !important; box-shadow: none !important; }
+  .nb-tile.on::after { box-shadow: none !important; }
+  .nb-tile.ok { background: color-mix(in srgb, #10B981 14%, var(--surface)) !important; box-shadow: none !important; }
+  .nb-tile.bad { box-shadow: none !important; }
+  .nb-answers .game-btn.ok, .nb-answers .game-btn.bad { box-shadow: none !important; }
+
+  /* ②-6 패턴 기억 칸 — 단색 면, 빛난/맞힌 칸은 단색 accent */
+  .pt-tile { background: var(--surface) !important; box-shadow: none !important; }
+  .pt-tile.lit, .pt-tile.hit { background: var(--accent) !important; box-shadow: none !important; }
+  .pt-tile.miss { box-shadow: none !important; }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
