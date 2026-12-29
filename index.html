@@ -5922,6 +5922,31 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   @media (max-width: 340px) {
     .gs-back { padding: 7px 6px; }
   }
+  /* =====================================================================
+     v166 · 삼중 확대(다크+쉬움+큰글자) · 태블릿/데스크톱 엣지 감사 마감
+     ① 태블릿·데스크톱(≥760px) 게임 상단 제목 23px: line-height 1.32(30px)가 내림글자 상자(32px)보다 낮아
+        p·g·y 아래가 2px 잘리던 것 → 1.45 (허브·게임 공통 상단 바)
+     ② 361~480px 삼중 색깔 맞추기 답 버튼(.stbtns.cols2 .swbtn): 17px 글자(ru красный·pt Vermelho·es Amarillo)가
+        두 칸 칸폭을 넘던 것 → 여백 6px·간격 6px·14px 점·16px 글자로 압축 (≤360 규칙은 그대로)
+     ③ 361~480px 삼중 뒤로가기(.gs-back): flex 0 1 auto로 눌려 pt·fr·es '← Liste des jeux' 등이 말줄임 →
+        flex 0 0 auto로 라벨 전체 표시 (제목은 fitGsTitle이 맞춤)
+     ④ ≤330px 삼중 순위표 내 순위 바(.lb-myrank-in): de '⚔️ Herausforderung' 버튼이 한 줄에 남아 글자 칸이
+        눌려 바 높이 317px·화면 밖으로 잘리던 것 → 버튼을 아래 줄 전체 폭으로 내림
+     ===================================================================== */
+  @media (min-width: 760px) {
+    .gs-title { line-height: 1.45; }
+  }
+  @media (min-width: 361px) and (max-width: 480px) {
+    html.easy-mode .gscreen .stbtns.cols2 .game-btn, html.fs-large .gscreen .stbtns.cols2 .game-btn { padding: 12px 6px; }
+    html.easy-mode .gscreen .stbtns.cols2 .game-btn.swbtn, html.fs-large .gscreen .stbtns.cols2 .game-btn.swbtn { padding: 12px 6px !important; gap: 6px; font-size: 16px; }
+    html.easy-mode .gscreen .stbtns.cols2 .color-dot, html.fs-large .gscreen .stbtns.cols2 .color-dot { width: 14px; height: 14px; }
+    html.easy-mode .gs-back, html.fs-large .gs-back { flex: 0 0 auto; }
+  }
+  @media (max-width: 330px) {
+    html.easy-mode .lb-myrank-in, html.fs-large .lb-myrank-in { flex-wrap: wrap; row-gap: 6px; }
+    html.easy-mode .lb-myrank-txt, html.fs-large .lb-myrank-txt { flex: 1 1 80px; }
+    html.easy-mode .lb-myrank .lb-btn, html.fs-large .lb-myrank .lb-btn { margin-left: auto; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -12877,7 +12902,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('클리어 소개 · 근거 기반 뇌 건강 가이드', 'About Clear · Evidence-Based Brain Health Guide', '关于清朗 · 基于证据的脑健康指南') + '</a>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보처리방침', 'Privacy Policy') + '</a>' +
       '</div>' +
-      '<p class="sheet-p set-ver">' + L('클리어 v165', 'Clear v165') + '</p></div>';
+      '<p class="sheet-p set-ver">' + L('클리어 v166', 'Clear v166') + '</p></div>';
     document.body.appendChild(ov);
     applyLangButtons();
     applyDocLinks();
