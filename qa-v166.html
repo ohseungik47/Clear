@@ -14305,7 +14305,7 @@ function v163CtScan(sel, optsJson) {
         if (gm.clipRange.length) gbad += 'clipRange=' + gm.clipRange.join(' | ') + ' ';
         if (opts.gateSmall && gm.small.length) gbad += 'small=' + gm.small.join(' | ') + ' ';
         okG = gbad.trim() === '';
-        ck('v166 ' + tagname + ': no overflow/clip (vw ' + gm.vw + ' · z ' + gm.z + ' · n=' + gm.n + ' · off ' + gm.off.length + ' · clip ' + gm.clip.length + ' · range ' + gm.clipRange.length + ' · smallBtns ' + gm.small.length + ' · belowFold ' + gm.below.length + ')', okG, gbad.slice(0, 700));
+        ck('v166 ' + tagname + ': no overflow/clip (vw ' + gm.vw + ' · z ' + gm.z + ' · n=' + gm.n + ' · off ' + gm.off.length + ' · clip ' + gm.clip.length + ' · range ' + gm.clipRange.length + ' · smallBtns ' + gm.small.length + ' · belowFold ' + gm.below.length + ')', okG, gbad.slice(0, 700) + (gm.below && gm.below.length ? ' [below: ' + gm.below.slice(0, 6).join(' | ') + ']' : ''));
       } else ck('v166 ' + tagname + ': geometry scan ran', false, 'no result');
       var tx = J(W.eval('window.__v165text(' + JSON.stringify(rootSel) + ')'));
       var okT = !!tx && tx.nb === 0 && tx.n > 0;

@@ -322,6 +322,16 @@
     } else if (go === 'lbpop' || go === 'lbpopmine') {
       W.eval("lbIsConfigured = function(){ return true; }; fetchTop = function(){ return Promise.resolve([{nickname:'지민', game:'stroop', mode:'default', score:18, lang:'ko'}, {nickname:'Minho', game:'stroop', mode:'default', score:16, lang:'en'}, {nickname:'다나카', game:'stroop', mode:'default', score:15, lang:'ja'}, {nickname:'Lena', game:'stroop', mode:'default', score:14, lang:'de'}, {nickname:'승익', game:'stroop', mode:'default', score:12, lang:'ko'}, {nickname:'Aiko', game:'stroop', mode:'default', score:11, lang:'zh'}, {nickname:'Иван', game:'stroop', mode:'default', score:10, lang:'ru'}, {nickname:'Sofía', game:'stroop', mode:'default', score:9, lang:'es'}, {nickname:'Lucas', game:'stroop', mode:'default', score:8, lang:'pt'}, {nickname:'राहुल', game:'stroop', mode:'default', score:7, lang:'hi'}, {nickname:'Claire', game:'stroop', mode:'default', score:6, lang:'fr'}]); }; fetchMyRank = function(){ return Promise.resolve({ rank: 5, betterCount: 4, score: 12, game: 'stroop', mode: 'default', exact: true }); }; openLeaderboard('stroop', '" + (go === 'lbpopmine' ? 'mine' : 'global') + "');"); await sleep(820);
       try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e0) {}
+
+    } else if (go === 'chbanner' || go === 'chgame') {
+      W.eval("(function(){ var ch = decodeChallenge(encodeChallenge({ v:1, g:'stroop', s:14, t:48.5, n:'지민', b:20 })); activeChallenge = ch; chBannerShown = false; maybeShowChallengeBanner(); })()");
+      await sleep(620);
+      try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e0) {}
+      if (go === 'chgame') {
+        W.eval("document.getElementById('chGo').click();");
+        await waitFor(function () { return !!d.querySelector('#gameAlt .stbtns .swbtn'); }, 6000, 60);
+        await sleep(520);
+      }
     } else {
       if (g === 'words') W.eval("Math.random = function () { return 0.999999; };");
       W.eval("openGames(" + JSON.stringify(g) + ");");
