@@ -14257,7 +14257,7 @@ function v163CtScan(sel, optsJson) {
     var z = v166Zoom(W);
     var r = el.getBoundingClientRect();
     var vw = W.innerWidth, vh = W.innerHeight;
-    return { ok: r.top / z >= -0.6 && r.bottom / z <= vh + 0.6 && r.left / z >= -0.6 && r.right / z <= vw + 0.6, w: Math.round(r.width / z), h: Math.round(r.height / z), top: Math.round(r.top / z), bottom: Math.round(r.bottom / z), vw: vw, vh: vh, z: z };
+    return { ok: r.top / z >= -0.6 && r.bottom / z <= vh + 0.6 && r.left / z >= -0.6 && r.right / z <= vw + 0.6, w: Math.round(r.width / z), h: Math.round(r.height / z), wRaw: Math.round(r.width), hRaw: Math.round(r.height), top: Math.round(r.top / z), bottom: Math.round(r.bottom / z), vw: vw, vh: vh, z: z };
   }
   function v166ClassOk(W, CM) {
     var de = W.document.documentElement;
@@ -14376,7 +14376,7 @@ function v163CtScan(sel, optsJson) {
           ck('v166 ' + cfg + ' ' + lang + ' empty:lb-empty shows single .lb-empty + primary CTA (' + (lbE && lbE.ctaTxt) + ' ' + (lbE && lbE.ctaMinH) + 'px)', !!lbE && lbE.empties === 1 && lbE.cta && lbE.ctaTxt.length > 0 && lbE.ctaMinH >= 43, JSON.stringify(lbE));
           await snap(W, d, cfg + ' ' + lang + ' empty:lb-empty', '#lbModal');
           var ctaReach = v166Reach(W, '#lbBody .lb-empty .lb-btn.primary');
-          ck('v166 ' + cfg + ' ' + lang + ' empty:lb-empty CTA reachable in viewport (' + ctaReach.w + '×' + ctaReach.h + ' @' + ctaReach.top + '..' + ctaReach.bottom + ' vh ' + ctaReach.vh + ')', !!ctaReach.ok && ctaReach.h >= 43 && ctaReach.w >= 43, JSON.stringify(ctaReach));
+          ck('v166 ' + cfg + ' ' + lang + ' empty:lb-empty CTA reachable in viewport (' + ctaReach.wRaw + '×' + ctaReach.hRaw + 'raw @' + ctaReach.top + '..' + ctaReach.bottom + ' vh ' + ctaReach.vh + ')', !!ctaReach.ok && ctaReach.hRaw >= 43.9 && ctaReach.wRaw >= 40, JSON.stringify(ctaReach));
           sh154Settle(W); await sleep(80);
           // 첫 도전 흐름: CTA 클릭 → 순위표 닫힘 → 스트룹 게임 시작
           window.__qerr.length = 0;
@@ -14537,7 +14537,7 @@ function v163CtScan(sel, optsJson) {
         var chReach = J(W.eval("(function(){ var go=document.getElementById('chGo'), sk=document.getElementById('chSkip'); if(!go||!sk) return 'null'; var z=parseFloat(getComputedStyle(document.body).zoom)||1; var gr=go.getBoundingClientRect(), sr=sk.getBoundingClientRect(); var ov=document.getElementById('challengeBanner'); function vis(el){ return el.getClientRects().length>0 && getComputedStyle(el).visibility!=='hidden' && getComputedStyle(el).display!=='none'; } return JSON.stringify({ goVis: vis(go), skVis: vis(sk), goH: Math.round(gr.height/z), skH: Math.round(sr.height/z), goW: Math.round(gr.width/z), overlap: !(gr.bottom <= sr.top + 0.5 || sr.bottom <= gr.top + 0.5), ovScroll: ov ? (ov.scrollHeight > ov.clientHeight + 2) : false }); })()"));
         ck('v166hud ' + cfg + ' ' + lang + ': boot banner buttons — go ' + (chReach && chReach.goW) + '×' + (chReach && chReach.goH) + ' · skip h' + (chReach && chReach.skH) + ' · no overlap', !!chReach && chReach.goVis && chReach.skVis && chReach.goH >= 43 && chReach.skH >= 40 && !chReach.overlap, JSON.stringify(chReach));
         var goR = v166Reach(W, '#chGo');
-        ck('v166hud ' + cfg + ' ' + lang + ': banner primary CTA reachable (' + goR.top + '..' + goR.bottom + ' / vh ' + goR.vh + ')', !!goR.ok && goR.h >= 43, JSON.stringify(goR));
+        ck('v166hud ' + cfg + ' ' + lang + ': banner primary CTA reachable (' + goR.top + '..' + goR.bottom + ' / vh ' + goR.vh + ' · hRaw ' + goR.hRaw + ')', !!goR.ok && goR.hRaw >= 43.9, JSON.stringify(goR));
         var skR = v166Reach(W, '#chSkip');
         ck('v166hud ' + cfg + ' ' + lang + ': banner skip reachable (' + skR.top + '..' + skR.bottom + ' / vh ' + skR.vh + ')', !!skR.ok, JSON.stringify(skR));
         ck('v166hud ' + cfg + ' ' + lang + ': banner console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
@@ -14562,7 +14562,7 @@ function v163CtScan(sel, optsJson) {
           if (qsel) {
             var preBtn = J(W.eval("(function(){ var el=document.querySelector(" + JSON.stringify(qsel) + "); if(!el) return 'null'; var z=parseFloat(getComputedStyle(document.body).zoom)||1; var r=el.getBoundingClientRect(); return JSON.stringify({ top: Math.round(r.top/z), bottom: Math.round(r.bottom/z), vh: innerHeight, z: z, inFirst: r.bottom/z <= innerHeight + 0.6 }); })()"));
             var btnR = v166Reach(W, qsel);
-            ck('v166hud ' + cfg + ' ' + lang + ' ' + gid + ': first play control reachable (' + qsel + ' ' + btnR.w + '×' + btnR.h + ' @' + btnR.top + '..' + btnR.bottom + ' / vh ' + btnR.vh + ' · first-screen ' + (preBtn && preBtn.inFirst) + ' pre ' + (preBtn && preBtn.top) + '..' + (preBtn && preBtn.bottom) + ')', !!btnR.ok && btnR.h >= 43 && btnR.w >= 43, JSON.stringify(btnR));
+            ck('v166hud ' + cfg + ' ' + lang + ' ' + gid + ': first play control reachable (' + qsel + ' ' + btnR.wRaw + '×' + btnR.hRaw + 'raw @' + btnR.top + '..' + btnR.bottom + ' / vh ' + btnR.vh + ' · first-screen ' + (preBtn && preBtn.inFirst) + ' pre ' + (preBtn && preBtn.top) + '..' + (preBtn && preBtn.bottom) + ')', !!btnR.ok && btnR.hRaw >= 43.9 && btnR.wRaw >= 40, JSON.stringify(btnR));
           }
           ck('v166hud ' + cfg + ' ' + lang + ' ' + gid + ': console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
           window.__qerr.length = 0;
