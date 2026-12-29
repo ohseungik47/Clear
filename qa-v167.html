@@ -14679,7 +14679,7 @@ function v163CtScan(sel, optsJson) {
     var view = document.getElementById('gameView');
     var back = gs.querySelector('.gs-back');
     var br = R(bar), vr = R(view), bkr = R(back);
-    var alt = document.getElementById('gameAlt');
+    var alt = gs.querySelector('.game-box') || document.getElementById('gameAlt');
     var btns = alt ? alt.querySelectorAll('button') : [];
     var firstTop = 1e9, lastBot = -1e9, nBtn = 0;
     for (var b = 0; b < btns.length; b++) {
@@ -14729,8 +14729,8 @@ function v163CtScan(sel, optsJson) {
       altBottom: nBtn ? Math.round(lastBot) : null,
       firstScreen: nBtn > 0 && lastBot <= innerHeight / z + 0.6 && firstTop >= -0.6,
       cellSel: cellSel, cellN: cellN,
-      cellMinW: cellMinW === 1e9 ? null : Math.round(cellMinW * z),
-      cellMinH: cellMinH === 1e9 ? null : Math.round(cellMinH * z),
+      cellMinW: cellMinW === 1e9 ? null : Math.round(cellMinW * 10) / 10,
+      cellMinH: cellMinH === 1e9 ? null : Math.round(cellMinH * 10) / 10,
       slotGap: slotGap, slotsOverlap: slotsOverlap,
       curGame: (typeof curGame !== 'undefined' ? curGame : ''),
       gsScrollH: gs.scrollHeight, gsClientH: gs.clientHeight
