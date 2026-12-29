@@ -12226,7 +12226,7 @@
       var ts = cs.textShadow || 'none';
       if (ts && ts !== 'none') textSh.push(t + ' :: ' + ts.slice(0, 40));
       var fl = cs.filter || 'none';
-      if (fl && fl !== 'none') { if (/drop-shadow/.test(fl)) dropF.push(t + ' :: ' + fl.slice(0, 44)); if (/blur\(/.test(fl)) blurF.push(t + ' :: ' + fl.slice(0, 44)); }
+      if (fl && fl !== 'none') { if (/drop-shadow/.test(fl)) dropF.push(t + ' :: ' + fl.slice(0, 44)); var __bm = fl.match(/blur\(([\d.]+)px\)/); if (__bm && parseFloat(__bm[1]) > 0) blurF.push(t + ' :: ' + fl.slice(0, 44)); }
       var bf = cs.backdropFilter || cs.webkitBackdropFilter || 'none';
       if (bf && bf !== 'none') backdrop.push(t + ' :: ' + bf.slice(0, 40));
       // svg gradient fills/strokes on flat icons (.ci) — v161 converts them to solid fills
