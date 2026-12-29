@@ -5144,54 +5144,55 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   }
   /* =====================================================================
      v159 · 40대 이상 보기 편한 가독성 정리 — 활자 한 단계 확대 · 버튼 위계 · 홈/허브/결과 카드 마감
+     (1~3은 휴대폰 폭 ≤759px 전용 — 태블릿·데스크톱(≥760px)은 v158의 더 큰 활자·2열/4열 배치를 그대로 둬요)
      ===================================================================== */
-  /* 1) 기본 활자: 본문·보조 문구 최소 크기·행간·문단 여백 */
-  body { font-size: 17px; line-height: 1.55; }
-  .category .note { font-size: 15.5px; line-height: 1.68; }
-  .category h3 { font-size: 22px; }
-  .week h2 { font-size: 18px; }
-  .tip { font-size: 15px; line-height: 1.6; }
-  .tip b { font-size: 14px; }
-  .hero .tagline { font-size: 15.5px; }
-  .hero .streak { font-size: 16px; }
-  .hero-msg { font-size: 15.5px; }
-  .badge { font-size: 14px; }
-  .ws b { font-size: 15.5px; }
-  .ws small { font-size: 12.5px; }
-  .alt-hint, .progress-label { font-size: 14.5px; line-height: 1.5; }
-  .why { font-size: 13px; line-height: 1.55; }
-  .check-item { font-size: 17px; }
-  .check-item .why { font-size: 14px; line-height: 1.55; }
-  .toast { font-size: 15.5px; line-height: 1.45; }
-  .sheet-p { font-size: 15.5px; line-height: 1.55; }
-  .sheet-link { font-size: 15px; }
+  /* 1) 기본 활자: 본문·보조 문구 최소 크기·행간·문단 여백 (휴대폰 폭) */
+  @media (max-width: 759px) {
+    body { font-size: 17px; line-height: 1.55; }
+    .category .note { font-size: 15.5px; line-height: 1.68; }
+    .category h3 { font-size: 22px; }
+    .week h2 { font-size: 18px; }
+    .tip { font-size: 15px; line-height: 1.6; }
+    .tip b { font-size: 14px; }
+    .hero .tagline { font-size: 15.5px; }
+    .hero .streak { font-size: 16px; }
+    .hero-msg { font-size: 15.5px; }
+    .badge { font-size: 14px; }
+    .ws b { font-size: 15.5px; }
+    .ws small { font-size: 12.5px; }
+    .alt-hint, .progress-label { font-size: 14.5px; line-height: 1.5; }
+    .why { font-size: 13px; line-height: 1.55; }
+    .check-item { font-size: 17px; }
+    .check-item .why { font-size: 14px; line-height: 1.55; }
+    .toast { font-size: 15.5px; line-height: 1.45; }
+    .sheet-p { font-size: 15.5px; line-height: 1.55; }
+    .sheet-link { font-size: 15px; }
 
-  /* 2) 홈: 오늘의 진행도(히어로) 밀도를 정돈하고 6개 바로가기를 누르기 쉬운 크기로 */
-  .hero { padding: 18px 18px 16px; }
-  .hero .badges { gap: 6px; margin-top: 12px; }
-  .hero-msg { margin-top: 10px; }
-  .hq { gap: 11px; }
-  .qc { padding: 15px 6px 13px; gap: 3px; border-radius: 20px; border-color: color-mix(in srgb, var(--line) 88%, transparent); }
-  .qi { font-size: 30px; }
-  .qc b { font-size: 16.5px; font-weight: 800; letter-spacing: -.01em; }
-  .qc small { font-size: 13.5px; font-weight: 600; }
+    /* 2) 홈: 오늘의 진행도(히어로) 밀도를 정돈하고 6개 바로가기를 누르기 쉬운 크기로 */
+    .hero { padding: 18px 18px 16px; }
+    .hero .badges { gap: 6px; margin-top: 12px; }
+    .hero-msg { margin-top: 10px; }
+    .hq { gap: 11px; }
+    .qc { padding: 15px 6px 13px; gap: 3px; border-radius: 20px; border-color: color-mix(in srgb, var(--line) 88%, transparent); }
+    .qi { font-size: 30px; }
+    .qc b { font-size: 16.5px; font-weight: 800; letter-spacing: -.01em; }
+    .qc small { font-size: 13.5px; font-weight: 600; }
+
+    /* 3) 게임 허브: 카드 정보(이름·영역·기록)를 같은 자리에 같은 크기로 */
+    .hub-head h2 { font-size: 25px; }
+    .hub-head p { font-size: 15.5px; line-height: 1.6; }
+    .hub-prog { font-size: 14px; }
+    .hub-grid { gap: 13px; }
+    .hub-card { padding: 16px 14px 14px; gap: 6px; }
+    .hub-name { font-size: 17.5px; }
+    .hub-desc { font-size: 14px; line-height: 1.48; }
+    .hub-tag { font-size: 12.5px; }
+    .hub-best { font-size: 13px; padding: 3px 9px; }
+    .hub-card .hub-done, .hub-card .hub-first { font-size: 12px; padding: 3px 8px; }
+  }
   @media (max-width: 360px) {
     .qc b { font-size: 15.5px; }
     .qc small { font-size: 12.5px; }
-  }
-
-  /* 3) 게임 허브: 카드 정보(이름·영역·기록)를 같은 자리에 같은 크기로 */
-  .hub-head h2 { font-size: 25px; }
-  .hub-head p { font-size: 15.5px; line-height: 1.6; }
-  .hub-prog { font-size: 14px; }
-  .hub-grid { gap: 13px; }
-  .hub-card { padding: 16px 14px 14px; gap: 6px; }
-  .hub-name { font-size: 17.5px; }
-  .hub-desc { font-size: 14px; line-height: 1.48; }
-  .hub-tag { font-size: 12.5px; }
-  .hub-best { font-size: 13px; padding: 3px 9px; }
-  .hub-card .hub-done, .hub-card .hub-first { font-size: 12px; padding: 3px 8px; }
-  @media (max-width: 360px) {
     .hub-name { font-size: 16.5px; }
     .hub-desc { font-size: 13.5px; }
   }
