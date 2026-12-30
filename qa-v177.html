@@ -16760,7 +16760,7 @@ function v163CtScan(sel, optsJson) {
           if (Math.abs(chars[k].y - chars[k - 1].y) > 3) {
             var between = s.slice(chars[k - 1].i + 1, chars[k].i);
             if (chars[k - 1].ch === '-' || chars[k - 1].ch === '\u2010' || between.indexOf('\u00ad') >= 0 || between.length > 0) continue;
-            bad.push(s.slice(Math.max(0, chars[k - 1].i - 2), chars[k].i + 3).replace(/\s+/g, ' '));
+            bad.push({ at: chars[k].i, ctx: s.slice(Math.max(0, chars[k - 1].i - 2), chars[k].i + 3).replace(/\s+/g, ' ') });
           }
         }
       }
@@ -16807,14 +16807,22 @@ function v163CtScan(sel, optsJson) {
       var pi = J(W.eval('window.__v175info()'));
       window.QA.data.langs.push({ lang: lang, inf: inf, scrolls: pi && pi.scrolls, needMore: pi && pi.needMore, contentOverCard: pi && pi.contentOverCard, cardH: pi && pi.card && pi.card.h, cardClientH: pi && pi.cardClientH, smallBtns: pi && pi.smallBtns, txtOver: pi && pi.txtOver });
       if (!inf) { ck(P + lang + ': settings info', false, 'null'); continue; }
-      var midK = inf.items.filter(function (x) { return x.kind === 'k' && x.midWord; }).map(function (x) { return '"' + x.t + '" ' + x.lineText.join(' / ') + ' [' + x.midBreaks.join(',') + ']'; });
+      function kOk(x) {
+        if (!x.midBreaks.length) return true;
+        // de "Bildschirmmodus"는 합성어 경계(Bildschirm|modus = 10)에서 끊는 것만 허용 — 낱말 중간(음절) 절단 아님
+        if (x.t === 'Bildschirmmodus' && x.midBreaks.every(function (b) { return b.at === 10; })) return true;
+        return false;
+      }
+      var midKAll = inf.items.filter(function (x) { return x.kind === 'k' && x.midWord; });
+      var midK = midKAll.filter(function (x) { return !kOk(x); }).map(function (x) { return '"' + x.t + '" ' + x.lineText.join(' / ') + ' [' + x.midBreaks.map(function (b) { return b.ctx; }).join(',') + ']'; });
+      var midKCompound = midKAll.filter(function (x) { return kOk(x); }).map(function (x) { return '"' + x.t + '" ' + x.lineText.join(' / '); });
       var midB = inf.items.filter(function (x) { return x.kind === 'b' && x.midWord; }).map(function (x) { return '"' + x.t + '" ' + x.lineText.join(' / '); });
       var midBK = inf.items.filter(function (x) { return x.kind === 'bk' && x.midWord; }).map(function (x) { return '"' + x.t + '" ' + x.lineText.join(' / '); });
       ck(P + lang + ': settings 320×568 triple one screen — scroll ' + (pi && pi.scrolls) + ' · need +' + (pi && pi.needMore) + 'px · card ' + (pi && pi.card && pi.card.h) + 'px', !!pi && pi.scrolls === false && pi.needMore <= 1 && pi.contentOverCard <= 0.6, JSON.stringify({ scrolls: pi && pi.scrolls, needMore: pi && pi.needMore, contentOverCard: pi && pi.contentOverCard }));
       ck(P + lang + ': every visible button ≥44px & inside card [' + ((pi && pi.smallBtns && pi.smallBtns.length) || 0) + ' small · ' + ((pi && pi.outOfCard && pi.outOfCard.length) || 0) + ' out]', !!pi && pi.smallBtns.length === 0 && pi.outOfCard.length === 0, JSON.stringify(pi && { small: pi.smallBtns, out: pi.outOfCard }).slice(0, 400));
       ck(P + lang + ': no text spills out of a button/label/footer [' + ((pi && pi.txtOver && pi.txtOver.length) || 0) + ']', !!pi && (pi.txtOver || []).length === 0, JSON.stringify(pi && pi.txtOver).slice(0, 300));
       var kGate = !!LABELGATE[lang];
-      ck(P + lang + ': labels (.set-k) break at word boundaries only [' + midK.length + ' mid-word]' + (midK.length ? ' → ' + midK.join(' | ') : ''), kGate ? midK.length === 0 : true, midK.join(' | ').slice(0, 400));
+      ck(P + lang + ': labels (.set-k) break at word boundaries only [' + midK.length + ' mid-word' + (midKCompound.length ? ' · 합성어 경계 허용: ' + midKCompound.join(' | ') : '') + ']' + (midK.length ? ' → ' + midK.join(' | ') : ''), kGate ? midK.length === 0 : true, midK.join(' | ').slice(0, 400));
       ck(P + lang + ': option buttons — mid-word breaks info [' + midB.length + ']' + (midB.length ? ' → ' + midB.join(' | ') : ''), true, '');
       ck(P + lang + ': backup buttons — mid-word breaks info [' + midBK.length + ']' + (midBK.length ? ' → ' + midBK.join(' | ') : ''), true, '');
       ck(P + lang + ': console errors 0 (open + scan)', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
