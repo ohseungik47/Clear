@@ -16620,7 +16620,7 @@ function v163CtScan(sel, optsJson) {
       l768:   { w: 768, h: 1024, lang: 'ko', opt: { theme: 'light' } },
       d768:   { w: 768, h: 1024, lang: 'ko', opt: { theme: 'dark' } }
     };
-    var TITLES = { ko: ['설정', '전체 초기화', '소개', '개인정보', '클리어 v174', '언어 · 한국어'], en: ['Settings', 'Reset all', 'About', 'Privacy', 'Clear v174', 'Language · English'], de: ['Einstellungen', 'Alles zurücksetzen', 'Über Clear', 'Datenschutz', 'Clear v174', 'Sprache · Deutsch'], ru: ['Настройки', 'Сбросить всё', 'О Clear', 'Конфиденциальность', 'Clear v174', 'Язык · Русский'] };
+    var TITLES = { ko: ['설정', '전체 초기화', '소개', '개인정보', '클리어 v175', '언어 · 한국어'], en: ['Settings', 'Reset all', 'About', 'Privacy', 'Clear v175', 'Language · English'], de: ['Einstellungen', 'Alles zurücksetzen', 'Über Clear', 'Datenschutz', 'Clear v175', 'Sprache · Deutsch'], ru: ['Настройки', 'Сбросить всё', 'О Clear', 'Конфиденциальность', 'Clear v175', 'Язык · Русский'] };
     var CFG = (qss.get('q174cfg') || 'l390,d390,l360,l320,lde390').split(',').filter(Boolean);
     var DOBEHAVE = qss.get('q174behave') !== '0';
     var KEYS = ['gradBg', 'coloredSh', 'textSh', 'dropF', 'blurF', 'backdrop', 'svgGrad', 'glossInset'];
@@ -16840,7 +16840,7 @@ function v163CtScan(sel, optsJson) {
       WE.eval('openSettings()'); await sleep(460); sh154Settle(WE); await sleep(120);
       var enInfo = J(WE.eval('window.__v175info()'));
       ck(P + 'behave: 저장된 English로 다시 열면 앱·설정 시트가 영어 — lang ' + enLang + ' · "' + (enInfo && enInfo.title) + '" · summary "' + (enInfo && enInfo.langSummary) + '" · "' + (enInfo && enInfo.resetBtn) + '" · ' + (enInfo && enInfo.ver) + ' · ' + (enInfo && enInfo.docLinks.map(function (a) { return a.text; }).join(' / ')),
-        enLang === 'en|en' && !!enInfo && enInfo.open === true && enInfo.title === 'Settings' && enInfo.langSummary === 'Language · English' && enInfo.resetBtn === 'Reset all' && enInfo.ver === 'Clear v174' && enInfo.docLinks.length === 2 && enInfo.docLinks[0].text === 'About' && enInfo.docLinks[1].text === 'Privacy' && enInfo.scrolls === false && enInfo.langPressed.join() === 'en',
+        enLang === 'en|en' && !!enInfo && enInfo.open === true && enInfo.title === 'Settings' && enInfo.langSummary === 'Language · English' && enInfo.resetBtn === 'Reset all' && enInfo.ver === 'Clear v175' && enInfo.docLinks.length === 2 && enInfo.docLinks[0].text === 'About' && enInfo.docLinks[1].text === 'Privacy' && enInfo.scrolls === false && enInfo.langPressed.join() === 'en',
         JSON.stringify(enInfo && { t: enInfo.title, s: enInfo.langSummary, r: enInfo.resetBtn, l: enInfo.linksLines, sc: enInfo.scrolls, p: enInfo.langPressed }).slice(0, 320));
       await shotScan(WE, 'l390 en settings');
       ck(P + 'behave: English settings sheet — console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
@@ -16854,7 +16854,7 @@ function v163CtScan(sel, optsJson) {
       WK.eval('openSettings()'); await sleep(460); sh154Settle(WK); await sleep(120);
       var koInfo = J(WK.eval('window.__v175info()'));
       ck(P + 'behave: 다시 한국어 — 저장 ' + savedKo + ' · lang ' + WK.eval('lang') + ' · sheet "' + (koInfo && koInfo.title) + '" · summary "' + (koInfo && koInfo.langSummary) + '" · "' + (koInfo && koInfo.resetBtn) + '" · ' + (koInfo && koInfo.ver),
-        savedKo === true && WK.eval('lang') === 'ko' && !!koInfo && koInfo.open === true && koInfo.title === '설정' && koInfo.langSummary === '언어 · 한국어' && koInfo.resetBtn === '전체 초기화' && koInfo.ver === '클리어 v174', JSON.stringify(koInfo && { t: koInfo.title, s: koInfo.langSummary }).slice(0, 200));
+        savedKo === true && WK.eval('lang') === 'ko' && !!koInfo && koInfo.open === true && koInfo.title === '설정' && koInfo.langSummary === '언어 · 한국어' && koInfo.resetBtn === '전체 초기화' && koInfo.ver === '클리어 v175', JSON.stringify(koInfo && { t: koInfo.title, s: koInfo.langSummary }).slice(0, 200));
       ck(P + 'behave: 한국어 복귀 console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
       window.__qerr.length = 0;
     }
