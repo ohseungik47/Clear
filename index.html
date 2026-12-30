@@ -6269,6 +6269,79 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html.easy-mode.fs-large .gscreen .sp-stage { margin-top: 2px; margin-bottom: 8px; }
     html.easy-mode.fs-large .gscreen .sp-stage.answering { width: min(220px, calc(100vw - 110px), 27.5vh); }
   }
+  /* =====================================================================
+     v179 · 확대 모드 설정 시트 한 화면 — 쉬움만(1.07)·큰글자만(1.12) ≤480px 전 폭 + 삼중(1.16) 341px 이상(360·390)
+     ① v178까지 설정 시트 압축은 일반 모드(v178)와 320×568 삼중(v176·v177)만 다뤘어요. v179setline 실측(7개 언어):
+        - 쉬움만 360×640: 7개 언어 모두 스크롤 넘침(ko +22 · en +42 · de +97 · pt +77 · fr +110 · es +77 · ru +78px) · 320×568 ru +75 등
+        - 큰글자만 360×640: de +93 · pt +57 · fr +115 · es +93 · ru +121px · 320×568 fr +99 · ru +97px
+        - 삼중 360×640: 7개 언어 모두 넘침(ko +70 · en +89 · de +155 · pt +117 · fr +199 · es +136 · ru +189px) · 390×844 de +14 · fr +26px
+        - 라벨(.set-k) mid-word: pt "Visualiza/çãofácil" · fr "Mode/d’afficha/ge" · "Vue/simplifié/e" (쉬움만·큰글자만 390 포함)
+        - 3열 버튼 mid-word: de "Autom/atis/ch"·"Dunk/el"·삼중360 "Standar/d" · pt "Escur/o"·"Visualizaç/ãofácil" · fr "Somb/re" · es "Oscur/o"·"Pred/etermin/ado" · ru "Свет/лая"·"Тёмн/ая"·"Обычны/й"
+     ② v176·v177이 320×568 삼중에서 검증한 압축 규격(라벨 11.5px/64px·de 2행 73 · pt 3행 71 · 그룹 패딩 6 · 행 gap 4 · 버튼 gap 5 · lede 11.5px)을
+        확대 모드 전체로 넓혀요. 그려지는 크기는 배율 --zs로 나눈 calc()로 맞춰요:
+        버튼 글자 calc(15px / var(--zs)) → 렌더 15px · 버튼·효과음·언어·백업·초기화·푸터 최소 높이 calc(44.7px / var(--zs)) → 렌더 44.7px(≥44)
+        → 쉬움만 1.07(de +97→0) · 큰글자만 1.12 · 삼중 1.16 모두 같은 그려진 크기의 한 화면 설정.
+        낮은 화면(높이 ≤700px)은 시트 상한을 88→94vh/--zs로 올려(v176 삼중 320과 같은 값) 여유를 둬요.
+     ③ 삼중 320×568은 v176·v177 규칙을 그대로 둬요(이 블록은 단일 확대 ≤480px 전 폭 · 삼중은 341px 이상에만 적용).
+     ④ 도전장 결과(.ch-vs): 버튼이 42px(<44)라 44px로 올리고 · 승리 머리글에서 한글 이름이 "지 / 민"처럼 음절 중간에서 끊기던 것을
+        keep-all로 막아요(overflow-wrap:anywhere 폴백 그대로).
+     ===================================================================== */
+  html.easy-mode:not(.fs-large) { --zs: 1.07; }
+  html.fs-large:not(.easy-mode) { --zs: 1.12; }
+  html.easy-mode.fs-large { --zs: 1.16; }
+  @media (max-width: 480px) {
+  html.easy-mode:not(.fs-large) #settings .sheet-card, html.fs-large:not(.easy-mode) #settings .sheet-card { --sc-px: 12px; --sc-pt: 2px; padding-left: 12px; padding-right: 12px; padding-bottom: calc(3px + env(safe-area-inset-bottom, 0px)); }
+  html.easy-mode:not(.fs-large) #settings .sheet-head, html.fs-large:not(.easy-mode) #settings .sheet-head { padding-bottom: 0; margin-bottom: 0; }
+  html.easy-mode:not(.fs-large) #settings .sheet-head > h3, html.fs-large:not(.easy-mode) #settings .sheet-head > h3 { font-size: 17px; }
+  html.easy-mode:not(.fs-large) #settings .set-lede, html.fs-large:not(.easy-mode) #settings .set-lede { font-size: 11.5px; line-height: 1.25; margin-bottom: 3px; }
+  html.easy-mode:not(.fs-large) #settings .set-group, html.fs-large:not(.easy-mode) #settings .set-group { margin-bottom: 3px; padding: 0 6px; }
+  html.easy-mode:not(.fs-large) #settings .set-row, html.fs-large:not(.easy-mode) #settings .set-row { gap: 4px; }
+  html.easy-mode:not(.fs-large) #settings .set-k, html.fs-large:not(.easy-mode) #settings .set-k { width: 64px; font-size: 11.5px; hyphens: auto; }
+  html.easy-mode:not(.fs-large) #settings .set-row .tsel, html.fs-large:not(.easy-mode) #settings .set-row .tsel { gap: 5px; }
+  html.easy-mode:not(.fs-large) #settings .set-row .tsel button, html.fs-large:not(.easy-mode) #settings .set-row .tsel button { min-height: calc(44.7px / var(--zs)); padding: 2px 1px; font-size: calc(15px / var(--zs)); line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
+  html.easy-mode:not(.fs-large) #settings #sfxBtn.set-sfx, html.fs-large:not(.easy-mode) #settings #sfxBtn.set-sfx { min-height: calc(44.7px / var(--zs)); font-size: 14.5px; }
+  html.easy-mode:not(.fs-large) #settings .set-lang > summary, html.fs-large:not(.easy-mode) #settings .set-lang > summary { min-height: calc(44.7px / var(--zs)); padding: 0 10px; font-size: 14px; }
+  html.easy-mode:not(.fs-large) #settings .set-backup, html.fs-large:not(.easy-mode) #settings .set-backup { margin-top: 3px; padding: 2px 4px; }
+  html.easy-mode:not(.fs-large) #settings .set-backup .set-2col, html.fs-large:not(.easy-mode) #settings .set-backup .set-2col { gap: 6px; }
+  html.easy-mode:not(.fs-large) #settings .set-backup .sheet-btn, html.fs-large:not(.easy-mode) #settings .set-backup .sheet-btn { min-height: calc(44.7px / var(--zs)); padding: 3px 2px; font-size: 13.5px; line-height: 1.15; }
+  html.easy-mode:not(.fs-large) #settings .set-reset, html.fs-large:not(.easy-mode) #settings .set-reset { min-height: calc(44.7px / var(--zs)); margin-top: 0; padding: 3px 8px; font-size: 13.5px; }
+  html.easy-mode:not(.fs-large) #settings .set-links, html.fs-large:not(.easy-mode) #settings .set-links { gap: 0; }
+  html.easy-mode:not(.fs-large) #settings .set-links > *, html.fs-large:not(.easy-mode) #settings .set-links > * { min-height: calc(44.7px / var(--zs)); }
+  html.easy-mode:not(.fs-large) #settings .set-links .set-ver, html.easy-mode:not(.fs-large) #settings .set-links .set-dot, html.fs-large:not(.easy-mode) #settings .set-links .set-ver, html.fs-large:not(.easy-mode) #settings .set-links .set-dot { font-size: 11px; }
+  html.easy-mode:not(.fs-large) #settings .set-links .sheet-link, html.fs-large:not(.easy-mode) #settings .set-links .sheet-link { padding: 0 1px; font-size: 11.5px; letter-spacing: -.02em; }
+  html[lang="de"].easy-mode:not(.fs-large) #settings .set-row:nth-child(2) .set-k, html[lang="de"].fs-large:not(.easy-mode) #settings .set-row:nth-child(2) .set-k { width: 73px; }
+  html:lang(pt).easy-mode:not(.fs-large) #settings .set-row:nth-child(3) .set-k, html:lang(pt).fs-large:not(.easy-mode) #settings .set-row:nth-child(3) .set-k { width: 71px; }
+    html.easy-mode:not(.fs-large) #settings .sheet-card, html.fs-large:not(.easy-mode) #settings .sheet-card { --sc-mh: calc(94vh / var(--zs)); }
+  }
+  @media (max-width: 340px) {
+    html.easy-mode:not(.fs-large) #settings .sheet-card, html.fs-large:not(.easy-mode) #settings .sheet-card { --sc-px: 10px; padding-left: 10px; padding-right: 10px; }
+  }
+  @media (min-width: 341px) and (max-width: 480px) {
+  html.easy-mode.fs-large #settings .sheet-card { --sc-px: 12px; --sc-pt: 2px; padding-left: 12px; padding-right: 12px; padding-bottom: calc(3px + env(safe-area-inset-bottom, 0px)); }
+  html.easy-mode.fs-large #settings .sheet-head { padding-bottom: 0; margin-bottom: 0; }
+  html.easy-mode.fs-large #settings .sheet-head > h3 { font-size: 17px; }
+  html.easy-mode.fs-large #settings .set-lede { font-size: 11.5px; line-height: 1.25; margin-bottom: 3px; }
+  html.easy-mode.fs-large #settings .set-group { margin-bottom: 3px; padding: 0 6px; }
+  html.easy-mode.fs-large #settings .set-row { gap: 4px; }
+  html.easy-mode.fs-large #settings .set-k { width: 64px; font-size: 11.5px; hyphens: auto; }
+  html.easy-mode.fs-large #settings .set-row .tsel { gap: 5px; }
+  html.easy-mode.fs-large #settings .set-row .tsel button { min-height: calc(44.7px / var(--zs)); padding: 2px 1px; font-size: calc(15px / var(--zs)); line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
+  html.easy-mode.fs-large #settings #sfxBtn.set-sfx { min-height: calc(44.7px / var(--zs)); font-size: 14.5px; }
+  html.easy-mode.fs-large #settings .set-lang > summary { min-height: calc(44.7px / var(--zs)); padding: 0 10px; font-size: 14px; }
+  html.easy-mode.fs-large #settings .set-backup { margin-top: 3px; padding: 2px 4px; }
+  html.easy-mode.fs-large #settings .set-backup .set-2col { gap: 6px; }
+  html.easy-mode.fs-large #settings .set-backup .sheet-btn { min-height: calc(44.7px / var(--zs)); padding: 3px 2px; font-size: 13.5px; line-height: 1.15; }
+  html.easy-mode.fs-large #settings .set-reset { min-height: calc(44.7px / var(--zs)); margin-top: 0; padding: 3px 8px; font-size: 13.5px; }
+  html.easy-mode.fs-large #settings .set-links { gap: 0; }
+  html.easy-mode.fs-large #settings .set-links > * { min-height: calc(44.7px / var(--zs)); }
+  html.easy-mode.fs-large #settings .set-links .set-ver, html.easy-mode.fs-large #settings .set-links .set-dot { font-size: 11px; }
+  html.easy-mode.fs-large #settings .set-links .sheet-link { padding: 0 1px; font-size: 11.5px; letter-spacing: -.02em; }
+  html[lang="de"].easy-mode.fs-large #settings .set-row:nth-child(2) .set-k { width: 73px; }
+  html:lang(pt).easy-mode.fs-large #settings .set-row:nth-child(3) .set-k { width: 71px; }
+    html.easy-mode.fs-large #settings .sheet-card { --sc-mh: calc(94vh / var(--zs)); }
+  }
+  .gscreen .game-btn.ch-vs-retry, .gscreen .game-btn.ch-vs-counter { min-height: 44px; }
+  .ch-vs-head b { word-break: keep-all; }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -13007,7 +13080,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('클리어 v178', 'Clear v178') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('클리어 v179', 'Clear v179') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
