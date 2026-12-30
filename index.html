@@ -6143,6 +6143,57 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     #settings .sheet-card { --sc-pt: 4px; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
     #settings .sheet-head { padding-bottom: 0; margin-bottom: 0; }
   }
+  /* =====================================================================
+     v176 · 320×568 삼중(다크+쉬움+큰글자) 설정 시트 한 화면 — 361px 미만·높이 ≤600px + 확대 모드(삼중) 전용
+     ① v175 일반 모드(스크롤 0)와 달리 삼중(zoom 1.16)에서는 10개 언어 모두 넘쳤어요:
+        ko +51 · hi +51 · zh +45 · en +66 · ja +70 · pt +79 · es +90 · de +95 · fr +139 · ru +146 px
+        (버튼 16px·같은 여백을 1.16배로 키운 탓에 2~3줄 버튼 · lede 4줄 · ru/fr 푸터 2줄 · ru 백업 버튼 3줄 · 독일어 라벨 3줄)
+     ② 화면에 그려지는 크기는 지킨 채(버튼 44px↑ = CSS 38.5px × zoom 1.16 = 44.7px) CSS 값만 배율만큼 줄여요:
+        버튼·라벨 14px(렌더 16.2px = 일반 쉬운 화면과 같은 크기) · 백업 버튼 13.5px · lede 11.5px · set-k 11.5px ·
+        min-height 44→38.5px · 푸터 gap 0·링크 좌우 1px·자간 -.01em로 ru/fr 1줄 유지(글자 12px 그대로)
+     ③ 시트 상한 --sc-mh 88vh→94vh/1.16 — 카드 위 빈 어두운 여백(68px)을 줄여 시트에 내줘요 · --sc-pt 4→2px
+     ===================================================================== */
+  @media (max-width: 340px) and (max-height: 600px) {
+    html.easy-mode.fs-large #settings .sheet-card { --sc-mh: calc(94vh / 1.16); --sc-pt: 2px; padding-bottom: calc(3px + env(safe-area-inset-bottom, 0px)); }
+    html.easy-mode.fs-large #settings .sheet-head { padding-bottom: 0; margin-bottom: 0; }
+    html.easy-mode.fs-large #settings .sheet-head > h3 { font-size: 17px; }
+    html.easy-mode.fs-large #settings .set-lede { font-size: 11.5px; line-height: 1.25; margin-bottom: 3px; }
+    html.easy-mode.fs-large #settings .set-group { margin-bottom: 3px; padding: 0 10px; }
+    html.easy-mode.fs-large #settings .set-k { width: 52px; font-size: 11.5px; }
+    html.easy-mode.fs-large #settings .set-row .tsel { gap: 5px; }
+    html.easy-mode.fs-large #settings .set-row .tsel button { min-height: 38.5px; padding: 2px 1px; font-size: 14px; line-height: 1.15; }
+    html.easy-mode.fs-large #settings #sfxBtn.set-sfx { min-height: 38.5px; font-size: 14.5px; }
+    html.easy-mode.fs-large #settings .set-lang > summary { min-height: 38.5px; padding: 0 10px; font-size: 14px; }
+    html.easy-mode.fs-large #settings .set-backup { margin-top: 3px; padding: 2px 4px; }
+    html.easy-mode.fs-large #settings .set-backup .set-2col { gap: 6px; }
+    html.easy-mode.fs-large #settings .set-backup .sheet-btn { min-height: 38.5px; padding: 3px 2px; font-size: 13.5px; line-height: 1.15; }
+    html.easy-mode.fs-large #settings .set-reset { min-height: 38.5px; margin-top: 0; padding: 3px 8px; font-size: 13.5px; }
+    html.easy-mode.fs-large #settings .set-links { gap: 0; }
+    html.easy-mode.fs-large #settings .set-links > * { min-height: 38.5px; }
+    html.easy-mode.fs-large #settings .set-links .sheet-link { padding: 0 1px; letter-spacing: -.01em; }
+  }
+  /* =====================================================================
+     v176 · 390×844 삼중(다크+쉬움+큰글자) 게임 후반 고난도 첫 화면 — 361~480px 확대 모드(삼중) 전용
+     ① 320/360·≥760 삼중은 이미 .gpicks(게임 전환 칩 줄 68px+여백)를 숨기지만 361~480 확대 모드만 빠져 있었어요
+        → 같은 규칙으로 .gpicks 숨김 (78px 회수)
+     ② HUD 보조 칩(.g-score·.g-prog·.g-flash) 숨김 + 칩 여백·글자 압축(320/360 삼중 값 11.5px·패딩 3/7·간격 3/4)
+        — 독일어 주변 시야 HUD 가 5줄 203px까지 커지던 것 → 3줄 ~118px
+     ③ 안내 문구 12.5px/1.32(≤360 삼중 값) · N-백 타이머 아래 14→8px
+     ④ 판(칸 81px)·답 버튼(52px)·고리(44px) 크기와 글자 크기는 그대로 — 터치 44px·가독성 유지
+     ===================================================================== */
+  @media (min-width: 361px) and (max-width: 480px) {
+    html.easy-mode .gscreen .gpicks, html.fs-large .gscreen .gpicks { display: none; }
+    html.easy-mode .g-hud, html.fs-large .g-hud { gap: 3px 4px; margin-bottom: 6px; }
+    html.easy-mode .g-chip, html.fs-large .g-chip { padding: 3px 7px; font-size: 11.5px; gap: 3px; }
+    html.easy-mode .g-chip b, html.fs-large .g-chip b { font-size: 12.5px; }
+    html.easy-mode .g-chip.g-stage b, html.fs-large .g-chip.g-stage b { font-size: 13px; }
+    html.easy-mode .gscreen .g-hud .g-score, html.fs-large .gscreen .g-hud .g-score,
+    html.easy-mode .gscreen .g-hud .g-prog, html.fs-large .gscreen .g-hud .g-prog,
+    html.easy-mode .gscreen .g-hud .g-flash, html.fs-large .gscreen .g-hud .g-flash { display: none; }
+    html.easy-mode .gscreen .alt-hint, html.fs-large .gscreen .alt-hint { font-size: 12.5px; line-height: 1.32; margin-bottom: 6px; }
+    html.easy-mode .gscreen .nb-hint, html.fs-large .gscreen .nb-hint { font-size: 12.5px; line-height: 1.32; }
+    html.easy-mode .gscreen .nb-timer, html.fs-large .gscreen .nb-timer { margin-bottom: 8px; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -12881,7 +12932,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('클리어 v175', 'Clear v175') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('클리어 v176', 'Clear v176') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
