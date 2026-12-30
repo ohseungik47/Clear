@@ -6262,6 +6262,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html:not(.easy-mode):not(.fs-large) #settings .set-row { padding-top: 1px; padding-bottom: 1px; }
   }
   #calcHint b { white-space: nowrap; }
+  /* v178 ⑥ 320×568 삼중 주변 시야(처리속도) 고리 — t320 스윕에서 8방향 칸(44px)이 반지름 40%×142px 고리에서 이웃끼리 0.6px 겹쳤어요(박스 32×4 · 7언어 전부):
+     답하기 판 25vh→27.5vh(142→156.2px) · 판 위/아래 여백 4/14→2/8px → 이웃 칸 중심 거리 46.6→51.2px(칸 51.05px 이상, 박스 겹침 0 · 원 겹침 0)
+     첫 화면 최악 fr 474.7→481.9 ≤ 489.7(여유 7.8px) · 칸 크기·터치 44px(렌더 51px) 그대로 · ≤340×≤600 삼중 전용 */
+  @media (max-width: 340px) and (max-height: 600px) {
+    html.easy-mode.fs-large .gscreen .sp-stage { margin-top: 2px; margin-bottom: 8px; }
+    html.easy-mode.fs-large .gscreen .sp-stage.answering { width: min(220px, calc(100vw - 110px), 27.5vh); }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
