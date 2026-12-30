@@ -6225,6 +6225,31 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     #settings .set-backup { margin-top: 4px; }
     #settings .set-reset { margin-top: 0; }
   }
+  /* =====================================================================
+     v178 · 일반 모드(390/360/320) 설정 시트 라벨·테마 버튼 줄바꿈 + calc 힌트 줄바꿈
+     ① v177 실측(일반 모드 390·360·320 라이트/다크):
+        - 라벨(.set-k 64px·320은 56px)에서 de "Bildschirmmodus"가 "Bildschir/mmodus" · "Schriftgröße"가 "Schriftgr/öße",
+          fr "Mode d’affichage"가 "Mode/d’affichag/e"(390·360)·"Mode/d’afficha/ge"(320), pt "Visualização fácil"이 "Visualizaç/ãofácil"(390·360)·"Visualiza/çãofácil"(320)로 끊겼어요.
+        - 3열 테마 버튼(내용 폭 390 70px·360 60px·320 55px)에서 de "Automatisch"(84.3px) · fr "automatique"(84.6px) · pt "Automático"(76.6px)가 낱말 중간에서 접혔고,
+          es "Predeterminado"(106.4px)는 360(99px)·320(90px)에서 "Predeterminad/o"가 됐어요.
+     ② 해결: 사전 ?v=166에서 그 6개 낱말에만 soft hyphen(\u00AD)을 넣어(하이픈 사전이 없는 Windows Chrome에서도 낱말 경계에서 하이픈으로 끊겨요:
+        "Bildschirm-/modus" · "Schrift-/größe" · "Auto-/matisch" · "automa-/tique" · "Automá-/tico" · "Pre-/determinado") + 일반 모드 전용 CSS:
+        - 라벨 폭(전체 폭): de·fr 70px · pt 77px — "d’affichage"(68.7px)·"Visualização"(75.6px)가 한 줄에 들어가고 나머지는 낱말/하이픈 경계에서 2줄
+        - 400px 이하 일반 모드만: 그룹 좌우 패딩 12→6px · 행 gap 8→4px · 버튼 gap 6→4px로 회수한 폭을 버튼에 넘겨
+          "Auto-"(51~56px)·"Automá-"(52~56px)·"Dunkel/Escuro/Sombre/Clair"가 들어가고 es "Predeterminado"가 390·360·320 모두 한 줄에 들어와요
+          (3열 테마 버튼 320 66px ≥44px · 2열 버튼 320 101px·360 118~121px·390 133px ≥44px · 글자 크기 그대로)
+     ③ calc 힌트: ru "Сложение/вычитание"의 "/" 앞 줄바꿈(320 라이트 2줄)을 #calcHint b nowrap으로 막아 한 줄로 — de "Addition/Subtraktion" · fr "Addition/soustraction"도 함께 보호
+     ④ 삼중(다크+쉬움+큰글자) 설정 규칙(v176·v177)과 게임 CSS는 건드리지 않아요 — 이 블록은 html:not(.easy-mode):not(.fs-large) 일반 모드와 #calcHint b에만 적용.
+     ===================================================================== */
+  html:not(.easy-mode):not(.fs-large)[lang="de"] #settings .set-k { width: 70px; }
+  html:not(.easy-mode):not(.fs-large):lang(fr) #settings .set-k { width: 70px; }
+  html:not(.easy-mode):not(.fs-large):lang(pt) #settings .set-k { width: 77px; }
+  @media (max-width: 400px) {
+    html:not(.easy-mode):not(.fs-large) #settings .set-group:not(.set-backup) { padding-left: 6px; padding-right: 6px; }
+    html:not(.easy-mode):not(.fs-large) #settings .set-row { gap: 4px; }
+    html:not(.easy-mode):not(.fs-large) #settings .set-row .tsel { gap: 4px; }
+  }
+  #calcHint b { white-space: nowrap; }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -6249,7 +6274,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '165';};
+    window.__i18nV=function(x){return '166';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -12963,7 +12988,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('클리어 v177', 'Clear v177') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('클리어 v178', 'Clear v178') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +

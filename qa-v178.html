@@ -1033,7 +1033,7 @@
     var dlg = lang || (extra && (extra.brainfit_lang || extra.ttoryeot_lang)) || 'ko';
     var dictTxt = '';
     if (dcode[dlg]) {
-      try { var dr = await fetch('./i18n/' + dlg + '.js?v=165'); if (dr && dr.ok) { var dt = await dr.text(); if (dt && dt.length > 10000) dictTxt = dt; } } catch (e13) {}
+      try { var dr = await fetch('./i18n/' + dlg + '.js?v=166'); if (dr && dr.ok) { var dt = await dr.text(); if (dt && dt.length > 10000) dictTxt = dt; } } catch (e13) {}
     }
     try {
       await new Promise(function (res) { f.onload = function () { res(); }; f.src = 'about:blank'; });
@@ -1113,7 +1113,7 @@
     var L8 = ['de', 'es', 'fr', 'pt', 'ru', 'hi', 'ja', 'zh'];
     var done = 0;
     for (var i = 0; i < L8.length; i++) {
-      var u = './i18n/' + L8[i] + '.js?v=165';
+      var u = './i18n/' + L8[i] + '.js?v=166';
       for (var k = 0; k < 5; k++) {
         try { var __ks = await caches.keys(); var __nm = __ks.indexOf('mindgarden-v178') >= 0 ? 'mindgarden-v178' : (__ks.indexOf('mindgarden-v173') >= 0 ? 'mindgarden-v173' : ''); if (__nm) { var __cc = await caches.open(__nm); var __hit = await __cc.match(u); if (__hit && __hit.ok) { done++; break; } } } catch (ec) {}
         try { var r = await fetch(u, { cache: 'no-store' }); if (r && r.ok) { done++; break; } } catch (e) {}
@@ -1126,7 +1126,7 @@
 
 
   // ============================================================ mode: sw154
-  //   (SW v154: CACHE_NAME mindgarden-v178 · dicts ?v=165 · install REQUIRED per-asset 8s AbortController timeout (2-4)
+  //   (SW v154: CACHE_NAME mindgarden-v178 · dicts ?v=166 · install REQUIRED per-asset 8s AbortController timeout (2-4)
 //            · activate waitUntil ends at clients.claim(); dict retry 9s + optional backfill 12s run detached in background (2-2)
 //            · single deterministic per-language/per-doc migration — newest old cache wins, fresh network first (2-3)
 //            · 12s backfill priority · scoped nav fallback · SW-1 verified old-cache carry-over · SW-3 strict non-index fallback · SW-5 font 7s timeout · live fresh install)
@@ -1134,10 +1134,10 @@
     window.QA.data = {};
     var swTxt = '';
     try { swTxt = await (await fetch('./sw.js?t=' + Date.now())).text(); } catch (e) {}
-    ck('sw158: served sw.js is current cache (dict target ?v=165 kept)', /const CACHE_NAME = 'mindgarden-v178';/.test(swTxt) && /const REQUIRED_TIMEOUT_MS = 8000;/.test(swTxt) && /fetchRequired/.test(swTxt), (swTxt.match(/mindgarden-v\d+/) || [''])[0]);
+    ck('sw158: served sw.js is current cache (dict target ?v=166 kept)', /const CACHE_NAME = 'mindgarden-v178';/.test(swTxt) && /const REQUIRED_TIMEOUT_MS = 8000;/.test(swTxt) && /fetchRequired/.test(swTxt), (swTxt.match(/mindgarden-v\d+/) || [''])[0]);
     ck('sw154: header notes v176 line kept (cache-only bump then) and keeps the v175 + v174 + v173 + ... lines', swTxt.indexOf("// v176: 캐시 v176 갱신(사전 변경 없음 — 사전 8개 ?v=165·__i18nV '165' 그대로 유지) · 320×568 삼중(다크+쉬움+큰글자) 설정 시트 10개 언어 한 화면(스크롤 0) — ≤340px·높이 ≤600px·삼중 전용 압축(버튼 14px·min-height 38.5px = 렌더 44.7px · 백업 13.5px · lede 11.5px · set-k 11.5px · 푸터 gap 0·패딩 1px·자간 -.01em 1줄 유지 · --sc-mh 94vh/1.16 · --sc-pt 2px) · 390×844 삼중 후반 고난도 첫 화면(361~480px 확대 모드 전용: .gpicks 숨김 · HUD .g-score/.g-prog/.g-flash 숨김 + 칩 여백·글자 압축 · 안내 12.5px/1.32 · N-백 타이머 아래 8px) · 설정 시트 푸터 '클리어 v176'") >= 0 && swTxt.indexOf("// v175: 캐시 v175 갱신") >= 0, (swTxt.match(/^\/\/ v\d+:/) || [''])[0]);
-    ck('sw154: header notes v177 line kept (cache-only bump then) and keeps the v176 + v175 + ... lines', swTxt.indexOf("// v177: 캐시 v177 갱신(사전 변경 없음 — 사전 8개 ?v=165·__i18nV '165' 그대로 유지) · 320×568 삼중(다크+쉬움+큰글자) 설정 시트 de/fr/pt 라벨 자연스러운 줄바꿈 — ≤340px·높이 ≤600px·삼중 전용 (그룹 좌우 패딩 10→6 · 행 간격 8→4로 12px 회수 · set-k 52→64px · hyphens: auto · de 2행 73px로 'Schriftgröße' 한 줄 · pt 3행 71px로 'Visualização fácil' 두 줄 · de 'Bildschirm/modus' · fr 'Mode/d’affichage'·'Vue/simplifiée' · 버튼 폭·44px 유지 · 스크롤 0) · 390×844·360×640 삼중 12게임×7언어 첫 화면 전수 스윕(넘침·겹침·클립·터치 44px 미만 0 — 게임 CSS 무변경) · 설정 시트 푸터 '클리어 v177'") >= 0 && swTxt.indexOf("// v176: 캐시 v176 갱신") >= 0, (swTxt.match(/^\/\/ v\d+:/) || [''])[0]);
-    ck('sw154: header notes v178 first (placeholder — v178_const missing)', swTxt.indexOf('// v178:') >= 0, (swTxt.match(/^\/\/ v\d+:/) || [''])[0]);
+    ck('sw154: header notes v177 line kept (cache-only bump then, dict ?v=165 unchanged) and keeps the v176 + v175 + ... lines', swTxt.indexOf("// v177: 캐시 v177 갱신(사전 변경 없음 — 사전 8개 ?v=165·__i18nV '165' 그대로 유지) · 320×568 삼중(다크+쉬움+큰글자) 설정 시트 de/fr/pt 라벨 자연스러운 줄바꿈 — ≤340px·높이 ≤600px·삼중 전용 (그룹 좌우 패딩 10→6 · 행 간격 8→4로 12px 회수 · set-k 52→64px · hyphens: auto · de 2행 73px로 'Schriftgröße' 한 줄 · pt 3행 71px로 'Visualização fácil' 두 줄 · de 'Bildschirm/modus' · fr 'Mode/d’affichage'·'Vue/simplifiée' · 버튼 폭·44px 유지 · 스크롤 0) · 390×844·360×640 삼중 12게임×7언어 첫 화면 전수 스윕(넘침·겹침·클립·터치 44px 미만 0 — 게임 CSS 무변경) · 설정 시트 푸터 '클리어 v177'") >= 0 && swTxt.indexOf("// v176: 캐시 v176 갱신") >= 0, (swTxt.match(/^\/\/ v\d+:/) || [''])[0]);
+    ck('sw154: header notes v178 first (dict ?v=166 bump: 6 soft-hyphen words) and keeps the v177 + v176 + v175 + ... lines', swTxt.indexOf("// v178: 캐시 v178 갱신 · 사전 8개 ?v=166 이관(설정 시트 라벨·테마 버튼 6개 낱말에만 soft hyphen U+00AD — de Bildschirmmodus·Schriftgröße·Automatisch · fr automatique · pt Automático · es Predeterminado, __i18nV '166') · 일반 모드(390/360/320) 설정 시트 라벨 폭 de·fr 70px·pt 77px + ≤400px 그룹 좌우 패딩 6px·행 gap 4px·버튼 gap 4px 회수로 de/fr/pt 라벨·3열 테마 버튼·es Predeterminado 낱말/하이픈 경계 줄바꿈 · calc 힌트 #calcHint b nowrap(ru 'Сложение/вычитание' '/' 앞 줄바꿈 수정) · 320×568 삼중 12게임×7언어 첫 화면 전수 스윕 · 설정 시트 푸터 '클리어 v178'") >= 0 && swTxt.indexOf("// v177: 캐시 v177 갱신") >= 0, (swTxt.match(/^\/\/ v\d+:/) || [''])[0]);
     ck('sw154: header notes v175 line kept (cache-only bump then) and keeps the v174 + v173 + v172 + ... lines', swTxt.indexOf("// v175: 캐시 v175 갱신(사전 변경 없음 — 사전 8개 ?v=165·__i18nV '165' 그대로 유지) · 320×568 설정 시트 10개 언어 한 화면(스크롤 0) — ≤340px·높이 ≤600px 전용 압축(헤더 위 여백 --sc-pt 4px · lede 12px/1.3 · 그룹·백업 여백/패딩 축소 · 2줄 버튼 패딩 4px · 푸터 링크 12px·gap 2px로 1줄 유지 · 사전 원문 변경 없음) · v174 설정 대청소 뒤 도달 불가가 된 잠든 헬퍼 정리(applyGoals·applyGoalPreset·resetGoals·stepGoal·downloadIcs·buildIcs·ics*·onRemChange·setRemDays·saveRem·renderGoalSettings·renderRemUI·renderStatsUI·toggleStatsOpt·toggleHc·toggleCognitive·installApp·installStepsHtml·renderInstallCard·installStandalone·lbModeLabel)와 죽은 CSS 규칙(goal-block·gstep·goal-chip·set-toggles·hcBtn·icsBtn·restoreTxt) · 설정 시트 푸터 '클리어 v175'") >= 0 && swTxt.indexOf("// v174: 캐시 v174 갱신") >= 0, (swTxt.match(/^\/\/ v\d+:/) || [''])[0]);
     ck('sw154: header notes v174 line kept (dict ?v=165 bump then) and keeps the v173 + v172 + ... lines', swTxt.indexOf("// v174: 캐시 v174 갱신 · 사전 8개 ?v=165 이관(설정 대청소 문구 신규 4키 — 설정·전체 초기화·소개·개인정보 — + 2단계 확인 안내 1키 문구 갱신, __i18nV '165') · 설정 시트 대청소(화면 모드·글자 크기·쉬운 화면·효과음·언어·백업 저장/불러오기·전체 초기화·소개/개인정보 푸터만 남기고 붙여넣기 복원·고대비·캘린더 알림·맞춤 목표·홈 화면 추가·익명 통계 제거 · 백업 불러오기는 버튼 안 2단계 확인으로 복원) · 390×844·360×640·320×568 스크롤 없는 한 화면 설정") >= 0 && swTxt.indexOf("// v173: 캐시 v173 갱신") >= 0, (swTxt.match(/^\/\/ v\d+:/) || [''])[0]);
     ck('sw154: header notes v173 line kept (cache-only bump then, dict ?v=164 unchanged) and keeps the v172 + v171 + ... lines', swTxt.indexOf("// v173: 캐시 v173 갱신(사전 변경 없음 — 사전 8개 ?v=164·__i18nV '164' 그대로 유지) · 667×375 가로 폰 후반 고난도 보정(N-백 3×3 판 40vh 150→164px·칸 44.7→49.3px · 주변 시야 판 32vh 120→200px·고리 슬롯 겹침 해소) · ≤759px 게임 전환 칩(.gpicks) 긴 라벨(de·ru·fr·es·pt·hi '주변 시야·처리속도' 등) 칩 max-width 100% + 라벨 말줄임(ellipsis·title 전체 라벨) — 활성 칩 앞·뒤 잘림 0 · 320~390 7탭·시트 회귀 스캔") >= 0 && swTxt.indexOf("// v172: 캐시 v172 갱신(사전 변경 없음 — 사전 8개 ?v=164·__i18nV '164' 그대로 유지) · ≥760px .gpicks 한 줄 가로 스크롤 필 통일(768×1024 세로 5행 260px → 1행 60px · 844×390·932×430 가로 폰 4행 210px → 1행 60px) · 데스크톱 ≥1024 가로 .gpicks 마우스 휠 가로 스크롤 + 얇은 플랫 스크롤바 · 768×1024 삼중(다크+쉬움+큰글자) 후반 고난도 8상태 감사") >= 0, (swTxt.match(/^\/\/ v\d+:/) || [''])[0]);
@@ -1152,7 +1152,7 @@
     ck('sw154: header notes v164 line kept (dict ?v=164 + 5 new keys × 8 dicts, __i18nV 164) and keeps the v163 + v162 + v161 + ... lines', swTxt.indexOf("// v164: 캐시 v164 갱신 · 사전 8개 ?v=164 이관(설정 버튼 문구 신규 5키 × 8개 언어, __i18nV '164') · 설정 2차 다듬기(백업 2버튼 1줄 대칭·효과음/고대비 2열 대칭) · 미점검 화면(온보딩 lg63·ob63 · 도전장 결과 · 공유 카드 · 리포트/통계/진료 요약) 잔여 야광·그라디언트 마감 · about/privacy 링크 미니앱 대비") >= 0 && swTxt.indexOf("// v163: 캐시 v163 갱신(사전 변경 없음 — 사전 8개 ?v=159·__i18nV '159' 그대로 유지) · 나머지 5탭(운동·식단·사회·인지·건강)·시트·문서·삼중 모드 게임의 잔여 야광·글로우·그라디언트 마감과 오버플로 정리 · 단어 5단계 OK 버튼 1280×800 잘림 수정") >= 0, (swTxt.match(/^\/\/ v\d+:/) || [''])[0]);
     ck('sw154: header notes v163 line kept (dict unchanged then ?v=159) and keeps the v162 + v161 + v160 + v159 + v158 + ... lines', swTxt.indexOf("// v163: 캐시 v163 갱신(사전 변경 없음 — 사전 8개 ?v=159·__i18nV '159' 그대로 유지) · 나머지 5탭(운동·식단·사회·인지·건강)·시트·문서·삼중 모드 게임의 잔여 야광·글로우·그라디언트 마감과 오버플로 정리 · 단어 5단계 OK 버튼 1280×800 잘림 수정") >= 0 && swTxt.indexOf("| // v162: 캐시 v162 갱신(사전 변경 없음 — 사전 8개 ?v=159·__i18nV '159' 그대로 유지) · 단어 기억 칸 넘침 근본 수정 — 긴 낱말(독일어 Regenschirm 등)이 칸 안에서 하이픈·어디서나 줄바꿈으로 안전하게 들어오게(≥760px 라이트 22px 칸 포함) · 12게임 플레이 화면 잔여 야광·대비 마감") >= 0 && swTxt.indexOf("| // v161: 캐시 v161 갱신(사전 변경 없음 — 사전 8개 ?v=159·__i18nV '159' 그대로 유지) · 야광·글로우·형광 그라디언트 제거 — 라이트·다크 전체를 차분하고 또렷한 솔리드 컬러로 정리(히어로·홈 6타일 아이콘·게임 허브·결과 카드·하단 탭·버튼) · 아이콘을 플랫 솔리드로") >= 0 && swTxt.indexOf("| // v160: 캐시 v160 갱신(사전 변경 없음 — 사전 8개 ?v=159·__i18nV '159' 그대로 유지) · 게임 허브 카드 01~12 번호(.hub-no)가 아이콘 박스(.hub-ico)에 가리지 않게 361~759px 카드 윗여백 32px 복원") >= 0 && swTxt.indexOf("| // v159: 캐시 v159 갱신 · 사전 8개 ?v=159 이관(ChatGPT 9개 외국어 교차점검 CONFIRMED 314건 반영 · 40대 이상 가독성·버튼 위계 디자인 개선, __i18nV '159')") >= 0 && swTxt.indexOf("| // v158: 캐시 v158 갱신(사전 변경 없음 — 사전 8개 ?v=156·__i18nV '156' 그대로 유지) · 결과 카드 390×844 한 화면 안착(pt·ru·es 하단 847px → ≤844px, 비상호작용 패딩·여백만 6px 조임 · resCard63 팝 애니메이션 뒤 결과 카드 하단 스크롤 정확 정렬)") >= 0 && swTxt.indexOf("| // v157: 캐시 v157 갱신(사전 변경 없음 — 사전 8개 ?v=156·__i18nV '156' 그대로 유지)") >= 0 && swTxt.indexOf("| // v156: 캐시 v156 갱신 · 사전 8개 ?v=156 이관") >= 0 && swTxt.indexOf("| // v155: 캐시 v155 갱신(사전 변경 없음 — 사전 8개 ?v=154·__i18nV '154' 그대로 유지)") >= 0 && swTxt.indexOf("| // v154: 캐시 v154 갱신 · 사전 8개 ?v=154 이관") >= 0 && swTxt.indexOf('(2-2)') >= 0 && swTxt.indexOf('(2-3)') >= 0 && swTxt.indexOf('(2-4)') >= 0 && swTxt.indexOf("| // v151: 캐시 v151 갱신 · 사전 8개 ?v=151 이관") >= 0 && swTxt.indexOf("| // v150: 캐시 v150 갱신 · 사전 8개 ?v=150 이관") >= 0 && swTxt.indexOf("| // v149: 캐시 v149 갱신 · 사전 8개 ?v=149 이관") >= 0 && swTxt.indexOf("| // v148: 캐시 v148 갱신(사전 변경 없음") >= 0 && swTxt.indexOf("| // v147: 캐시 v147 갱신(사전 변경 없음") >= 0 && swTxt.indexOf("| // v134: 캐시 v134 갱신 · 사전 8개 ?v=134 이관") >= 0 && swTxt.indexOf('| // v130: 캐시 v130 갱신 · 사전 8개 ?v=130 이관') >= 0, '');
     ck('sw154: constants OPTIONAL_BACKFILL_WAIT_MS = 12000 + OPTIONAL_BACKFILL_FIRST = about/privacy + MIGRATE_DOCS + FONT_TIMEOUT_MS 7000', swTxt.indexOf('const OPTIONAL_BACKFILL_WAIT_MS = 12000;') >= 0 && swTxt.indexOf("const OPTIONAL_BACKFILL_FIRST = ['./about.html', './privacy.html'];") >= 0 && swTxt.indexOf("const MIGRATE_DOCS = ['./about.html', './privacy.html'];") >= 0 && swTxt.indexOf('const FONT_TIMEOUT_MS = 7000;') >= 0, '');
-    ck('sw154: i18n migration target is ?v=165 (dicts moved in v154) + header note 152; old targets ?v=151 / ?v=150 / ?v=149 / ?v=134 / ?v=133 / ?v=132 / ?v=131 / ?v=130 / ?v=128 / ?v=127 absent', (swTxt.match(/uu\.search = '\?v=165'/g) || []).length === 1 && swTxt.indexOf("현재 '165'") >= 0 && swTxt.indexOf("uu.search = '?v=151'") < 0 && swTxt.indexOf("uu.search = '?v=150'") < 0 && swTxt.indexOf("uu.search = '?v=149'") < 0 && swTxt.indexOf("uu.search = '?v=134'") < 0 && swTxt.indexOf("uu.search = '?v=133'") < 0 && swTxt.indexOf("uu.search = '?v=132'") < 0 && swTxt.indexOf("uu.search = '?v=131'") < 0 && swTxt.indexOf("uu.search = '?v=130'") < 0 && swTxt.indexOf("uu.search = '?v=128'") < 0 && swTxt.indexOf("uu.search = '?v=127'") < 0 && swTxt.indexOf("uu.search = '?v=124'") < 0, '');
+    ck('sw154: i18n migration target is ?v=166 (dicts moved in v154) + header note 152; old targets ?v=151 / ?v=150 / ?v=149 / ?v=134 / ?v=133 / ?v=132 / ?v=131 / ?v=130 / ?v=128 / ?v=127 absent', (swTxt.match(/uu\.search = '\?v=166'/g) || []).length === 1 && swTxt.indexOf("현재 '166'") >= 0 && swTxt.indexOf("uu.search = '?v=151'") < 0 && swTxt.indexOf("uu.search = '?v=150'") < 0 && swTxt.indexOf("uu.search = '?v=149'") < 0 && swTxt.indexOf("uu.search = '?v=134'") < 0 && swTxt.indexOf("uu.search = '?v=133'") < 0 && swTxt.indexOf("uu.search = '?v=132'") < 0 && swTxt.indexOf("uu.search = '?v=131'") < 0 && swTxt.indexOf("uu.search = '?v=130'") < 0 && swTxt.indexOf("uu.search = '?v=128'") < 0 && swTxt.indexOf("uu.search = '?v=127'") < 0 && swTxt.indexOf("uu.search = '?v=124'") < 0, '');
     var reqM = swTxt.match(/const REQUIRED_ASSETS = \[([\s\S]*?)\];/), optM = swTxt.match(/const OPTIONAL_ASSETS = \[([\s\S]*?)\];/);
     var reqList = reqM ? (reqM[1].match(/'(\.[^']*)'/g) || []).map(function (x) { return x.slice(1, -1); }) : [];
     var optList = optM ? (optM[1].match(/'(\.[^']*)'/g) || []).map(function (x) { return x.slice(1, -1); }) : [];
@@ -1443,7 +1443,7 @@
       });
     }
     //   (a) v151→v154 upgrade: fresh install skipped about/privacy (optional 500). Old cache mindgarden-v151 has about/privacy + de dict at ?v=151 (stale);
-    //       network has fresh copies → new cache must get the fresh dict at ?v=165 and must NOT carry the stale ?v=151 bytes.
+    //       network has fresh copies → new cache must get the fresh dict at ?v=166 and must NOT carry the stale ?v=151 bytes.
     var phaseA = 1;
     var envA = makeEnv(function (u) {
       var rel = u.split('/Clear/')[1] || '';
@@ -1467,10 +1467,10 @@
     await envA.fire('activate');
     var aA = await envA.text('mindgarden-v178', 'about.html'), aP = await envA.text('mindgarden-v178', 'privacy.html');
     ck('sw154 SW-1a: activate carries about.html + privacy.html into the new cache (network-first → fresh copies)', aA.indexOf('NEW-ABOUT') >= 0 && aP.indexOf('NEW-PRIVACY') >= 0, aA.slice(0, 22) + ' / ' + aP.slice(0, 24));
-    var aD = await envA.text('mindgarden-v178', 'i18n/de.js?v=165');
-    ck('sw154 SW-1a: v151→v154 dict upgrade — fresh ?v=165 fetched from network (contains fresh:154, NOT the stale ?v=151 bytes)', aD.indexOf('"fresh":154') >= 0 && aD.indexOf('"stale":151') < 0 && aD.indexOf('"old":1') < 0, aD.slice(0, 40));
+    var aD = await envA.text('mindgarden-v178', 'i18n/de.js?v=166');
+    ck('sw154 SW-1a: v151→v154 dict upgrade — fresh ?v=166 fetched from network (contains fresh:154, NOT the stale ?v=151 bytes)', aD.indexOf('"fresh":154') >= 0 && aD.indexOf('"stale":151') < 0 && aD.indexOf('"old":1') < 0, aD.slice(0, 40));
     var aStale = envA.has('mindgarden-v178', 'i18n/de.js?v=151') || envA.has('mindgarden-v178', 'i18n/de.js?v=134');
-    ck('sw154 SW-1a: stale ?v=151 / old ?v=134 dict addresses are NOT carried into the new cache (only ?v=165)', !aStale && envA.map['mindgarden-v178'].order.filter(function (u) { return u.indexOf('/i18n/') >= 0; }).length === 1, 'stale=' + aStale + ' n=' + envA.map['mindgarden-v178'].order.filter(function (u) { return u.indexOf('/i18n/') >= 0; }).length);
+    ck('sw154 SW-1a: stale ?v=151 / old ?v=134 dict addresses are NOT carried into the new cache (only ?v=166)', !aStale && envA.map['mindgarden-v178'].order.filter(function (u) { return u.indexOf('/i18n/') >= 0; }).length === 1, 'stale=' + aStale + ' n=' + envA.map['mindgarden-v178'].order.filter(function (u) { return u.indexOf('/i18n/') >= 0; }).length);
     ck('sw154 SW-1a: old caches deleted only after verification — and before clients.claim()', !envA.map['mindgarden-v151'] && !envA.map['mindgarden-v110'] && envA.order.indexOf('del:mindgarden-v151') >= 0 && envA.order.indexOf('del:mindgarden-v151') < envA.order.indexOf('claim') && envA.claimT > 0, '');
     await waitCache(envA, function (e) { return e.count('mindgarden-v178') === 29; }, 2000);
 
@@ -1493,8 +1493,8 @@
     await waitCache(envB, function (e) { return e.addLog.slice(addLenB).filter(function (x) { return /assets\/exercise\//.test(x.url); }).length >= 16; }, 2500);
     var bA = await envB.text('mindgarden-v178', 'about.html'), bP = await envB.text('mindgarden-v178', 'privacy.html');
     ck('sw154 SW-1b: offline migration — old about/privacy copies carried into the new cache (fallback to the old cached response)', bA.indexOf('OLD-ABOUT-COPY') >= 0 && bP.indexOf('OLD-PRIVACY-COPY') >= 0, bA.slice(0, 24) + ' / ' + bP.slice(0, 26));
-    var bD = await envB.text('mindgarden-v178', 'i18n/de.js?v=165');
-    ck('sw154 SW-1b: dict falls back to the old cached copy at the new ?v=165 address; old cache deleted after verification (activate waitUntil fast — background does the webp)', bD.indexOf('{"old":1}') >= 0 && !envB.map['mindgarden-v125'] && actB < 800, 'ms=' + actB);
+    var bD = await envB.text('mindgarden-v178', 'i18n/de.js?v=166');
+    ck('sw154 SW-1b: dict falls back to the old cached copy at the new ?v=166 address; old cache deleted after verification (activate waitUntil fast — background does the webp)', bD.indexOf('{"old":1}') >= 0 && !envB.map['mindgarden-v125'] && actB < 800, 'ms=' + actB);
     var postAddsB = envB.addLog.slice(addLenB);
     var bDocsFetched = postAddsB.filter(function (x) { return /about\.html|privacy\.html/.test(x.url); }).length;
     var bWebp = postAddsB.filter(function (x) { return /assets\/exercise\//.test(x.url); }).length;
@@ -1515,9 +1515,9 @@
     await envC.fire('install');
     await envC.fire('activate');
     ck('sw154 SW-1c: when a carried item fails to land in the new cache, that old cache is KEPT (no deletion)', !!envC.map['mindgarden-v129'] && !envC.has('mindgarden-v178', 'about.html') && envC.order.indexOf('del:mindgarden-v129') < 0, 'kept=' + (!!envC.map['mindgarden-v129']) + ' del=' + (envC.order.indexOf('del:mindgarden-v129')));
-    ck('sw154 SW-1c: other carried items still landed (privacy copy + fresh dict) and clients.claim() still ran', (await envC.text('mindgarden-v178', 'privacy.html')).indexOf('OLD-PRIVACY') >= 0 && (await envC.text('mindgarden-v178', 'i18n/de.js?v=165')).indexOf('"fresh":1') >= 0 && envC.claimT > 0, '');
+    ck('sw154 SW-1c: other carried items still landed (privacy copy + fresh dict) and clients.claim() still ran', (await envC.text('mindgarden-v178', 'privacy.html')).indexOf('OLD-PRIVACY') >= 0 && (await envC.text('mindgarden-v178', 'i18n/de.js?v=166')).indexOf('"fresh":1') >= 0 && envC.claimT > 0, '');
 
-    //   (d) v154 2-3: TWO old caches hold different de dicts → exactly ONE put at ?v=165, newest old cache (v151) wins even when inserted first/last
+    //   (d) v154 2-3: TWO old caches hold different de dicts → exactly ONE put at ?v=166, newest old cache (v151) wins even when inserted first/last
     var envR = makeEnv(function (u) {
       var rel = u.split('/Clear/')[1] || '';
       if (rel === 'about.html' || rel === 'privacy.html' || /^assets\/exercise\//.test(rel)) return Promise.resolve(recRes('err', 'text/plain', 500));
@@ -1528,9 +1528,9 @@
     seedOld(envR, 'mindgarden-v150', [['i18n/de.js?v=150', '.DE={"from":150}', 'js'], ['privacy.html', '<html>OLD150-PRIVACY</html>', 'html']]);
     await envR.fire('install');
     await envR.fire('activate');
-    var rD = await envR.text('mindgarden-v178', 'i18n/de.js?v=165');
+    var rD = await envR.text('mindgarden-v178', 'i18n/de.js?v=166');
     var rDictEntries = envR.map['mindgarden-v178'].order.filter(function (u) { return u.indexOf('/i18n/') >= 0; });
-    ck('sw154 2-3 two old caches (offline): single ?v=165 dict entry, newest old cache (v151) wins deterministically (no parallel put race)', rDictEntries.length === 1 && rD.indexOf('{"from":151}') >= 0 && rD.indexOf('{"from":150}') < 0, JSON.stringify(rDictEntries.map(function (u) { return u.split('/Clear/')[1]; })) + ' body=' + rD.slice(0, 30));
+    ck('sw154 2-3 two old caches (offline): single ?v=166 dict entry, newest old cache (v151) wins deterministically (no parallel put race)', rDictEntries.length === 1 && rD.indexOf('{"from":151}') >= 0 && rD.indexOf('{"from":150}') < 0, JSON.stringify(rDictEntries.map(function (u) { return u.split('/Clear/')[1]; })) + ' body=' + rD.slice(0, 30));
     ck('sw154 2-3 two old caches: both old caches deleted only after each cache expected dict/doc is present (docs carried: about from v151, privacy from v150)', !envR.map['mindgarden-v151'] && !envR.map['mindgarden-v150'] && (await envR.text('mindgarden-v178', 'about.html')).indexOf('OLD151-ABOUT') >= 0 && (await envR.text('mindgarden-v178', 'privacy.html')).indexOf('OLD150-PRIVACY') >= 0, '');
     // same two caches but network dict fresh → fresh beats both old copies
     var envR2 = makeEnv(function (u) {
@@ -1543,8 +1543,8 @@
     seedOld(envR2, 'mindgarden-v151', [['i18n/de.js?v=151', '.DE={"from":151}', 'js']]);
     await envR2.fire('install');
     await envR2.fire('activate');
-    var rD2 = await envR2.text('mindgarden-v178', 'i18n/de.js?v=165');
-    ck('sw154 2-3 two old caches (online): fresh network dict wins over both old copies · still a single ?v=165 entry', rD2.indexOf('{"fresh":154}') >= 0 && rD2.indexOf('{"from"') < 0 && envR2.map['mindgarden-v178'].order.filter(function (u) { return u.indexOf('/i18n/') >= 0; }).length === 1, rD2.slice(0, 40));
+    var rD2 = await envR2.text('mindgarden-v178', 'i18n/de.js?v=166');
+    ck('sw154 2-3 two old caches (online): fresh network dict wins over both old copies · still a single ?v=166 entry', rD2.indexOf('{"fresh":154}') >= 0 && rD2.indexOf('{"from"') < 0 && envR2.map['mindgarden-v178'].order.filter(function (u) { return u.indexOf('/i18n/') >= 0; }).length === 1, rD2.slice(0, 40));
 
     //   (e) v154 2-4: one REQUIRED asset hangs → install aborts it after ~8s, fails, deletes the partial new cache, keeps old cache (no false success)
     var hangReqInit = null;
@@ -1622,7 +1622,7 @@
     window.removeEventListener('unhandledrejection', onUH);
     ck('sw154: no unhandled rejections across install/activate/priority/12s/hang/timeout/nav scenarios', unhandled.length === 0, unhandled.slice(0, 2).join(' | '));
 
-    // ---------- 8) LIVE fresh install → mindgarden-v178, 29 assets (about/privacy backfilled), dict ?v=165 cached, no sw.js in cache
+    // ---------- 8) LIVE fresh install → mindgarden-v178, 29 assets (about/privacy backfilled), dict ?v=166 cached, no sw.js in cache
     window.__qerr.length = 0;
     await v118SwReset();
     try { var ks0 = await caches.keys(); for (var ki = 0; ki < ks0.length; ki++) if (ks0[ki].indexOf('mindgarden-') === 0) await caches.delete(ks0[ki]); } catch (e) {}
@@ -1654,16 +1654,16 @@
     var abTxt = await (await c154.match(BASE + 'about.html')).text();
     var pvTxt = await (await c154.match(BASE + 'privacy.html')).text();
     ck('sw154 live: cached about.html has PubMed 25771249 and privacy.html is real content', abTxt.indexOf('25771249') >= 0 && pvTxt.length > 10000, abTxt.length + '/' + pvTxt.length);
-    var deDict = await v118CacheGet('mindgarden-v178', 'i18n/de.js?v=165');
+    var deDict = await v118CacheGet('mindgarden-v178', 'i18n/de.js?v=166');
     var deTxt = deDict ? await deDict.text() : '';
-    ck('sw154 live: de dict cached under ?v=165 with the v154 key (🔄 다시 하기 → Noch einmal spielen) + de 문제 = Aufgabe + routine keys', !!deDict && deTxt.indexOf('"🔄 다시 하기":"🔄 Noch einmal spielen"') >= 0 && deTxt.indexOf('"문제":"Aufgabe"') >= 0 && deTxt.indexOf('"총 남은 시간":"Verbleibende Gesamtzeit"') >= 0 && deTxt.indexOf('"다음: {n}":"Als Nächstes: {n}"') >= 0 && deTxt.indexOf('"⏸ 일시정지":"⏸ Pause"') >= 0, deDict ? deTxt.length + ' B' : 'miss');
+    ck('sw154 live: de dict cached under ?v=166 with the v154 key (🔄 다시 하기 → Noch einmal spielen) + de 문제 = Aufgabe + routine keys', !!deDict && deTxt.indexOf('"🔄 다시 하기":"🔄 Noch einmal spielen"') >= 0 && deTxt.indexOf('"문제":"Aufgabe"') >= 0 && deTxt.indexOf('"총 남은 시간":"Verbleibende Gesamtzeit"') >= 0 && deTxt.indexOf('"다음: {n}":"Als Nächstes: {n}"') >= 0 && deTxt.indexOf('"⏸ 일시정지":"⏸ Pause"') >= 0, deDict ? deTxt.length + ' B' : 'miss');
     var deTr = WL.eval("L('🔄 다시 하기', '🔄 Play again', '🔄 Replay') + '|' + L('문제', 'Question', '题目') + '|' + L('⏸ 일시정지', '⏸ Pause')");
     ck('sw154 live: de page translates the v154 key (🔄 Noch einmal spielen|Aufgabe|⏸ Pause)', deTr === '🔄 Noch einmal spielen|Aufgabe|⏸ Pause', deTr);
     var deOld = keys154.filter(function (u) { return /i18n\/[a-z]{2}\.js\?v=(124|125|127|128|129|134|149|150|151)/.test(u); });
-    var deNew = keys154.filter(function (u) { return /i18n\/[a-z]{2}\.js\?v=165$/.test(u); });
-    ck('sw154 live: no old-dict entries (incl. ?v=150 / ?v=149 / ?v=134) in the new cache — every cached dict is ?v=165', deOld.length === 0 && deNew.length >= 1, deOld.join(','));
-    ck('sw154 live: cached de ?v=165 carries the v149/v150/v154 keys (dup habit · Backup herunterladen · v150 link · v154 찾은 기록 살리기 → Gefundene Einträge wiederherstellen)', deTxt.indexOf('"이미 있는 습관이에요.":"Sie haben diese Gewohnheit bereits."') >= 0 && deTxt.indexOf('"백업 내려받기":"Backup herunterladen"') >= 0 && deTxt.indexOf('"손상된 원본 백업 다시 내려받기":"Backup des beschädigten Originals erneut herunterladen"') >= 0 && deTxt.indexOf('"백업 내려받기":"Sicherung herunterladen"') < 0 && deTxt.indexOf('"새 기록 시작하기":"Neu beginnen"') >= 0 && deTxt.indexOf('"찾은 기록 살리기":"Gefundene Einträge wiederherstellen"') >= 0 && deTxt.indexOf('"복구할 수 있는 기록을 찾지 못했어요. 백업을 내려받거나 새 기록을 시작해 주세요.":"Keine wiederherstellbaren Einträge gefunden. Bitte laden Sie das Backup herunter oder beginnen Sie neu."') >= 0, deTxt.length + ' B');
-    ck('sw154 live: cached de ?v=165 carries the v154 keys (자극: {n}행 {n}열 → Reiz: Zeile {n}, Spalte {n} · 빛난 칸 → Aufgeleuchtete Felder · habit 20 hint)', deTxt.indexOf('\"자극: {n}행 {n}열\":\"Reiz: Zeile {n}, Spalte {n}\"') >= 0 && deTxt.indexOf('\"빛난 칸\":\"Aufgeleuchtete Felder\"') >= 0 && deTxt.indexOf('\"습관 이름은 20자까지 입력할 수 있어요\":\"Gewohnheitsnamen können bis zu 20 Zeichen lang sein\"') >= 0, deTxt.length + ' B');
+    var deNew = keys154.filter(function (u) { return /i18n\/[a-z]{2}\.js\?v=166$/.test(u); });
+    ck('sw154 live: no old-dict entries (incl. ?v=150 / ?v=149 / ?v=134) in the new cache — every cached dict is ?v=166', deOld.length === 0 && deNew.length >= 1, deOld.join(','));
+    ck('sw154 live: cached de ?v=166 carries the v149/v150/v154 keys (dup habit · Backup herunterladen · v150 link · v154 찾은 기록 살리기 → Gefundene Einträge wiederherstellen)', deTxt.indexOf('"이미 있는 습관이에요.":"Sie haben diese Gewohnheit bereits."') >= 0 && deTxt.indexOf('"백업 내려받기":"Backup herunterladen"') >= 0 && deTxt.indexOf('"손상된 원본 백업 다시 내려받기":"Backup des beschädigten Originals erneut herunterladen"') >= 0 && deTxt.indexOf('"백업 내려받기":"Sicherung herunterladen"') < 0 && deTxt.indexOf('"새 기록 시작하기":"Neu beginnen"') >= 0 && deTxt.indexOf('"찾은 기록 살리기":"Gefundene Einträge wiederherstellen"') >= 0 && deTxt.indexOf('"복구할 수 있는 기록을 찾지 못했어요. 백업을 내려받거나 새 기록을 시작해 주세요.":"Keine wiederherstellbaren Einträge gefunden. Bitte laden Sie das Backup herunter oder beginnen Sie neu."') >= 0, deTxt.length + ' B');
+    ck('sw154 live: cached de ?v=166 carries the v154 keys (자극: {n}행 {n}열 → Reiz: Zeile {n}, Spalte {n} · 빛난 칸 → Aufgeleuchtete Felder · habit 20 hint)', deTxt.indexOf('\"자극: {n}행 {n}열\":\"Reiz: Zeile {n}, Spalte {n}\"') >= 0 && deTxt.indexOf('\"빛난 칸\":\"Aufgeleuchtete Felder\"') >= 0 && deTxt.indexOf('\"습관 이름은 20자까지 입력할 수 있어요\":\"Gewohnheitsnamen können bis zu 20 Zeichen lang sein\"') >= 0, deTxt.length + ' B');
     var deTr154 = WL.eval("L('빛난 칸', 'Lit tiles', '亮起的格子') + '|' + L('자극: ' + 2 + '행 ' + 3 + '열', 'Stimulus: row ' + 2 + ', column ' + 3, '刺激：第' + 2 + '行第' + 3 + '列')");
     ck('sw154 live: de page translates the v154 keys (Aufgeleuchtete Felder|Reiz: Zeile 2, Spalte 3)', deTr154 === 'Aufgeleuchtete Felder|Reiz: Zeile 2, Spalte 3', deTr154);
     var Wsw = null;
@@ -4397,7 +4397,7 @@
     fars.forEach(function (f, fi) { var r = v154PbCase(WP, dP, f); if (r) farBad.push(fi + ':' + r.cls); });
     ck('audit158 P6 far below / no previous best / no pb argument: no chip is shown (clean card, v132 callers unaffected)', farBad.length === 0, farBad.join(' | '));
 
-    // P7: all 10 languages — new / tie / near resolve from the dictionaries (dict ?v=165) with the number filled in
+    // P7: all 10 languages — new / tie / near resolve from the dictionaries (dict ?v=166) with the number filled in
     var P7_CFG = [
       { n: '390 normal', w: 390, h: 844, opt: { theme: 'light' } },
       { n: '320 triple', w: 320, h: 640, opt: { theme: 'dark', easy: true, fs: true } }
@@ -5615,7 +5615,7 @@
     finish('hdr154');
   }
   async function v154FetchDictText(lang) {
-    try { var r = await fetch('./i18n/' + lang + '.js?v=165'); if (r && r.ok) return await r.text(); } catch (e) {}
+    try { var r = await fetch('./i18n/' + lang + '.js?v=166'); if (r && r.ok) return await r.text(); } catch (e) {}
     return '';
   }
   window.runHdr154 = runHdr154;
@@ -6071,7 +6071,7 @@
     ck('docs154 index: manifest link + apple-touch-icon + icon-32', ix.indexOf('<link rel="manifest" href="./manifest.json">') >= 0 && ix.indexOf('<link rel="apple-touch-icon" href="./icon-180.png">') >= 0 && ix.indexOf('<link rel="icon" type="image/png" sizes="32x32" href="./icon-32.png">') >= 0, '');
     ck('docs154 index: no ads code / adsbygoogle / fitAdSlot dead refs', ix.indexOf('adsbygoogle') < 0 && ix.indexOf('ads.txt') < 0 && ix.indexOf('fitAdSlot') < 0, '');
     ck('docs154 index: __i18nV moved to 150 (dicts moved in v154: 8 v149 keys + 1 new Settings-link key + de/es/ru wording fixes) and i18n loader uses it', ix.indexOf("window.__i18nV=function(x){return '164';};") >= 0 && ix.indexOf("window.__i18nV=function(x){return '149';};") < 0 && ix.indexOf("window.__i18nV=function(x){return '134';};") < 0 && ix.indexOf("window.__i18nV=function(x){return '147';};") < 0 && ix.indexOf("window.__i18nV=function(x){return '133';};") < 0 && ix.indexOf("window.__i18nV=function(x){return '132';};") < 0 && ix.indexOf("window.__i18nV=function(x){return '131';};") < 0 && ix.indexOf("window.__i18nV=function(x){return '130';};") < 0 && ix.indexOf("window.__i18nV=function(x){return '129';};") < 0 && ix.indexOf("window.__i18nV=function(x){return '128';};") < 0 && ix.indexOf("var src='./i18n/'+l+'.js?v='+window.__i18nV(l);") >= 0, '');
-    ck('docs154 sw.js: CACHE_NAME mindgarden-v178 + i18n migration target ?v=165 (old targets ?v=151/?v=149/?v=134/?v=133/?v=132/?v=131/?v=130/?v=129/?v=128/?v=119 gone)', /const CACHE_NAME = 'mindgarden-v178';/.test(raw.sw) && /if \(dm\) \{ uu\.search = '\?v=165'; nu = uu\.href; \}/.test(raw.sw) && /uu\.search = '\?v=151'/.test(raw.sw) === false && /uu\.search = '\?v=149'/.test(raw.sw) === false && /uu\.search = '\?v=134'/.test(raw.sw) === false && /uu\.search = '\?v=133'/.test(raw.sw) === false && /uu\.search = '\?v=132'/.test(raw.sw) === false && /uu\.search = '\?v=131'/.test(raw.sw) === false && /uu\.search = '\?v=130'/.test(raw.sw) === false && /uu\.search = '\?v=128'/.test(raw.sw) === false && /uu\.search = '\?v=129'/.test(raw.sw) === false && /uu\.search = '\?v=119'/.test(raw.sw) === false, '');
+    ck('docs154 sw.js: CACHE_NAME mindgarden-v178 + i18n migration target ?v=166 (old targets ?v=151/?v=149/?v=134/?v=133/?v=132/?v=131/?v=130/?v=129/?v=128/?v=119 gone)', /const CACHE_NAME = 'mindgarden-v178';/.test(raw.sw) && /if \(dm\) \{ uu\.search = '\?v=166'; nu = uu\.href; \}/.test(raw.sw) && /uu\.search = '\?v=151'/.test(raw.sw) === false && /uu\.search = '\?v=149'/.test(raw.sw) === false && /uu\.search = '\?v=134'/.test(raw.sw) === false && /uu\.search = '\?v=133'/.test(raw.sw) === false && /uu\.search = '\?v=132'/.test(raw.sw) === false && /uu\.search = '\?v=131'/.test(raw.sw) === false && /uu\.search = '\?v=130'/.test(raw.sw) === false && /uu\.search = '\?v=128'/.test(raw.sw) === false && /uu\.search = '\?v=129'/.test(raw.sw) === false && /uu\.search = '\?v=119'/.test(raw.sw) === false, '');
     var reqM = raw.sw.match(/const REQUIRED_ASSETS = \[([\s\S]*?)\];/);
     var optM = raw.sw.match(/const OPTIONAL_ASSETS = \[([\s\S]*?)\];/);
     var reqA = reqM ? (reqM[1].match(/'(\.[^']*)'/g) || []) : [];
@@ -6080,7 +6080,7 @@
     ck('docs154 sw.js: REQUIRED 9 + OPTIONAL 20 = 29 unique (about/privacy in OPTIONAL), no og-clear/ads/i18n precache', reqA.length === 9 && optA.length === 20 && new Set(allA).size === 29 && reqA.indexOf("'./about.html'") < 0 && reqA.indexOf("'./privacy.html'") < 0 && optA.indexOf("'./about.html'") >= 0 && optA.indexOf("'./privacy.html'") >= 0 && !allA.some(function (x) { return /og-clear|ads\\.txt|i18n/.test(x); }), reqA.length + '+' + optA.length + '=' + new Set(allA).size);
     ck('docs154 sw.js: activate i18n migration fetches the fresh dict first (v154 2-3: one job per language, fresh put else one newest-old-cache hit)', raw.sw.indexOf('fresh = await Promise.race([fetch(job.nu, { cache: \'no-store\' }), deadline]);') >= 0 && raw.sw.indexOf('if (fresh) { await nc.put(job.nu, fresh); return; }') >= 0 && raw.sw.indexOf('if (hit) { await nc.put(job.nu, hit); return; }') >= 0 && raw.sw.indexOf('await nc.put(nu, fresh || hit);') < 0, '');
     ck('docs154 link targets: ./ , about, privacy all 200', (await v154FetchStatus('./')) === 200 && (await v154FetchStatus('./about.html')) === 200 && (await v154FetchStatus('./privacy.html')) === 200, '');
-    ck('docs154 sw.js: v154 cache/version facts (mindgarden-v178 · dict migration ?v=165 · ?v=133/?v=132/?v=131/?v=130/?v=128/?v=127/?v=124 targets gone · navShellFor + 12s backfill + MIGRATE_DOCS/FONT_TIMEOUT_MS intact)', /const CACHE_NAME = 'mindgarden-v178';/.test(raw.sw) && raw.sw.indexOf("uu.search = '?v=165'") >= 0 && raw.sw.indexOf("uu.search = '?v=149'") < 0 && raw.sw.indexOf("uu.search = '?v=134'") < 0 && raw.sw.indexOf("uu.search = '?v=133'") < 0 && raw.sw.indexOf("uu.search = '?v=132'") < 0 && raw.sw.indexOf("uu.search = '?v=131'") < 0 && raw.sw.indexOf("uu.search = '?v=130'") < 0 && raw.sw.indexOf("uu.search = '?v=128'") < 0 && raw.sw.indexOf("uu.search = '?v=129'") < 0 && raw.sw.indexOf("uu.search = '?v=127'") < 0 && raw.sw.indexOf("uu.search = '?v=124'") < 0 && raw.sw.indexOf('function navShellFor(pathname) {') >= 0 && raw.sw.indexOf('const OPTIONAL_BACKFILL_WAIT_MS = 12000;') >= 0 && raw.sw.indexOf("const OPTIONAL_BACKFILL_FIRST = ['./about.html', './privacy.html'];") >= 0 && raw.sw.indexOf("const rel = navShellFor(url.pathname || '');") >= 0 && raw.sw.indexOf("if (rel !== './index.html') return Response.error();") >= 0 && raw.sw.indexOf('const MIGRATE_DOCS =') >= 0 && raw.sw.indexOf('const FONT_TIMEOUT_MS = 7000;') >= 0 && raw.sw.indexOf('const REQUIRED_TIMEOUT_MS = 8000;') >= 0 && raw.sw.indexOf('schedulePostActivate(dictRetry, full);') >= 0, '');
+    ck('docs154 sw.js: v154 cache/version facts (mindgarden-v178 · dict migration ?v=166 · ?v=133/?v=132/?v=131/?v=130/?v=128/?v=127/?v=124 targets gone · navShellFor + 12s backfill + MIGRATE_DOCS/FONT_TIMEOUT_MS intact)', /const CACHE_NAME = 'mindgarden-v178';/.test(raw.sw) && raw.sw.indexOf("uu.search = '?v=166'") >= 0 && raw.sw.indexOf("uu.search = '?v=149'") < 0 && raw.sw.indexOf("uu.search = '?v=134'") < 0 && raw.sw.indexOf("uu.search = '?v=133'") < 0 && raw.sw.indexOf("uu.search = '?v=132'") < 0 && raw.sw.indexOf("uu.search = '?v=131'") < 0 && raw.sw.indexOf("uu.search = '?v=130'") < 0 && raw.sw.indexOf("uu.search = '?v=128'") < 0 && raw.sw.indexOf("uu.search = '?v=129'") < 0 && raw.sw.indexOf("uu.search = '?v=127'") < 0 && raw.sw.indexOf("uu.search = '?v=124'") < 0 && raw.sw.indexOf('function navShellFor(pathname) {') >= 0 && raw.sw.indexOf('const OPTIONAL_BACKFILL_WAIT_MS = 12000;') >= 0 && raw.sw.indexOf("const OPTIONAL_BACKFILL_FIRST = ['./about.html', './privacy.html'];") >= 0 && raw.sw.indexOf("const rel = navShellFor(url.pathname || '');") >= 0 && raw.sw.indexOf("if (rel !== './index.html') return Response.error();") >= 0 && raw.sw.indexOf('const MIGRATE_DOCS =') >= 0 && raw.sw.indexOf('const FONT_TIMEOUT_MS = 7000;') >= 0 && raw.sw.indexOf('const REQUIRED_TIMEOUT_MS = 8000;') >= 0 && raw.sw.indexOf('schedulePostActivate(dictRetry, full);') >= 0, '');
     ck('docs154 index: v134 additions present (kept in v154 — combo-keep cue, result-card achievements, .rb-age-txt, hub badge flow) + sticky sheet header / shortcut guard / lbRerender intact', ix.indexOf('const keepCombo = gCombo >= 3;') >= 0 && ix.indexOf('res-ach-pill crown') >= 0 && ix.indexOf('rb-age-txt') >= 0 && ix.indexOf('.sheet-head { position: sticky; top: 0;') >= 0 && ix.indexOf('--sc-pt: 22px; --sc-px: 20px;') >= 0 && ix.indexOf("document.querySelector('.ch-ov, .intro')") >= 0 && ix.indexOf('function lbRerender(fn) {') >= 0 && ix.indexOf('lbRerender(() => { renderLbBody(); renderLbFooter(); })') >= 0, '');
     ck('docs154 index: v135 additions present (kept in v154 — .res-ach.dual two-row pills · g-score/g-prog/g-flash triple chip classes · calc single-row buttons .stbtns:has(.calc-btn) · .gf-sub focus split · touch combo carry-over · fitGameLabel) + v134 features intact', ix.indexOf('res-ach.dual .res-ach-pill') >= 0 && ix.indexOf('g-chip g-score') >= 0 && ix.indexOf('g-chip g-prog') >= 0 && ix.indexOf('g-chip g-flash') >= 0 && ix.indexOf('.stbtns:has(.calc-btn)') >= 0 && ix.indexOf('gf-sub') >= 0 && ix.indexOf('if (!keepStart || schStage <= 1) { schCombo = 0; schLast = 0; comboReset(); }') >= 0 && ix.indexOf('function fitGameLabel() {') >= 0 && ix.indexOf('const keepCombo = gCombo >= 3;') >= 0 && ix.indexOf('rb-age-txt') >= 0, '');
     ck('docs154 index: v154 additions present (kept in v154 — .gs-bar triple v2 · stroop word 34px) + v135 features intact', ix.indexOf('res-ach.dual .res-ach-pill') >= 0 && ix.indexOf('function fitGameLabel() {') >= 0 && ix.indexOf("window.__i18nV=function(x){return '164';};") >= 0, '');
@@ -6294,7 +6294,7 @@
     var V154K = ['이미 있는 습관이에요.', '백업을 내려받거나 새 기록을 시작할 수 있어요. 원본 백업은 지워지지 않아요.', '백업 내려받기', '새 기록 시작하기', '새 기록을 시작할까요? 손상된 원본 백업은 지워지지 않아요.', '새 기록을 시작했어요. 백업은 그대로 보관돼 있어요.', '백업 파일을 내려받았어요', '백업 파일을 내려받지 못했어요'];
     var D8 = ['de', 'es', 'fr', 'hi', 'ja', 'pt', 'ru', 'zh'], dBad = [], dOk = 0;
     for (i = 0; i < D8.length; i++) {
-      var dtx = ''; try { dtx = await (await fetch('./i18n/' + D8[i] + '.js?v=165&qa=' + Date.now())).text(); } catch (eD) {}
+      var dtx = ''; try { dtx = await (await fetch('./i18n/' + D8[i] + '.js?v=166&qa=' + Date.now())).text(); } catch (eD) {}
       var dobj = {}; try { dobj = JSON.parse(dtx.slice(dtx.indexOf('={') + 1, dtx.lastIndexOf('}') + 1)); } catch (eD2) {}
       var dmiss = V154K.filter(function (k) { return !(typeof dobj[k] === 'string' && dobj[k].trim()); });
       var dhang = V154K.filter(function (k) { return dobj[k] && /[\uAC00-\uD7A3]/.test(dobj[k]); });
@@ -6325,7 +6325,7 @@
     var nBad = [], nOk = 0, cntBad = [], toneBad = [];
     for (i = 0; i < D8.length; i++) {
       var lc = D8[i];
-      var dtx2 = ''; for (var tryN = 0; tryN < 4 && dtx2.indexOf('={') < 0; tryN++) { try { dtx2 = await (await fetch('./i18n/' + lc + '.js?v=165&qa=' + Date.now() + '_' + tryN)).text(); } catch (eN) {} if (dtx2.indexOf('={') < 0) await sleep(350); }
+      var dtx2 = ''; for (var tryN = 0; tryN < 4 && dtx2.indexOf('={') < 0; tryN++) { try { dtx2 = await (await fetch('./i18n/' + lc + '.js?v=166&qa=' + Date.now() + '_' + tryN)).text(); } catch (eN) {} if (dtx2.indexOf('={') < 0) await sleep(350); }
       var dobj2 = {}; try { dobj2 = JSON.parse(dtx2.slice(dtx2.indexOf('={') + 1, dtx2.lastIndexOf('}') + 1)); } catch (eN2) {}
       function dv2(k) { var x = dobj2[k]; return (typeof x === 'string') ? x : ''; }
       var cnt = Object.keys(dobj2).length;
@@ -17332,7 +17332,7 @@ function v163CtScan(sel, optsJson) {
         try { await v154ResetSw(); } catch (e) {}
         try { await fetch('./index.html', { cache: 'reload' }); } catch (e) {}
         try { await fetch('./sw.js', { cache: 'reload' }); } catch (e) {}
-        try { var __L8 = ['de', 'es', 'fr', 'pt', 'ru', 'hi', 'ja', 'zh']; for (var __i8 = 0; __i8 < __L8.length; __i8++) { try { await fetch('./i18n/' + __L8[__i8] + '.js?v=165', { cache: 'reload' }); } catch (e) {} } } catch (e) {}
+        try { var __L8 = ['de', 'es', 'fr', 'pt', 'ru', 'hi', 'ja', 'zh']; for (var __i8 = 0; __i8 < __L8.length; __i8++) { try { await fetch('./i18n/' + __L8[__i8] + '.js?v=166', { cache: 'reload' }); } catch (e) {} } } catch (e) {}
         location.reload();
         return;
       }
