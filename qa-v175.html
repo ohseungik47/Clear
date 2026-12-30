@@ -16593,9 +16593,8 @@ function v163CtScan(sel, optsJson) {
   async function runV175Settings() {
     var P = 'v175settings ';
     window.QA.data = { cfg: [], fails: [] };
-    await v154EnsureSw();
-    try { await v154PrewarmDicts(); } catch (e) {}
     var qss = new URLSearchParams(location.search);
+    if (qss.get('nosw') !== '1') { await v154EnsureSw(); try { await v154PrewarmDicts(); } catch (e) {} }
     var CFGMAP = {
       l390:   { w: 390, h: 844, lang: 'ko', opt: { theme: 'light' } },
       d390:   { w: 390, h: 844, lang: 'ko', opt: { theme: 'dark' } },
