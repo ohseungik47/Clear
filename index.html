@@ -11956,6 +11956,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     box.querySelectorAll('.gpick').forEach(b => { if (GAME_ICON[b.dataset.game]) b.insertAdjacentHTML('afterbegin', GAME_ICON[b.dataset.game]); });
     // v173: 게임 전환 칩 라벨을 span(.glabel)으로 감싸요 — ≤759px에서 칩이 스트립보다 좁게 말줄임(text-overflow ellipsis), 전체 라벨은 setGame의 title로
     box.querySelectorAll('.gpick').forEach(b => { if (b.querySelector('.glabel')) return; const gl = document.createElement('span'); gl.className = 'glabel'; const tns = []; for (let n = b.firstChild; n; n = n.nextSibling) if (n.nodeType === 3) tns.push(n); tns.forEach(n => gl.appendChild(n)); if (tns.length) b.appendChild(gl); });
+    // v173: 게임 판이 커져 세로 스크롤바가 생기는 등 .gpicks 폭이 바뀌면 활성 칩 끝이 잘리지 않게 다시 보이도록 맞춰요
+    const gpBox = box.querySelector('.gpicks');
+    if (window.ResizeObserver && gpBox) { let __gpW = -1; new ResizeObserver(() => { const w = gpBox.clientWidth; if (w === __gpW || w < 1) return; __gpW = w; const ap = gpBox.querySelector('.gpick[aria-pressed="true"]'); if (!ap || !ap.getBoundingClientRect().width) return; const r = gpBox.getBoundingClientRect(), a = ap.getBoundingClientRect(), il = r.left + gpBox.clientLeft, ir = il + w; if (a.left < il - 0.6 || a.right > ir + 0.6) { try { ap.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' }); } catch (e) {} } }).observe(gpBox); }
     // v130: 키보드 단축키 안내(#kbHint)는 장식이 아니라 실제 조작 안내라 aria-hidden을 빼요 — 화면에 보이는 넓은 화면(hover·fine pointer, ≥900px)에서는 스크린리더도 읽을 수 있어요
     const kbh = document.createElement('p'); kbh.id = 'kbHint'; kbh.className = 'kb-hint'; box.appendChild(kbh);
     const pill = document.createElement('div'); pill.id = 'gComboPill'; pill.setAttribute('aria-hidden', 'true'); document.body.appendChild(pill);
