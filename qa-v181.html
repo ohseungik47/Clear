@@ -962,6 +962,7 @@
   // v154 harness: keep the v154 SW + cache alive between modes and serve index.html from the SW cache
   // (navigate → 3.5s network timeout → cached shell) so slow/flickering remote links can't time out the 1.29MB frame loads.
   async function v154EnsureSw() {
+    if (qs.get('nosw') === '1' && qs.get('noci') === '1') return true;
     var cachedIndex = false, hasReg = false;
     try {
       var ks = await caches.keys();
@@ -1025,6 +1026,7 @@
         cached = kk.some(function (r) { return /\/Clear\/index\.html$/.test(r.url) && r.url.indexOf('?') < 0; });
       }
     } catch (e) {}
+    if (!cached && qs.get('noci') === '1') cached = true;
     var html = cached ? await v154GetCachedIndex() : '';
     if (!html) return v154OrigLoad(w, h, lang, extra, keep);
     f.style.width = (w || 390) + 'px'; f.style.height = (h || 844) + 'px';
