@@ -6215,6 +6215,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html[lang="de"].easy-mode.fs-large #settings .set-row:nth-child(2) .set-k { width: 73px; }
     html:lang(pt).easy-mode.fs-large #settings .set-row:nth-child(3) .set-k { width: 71px; }
   }
+  /* v177 ② 일반 모드 설정 시트 버튼 — 긴 낱말(de "Automatisch" 390/360/320 · pt "Automático")이 버튼 밖으로 흘러나오던 것(overflow-wrap 없음):
+     overflow-wrap: anywhere·hyphens: auto로 버튼 안에서 2줄로 접히게 해요(v176 txtOver 검사에서 390/360 de 2~10px 넘침).
+     줄이 늘어난 만큼 낮은 화면(높이 ≤700px)에서 lede·그룹 아래 여백을 4px·6px로 줄여 360×640 de/pt도 스크롤 0 유지. */
+  #settings .set-row .tsel button { overflow-wrap: anywhere; hyphens: auto; }
+  @media (max-height: 700px) {
+    #settings .set-lede { margin-bottom: 4px; }
+    #settings .set-group { margin-bottom: 6px; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
