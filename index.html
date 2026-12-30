@@ -13162,6 +13162,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     s.classList.add('open'); applyLangButtons(); applyDocLinks();
     try { renderSfx(); renderEasyButtons(); renderCorruptBackupRow(); } catch (e) {}
   }
+  function closeSettings() { const s = document.getElementById('settings'); if (s) shutSheet(s); }
   // v82: 백업에 게임 최고 기록·플레이 횟수·기준 벤치마크·오늘의 약속까지 함께 담아요 (기기 변경 시 100% 이전)
   function backupExtras() {
     const o = { pledge: null, best: {}, gb: {}, plays: {}, bench: {} };
