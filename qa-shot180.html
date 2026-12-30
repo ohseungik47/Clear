@@ -304,7 +304,7 @@
       W.eval("clearGameTimers(); activeChallenge = { g: 'stroop', s: " + chv + ", t: 48.5, n: '지민', b: 20 }; curGame = 'stroop'; document.getElementById('gameAlt').innerHTML = ''; showResult({ title: L('스테이지 12까지 도전했어요!', 'Reached Stage 12!', '挑战到第12关！'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('14개', '14', '14个'), L('정답', 'Correct')]], bench: 0.5, challenge: { s: 14 } });");
       await sleep(560);
       try { d.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} }); } catch (e1) {}
-      var gsc = d.getElementById('gameScreen'); if (gsc) gsc.scrollTop = parseInt(qs.get('scroll') || '0', 10) || 0;
+      var gsc = d.getElementById('gameScreen'); if (gsc && qs.get('scroll')) gsc.scrollTop = parseInt(qs.get('scroll'), 10) || 0;
       await sleep(140);
 
     } else if (go === 'emptyhome') {
