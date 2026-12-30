@@ -16917,6 +16917,48 @@ function v163CtScan(sel, optsJson) {
     return JSON.stringify({ hint: String(hint.textContent || '').replace(/\s+/g, ' ').trim(), b: b ? String(b.textContent || '') : '', bLines: bLines, hLines: hLines, bW: br ? Math.round(br.width * 10) / 10 : 0, bH: br ? Math.round(br.height * 10) / 10 : 0, hW: Math.round(hr.width * 10) / 10, hH: Math.round(hr.height * 10) / 10, sw: hint.scrollWidth, cw: hint.clientWidth, vw: innerWidth, z: parseFloat(getComputedStyle(document.body).zoom) || 1 });
   }
 
+
+  function v178NatInfo() {
+    var card = document.querySelector('#settings .sheet-card');
+    if (!card) return 'null';
+    var z = parseFloat(getComputedStyle(document.body).zoom) || 1;
+    function nat(el) { var s = document.createElement('span'); s.textContent = el.textContent; s.style.cssText = 'position:absolute;visibility:hidden;left:-9999px;top:0;white-space:nowrap;font:inherit;letter-spacing:inherit;font-weight:inherit;'; el.parentNode.appendChild(s); var r = s.getBoundingClientRect().width; s.remove(); return Math.round(r * 10) / 10; }
+    var res = { z: z, vw: innerWidth, vh: innerHeight, cardW: Math.round(card.getBoundingClientRect().width * 10) / 10, cardH: Math.round(card.getBoundingClientRect().height * 10) / 10, cardCH: card.clientHeight, cardSH: card.scrollHeight, rows: [], labels: [], btns: [] };
+    card.querySelectorAll('.set-row').forEach(function (rw) { var k = rw.querySelector('.set-k'), ts = rw.querySelector('.tsel'); res.rows.push({ k: k ? Math.round(k.getBoundingClientRect().width * 10) / 10 : 0, tsel: ts ? Math.round(ts.getBoundingClientRect().width * 10) / 10 : 0 }); });
+    card.querySelectorAll('.set-k').forEach(function (el) { var cs = getComputedStyle(el); res.labels.push({ t: String(el.textContent).trim(), nat: nat(el), w: Math.round(el.getBoundingClientRect().width * 10) / 10, h: Math.round(el.getBoundingClientRect().height * 10) / 10, fs: cs.fontSize }); });
+    card.querySelectorAll('.tsel button').forEach(function (el) { if (el.closest('#langFold')) return; var r = el.getBoundingClientRect(), cs = getComputedStyle(el); res.btns.push({ t: String(el.textContent).trim(), nat: nat(el), w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10, fs: cs.fontSize, pad: cs.paddingLeft + '/' + cs.paddingRight }); });
+    return JSON.stringify(res);
+  }
+
+  async function runV178Meas() {
+    var P = 'v178meas ';
+    window.QA.data = { rows: [] };
+    var qss = new URLSearchParams(location.search);
+    if (qss.get('nosw') !== '1') { await v154EnsureSw(); try { await v154PrewarmDicts(); } catch (e) {} }
+    var CFGS = (qss.get('q178mcfg') || 'l390,l360,l320').split(',').filter(Boolean);
+    var LANGS = (qss.get('q178mlangs') || 'de,fr,pt,es').split(',').filter(Boolean);
+    var CFGMAP = { l390: { w: 390, h: 844, opt: { theme: 'light' } }, l360: { w: 360, h: 640, opt: { theme: 'light' } }, l320: { w: 320, h: 568, opt: { theme: 'light' } }, t320: { w: 320, h: 568, opt: { theme: 'dark', easy: true, fs: true } } };
+    function J(x) { try { return JSON.parse(x); } catch (e) { return null; } }
+    for (var ci = 0; ci < CFGS.length; ci++) {
+      var cfg = CFGS[ci], CM = CFGMAP[cfg]; if (!CM) continue;
+      for (var li = 0; li < LANGS.length; li++) {
+        var lang = LANGS[li];
+        window.__qerr.length = 0;
+        var W = await v154LoadLocalized(CM.w, CM.h, lang, v118SeedOpts(lang, CM.opt)); await sleep(460);
+        W.eval('window.__v178nat = ' + v178NatInfo.toString() + ';');
+        W.eval('openSettings()'); await sleep(520); sh154Settle(W); await sleep(170);
+        var ni = J(W.eval('window.__v178nat()'));
+        window.QA.data.rows.push({ cfg: cfg, lang: lang, ni: ni });
+        ck(P + cfg + ' ' + lang + ': measured', !!ni, '');
+        ck(P + cfg + ' ' + lang + ': console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+        window.__qerr.length = 0;
+        try { W.eval('closeSettings()'); } catch (e9) {}
+        await sleep(200);
+      }
+    }
+    ck(P + 'TOTAL ' + window.QA.data.rows.length, true, '');
+  }
+
   async function runV178SetLine() {
     var P = 'v178setline ';
     window.QA.data = { cfgs: [], calc: [] };
@@ -17318,6 +17360,7 @@ function v163CtScan(sel, optsJson) {
   }
       if (qs.get('nosw') !== '1') { try { await v160WaitSw(); } catch (e) {} }
       if (mode === 'v178setline') { await runV178SetLine(); finish('v178setline'); }
+      else if (mode === 'v178meas') { await runV178Meas(); finish('v178meas'); }
       else if (mode === 'v177triple') { await runV177Triple(); finish('v177triple'); }
       else if (mode === 'v177setline') { await runV177SetLine(); finish('v177setline'); }
       else if (mode === 'v177res') { await runV177Res(); finish('v177res'); }
