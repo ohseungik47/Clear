@@ -6342,6 +6342,69 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   }
   .gscreen .game-btn.ch-vs-retry, .gscreen .game-btn.ch-vs-counter { min-height: 44px; }
   .ch-vs-head b { word-break: keep-all; }
+  /* =====================================================================
+     v180 · t320 삼중 설정 시트 규격 통일 + 481~759px 확대 모드 설정 시트 + 도전장 결과(.ch-vs) 첫 화면 정리
+     ① t320: v179가 단일 확대(≤480 전 폭)·삼중 360·390을 '그려진 크기' 규격(버튼 글자 calc(15px/--zs)=렌더 15px · 최소 높이 calc(44.7px/--zs)=렌더 44.7px)으로
+        통일했지만 320×568 삼중만 v176의 14px CSS(렌더 16.24px)·38.5px가 남아 있었어요(v180setline before: de "Autom/atisc/h" 3줄 ·
+        es "Pred/eterminad/o" 3줄 · fr "Sombr/e" · ru "Светла/я" · pt "Visualizaçã/ofácil" — 버튼 1개씩 낱말 중간 절단).
+        v176 규칙은 그대로 두고 이 블록이 레이아웃은 건드리지 않은 채 글자·최소 높이·시트 상한만 calc(--zs)로 덮어 렌더 15px·44.7px로 맞춰요.
+     ② 481~759px(폴더블·큰 폰·작은 태블릿) 확대 모드: v179 압축은 ≤480px만 덮어 481px부터 기본(큰) 규격으로 돌아갔고,
+        - 라벨 .set-k 64px 고정 + 확대 글자 탓에 pt "Visualiza/çãofácil" · fr "Mode/d’afficha/ge" · "Vue/simplifié/e" 낱말 중간 절단(557~759 포함 전 폭)
+        - 481~556px(레이아웃 폭 = 화면 폭 ÷ 배율 ≤ 480 CSS)에서는 3열 버튼이 2줄(de Autom/atisch · pt Automát/ico · fr automat/ique)
+        - 짧은 화면(481×800 삼중 de +8px · 600×720 삼중 +20~37px)에서 시트 스크롤
+        → 481~556px 확대 모드는 v179 압축 규격을 그대로 이어 쓰고, 557~759px는 기본 크기를 지키며 라벨 폭(de·fr·pt 84px)과 시트 상한(94vh/--zs)만 넓혀요.
+     ③ 도전장 결과(.ch-vs): 승패·점수 비교와 '다시 도전 / 반격 도전장 보내기'가 카드 맨 위에 있는데 카드가 화면보다 긴 폰(320×568·360×640)에서는
+        v158의 '카드 바닥 정렬'이 그 블록을 스티키 바 위로 밀어 첫 화면에서 사라졌어요(v180chres before: 320 다시 도전 -278..-234 · 360 -132..-88).
+        스크롤 정렬은 showResult가 도전장 결과일 때 카드 위쪽으로 맞추고(v180 JS), 여기서는 ≤480·≤360에서 .ch-vs 안쪽 여백만 15px·4px 조여
+        첫 화면에 통계까지 더 들어오게 해요(글자 크기·버튼 44px·대비는 그대로).
+     ===================================================================== */
+  @media (max-width: 340px) and (max-height: 600px) {
+    html.easy-mode.fs-large #settings .sheet-card { --sc-mh: calc(94vh / var(--zs)); }
+    html.easy-mode.fs-large #settings .set-row .tsel button { min-height: calc(44.7px / var(--zs)); font-size: calc(15px / var(--zs)); }
+    html.easy-mode.fs-large #settings #sfxBtn.set-sfx { min-height: calc(44.7px / var(--zs)); }
+    html.easy-mode.fs-large #settings .set-lang > summary { min-height: calc(44.7px / var(--zs)); }
+    html.easy-mode.fs-large #settings .set-backup .sheet-btn { min-height: calc(44.7px / var(--zs)); }
+    html.easy-mode.fs-large #settings .set-reset { min-height: calc(44.7px / var(--zs)); }
+    html.easy-mode.fs-large #settings .set-links > * { min-height: calc(44.7px / var(--zs)); }
+  }
+  @media (min-width: 481px) and (max-width: 556px) {
+    html.easy-mode #settings .sheet-card, html.fs-large #settings .sheet-card { --sc-px: 12px; --sc-pt: 2px; padding-left: 12px; padding-right: 12px; padding-bottom: calc(3px + env(safe-area-inset-bottom, 0px)); }
+    html.easy-mode #settings .sheet-head, html.fs-large #settings .sheet-head { padding-bottom: 0; margin-bottom: 0; }
+    html.easy-mode #settings .sheet-head > h3, html.fs-large #settings .sheet-head > h3 { font-size: 17px; }
+    html.easy-mode #settings .set-lede, html.fs-large #settings .set-lede { font-size: 11.5px; line-height: 1.25; margin-bottom: 3px; }
+    html.easy-mode #settings .set-group, html.fs-large #settings .set-group { margin-bottom: 3px; padding: 0 6px; }
+    html.easy-mode #settings .set-row, html.fs-large #settings .set-row { gap: 4px; }
+    html.easy-mode #settings .set-k, html.fs-large #settings .set-k { width: 64px; font-size: 11.5px; hyphens: auto; }
+    html.easy-mode #settings .set-row .tsel, html.fs-large #settings .set-row .tsel { gap: 5px; }
+    html.easy-mode #settings .set-row .tsel button, html.fs-large #settings .set-row .tsel button { min-height: calc(44.7px / var(--zs)); padding: 2px 1px; font-size: calc(15px / var(--zs)); line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
+    html.easy-mode #settings #sfxBtn.set-sfx, html.fs-large #settings #sfxBtn.set-sfx { min-height: calc(44.7px / var(--zs)); font-size: 14.5px; }
+    html.easy-mode #settings .set-lang > summary, html.fs-large #settings .set-lang > summary { min-height: calc(44.7px / var(--zs)); padding: 0 10px; font-size: 14px; }
+    html.easy-mode #settings .set-backup, html.fs-large #settings .set-backup { margin-top: 3px; padding: 2px 4px; }
+    html.easy-mode #settings .set-backup .set-2col, html.fs-large #settings .set-backup .set-2col { gap: 6px; }
+    html.easy-mode #settings .set-backup .sheet-btn, html.fs-large #settings .set-backup .sheet-btn { min-height: calc(44.7px / var(--zs)); padding: 3px 2px; font-size: 13.5px; line-height: 1.15; }
+    html.easy-mode #settings .set-reset, html.fs-large #settings .set-reset { min-height: calc(44.7px / var(--zs)); margin-top: 0; padding: 3px 8px; font-size: 13.5px; }
+    html.easy-mode #settings .set-links, html.fs-large #settings .set-links { gap: 0; }
+    html.easy-mode #settings .set-links > *, html.fs-large #settings .set-links > * { min-height: calc(44.7px / var(--zs)); }
+    html.easy-mode #settings .set-links .set-ver, html.easy-mode #settings .set-links .set-dot, html.fs-large #settings .set-links .set-ver, html.fs-large #settings .set-links .set-dot { font-size: 11px; }
+    html.easy-mode #settings .set-links .sheet-link, html.fs-large #settings .set-links .sheet-link { padding: 0 1px; font-size: 11.5px; letter-spacing: -.02em; }
+    html[lang="de"].easy-mode #settings .set-row:nth-child(2) .set-k, html[lang="de"].fs-large #settings .set-row:nth-child(2) .set-k { width: 73px; }
+    html:lang(pt).easy-mode #settings .set-row:nth-child(3) .set-k, html:lang(pt).fs-large #settings .set-row:nth-child(3) .set-k { width: 71px; }
+    html.easy-mode #settings .sheet-card, html.fs-large #settings .sheet-card { --sc-mh: calc(94vh / var(--zs)); }
+  }
+  @media (min-width: 557px) and (max-width: 759px) {
+    html[lang="de"].easy-mode #settings .set-k, html[lang="de"].fs-large #settings .set-k { width: 84px; }
+    html:lang(fr).easy-mode #settings .set-k, html:lang(fr).fs-large #settings .set-k { width: 84px; }
+    html:lang(pt).easy-mode #settings .set-k, html:lang(pt).fs-large #settings .set-k { width: 84px; }
+    html.easy-mode #settings .sheet-card, html.fs-large #settings .sheet-card { --sc-mh: calc(94vh / var(--zs)); }
+  }
+  @media (max-width: 480px) {
+    .ch-vs { margin: 4px 0 10px; padding: 11px 12px 10px; }
+    .ch-vs-cols { margin: 8px 0 6px; }
+    .ch-vs-actions { margin-top: 8px; }
+  }
+  @media (max-width: 360px) {
+    .ch-vs-col { padding: 6px 5px; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -8963,14 +9026,28 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     }, 240);
     try { box.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' }); } catch (e) {}
     /* v158: resCard63 팝 애니메이션(translateY 12px·scale .965)이 도는 동안 scrollIntoView가 계산되면
-       스크롤이 2~3px 덜 돼 카드 하단 여백이 화면 밖으로 살짝 잘려요 — 애니메이션이 끝난 뒤 넘친 만큼만 정확히 맞춰요 */
+       스크롤이 2~3px 덜 돼 카드 하단 여백이 화면 밖으로 살짝 잘려요 — 애니메이션이 끝난 뒤 넘친 만큼만 정확히 맞춰요
+       v180: 도전장 결과(.ch-vs)는 승패·점수 비교와 '다시 도전 / 반격 도전장 보내기'가 카드 맨 위에 있어요. 320×568·360×640처럼 카드가 화면보다 긴 폰에서
+       바닥을 맞추면(over) 그 블록이 첫 화면 위로 밀려 나갔어요 → 도전장 결과는 스티키 바 바로 아래로 카드 위쪽을 맞춰요(일반 결과는 v158 그대로).
+       prefers-reduced-motion에서는 resCard63 애니메이션이 없어 animationend가 오지 않으므로 560ms 폴백 타이머로 한 번 더 맞춰요. */
     try {
       const rcPop = box.querySelector('.res-card');
+      let resAligned = false;
       const alignResCard = () => {
+        resAligned = true;
         try {
           const gs = box.closest('.gscreen');
           if (!gs) return;
-          const over = box.getBoundingClientRect().bottom - gs.getBoundingClientRect().bottom;
+          const gr = gs.getBoundingClientRect();
+          if (box.querySelector('.ch-vs')) {
+            const bar = gs.querySelector('.gs-bar');
+            const barB = bar ? Math.max(0, bar.getBoundingClientRect().bottom - gr.top) : 0;
+            const want = gs.scrollTop + (box.getBoundingClientRect().top - gr.top) - barB - 4;
+            const maxS = Math.max(0, gs.scrollHeight - gs.clientHeight);
+            gs.scrollTop = Math.max(0, Math.min(maxS, want));
+            return;
+          }
+          const over = box.getBoundingClientRect().bottom - gr.bottom;
           if (over > 0.5) gs.scrollTop += over;
         } catch (e2) {}
       };
@@ -8979,6 +9056,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         rcPop.removeEventListener('animationend', onResPop);
         alignResCard();
       });
+      gLater(() => { try { if (!resAligned) alignResCard(); } catch (e3) {} }, 560);
     } catch (e) {}
   }
   // v130: 결과 카드의 '🔄 다시 하기' — 같은 게임을 같은 난이도로 바로 다시 시작해요 (카드를 닫고 게임 영역으로 포커스 이동)
@@ -13080,7 +13158,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('클리어 v179', 'Clear v179') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('클리어 v180', 'Clear v180') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
