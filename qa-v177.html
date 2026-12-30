@@ -16833,6 +16833,60 @@ function v163CtScan(sel, optsJson) {
     ck(P + 'TOTAL langs=' + window.QA.data.langs.length, true, '');
   }
 
+
+  // ============================================================ v177: 10개국어 결과 카드 스모크 — 열림 · 넘침/클립 0 · 버튼 ≥44px · 콘솔 오류 0
+  async function runV177Res() {
+    var P = 'v177res ';
+    window.QA.data = { langs: [] };
+    var qss = new URLSearchParams(location.search);
+    if (qss.get('nosw') !== '1') { await v154EnsureSw(); try { await v154PrewarmDicts(); } catch (e) {} }
+    var LANGS = (qss.get('q177reslangs') || 'ko,en,de,pt,fr,es,ru,ja,zh,hi').split(',').filter(Boolean);
+    var TRIPLE = qss.get('q177restriple') === '1';
+    function J(x) { try { return JSON.parse(x); } catch (e) { return null; } }
+    for (var li = 0; li < LANGS.length; li++) {
+      var lang = LANGS[li];
+      window.__qerr.length = 0;
+      var opt = TRIPLE ? { theme: 'dark', easy: true, fs: true } : { theme: 'light' };
+      var W = await v154LoadLocalized(TRIPLE ? 320 : 390, TRIPLE ? 568 : 844, lang, v118SeedOpts(lang, opt));
+      await sleep(460);
+      var d = W.document;
+      W.eval('window.__v163geom = ' + v164GeomScan.toString() + ';');
+      W.eval('window.__v163btns = ' + v163BtnScan.toString() + ';');
+      W.eval('window.__v177word = ' + v177WordScan.toString() + ';');
+      W.eval("lbIsConfigured = function(){ return false; }; readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); };");
+      W.eval("store[todayKey()].games = ['calc', 'words']; saveStore(); localStorage.setItem('mindgarden_gb_stroop', JSON.stringify({ stage: 12, score: 36, sec: 48.5 })); clearGameTimers(); document.getElementById('gameAlt').innerHTML = ''; curGame = 'stroop'; showResult({ title: L('스테이지 12까지 도전했어요!', 'Reached Stage 12!'), stats: [[L('스테이지 12', 'Stage 12', '关卡 12'), L('최고 기록', 'Best')], [L('36개', '36', '36个'), L('정답', 'Correct')], [fmtDec(48.5, 1) + L('초', 's', '秒'), L('시간', 'Time')]], record: false, bench: benchZFor('stroop', { stage: 12 }), challenge: { s: 12 } });");
+      await sleep(760); sh154Settle(W); await sleep(120);
+      var open = W.eval("!!document.querySelector('#gameResult .res-card')");
+      ck(P + lang + (TRIPLE ? ' triple' : ' light') + ': result card opens', open === true, '');
+      var gm = J(W.eval('window.__v163geom("#gameResult", "{}")'));
+      if (gm) {
+        var gbad = '';
+        if (gm.docOver > 1) gbad += 'docOver=' + gm.docOver + ' ';
+        if (gm.rootOver > 1) gbad += 'rootOver=' + gm.rootOver + ' ';
+        if (gm.off.length) gbad += 'off=' + gm.off.slice(0, 3).join(' | ') + ' ';
+        if (gm.clip.length) gbad += 'clip=' + gm.clip.slice(0, 3).join(' | ') + ' ';
+        if (gm.clipRange.length) gbad += 'range=' + gm.clipRange.slice(0, 3).join(' | ') + ' ';
+        ck(P + lang + (TRIPLE ? ' triple' : ' light') + ': result card no overflow/clip (vw ' + gm.vw + ' · n=' + gm.n + ' · off ' + gm.off.length + ' · clip ' + gm.clip.length + ' · belowFold ' + gm.below.length + ')', gbad.trim() === '', gbad.slice(0, 400));
+      } else ck(P + lang + ': result card geometry scan ran', false, 'no result');
+      var bv = J(W.eval('window.__v163btns("#gameResult")'));
+      if (bv) {
+        var bbad = '';
+        if (bv.off.length) bbad += 'off=' + bv.off.join(' | ') + ' ';
+        if (bv.small.length) bbad += 'small=' + bv.small.join(' | ') + ' ';
+        if (bv.clip.length) bbad += 'clip=' + bv.clip.join(' | ') + ' ';
+        ck(P + lang + (TRIPLE ? ' triple' : ' light') + ': result card buttons ' + bv.n + ' · 0 off/clip · ≥44px · ' + bv.below.length + ' below fold', bbad.trim() === '', bbad.slice(0, 400));
+      } else ck(P + lang + ': result card button scan ran', false, 'no result');
+      var wb = J(W.eval('window.__v177word("#gameResult")'));
+      var wgate = ['en', 'de', 'pt', 'fr', 'es', 'ru'].indexOf(lang) >= 0;
+      ck(P + lang + (TRIPLE ? ' triple' : ' light') + ': result card ' + (wgate ? 'no mid-word break' : 'mid-word break info') + ' (n=' + (wb && wb.n) + ')', wgate ? (!!wb && wb.bad.length === 0) : true, wb ? wb.bad.join(' | ').slice(0, 300) : 'no result');
+      ck(P + lang + ': console errors 0 (result card)', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+      window.__qerr.length = 0;
+      try { W.eval('closeGames && closeGames();'); } catch (e9) {}
+      await sleep(120);
+    }
+    ck(P + 'TOTAL langs=' + window.QA.data.langs.length, true, '');
+  }
+
   async function runV175Settings() {
     var P = 'v175settings ';
     window.QA.data = { cfg: [], fails: [] };
@@ -17150,6 +17204,7 @@ function v163CtScan(sel, optsJson) {
       if (qs.get('nosw') !== '1') { try { await v160WaitSw(); } catch (e) {} }
       if (mode === 'v177triple') { await runV177Triple(); finish('v177triple'); }
       else if (mode === 'v177setline') { await runV177SetLine(); finish('v177setline'); }
+      else if (mode === 'v177res') { await runV177Res(); finish('v177res'); }
       else if (mode === 'v175settings') { await runV175Settings(); finish('v175settings'); }
       else if (mode === 'v173hard') { await runV173Hard(false); finish('v173hard'); }
       else if (mode === 'v173triple') { await runV173Hard(true); finish('v173triple'); }
