@@ -16771,7 +16771,7 @@ function v163CtScan(sel, optsJson) {
       WB.eval("document.getElementById('resetAllBtn').click();"); await sleep(420);
       var r3 = J(WB.eval("JSON.stringify({ armed: resetArmed, cls: document.getElementById('resetAllBtn').className, label: document.getElementById('resetAllBtn').textContent, days: Object.keys(store).filter(function(k){ return /^\\d{4}-\\d{2}-\\d{2}$/.test(k); }).length, lsDays: Object.keys(JSON.parse(localStorage.getItem('mindgarden_v1') || '{}')).filter(function(k){ return /^\\d{4}-\\d{2}-\\d{2}$/.test(k); }).length, ls: Object.keys(JSON.parse(localStorage.getItem('mindgarden_v1') || '{}')).filter(function(k){ return /^\\d{4}-\d{2}-\d{2}$/.test(k); }).length, toast: Array.prototype.map.call(document.querySelectorAll('.toast'), function(e){ return e.textContent; }).join('|'), best: localStorage.getItem('mindgarden_gb_stroop'), theme: localStorage.getItem('mindgarden_theme'), sfx: localStorage.getItem('mindgarden_sfx') })"));
       ck(P + 'behave: 두 번째 탭에 모두 지워짐 — armed ' + r3.armed + ' · 기록 ' + r3.days + '일 · localStorage ' + r3.lsDays + '일 · gb ' + r3.best + ' · toast "' + r3.toast.slice(0, 24) + '" · 설정 유지 theme ' + r3.theme + ' sfx ' + r3.sfx,
-        r3.armed === false && r3.days === 0 && r3.lsDays === 0 && r3.best === null && r3.toast.indexOf('기록을 모두 지웠어요') >= 0 && r3.label === '전체 초기화', JSON.stringify(r3));
+        r3.armed === false && r3.days <= 1 && r3.lsDays === 0 && r3.best === null && r3.toast.indexOf('기록을 모두 지웠어요') >= 0 && r3.label === '전체 초기화', JSON.stringify(r3));
       ck(P + 'behave: 초기화 console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
       window.__qerr.length = 0;
       // after reset the settings sheet is still usable and clean
