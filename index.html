@@ -6149,7 +6149,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         ko +51 · hi +51 · zh +45 · en +66 · ja +70 · pt +79 · es +90 · de +95 · fr +139 · ru +146 px
         (버튼 16px·같은 여백을 1.16배로 키운 탓에 2~3줄 버튼 · lede 4줄 · ru/fr 푸터 2줄 · ru 백업 버튼 3줄 · 독일어 라벨 3줄)
      ② 화면에 그려지는 크기는 지킨 채(버튼 44px↑ = CSS 38.5px × zoom 1.16 = 44.7px) CSS 값만 배율만큼 줄여요:
-        버튼·라벨 14px(렌더 16.2px = 일반 쉬운 화면과 같은 크기) · 백업 버튼 13.5px · lede 11.5px · set-k 11.5px ·
+        버튼·라벨 14px(렌더 16.2px = 일반 쉬운 화면과 같은 크기) · 긴 단어 버튼(fr Automatique 등) 줄바꿈(overflow-wrap anywhere·hyphens auto) · 백업 버튼 13.5px · lede 11.5px · set-k 11.5px ·
         min-height 44→38.5px · --sc-px 15→12px · 푸터 gap 0·링크 11.5px·좌우 1px·자간 -.02em·버전/점 11px로 ru/fr 1줄 유지
      ③ 시트 상한 --sc-mh 88vh→94vh/1.16 — 카드 위 빈 어두운 여백(68px)을 줄여 시트에 내줘요 · --sc-pt 4→2px
      ===================================================================== */
@@ -6161,7 +6161,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html.easy-mode.fs-large #settings .set-group { margin-bottom: 3px; padding: 0 10px; }
     html.easy-mode.fs-large #settings .set-k { width: 52px; font-size: 11.5px; }
     html.easy-mode.fs-large #settings .set-row .tsel { gap: 5px; }
-    html.easy-mode.fs-large #settings .set-row .tsel button { min-height: 38.5px; padding: 2px 1px; font-size: 14px; line-height: 1.15; }
+    html.easy-mode.fs-large #settings .set-row .tsel button { min-height: 38.5px; padding: 2px 1px; font-size: 14px; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
     html.easy-mode.fs-large #settings #sfxBtn.set-sfx { min-height: 38.5px; font-size: 14.5px; }
     html.easy-mode.fs-large #settings .set-lang > summary { min-height: 38.5px; padding: 0 10px; font-size: 14px; }
     html.easy-mode.fs-large #settings .set-backup { margin-top: 3px; padding: 2px 4px; }
