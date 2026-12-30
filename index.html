@@ -498,7 +498,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .sheet-card h3 { font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Pretendard', sans-serif; font-size: 22px; margin: 0 0 6px; }
   .sheet-p { font-size: 14.5px; color: var(--ink-muted); margin: 6px 0 12px; }
   .sheet-btn { width: 100%; padding: 14px; border-radius: 14px; border: 0; background: var(--ink); color: var(--bg); font: inherit; font-size: 16px; cursor: pointer; margin-bottom: 12px; text-align: center; }
-  #restoreTxt { width: 100%; min-height: 90px; margin: 0 0 12px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; } /* v127: iOS 자동 확대 방지(16px) */
   /* v118: 진료 상담용 요약 수동 복사 시트 · v119: 요약 11줄이 잘리지 않게 rows=12·min-height 260px, 320×568에서도 복사 버튼이 보이게 max-height 50vh */
   .rp-text { width: 100%; min-height: 260px; max-height: 50vh; overflow-y: auto; margin: 0 0 12px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; line-height: 1.55; white-space: pre-wrap; resize: vertical; } /* v127: iOS 자동 확대 방지(16px) */
   .sheet-link { display: block; margin: 8px 0; color: var(--ink-muted); font-size: 14.5px; }
@@ -578,7 +577,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   :root[data-theme="dark"] .habit-hint { color: #FFB390; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .habit-hint { color: #FFB390; } }
   html.easy-mode .habit-hint, html.fs-large .habit-hint { font-size: 14.5px; }
-  footer button.armed, #restoreBtn.armed { box-shadow: 0 0 0 2px var(--health); }
+  footer button.armed { box-shadow: 0 0 0 2px var(--health); }
   /* v154: 무장(한 번 더 누르기) 상태 — 색·굵기·밑줄로도 구분하고 대비는 AA (라이트 4.66:1 · 다크 8.66:1) */
   footer button.armed { color: var(--health); font-weight: 800; text-decoration-thickness: 2px; text-underline-offset: 3px; }
   .tr { display: grid; grid-template-columns: 52px 1fr 42px; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
@@ -4092,29 +4091,12 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .goal-remind .gr-go { flex: none; min-height: 42px; padding: 8px 15px; border-radius: 999px; border: 0; background: var(--pine); color: #EFFFF9; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
   .goal-remind .gr-go:active { transform: scale(.97); }
   .goal-remind .gr-x { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 0; background: transparent; color: var(--ink-muted); font: inherit; font-size: 15px; cursor: pointer; }
-  .goal-chip { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 9px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
-  .goal-chip .ci { width: 18px; height: 18px; }
-  .goal-chip:active { transform: scale(.97); }
-
-  .goal-block { margin: 4px 0 16px; padding: 14px 14px 8px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); }
-  .goal-block > .sheet-p { margin: 0 0 6px; color: var(--ink); font-size: 15.5px; font-weight: 700; }
-  .goal-block > .sheet-p b { display: inline-flex; align-items: center; gap: 6px; }
-  .goal-block > .sheet-p .ci { width: 22px; height: 22px; }
   .sheet-hint { margin: 0 0 10px; font-size: 13px; line-height: 1.5; color: var(--ink-muted); }
   .goal-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 6px 0 10px; }
   .goal-lb { font-size: 15px; font-weight: 700; color: var(--ink); }
   .goal-time { min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; font-weight: 700; }
-  .gstep { display: inline-flex; align-items: center; gap: 6px; }
-  .gstep button { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--mint); background: transparent; color: var(--mint); font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; line-height: 1; }
-  .gstep button:active { background: var(--mint); color: #fff; }
-  .gstep b { min-width: 2.4em; text-align: center; font-size: 19px; font-variant-numeric: tabular-nums; }
-  .gstep span { font-size: 13px; color: var(--ink-muted); }
   .goal-check { display: flex; align-items: flex-start; gap: 9px; margin: 2px 0 10px; font-size: 14px; line-height: 1.5; color: var(--ink); cursor: pointer; }
   .goal-check input { width: 21px; height: 21px; margin-top: 2px; flex: none; accent-color: var(--mint); }
-  .goal-block .sheet-btn.goal-ics { background: linear-gradient(140deg, var(--pine), color-mix(in srgb, var(--mint) 76%, var(--pine))); color: #F2FBF8; margin-bottom: 8px; }
-  .goal-block .sheet-btn.goal-reset { margin: 2px 0 6px; background: transparent; color: var(--ink-muted); border: 1.5px solid var(--line); font-size: 14.5px; }
-  .goal-block .tsel.tsel-3 { gap: 6px; }
-  .goal-block .tsel.tsel-3 button { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.25; padding: 9px 4px; font-size: 13.5px; }
   .sheet-msg { min-height: 1.2em; margin: 0 0 8px; font-size: 13px; line-height: 1.45; color: var(--pine); font-weight: 700; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sheet-msg { color: var(--mint-bright); } }
   :root[data-theme="dark"] .sheet-msg { color: var(--mint-bright); }
@@ -4184,9 +4166,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   html.easy-mode .hcard p, html.easy-mode .hcard small { font-size: 15.5px; }
   html.easy-mode .check-item { font-size: 16.5px; }
   html.easy-mode .exg .check-item, html.easy-mode #opt-diet .exg .check-item, html.easy-mode #opt-health .exg .check-item, html.easy-mode #opt-social .exg .check-item, html.easy-mode #opt-cognitive .exg .check-item { font-size: 15px; min-height: 68px; }
-  html.easy-mode .check-item, html.easy-mode .qc, html.easy-mode .tab, html.easy-mode .level, html.easy-mode .gpick, html.easy-mode .sheet-btn, html.easy-mode .game-btn, html.easy-mode .tsel button, html.easy-mode .tsel-6 button, html.easy-mode .tsel-10 button, html.easy-mode .moods button, html.easy-mode .bd-btn, html.easy-mode .goal-chip, html.easy-mode .plg-change, html.easy-mode .plg-pick, html.easy-mode .plg-add, html.easy-mode .lb-tab, html.easy-mode .lb-pill, html.easy-mode .lb-btn, html.easy-mode .lb-level, html.easy-mode .menu button, html.easy-mode footer button, html.easy-mode .sheet-link, html.easy-mode .call-btn, html.easy-mode .risk-btn, html.easy-mode .routine-btn, html.easy-mode .hadd button, html.easy-mode .tip-next, html.easy-mode .trend-card .tr-tabs button, html.easy-mode .rx-mini-cta { min-height: 52px; }
+  html.easy-mode .check-item, html.easy-mode .qc, html.easy-mode .tab, html.easy-mode .level, html.easy-mode .gpick, html.easy-mode .sheet-btn, html.easy-mode .game-btn, html.easy-mode .tsel button, html.easy-mode .tsel-6 button, html.easy-mode .tsel-10 button, html.easy-mode .moods button, html.easy-mode .bd-btn, html.easy-mode .plg-change, html.easy-mode .plg-pick, html.easy-mode .plg-add, html.easy-mode .lb-tab, html.easy-mode .lb-pill, html.easy-mode .lb-btn, html.easy-mode .lb-level, html.easy-mode .menu button, html.easy-mode footer button, html.easy-mode .sheet-link, html.easy-mode .call-btn, html.easy-mode .risk-btn, html.easy-mode .routine-btn, html.easy-mode .hadd button, html.easy-mode .tip-next, html.easy-mode .trend-card .tr-tabs button, html.easy-mode .rx-mini-cta { min-height: 52px; }
   html.easy-mode .rb-chip { min-height: 44px; }
-  html.easy-mode .stepper button, html.easy-mode .gstep button, html.easy-mode .x-close, html.easy-mode .rx-go { width: 52px; height: 52px; min-width: 52px; min-height: 52px; }
+  html.easy-mode .stepper button, html.easy-mode .x-close, html.easy-mode .rx-go { width: 52px; height: 52px; min-width: 52px; min-height: 52px; }
   html.easy-mode .daynav { gap: 4px; padding-right: 0; }
   html.easy-mode .daynav #todayDate { font-size: 15.5px; letter-spacing: -.02em; }
   html.easy-mode .daynav .dn { width: 46px; height: 46px; min-width: 46px; min-height: 46px; }
@@ -4394,10 +4376,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .lb-tab.on, .lb-pill.on { background: linear-gradient(155deg, var(--pine), #0F7A6A); }
   .lb-myrank-in { background: linear-gradient(135deg, var(--pine-deep) 0%, var(--pine) 52%, #0F7A6A 100%); }
   .lb-myrank-txt small { opacity: .95; }
-  .goal-block .sheet-btn.goal-ics { background: linear-gradient(140deg, var(--pine), #0F7A6A); color: #FFFFFF; }
-  .gstep button { color: var(--mint-text); border-color: var(--mint-text); }
-  .gstep button:active { background: var(--mint); color: #06251C; }
-
   /* v109 · 터치 타깃 최소 44px (닫기·탭·필터·게임 타일·주요 버튼) */
   .rx-go, .crs-go, .rx-more, .rx-mini-cta, .bc-recheck, .plg-pick, .plg-add, .plg-in, .hub-lb-btn, .lb-btn,
   .lb-tab, .lb-pill, .lb-level, .lb-nick-btn, .lb-x, .ts-cta, .exf button, .idea-btn, .chk-row input[type="date"],
@@ -4972,24 +4950,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   html.easy-mode .lb-levels, html.fs-large .lb-levels { padding-bottom: 4px; }
   html.easy-mode .lb-myrank, html.fs-large .lb-myrank { padding-top: 6px; padding-bottom: calc(7px + env(safe-area-inset-bottom, 0px)); }
   html.easy-mode .lb-myrank-in, html.fs-large .lb-myrank-in { padding: 6px 9px; }
-  /* 설정 시트 목표 프리셋·요일 3버튼: 'Standard (recommended)' 등 긴 번역어가 버튼 폭을 넘어 잘리던 것 — 1열로 쌓아 전체 표시
-     (v140: ≤380 → ≤430 으로 넓혀 390×844 라이트·삼중에서도 잘림 0) */
-  @media (max-width: 430px) {
-    .goal-block .tsel.tsel-3 { flex-direction: column; }
-    .goal-block .tsel.tsel-3 button { flex: none; width: 100%; }
-  }
   /* =====================================================================
      v140 · 멀티 뷰포트 시트 점검(320×568 삼중 · 390×844 라이트/삼중 · 430×932 라이트 · 10개 언어)에서 찾은 수정
      ===================================================================== */
-  /* ① 320×568 삼중 설정 시트: 목표 스테퍼(.gstep = 52px 버튼 ×2 + 숫자 + 단위)가 행 폭(185px)보다 넓어
-        es·fr·de·en·pt·hi·ru 에서 오른쪽으로 15~45px 넘치던 것(es 는 카드 밖 5px) — 확대 모드 320px 이하에서
-        단위 라벨을 아래 줄로 내리고 버튼을 44px 로 */
-  @media (max-width: 330px) {
-    html.easy-mode .goal-block .gstep, html.fs-large .goal-block .gstep { flex-wrap: wrap; justify-content: center; row-gap: 2px; max-width: 100%; }
-    html.easy-mode .goal-block .gstep span, html.fs-large .goal-block .gstep span { order: 5; flex: 0 0 100%; text-align: center; }
-    html.easy-mode .goal-block .gstep button, html.fs-large .goal-block .gstep button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
-    html.easy-mode .goal-block .gstep b, html.fs-large .goal-block .gstep b { min-width: 2em; font-size: 18px; }
-  }
   /* ② 320×568 삼중 순위표: 52px easy-mode 버튼(탭·게임 칩·푸터 버튼)과 여백 때문에 푸터(#lbMyRank)가
         시트 아래로 14px 잘리던 것(ru·pt, .lb-body 14px) — 확대 모드 320px 이하에서 44px 기준과 여백으로 압축 */
   @media (max-width: 330px) {
@@ -5348,7 +5311,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
   /* ---------- 3) 카드 표면: 그라디언트 → 단색 + 1px 선 + 미세 그림자 ---------- */
   .hq .qc, .rx, .rdr, .crs, .plg, .week, .tip, .chal, .insight, .hcard, .rk-card, .category, .tabstat, .brain-card,
-  .exp-card, .exp-item, .crs-item, .rx-item, .chk, .menu, .lc-card, .goal-block, .goal-remind, .goal-chip, .corrupt-banner {
+  .exp-card, .exp-item, .crs-item, .rx-item, .chk, .menu, .lc-card, .goal-remind, .corrupt-banner {
     box-shadow: var(--shadow-flat) !important;
   }
   .category, .rx, .rdr, .crs, .plg, .brain-card, .exp-card, .tabstat, .rx-card {
@@ -5682,7 +5645,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
   /* ---------- 11) 시트 · 설정 ---------- */
   .sheet-head { background: var(--bg) !important; }
-  .sheet-btn.goal-ics, #icsBtn.sheet-btn.goal-ics { background: #0F4C3A !important; color: #FFFFFF !important; box-shadow: none !important; }
   /* =====================================================================
      v162 · 단어 기억 칸 넘침 근본 수정 + 12게임 플레이 화면 잔여 야광·글로우 마감
      ① 단어 기억(v160 hub154에서 1회 걸린 간헐 버그): 768px 라이트 답 칸(4열·22px, 내용 폭 ~137px)에서
@@ -5789,8 +5751,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .set-2col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
   .set-2col .sheet-btn { margin: 0; min-width: 0; padding: 12px 8px; font-size: 13.5px; line-height: 1.25; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; word-break: keep-all; overflow-wrap: break-word; }
   .set-2col .sheet-btn .ci { flex: none; }
-  #settings #sfxBtn { margin-bottom: 8px; }
-  #settings #hcBtn.set-mini { width: auto; margin: 0 0 10px; padding: 8px 12px; min-height: 44px; background: transparent; color: var(--ink); border: 1.5px solid var(--line); font-size: 13px; font-weight: 700; text-align: left; }
   .sheet-fold { margin: 8px 0 0; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); overflow: hidden; }
   .sheet-fold > summary { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 10px 14px; cursor: pointer; list-style: none; font-size: 14.5px; font-weight: 700; line-height: 1.3; color: var(--ink); }
   .sheet-fold > summary::-webkit-details-marker { display: none; }
@@ -5799,7 +5759,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .sheet-fold[open] > summary { border-bottom: 1px solid var(--line); }
   .sheet-fold > summary:focus-visible { outline: 2px solid var(--accent, #0F766E); outline-offset: -2px; }
   .sheet-fold > .tsel { padding: 12px 14px 14px; margin: 0; }
-  .sheet-fold .goal-block { margin: 0; padding: 12px 14px 10px; border: 0; border-radius: 0; background: transparent; }
   .sheet-fold .fold-body { padding: 12px 14px 14px; }
   .sheet-fold .fold-body .sheet-btn:last-child { margin-bottom: 0; }
   .set-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; margin-top: 6px; }
@@ -5808,7 +5767,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   html.easy-mode .sheet-fold > summary { min-height: 52px; font-size: 16px; }
   html.easy-mode .set-k { font-size: 14px; }
   html.easy-mode .set-2col .sheet-btn { font-size: 16px; }
-  html.easy-mode #settings #hcBtn.set-mini { font-size: 14.5px; min-height: 48px; }
   @media (max-width: 340px) {
     .set-k { width: 58px; font-size: 12px; }
     .set-2col .sheet-btn { font-size: 13px; padding: 10px 6px; }
@@ -5865,21 +5823,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
      ===================================================================== */
 
   /* ---------- ① 설정 2차: 효과음·고대비 2열 대칭 ---------- */
-  #settings .set-toggles { margin: 0 0 8px; }
-  #settings #sfxBtn { margin-bottom: 0; }
-  #settings .set-toggles .sheet-btn {
-    margin: 0; min-width: 0; padding: 10px 6px; min-height: 46px; border-radius: 12px;
-    border: 1.5px solid var(--line); background: transparent; color: var(--ink);
-    font-size: 13.5px; font-weight: 700; line-height: 1.2; box-shadow: none;
-    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-    word-break: keep-all; overflow-wrap: break-word;
-  }
-  #settings .set-toggles .sheet-btn .ci { flex: none; }
-  #settings #hcBtn[aria-pressed="true"] { background: var(--ink) !important; color: var(--bg) !important; border-color: var(--ink) !important; }
-  html.easy-mode #settings .set-toggles .sheet-btn { font-size: 16px; min-height: 48px; }
-  @media (max-width: 340px) {
-    #settings .set-toggles .sheet-btn { font-size: 12.5px; padding: 9px 4px; }
-  }
 
   /* ---------- ② 온보딩(.lg63·.ob63) — 오로라·오브·노이즈·블러 제거 ---------- */
   .intro.lg63 { background: #071A15 !important; }
@@ -6174,6 +6117,34 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     #settings .set-backup { margin-top: 6px; padding: 4px 6px; }
     #settings .set-backup .sheet-btn { min-height: 44px; padding: 7px 4px; }
     #settings .set-reset { min-height: 44px; padding: 4px 10px; }
+  }
+  /* =====================================================================
+     v175 · 320×568 설정 시트 한 화면 — 좁고 낮은 화면(≤340px · 높이 ≤600px) 전용 압축
+     ① v174에서 320×568에서 de(+19)·ru(+79)·en(+15)·ja(+18)·es(+16)·pt(+19)·fr(+78) px 넘쳤어요
+        (긴 언어 lede 3~4줄 · 2줄로 접히는 버튼/백업 버튼 · 좁은 폭에서 2줄로 접히던 푸터 링크)
+     ② CSS만으로 정리(사전 원문·문구 변경 없음):
+        헤더 위 여백(--sc-pt 10→4px) · lede 12.5px/1.35 → 12px/1.3 · 그룹/백업 여백·패딩 축소 ·
+        2줄 버튼 패딩 6→4px · 푸터 링크 12px·gap 2px로 1줄 유지
+     ③ 버튼 44px 이상 · AA 대비 유지 (폰트 축소는 보조 문구 lede·푸터만 12px까지)
+     ===================================================================== */
+  @media (max-width: 340px) {
+    #settings .set-lede { font-size: 12px; line-height: 1.3; margin-bottom: 4px; }
+    #settings .set-row .tsel button { padding-top: 4px; padding-bottom: 4px; }
+    #settings .set-backup .sheet-btn { padding-top: 4px; padding-bottom: 4px; }
+    #settings .set-links { gap: 0 2px; }
+    #settings .set-links .set-ver { font-size: 11.5px; }
+    #settings .set-links .set-dot { font-size: 11.5px; }
+    #settings .set-links .sheet-link { padding: 0 2px; font-size: 12px; }
+  }
+  @media (max-height: 600px) {
+    #settings .set-group { margin-bottom: 4px; padding-top: 0; padding-bottom: 0; }
+    #settings .set-backup { margin-top: 4px; padding-top: 2px; padding-bottom: 2px; }
+    #settings .set-backup .sheet-btn { padding-top: 4px; padding-bottom: 4px; }
+    #settings .set-reset { margin-top: 0; }
+  }
+  @media (max-width: 340px) and (max-height: 600px) {
+    #settings .sheet-card { --sc-pt: 4px; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+    #settings .sheet-head { padding-bottom: 0; margin-bottom: 0; }
   }
 </style>
 <script>
@@ -6704,24 +6675,15 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   const DIET_TOTAL = 16;
   const COGNITIVE_TOTAL = 16;
   // =====================================================================
-  //  v79 · 내 맞춤 목표(목표 기본값은 지금까지와 100% 동일) · 매일 캘린더 알림(.ics)
-  //  · 목표는 store._goals 로 저장돼 localStorage 저장 + JSON 백업/복원에 함께 포함됩니다.
-  //  · 알림 설정은 기기별 설정이라 localStorage('mindgarden_reminder_v79')에 따로 저장해요.
+  // =====================================================================
+  //  v175: 설정 대청소(v174) 뒤 남은 목표·알림 저장 구조
+  //  · 목표(store._goals)는 검증(sanitizeGoals·normalizeGoals)과 백업/복원 호환, 홈 달성도 계산에 그대로 쓰여요.
+  //  · 알림 설정(mindgarden_reminder_v79)은 예전에 켜 둔 앱 안 알림 배너(#remind79)만 조건부로 유지해요.
+  //  · 화면이 사라진 캘린더(.ics) 내려받기·맞춤 목표 편집 헬퍼는 v175에서 정리했어요 (설정 UI에서 도달 불가 — 백업/복원·알림 배너 동작은 그대로).
   // =====================================================================
   const GOAL_DEF = { aerobic: 150, socialDays: 3, diet: 5, cognitive: 2, health: 4 };
   const GOAL_RANGE = { aerobic: [60, 300, 15], socialDays: [1, 7, 1], diet: [3, 16, 1], cognitive: [1, 16, 1], health: [2, 16, 1] };
-  const GOAL_PRESETS = {
-    light: { diet: 3, cognitive: 1, health: 2 },
-    standard: { diet: 5, cognitive: 2, health: 4 },
-    thorough: { diet: 8, cognitive: 4, health: 6 }
-  };
-  const GOAL_PRESET_NAMES = { light: ['가볍게', 'Light', '轻松'], standard: ['표준 (추천)', 'Standard (recommended)', '标准（推荐）'], thorough: ['꼼꼼히', 'Thorough', '细致'] };
   let goals = Object.assign({}, GOAL_DEF);
-  function goalClampInt(v, min, max, def) {
-    const n = Math.round(Number(v));
-    if (!isFinite(n)) return def;
-    return Math.max(min, Math.min(max, n));
-  }
   function sanitizeGoals(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
     let any = false;
@@ -6740,13 +6702,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const g = sanitizeGoals(raw);
     return g || Object.assign({}, GOAL_DEF);
   }
-  function saveGoalsToStore(next) {
-    goals = normalizeGoals(next);
-    const isDef = Object.keys(GOAL_DEF).every(k => goals[k] === GOAL_DEF[k]);
-    if (isDef) delete store._goals; else store._goals = Object.assign({}, goals);
-    saveStore();
-  }
-
   const REM_KEY = 'mindgarden_reminder_v79';
   const REM_DISMISS_KEY = 'mindgarden_remind_dismiss';
   const REM_DEF = { time: '09:00', days: 'daily', on: false, inapp: true };
@@ -6765,166 +6720,12 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function loadRem() {
     try { remPrefs = normalizeRem(JSON.parse(localStorage.getItem(REM_KEY) || 'null')); } catch (e) { remPrefs = Object.assign({}, REM_DEF); }
   }
-  function saveRem() { try { localStorage.setItem(REM_KEY, JSON.stringify(remPrefs)); } catch (e) {} }
   loadRem();
 
-  function icsPad2(n) { return String(n).padStart(2, '0'); }
-  function icsEsc(s) { return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
-  // RFC 5545: 줄은 75옥텟을 넘지 않도록 접어요(줄바꿈 뒤 공백 1칸). 한글은 UTF-8 바이트 기준.
-  function icsFold(line) {
-    let enc; try { enc = new TextEncoder(); } catch (e) { enc = null; }
-    const bytes = s => enc ? enc.encode(s).length : s.length * (s.charCodeAt(0) > 127 ? 3 : 1);
-    if (bytes(line) <= 75) return line;
-    const out = []; let cur = '', curBytes = 0;
-    for (const ch of Array.from(line)) {
-      const b = bytes(ch);
-      if (cur && curBytes + b > 75) { out.push(cur); cur = ' ' + ch; curBytes = 1 + b; }
-      else { cur += ch; curBytes += b; }
-    }
-    if (cur) out.push(cur);
-    return out.join('\r\n');
-  }
   function remAppliesDay(daysMode, d) {
     if (daysMode === 'weekdays') return d.getDay() >= 1 && d.getDay() <= 5;
     if (daysMode === 'weekend') return d.getDay() === 0 || d.getDay() === 6;
     return true;
-  }
-  function remNextStart(timeStr, daysMode, fromDate) {
-    const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(timeStr || '')) || ['', '9', '0'];
-    const hh = Number(m[1]), mm = Number(m[2]);
-    const now = fromDate || new Date();
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
-    if (d.getTime() <= now.getTime()) d.setDate(d.getDate() + 1);
-    for (let i = 0; i < 8 && !remAppliesDay(daysMode, d); i++) d.setDate(d.getDate() + 1);
-    return d;
-  }
-  function buildIcs(timeStr, daysMode) {
-    const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(timeStr || '')) ? timeStr : '09:00';
-    const mode = (daysMode === 'weekdays' || daysMode === 'weekend') ? daysMode : 'daily';
-    const now = new Date();
-    const start = remNextStart(time, mode, now);
-    const fmtLocal = d => d.getFullYear() + icsPad2(d.getMonth() + 1) + icsPad2(d.getDate()) + 'T' + icsPad2(d.getHours()) + icsPad2(d.getMinutes()) + '00';
-    const fmtUtc = d => d.getUTCFullYear() + icsPad2(d.getUTCMonth() + 1) + icsPad2(d.getUTCDate()) + 'T' + icsPad2(d.getUTCHours()) + icsPad2(d.getUTCMinutes()) + icsPad2(d.getUTCSeconds()) + 'Z';
-    const rrule = mode === 'daily' ? 'FREQ=DAILY' : mode === 'weekdays' ? 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR' : 'FREQ=WEEKLY;BYDAY=SA,SU';
-    const title = L('클리어 · 하루 5분 뇌 건강 습관', 'Clear · 5-Minute Daily Brain Health Habits', '清朗 · 每天5分钟脑健康习惯');
-    const desc = L('운동 · 식단 · 사회활동 · 인지활동 · 건강 — 오늘의 5분을 기록해 보세요.', 'Exercise · Diet · Social · Cognitive · Health — log your 5 minutes today.', '运动 · 饮食 · 社交 · 认知 · 健康 — 记录今天的5分钟吧。');
-    const lines = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//Clear//Daily Brain Health Habit//KO',
-      'CALSCALE:GREGORIAN',
-      'METHOD:PUBLISH',
-      'BEGIN:VEVENT',
-      'UID:clear-habit-' + start.getTime() + '@ohseungik47.github.io',
-      'DTSTAMP:' + fmtUtc(now),
-      'DTSTART:' + fmtLocal(start),
-      'RRULE:' + rrule,
-      'SUMMARY:' + icsEsc(title),
-      'DESCRIPTION:' + icsEsc(desc),
-      'URL:https://ohseungik47.github.io/Clear/',
-      'BEGIN:VALARM',
-      'ACTION:DISPLAY',
-      'DESCRIPTION:' + icsEsc(title),
-      'TRIGGER:PT0M',
-      'END:VALARM',
-      'END:VEVENT',
-      'END:VCALENDAR'
-    ];
-    return lines.map(icsFold).join('\r\n') + '\r\n';
-  }
-  function v79Stepper(key, unitKind) {
-    const dec = esc(L('줄이기', 'Decrease', '减少')), inc = esc(L('늘리기', 'Increase', '增加'));
-    return '<div class="gstep"><button type="button" onclick="stepGoal(\'' + key + '\',-1)" aria-label="' + dec + '">−</button>' +
-      '<b id="goal_' + key + '">0</b><span id="goal_u_' + key + '">' + esc(unitWord(0, unitKind)) + '</span>' +
-      '<button type="button" onclick="stepGoal(\'' + key + '\',1)" aria-label="' + inc + '">+</button></div>';
-  }
-  function renderGoalSettings() {
-    const UK = { aerobic: 'min', socialDays: 'day', diet: 'item', cognitive: 'item', health: 'item' };
-    ['aerobic', 'socialDays', 'diet', 'cognitive', 'health'].forEach(k => {
-      const el = document.getElementById('goal_' + k);
-      if (el) el.textContent = String(goals[k]);
-      const ue = document.getElementById('goal_u_' + k);
-      if (ue) ue.textContent = unitWord(goals[k], UK[k]);
-    });
-    let active = '';
-    Object.keys(GOAL_PRESETS).forEach(k => {
-      const p = GOAL_PRESETS[k];
-      if (p.diet === goals.diet && p.cognitive === goals.cognitive && p.health === goals.health) active = k;
-    });
-    document.querySelectorAll('#goalPresets [data-preset]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.preset === active)));
-  }
-  function renderRemUI() {
-    const ti = document.getElementById('remTime');
-    if (ti && document.activeElement !== ti) ti.value = remPrefs.time;
-    const cb = document.getElementById('remInapp');
-    if (cb) cb.checked = remPrefs.inapp;
-    document.querySelectorAll('#remDays [data-rem-days]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.remDays === remPrefs.days)));
-  }
-  function onRemChange() {
-    const ti = document.getElementById('remTime');
-    if (ti && /^([01]\d|2[0-3]):[0-5]\d$/.test(ti.value)) remPrefs.time = ti.value;
-    const cb = document.getElementById('remInapp');
-    if (cb) remPrefs.inapp = cb.checked;
-    saveRem(); renderRemUI(); renderReminder79();
-    if (remPrefs.on) { const m = document.getElementById('icsMsg'); if (m) m.textContent = L('알림 설정을 저장했어요. 시간을 바꿨다면 파일을 다시 받아 주세요.', 'Reminder settings saved. If you changed the time, download the file again.', '已保存提醒设置。如果更改了时间，请重新下载文件。'); }
-  }
-  function setRemDays(d) {
-    if (['daily', 'weekdays', 'weekend'].indexOf(d) < 0) return;
-    remPrefs.days = d; saveRem(); renderRemUI(); renderReminder79();
-    if (remPrefs.on) { const m = document.getElementById('icsMsg'); if (m) m.textContent = L('알림 설정을 저장했어요. 시간을 바꿨다면 파일을 다시 받아 주세요.', 'Reminder settings saved. If you changed the time, download the file again.', '已保存提醒设置。如果更改了时间，请重新下载文件。'); }
-  }
-  function stepGoal(key, dir) {
-    if (GOAL_RANGE[key] === undefined) return;
-    const r = GOAL_RANGE[key];
-    const cur = Number(goals[key]);
-    let v = (isFinite(cur) ? cur : GOAL_DEF[key]) + (dir < 0 ? -1 : 1) * r[2];
-    if (!isFinite(v)) v = GOAL_DEF[key];
-    v = Math.max(r[0], Math.min(r[1], Math.round(v)));
-    const next = Object.assign({}, goals); next[key] = v;
-    applyGoals(next, true);
-  }
-  function applyGoalPreset(name) {
-    const p = GOAL_PRESETS[name];
-    if (!p) return;
-    applyGoals(Object.assign({}, goals, p), true);
-  }
-  function applyGoals(next, announce) {
-    saveGoalsToStore(next);
-    try { renderGoalSettings(); } catch (e) {}
-    if (typeof render === 'function') render();
-    if (announce) toast(L('맞춤 목표를 저장했어요', 'Goals saved', '已保存自定义目标'));
-    renderReminder79();
-  }
-  function resetGoals() {
-    saveGoalsToStore(Object.assign({}, GOAL_DEF));
-    try { renderGoalSettings(); } catch (e) {}
-    if (typeof render === 'function') render();
-    const m = document.getElementById('goalMsg'); if (m) m.textContent = L('기본값으로 되돌렸어요.', 'Reset to defaults.', '已恢复默认值。');
-    toast(L('맞춤 목표를 기본값으로 되돌렸어요', 'Goals reset to defaults', '自定义目标已恢复默认'));
-    renderReminder79();
-  }
-  function downloadIcs() {
-    const ti = document.getElementById('remTime');
-    if (ti && /^([01]\d|2[0-3]):[0-5]\d$/.test(ti.value)) remPrefs.time = ti.value;
-    remPrefs.on = true; saveRem(); renderRemUI();
-    const ics = buildIcs(remPrefs.time, remPrefs.days);
-    let ok = false;
-    try {
-      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = 'clear-reminder-' + remPrefs.time.replace(':', '') + '.ics';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 5000);
-      ok = true;
-    } catch (e) {}
-    const m = document.getElementById('icsMsg');
-    if (m) m.textContent = ok
-      ? L('캘린더 알림 파일을 만들었어요. 내려받은 .ics 파일을 눌러 캘린더에 추가하세요.', 'Your calendar reminder file is ready. Tap the downloaded .ics file to add it to your calendar.', '已生成日历提醒文件，点击下载的 .ics 文件添加到日历。')
-      : L('파일을 만들 수 없어요. 다른 브라우저에서 다시 시도해 주세요.', "The file could not be created. Please try again in another browser.", '无法生成文件，请换一个浏览器重试。');
-    if (ok) trackEvent('ics_export', { meta: remPrefs.days });
-    renderReminder79();
-    return ics;
   }
   function v79RemState() {
     const now = new Date();
@@ -7598,7 +7399,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         if (typeof loadPledge === 'function') loadPledge();
       } catch (e2) {}
       hideCorruptBanner();
-      try { renderGoalSettings(); } catch (e2) {}
       try { if (typeof renderBodyCard === 'function') renderBodyCard(); } catch (e2) {}
       try { renderRx(); renderBrain(); } catch (e2) {}
       render();
@@ -7628,7 +7428,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       _replaceNextSave = true;
       if (!saveStore()) { _corruptRestorePrev(prev); return false; }
       hideCorruptBanner();
-      try { renderGoalSettings(); } catch (e2) {}
       try { if (typeof renderBodyCard === 'function') renderBodyCard(); } catch (e2) {}
       try { renderRx(); renderBrain(); } catch (e2) {}
       render();
@@ -7706,7 +7505,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     goals = normalizeGoals(store._goals);
     try { _saveRaw = localStorage.getItem(STORAGE_KEY); } catch (e0) {}
     _saveBaseline = _cloneStore(store);
-    try { renderGoalSettings(); renderRemUI(); renderStatsUI(); } catch (e) {}
     if (storePartialBackup) setTimeout(showPartialBackupNotice, 500);
   }
 
@@ -7882,7 +7680,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       try { renderBrain(); renderRx(); } catch (er) {}
       try { if (document.getElementById('hubGrid')) renderHub(); } catch (er) {}
       try { if (document.getElementById('trendCard')) renderTrend(); } catch (er) {}
-      try { renderGoalSettings(); } catch (er) {}
       try { if (typeof renderPledge === 'function') renderPledge(); } catch (er) {}
     });
   }
@@ -8111,17 +7908,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     toast(entry.social ? L('사회활동을 기록했어요', 'Logged social activity', '已记录社交活动') : L('사회활동 기록을 지웠어요', 'Social activity entry removed', '已删除社交活动记录'), { undo: () => restoreEntry(snap) });
   }
 
-  function toggleCognitive(id) {
-    const snap = snapshotEntry();
-    const entry = getEntry(todayKey());
-    const idx = entry.cognitive.indexOf(id);
-    if (idx >= 0) entry.cognitive.splice(idx, 1); else entry.cognitive.push(id);
-    saveStore();
-    render();
-    const on = entry.cognitive.includes(id);
-    toast(on ? L('인지활동에 기록했어요', 'Logged cognitive activity', '已记录认知活动') : L('인지활동 기록을 지웠어요', 'Cognitive activity entry removed', '已删除认知活动记录'), { undo: () => restoreEntry(snap) });
-  }
-
   // v153: 브라우저 확인창은 Pickle 같은 웹뷰에서 항상 '아니오'라 '전체 기록 초기화'가 아무 반응 없이 끝났어요 → 버튼 안 2단계 확인(6초 안에 한 번 더 누르면 실행)
   let resetArmTimer = null, resetArmed = false, armSrAlt = 0;
   // v154: 6초 무장이 풀리거나 취소되면 화면 낭독기(role=status)에도 알려요 — 같은 문구를 다시 알릴 땐 ZWSP를 번갈아 넣어요
@@ -8169,7 +7955,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         _rk.forEach(function (k) { localStorage.removeItem(k); });
         if (typeof loadPledge === 'function') loadPledge();
       } catch (e2) {}
-      try { renderGoalSettings(); } catch (e2) {}
       try { if (typeof renderBodyCard === 'function') renderBodyCard(); } catch (e2) {}
       try { renderRx(); renderBrain(); } catch (e2) {}
       render();
@@ -13099,7 +12884,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('클리어 v174', 'Clear v174') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('클리어 v175', 'Clear v175') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
@@ -13334,7 +13119,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       storeCorrupt = false; saveFailNotified = false; _replaceNextSave = true; store = d;
       // v129: 저장 실패(saveStore() === false)인데 '복원했어요.'라고 안내하지 않도록 결과를 확인해요
       const restoredSaved = saveStore();
-      goals = normalizeGoals(store._goals); try { renderGoalSettings(); } catch (e2) {} render(); if (typeof renderBodyCard === 'function') renderBodyCard();
+      goals = normalizeGoals(store._goals); render(); if (typeof renderBodyCard === 'function') renderBodyCard();
       if (extra && typeof extra === 'object') { try { applyBackupExtras(extra); } catch (e3) {} }
       try { renderPledge(); } catch (e4) {}
       try { if (document.getElementById('hubGrid')) renderHub(); } catch (e4) {}
@@ -13446,7 +13231,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     fsIdx = (p && p.fs === 1) ? 1 : 0;
     try { easyMode = localStorage.getItem('mindgarden_easy_mode') === '1'; } catch (e) {}
     document.documentElement.classList.toggle('hc', !!(p && p.hc === true));
-    { const hb = document.getElementById('hcBtn'); if (hb) hb.setAttribute('aria-pressed', String(document.documentElement.classList.contains('hc'))); }
     applyFs();
   }
   function savePrefs() { try { localStorage.setItem('mindgarden_prefs', JSON.stringify({ fs: fsIdx, hc: document.documentElement.classList.contains('hc') })); } catch (e) {} }
@@ -13456,7 +13240,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     toast(fsIdx ? L('글자 크기를 크게 바꿨어요', 'Text size set to Large', '已将字体设为大字') : L('글자 크기를 보통으로 바꿨어요', 'Text size set to Normal', '已将字体设为标准'));
   }
   function toggleFs() { setFs(fsIdx ? 0 : 1); }
-  function toggleHc() { document.documentElement.classList.toggle('hc'); savePrefs(); const hb = document.getElementById('hcBtn'); if (hb) hb.setAttribute('aria-pressed', String(document.documentElement.classList.contains('hc'))); toast(document.documentElement.classList.contains('hc') ? L('고대비 보기를 켰어요', 'High contrast on', '已开启高对比度') : L('고대비 보기를 껐어요', 'High contrast off', '已关闭高对比度')); }
   function buildMore() {
     const dn = document.querySelector('.daynav');
     if (dn) dn.insertAdjacentHTML('beforeend', '<span class="top-tools"><button type="button" id="themeBtn" class="tool-btn theme-toggle" onclick="toggleThemeQuick()"></button><button type="button" id="fsBtn" class="tool-btn" onclick="toggleFs()"></button></span>');
@@ -14116,30 +13899,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     speechSynthesis.speak(u);
   }
   function speakTip() { const t = document.querySelector('#tipBox span'); if (t) speak(t.textContent); }
-  let installEv = null;
-  function installStandalone() {
-    try { if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) return true; } catch (e) {}
-    return false;
-  }
-  function installStepsHtml() {
-    if (installStandalone()) return L('이미 앱처럼 열려 있어요', 'You’re already using it like an app', '已以应用模式打开');
-    if (installEv) return '';
-    const ua = navigator.userAgent || '';
-    const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    const android = /Android/i.test(ua);
-    if (ios) return L('Safari 아래 공유 버튼 → \'홈 화면에 추가\'를 누르세요.', 'In Safari, tap the Share button at the bottom → “Add to Home Screen”.', '在 Safari 中点击下方的分享按钮 → “添加到主屏幕”。');
-    if (android) return L('Chrome 오른쪽 위 ⋮ 메뉴 → \'앱 설치\' 또는 \'홈 화면에 추가\'를 누르세요.', 'In Chrome, tap the ⋮ menu at the top right → “Install app” or “Add to Home Screen”.', '在 Chrome 中点击右上角 ⋮ 菜单 → “安装应用”或“添加到主屏幕”。');
-    return L('브라우저 주소창의 설치 아이콘을 누르거나 메뉴에서 \'홈 화면에 추가\'를 선택하세요.', 'Click the install icon in your browser’s address bar, or choose “Add to Home Screen” from the menu.', '点击浏览器地址栏中的安装图标，或在菜单中选择“添加到主屏幕”。');
-  }
-  function renderInstallCard() {
-    const b = document.getElementById('installBtn');
-    if (b) b.style.display = installEv ? '' : 'none';
-    const st = document.getElementById('installSteps');
-    if (st) st.textContent = installStepsHtml();
-  }
-  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; try { renderInstallCard(); } catch (er) {} });
-  window.addEventListener('appinstalled', () => { installEv = null; try { renderInstallCard(); } catch (er) {} });
-  function installApp() { if (installEv) { installEv.prompt(); installEv = null; setTimeout(() => { try { renderInstallCard(); } catch (e) {} }, 400); } }
   function buildReport() {
     document.querySelector('[data-cat="health"]').insertAdjacentHTML('beforeend', '<button type="button" class="risk-btn" id="rpBtn" style="width:100%;margin-top:14px">' + L('📋 진료 상담용 요약 공유하기', '📋 Share a Summary for Your Doctor’s Appointment') + '</button>');
     document.getElementById('rpBtn').onclick = shareReport;
@@ -16002,10 +15761,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (d === 'master') return L('마스터', 'Master', '大师');
     return L('보통', 'Normal', '普通');
   }
-  function lbModeLabel(m) {
-    if (m === 'easy' || m === 'normal' || m === 'hard' || m === 'master') return chDiffLabel(m);
-    return L('기본', 'Default', '默认');
-  }
   function chFmtScore(g, s) {
     // v156: 서버 행·도전장의 score가 null/undefined/문자열/NaN이면 Number()로 0이 되거나 'NaN수'가 찍히지 않게 안전 표시
     if (typeof s !== 'number' || !isFinite(s)) return '—';
@@ -16612,29 +16367,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     STATS_ARMED = true;
     statsSessionOnce();
   }
-  function renderStatsUI() {
-    const cb = document.getElementById('statsOptIn');
-    const dnt = statsDnt();
-    let on;
-    try { on = !dnt && localStorage.getItem(STATS_OPTOUT_KEY) !== '1'; } catch (e) { on = !dnt; }
-    if (cb) { cb.checked = on; cb.disabled = dnt; }
-    const msg = document.getElementById('statsMsg');
-    if (msg) msg.textContent = dnt ? L('브라우저의 추적 거부 설정이 켜져 있어 통계를 보내지 않아요.', 'Your browser’s Do Not Track setting is on, so no stats are sent.', '浏览器开启了“请勿追踪”设置，因此不会发送统计。') : '';
-  }
-  function toggleStatsOpt() {
-    const cb = document.getElementById('statsOptIn');
-    const on = !!(cb && cb.checked);
-    try { if (on) localStorage.removeItem(STATS_OPTOUT_KEY); else localStorage.setItem(STATS_OPTOUT_KEY, '1'); } catch (e) {}
-    renderStatsUI();
-    if (on) {
-      try { sessionStorage.removeItem(STATS_SESSION_KEY); } catch (e) {}
-      statsSessionOnce();
-      toast(L('익명 통계 보내기를 켰어요', 'Anonymous usage stats turned on', '已开启匿名使用统计'));
-    } else {
-      toast(L('익명 통계 보내기를 껐어요', 'Anonymous usage stats turned off', '已关闭匿名使用统计'));
-    }
-  }
-
   // =====================================================================
   // 순위표 UI (전체 / 내 기록 · 12개 게임 필 · Top 50 · 내 순위 고정 카드)
   // =====================================================================
