@@ -15093,6 +15093,70 @@ function v163CtScan(sel, optsJson) {
     ck('v168first TOTAL ' + JSON.stringify(TOTAL) + ' screens=' + window.QA.data.screens.length + ' failed=' + window.QA.data.failTags.length + (window.QA.data.failTags.length ? ' → ' + window.QA.data.failTags.slice(0, 60).join(', ') : ''), true, '');
   }
 
+  async function runV168SpeedStage() {
+    window.QA.data = { screens: [], failTags: [], first: [] };
+    await v154EnsureSw();
+    try { await v154PrewarmDicts(); } catch (e) {}
+    var qss = new URLSearchParams(location.search);
+    var CFGMAP = { l320: { w: 320, h: 568, opt: { theme: 'light' } }, d320: { w: 320, h: 568, opt: { theme: 'dark' } } };
+    var CFG = (qss.get('q168cfg') || 'l320,d320').split(',').filter(Boolean);
+    var LANGS = (qss.get('q168langs') || 'ko,en,de,pt,fr,es,ru').split(',').filter(Boolean);
+    var STAGES = (qss.get('q168spstages') || '13,21').split(',').map(Number).filter(Boolean);
+    var KEYS = ['gradBg', 'coloredSh', 'textSh', 'dropF', 'blurF', 'backdrop', 'svgGrad', 'glossInset'];
+    var TOTAL = {}; for (var q0 = 0; q0 < KEYS.length; q0++) TOTAL[KEYS[q0]] = 0;
+    var snap = v166MakeSnap(TOTAL);
+    function J(x) { try { return JSON.parse(x); } catch (e) { return null; } }
+    function prep2(W) {
+      W.eval("lbIsConfigured = function(){ return false; }; readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; wordsStudyMs = function () { return 40; }; digitsStudyMs = function () { return 40; };");
+      W.eval('window.__v163style = ' + v163StyleScan.toString() + ';');
+      W.eval('window.__v163geom = ' + v163GeomScan.toString() + ';');
+      W.eval('window.__v163btns = ' + v163BtnScan.toString() + ';');
+      W.eval('window.__ct154 = ' + v163CtScan.toString() + ';');
+      W.eval('window.__v165text = ' + v165TextScan.toString() + ';');
+      W.eval('window.__v167lines = ' + v167LineScan.toString() + ';');
+      W.eval('window.__v167textlines = ' + v167TextLines.toString() + ';');
+      W.eval('window.__v168meas = ' + v168Measure.toString() + ';');
+    }
+    for (var ci = 0; ci < CFG.length; ci++) {
+      var cfg = CFG[ci], CM = CFGMAP[cfg]; if (!CM) continue;
+      for (var li = 0; li < LANGS.length; li++) {
+        var lang = LANGS[li];
+        window.__qerr.length = 0;
+        var W = await v154LoadLocalized(CM.w, CM.h, lang, v118SeedOpts(lang, CM.opt));
+        await sleep(460);
+        var d = W.document;
+        prep2(W);
+        for (var si = 0; si < STAGES.length; si++) {
+          var st = STAGES[si];
+          window.__qerr.length = 0;
+          try { W.eval('clearGameTimers(); closeGames();'); } catch (e0) {}
+          await sleep(110);
+          try { W.eval('openGames("speed");'); } catch (e1) {}
+          await v163PlayReady(W, d, 'speed');
+          try { W.eval('clearGameTimers(); spStage = ' + st + '; spLives = 3; nextSpeed();'); } catch (e2) { ck('v168speed ' + cfg + ' ' + lang + ' s' + st + ': hook ran', false, String(e2)); }
+          await waitFor(function () { try { return !!d.querySelector('#spAnswer .sp-shape-btn'); } catch (ee) { return false; } }, 3500, 60);
+          try { W.eval('clearGameTimers();'); } catch (e3) {}
+          await sleep(170); sh154Settle(W); await sleep(90);
+          try { W.eval("var __gsx = document.getElementById('gameScreen'); if (__gsx) __gsx.scrollTop = 0;"); } catch (eS) {}
+          await sleep(50);
+          var tag = cfg + ' ' + lang + ' speed-s' + st;
+          await snap(W, d, tag, '#gameScreen');
+          var m = J(W.eval('window.__v168meas()'));
+          if (m) window.QA.data.first.push({ tag: tag, cfg: cfg, lang: lang, gid: 'speed', bottom: m.firstBottom, top: m.firstTop, vh: m.vh, need: m.need, fits: m.fits, bar: m.bar && m.bar.bottom, gpicks: m.gpicks && m.gpicks.bottom, label: m.label && m.label.bottom, hud: m.hud && m.hud.bottom, prog: m.prog && m.prog.bottom, hint: m.hint && m.hint.bottom, board: m.board && m.board.bottom, ctrl: m.ctrl && m.ctrl.bottom });
+          ck('v168speed ' + tag + ': first screen fit — board/answers inside ' + (m && m.vh) + 'px without scroll (bottom ' + (m && m.firstBottom) + ' · need ' + (m && m.need) + 'px · hud→' + (m && m.hud && m.hud.bottom) + ' hint→' + (m && m.hint && m.hint.bottom) + ' board→' + (m && m.board && m.board.bottom) + ' ctrl→' + (m && m.ctrl && m.ctrl.bottom) + ')', !!m && m.fits, JSON.stringify(m && { firstBottom: m.firstBottom, vh: m.vh, need: m.need, board: m.board, ctrl: m.ctrl }));
+          ck('v168speed ' + tag + ': .gs-bar in viewport & above game board', !!m && m.barInView && !m.barOverlapView, JSON.stringify(m && { bar: m.bar, barOverlapView: m.barOverlapView }));
+          ck('v168speed ' + tag + ': console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+          window.__qerr.length = 0;
+        }
+        try { W.eval('clearGameTimers(); closeGames();'); } catch (e5) {}
+        await sleep(140);
+      }
+    }
+    var over = window.QA.data.first.filter(function (x) { return x.need && x.need > 0; });
+    ck('v168speed OVERFLOW SUMMARY: ' + over.length + ' of ' + window.QA.data.first.length + ' states exceed vh' + (over.length ? ' → ' + over.map(function (x) { return x.tag + ' need ' + x.need; }).join(' | ') : ''), true, '');
+    ck('v168speed TOTAL ' + JSON.stringify(TOTAL), true, '');
+  }
+
   (async function () {
     try {
       if (qs.get('fresh') === '1' && sessionStorage.getItem('__v154fresh') !== '1') {
@@ -15128,6 +15192,7 @@ function v163CtScan(sel, optsJson) {
   }
       if (qs.get('nosw') !== '1') { try { await v160WaitSw(); } catch (e) {} }
       if (mode === 'v168first') { await runV168First(); finish('v168first'); }
+      else if (mode === 'v168speed') { await runV168SpeedStage(); finish('v168speed'); }
       else if (mode === 'v167games') { await runV167Games(); finish('v167games'); }
       else if (mode === 'v167ch') { await runV167Ch(); finish('v167ch'); }
       else if (mode === 'v166triple') { await runV166Triple(); finish('v166triple'); }
