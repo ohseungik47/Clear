@@ -6353,7 +6353,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         - 라벨 .set-k 64px 고정 + 확대 글자 탓에 pt "Visualiza/çãofácil" · fr "Mode/d’afficha/ge" · "Vue/simplifié/e" 낱말 중간 절단(557~759 포함 전 폭)
         - 481~556px(레이아웃 폭 = 화면 폭 ÷ 배율 ≤ 480 CSS)에서는 3열 버튼이 2줄(de Autom/atisch · pt Automát/ico · fr automat/ique)
         - 짧은 화면(481×800 삼중 de +8px · 600×720 삼중 +20~37px)에서 시트 스크롤
-        → 481~556px 확대 모드는 v179 압축 규격을 그대로 이어 쓰고, 557~759px는 기본 크기를 지키며 라벨 폭(de·fr·pt 84px)과 시트 상한(94vh/--zs)만 넓혀요.
+        → 481~556px 확대 모드는 v179 압축 규격을 그대로 이어 쓰고, 557~759px는 기본 크기를 지키며 라벨 폭(de 86 · fr 84 · pt 90 · ru 68px)과 시트 상한(94vh/--zs)만 넓혀요.
+        (1차 84px로 pt "Visualizaçã/ofácil" · ru "Удобны/йвид"가 남아 v180setline after에서 실측한 글자 폭 pt 87.7 · ru 66.1px을 덮게 조정)
      ③ 도전장 결과(.ch-vs): 승패·점수 비교와 '다시 도전 / 반격 도전장 보내기'가 카드 맨 위에 있는데 카드가 화면보다 긴 폰(320×568·360×640)에서는
         v158의 '카드 바닥 정렬'이 그 블록을 스티키 바 위로 밀어 첫 화면에서 사라졌어요(v180chres before: 320 다시 도전 -278..-234 · 360 -132..-88).
         스크롤 정렬은 showResult가 도전장 결과일 때 카드 위쪽으로 맞추고(v180 JS), 여기서는 ≤480·≤360에서 .ch-vs 안쪽 여백만 15px·4px 조여
@@ -6394,9 +6395,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html.easy-mode #settings .sheet-card, html.fs-large #settings .sheet-card { --sc-mh: calc(94vh / var(--zs)); }
   }
   @media (min-width: 557px) and (max-width: 759px) {
-    html[lang="de"].easy-mode #settings .set-k, html[lang="de"].fs-large #settings .set-k { width: 84px; }
+    html[lang="de"].easy-mode #settings .set-k, html[lang="de"].fs-large #settings .set-k { width: 86px; }
     html:lang(fr).easy-mode #settings .set-k, html:lang(fr).fs-large #settings .set-k { width: 84px; }
-    html:lang(pt).easy-mode #settings .set-k, html:lang(pt).fs-large #settings .set-k { width: 84px; }
+    html:lang(pt).easy-mode #settings .set-k, html:lang(pt).fs-large #settings .set-k { width: 90px; }
+    html:lang(ru).easy-mode #settings .set-k, html:lang(ru).fs-large #settings .set-k { width: 68px; }
     html.easy-mode #settings .sheet-card, html.fs-large #settings .sheet-card { --sc-mh: calc(94vh / var(--zs)); }
   }
   @media (max-width: 480px) {
