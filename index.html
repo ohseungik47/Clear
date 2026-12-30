@@ -6347,8 +6347,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
      ① t320: v179가 단일 확대(≤480 전 폭)·삼중 360·390을 '그려진 크기' 규격(버튼 글자 calc(15px/--zs)=렌더 15px · 최소 높이 calc(44.7px/--zs)=렌더 44.7px)으로
         통일했지만 320×568 삼중만 v176의 14px CSS(렌더 16.24px)·38.5px가 남아 있었어요(v180setline before: de "Autom/atisc/h" 3줄 ·
         es "Pred/eterminad/o" 3줄 · fr "Sombr/e" · ru "Светла/я" · pt "Visualizaçã/ofácil" — 버튼 1개씩 낱말 중간 절단).
-        v176 규칙은 그대로 두고 이 블록이 글자·최소 높이·시트 상한만 calc(--zs)로 덮어 렌더 15px·44.7px로 맞춰요. 렌더 15px에서 ru "Светлая"(51px)가 3열 버튼 내용 폭 50px에 1px 모자라
-        "Светла/я"로 끊기는 것(v180setline after 1차)은 ≤340 확대 모드 --sc-px 10px(v179 단일 확대와 같은 값)과 버튼 gap 6→4px로 2.3px를 회수해 해결해요(스크롤 0 유지).
+        v176 규칙은 그대로 두고 이 블록이 글자·최소 높이·시트 상한만 calc(--zs)로 덮어 렌더 15px·44.7px로 맞춰요. 렌더 15px에서 ru "Светлая" 텍스트(52.6 CSS = 61.0 렌더 px)가
+        3열 버튼 내용 폭(테두리 1.5·패딩 1 제외 58.5 렌더 px)에 모자라 "Светла/я"로 끊겼어요(v180setline after 1·2차 · 스크린샷 확인). 연달아 --sc-px 12→9px · 행 gap 4→3px · 버튼 gap 6→4px · ru 라벨 56px로
+        3열 버튼 내용 폭을 62.8 렌더 px로 넓혀 해결해요(라벨 56px에서 ru "Удобный" 54.3 CSS 한 줄 유지 · 스크롤 0).
      ② 481~759px(폴더블·큰 폰·작은 태블릿) 확대 모드: v179 압축은 ≤480px만 덮어 481px부터 기본(큰) 규격으로 돌아갔고,
         - 라벨 .set-k 64px 고정 + 확대 글자 탓에 pt "Visualiza/çãofácil" · fr "Mode/d’afficha/ge" · "Vue/simplifié/e" 낱말 중간 절단(557~759 포함 전 폭)
         - 481~556px(레이아웃 폭 = 화면 폭 ÷ 배율 ≤ 480 CSS)에서는 3열 버튼이 2줄(de Autom/atisch · pt Automát/ico · fr automat/ique)
@@ -6361,8 +6362,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         첫 화면에 통계까지 더 들어오게 해요(글자 크기·버튼 44px·대비는 그대로).
      ===================================================================== */
   @media (max-width: 340px) and (max-height: 600px) {
-    html.easy-mode.fs-large #settings .sheet-card { --sc-mh: calc(94vh / var(--zs)); --sc-px: 10px; padding-left: 10px; padding-right: 10px; }
+    html.easy-mode.fs-large #settings .sheet-card { --sc-mh: calc(94vh / var(--zs)); --sc-px: 9px; padding-left: 9px; padding-right: 9px; }
+    html.easy-mode.fs-large #settings .set-row { gap: 3px; }
     html.easy-mode.fs-large #settings .set-row .tsel { gap: 4px; }
+    html:lang(ru).easy-mode.fs-large #settings .set-k { width: 56px; }
     html.easy-mode.fs-large #settings .set-row .tsel button { min-height: calc(44.7px / var(--zs)); font-size: calc(15px / var(--zs)); }
     html.easy-mode.fs-large #settings #sfxBtn.set-sfx { min-height: calc(44.7px / var(--zs)); }
     html.easy-mode.fs-large #settings .set-lang > summary { min-height: calc(44.7px / var(--zs)); }
