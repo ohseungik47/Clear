@@ -16185,13 +16185,14 @@ function v163CtScan(sel, optsJson) {
       top: Math.round(r.top / z), bottom: Math.round(r.bottom / z),
       h: Math.round(r.height / z * 10) / 10,
       scrollW: Math.round(box.scrollWidth), clientW: Math.round(box.clientWidth),
-      scrolls: sMax > 0, maxSL: sMax, activeInView: activeInView, activeTxt: activeTxt
+      scrolls: sMax > 0, maxSL: sMax, activeInView: activeInView, activeTxt: activeTxt, sbw: cs.scrollbarWidth
     });
   }
 
   async function runV172Hard(isTriple) {
     var P = isTriple ? 'v172triple ' : 'v172hard ';
     var LANDCFG = { l844: 1, d844: 1, l932: 1, d932: 1 };
+    var DESKCFG = { l1024: 1, d1024: 1, l1280: 1, d1280: 1 };
     window.QA.data = { screens: [], failTags: [], first: [] };
     await v154EnsureSw();
     try { await v154PrewarmDicts(); } catch (e) {}
@@ -16251,6 +16252,9 @@ function v163CtScan(sel, optsJson) {
       await sleep(170); sh154Settle(W); await sleep(90);
       try { W.eval("var __gsx = document.getElementById('gameScreen'); if (__gsx) __gsx.scrollTop = 0;"); } catch (eS) {}
       await sleep(50);
+      if (!isTriple) {
+        await waitFor(function () { try { return W.eval("(function(){ var box=document.querySelector('#gameScreen .gpicks'); if(!box) return false; var cs=getComputedStyle(box); if(cs.display==='none'||box.clientWidth<1) return true; var act=box.querySelector('.gpick[aria-pressed=\"true\"]'); if(!act) return true; var ar=act.getBoundingClientRect(), br=box.getBoundingClientRect(); return ar.width>0 && ar.left>=br.left-1 && ar.right<=br.right+1; })()") === true; } catch (eW) { return false; } }, 1500, 60);
+      }
       await snap(W, d, tag, '#gameScreen');
       var land = !isTriple && !!LANDCFG[cfg];
       var m = J(W.eval('window.__v170meas()'));
@@ -16265,6 +16269,12 @@ function v163CtScan(sel, optsJson) {
         if (GPMAX > 0) ck(P + tag + ': gpicks compact one-line strip (h ' + gp.h + ' ≤ ' + GPMAX + ' · rows ' + gp.rows + ')', gp.h <= GPMAX && gp.rows === 1, JSON.stringify(gp));
         ck(P + tag + ': gpicks one-line horizontal scroll strip (wrap ' + gp.wrap + ' · ovx ' + gp.ovx + ' · rows ' + gp.rows + ' · scrolls ' + gp.scrolls + ' · activeInView ' + gp.activeInView + ' "' + gp.activeTxt + '")', gp.wrap === 'nowrap' && gp.ovx === 'auto' && gp.rows === 1 && (gp.scrollW > gp.clientW ? gp.scrolls === true : true) && gp.activeInView === true, JSON.stringify(gp));
         if (gp.scrollW > gp.clientW + 1) ck(P + tag + ': gpicks overflows horizontally as a scroll strip (sw ' + gp.scrollW + ' > cw ' + gp.clientW + ' · maxSL ' + gp.maxSL + ')', gp.scrolls === true, JSON.stringify(gp));
+        if (DESKCFG[cfg]) ck(P + tag + ': desktop gpicks thin scrollbar (scrollbar-width ' + gp.sbw + ')', gp.sbw === 'thin', JSON.stringify({ sbw: gp.sbw }));
+        else ck(P + tag + ': touch gpicks scrollbar stays hidden (scrollbar-width ' + gp.sbw + ')', gp.sbw === 'none', JSON.stringify({ sbw: gp.sbw }));
+        if (DESKCFG[cfg]) {
+          var wh = J(W.eval("(function(){ var box=document.querySelector('#gameScreen .gpicks'); if(!box) return 'null'; var cs=getComputedStyle(box); var maxSL=box.scrollWidth-box.clientWidth; if(maxSL<=0) return JSON.stringify({maxSL:maxSL}); box.scrollLeft=0; var chip=box.querySelector('.gpick'); function fire(dy){ var ev=new WheelEvent('wheel',{deltaY:dy,bubbles:true,cancelable:true}); chip.dispatchEvent(ev); return ev.defaultPrevented; } var dp1=fire(120); var mid=Math.round(box.scrollLeft); box.scrollLeft=maxSL; var dp2=fire(120); var atEnd=Math.round(box.scrollLeft); var dp3=fire(-120); var back=Math.round(box.scrollLeft); box.scrollLeft=0; return JSON.stringify({maxSL:maxSL, sbw:cs.scrollbarWidth, sbcol:cs.scrollbarColor, mid:mid, dp1:dp1, atEnd:atEnd, dp2:dp2, back:back, dp3:dp3}); })()"));
+          ck(P + tag + ': desktop wheel turns vertical wheel into horizontal strip scroll + end passthrough (0→' + (wh && wh.mid) + ' · prevented ' + (wh && wh.dp1) + ' · at end passthrough ' + (wh && wh.dp2 === false) + ' · back→' + (wh && wh.back) + ' · sb ' + (wh && wh.sbw) + ')', !!wh && wh.maxSL > 120 && wh.sbw === 'thin' && wh.mid === 120 && wh.dp1 === true && wh.dp2 === false && wh.atEnd === wh.maxSL && wh.dp3 === true && wh.back === wh.maxSL - 120, JSON.stringify(wh));
+        }
       }
       if (land) {
         var ov = J(W.eval("(function(){ var gs=document.getElementById('gameScreen'); return JSON.stringify({docOver: document.documentElement.scrollWidth - innerWidth, gsOver: gs.scrollWidth - gs.clientWidth, vw: innerWidth}); })()"));
