@@ -6101,6 +6101,79 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     .gscreen .gpick { max-width: 100%; overflow: hidden; }
     .gscreen .gpick .glabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   }
+  /* =====================================================================
+     v174 · 설정 시트 대청소 — 핵심만 남긴 한 화면 설정
+     ① 남긴 것: 화면 모드(자동/라이트/다크) · 글자 크기(보통/크게) · 쉬운 화면(기본/쉬운 화면) ·
+        효과음 스위치 · 언어(접힘 행 · 10개국어) · 백업 저장/불러오기 · 전체 초기화(작은 텍스트 버튼 · 2단계 확인) ·
+        푸터 한 줄(클리어 v174 · 소개 · 개인정보)
+     ② 지운 것: 백업 내용 붙여넣기·복원(restoreFold/restoreTxt/restoreBtn) · 고대비 보기(hcBtn) ·
+        매일 캘린더 알림(remFold) · 내 맞춤 목표 설정(goalsFold) · 홈 화면에 추가(installFold) · 익명 사용 통계(statsFold)
+     ③ 40대 이상 타깃: 단색·무광(그라디언트·유색 그림자·blur 0) · AA 대비 · 44px 이상 터치 ·
+        390×844 · 360×640 · 320×568 에서 스크롤 없이 한 화면에 안착하도록 짧은 화면용 여백 미디어 포함
+     ===================================================================== */
+  #settings .sheet-card { --sc-px: 18px; --sc-pt: 16px; padding-left: 18px; padding-right: 18px; padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  #settings .sheet-head { padding-top: var(--sc-pt); padding-bottom: 6px; margin-bottom: 4px; }
+  #settings .sheet-head > h3 { font-size: 21px; }
+  #settings .set-lede { margin: 0 0 10px; font-size: 13.5px; line-height: 1.45; }
+  #settings .set-group { margin: 0 0 8px; padding: 2px 12px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+  #settings .set-row { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 3px 0; border-top: 1px solid var(--line); }
+  #settings .set-row:first-child { border-top: 0; }
+  #settings .set-k { flex: none; width: 64px; font-size: 12.5px; font-weight: 800; line-height: 1.25; color: var(--ink-muted); letter-spacing: -.01em; overflow-wrap: anywhere; }
+  #settings .set-row .tsel { flex: 1 1 auto; min-width: 0; margin: 0; gap: 6px; flex-wrap: nowrap; }
+  #settings .set-row .tsel button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 6px 4px; border-radius: 12px; font-size: 14px; line-height: 1.2; }
+  #settings #sfxBtn.set-sfx { width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 3px 2px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 700; text-align: left; cursor: pointer; }
+  #settings .set-sfx .set-sfx-k { display: inline-flex; align-items: center; min-width: 0; }
+  #settings .set-sw { position: relative; flex: none; width: 46px; height: 26px; border-radius: 999px; border: 1.5px solid var(--ink-muted); background: transparent; }
+  #settings .set-sw::after { content: ''; position: absolute; top: 2.5px; left: 3px; width: 17px; height: 17px; border-radius: 50%; background: var(--ink-muted); }
+  #settings #sfxBtn[aria-pressed="true"] .set-sw { border-color: var(--ink); background: var(--ink); }
+  #settings #sfxBtn[aria-pressed="true"] .set-sw::after { transform: translateX(19px); background: var(--bg); }
+  #settings .set-lang { margin: 0; border-radius: 18px; }
+  #settings .set-lang > summary { min-height: 48px; padding: 0 14px; }
+  #settings .set-backup { margin: 8px 0 0; padding: 6px 8px; }
+  #settings .set-backup .set-2col { gap: 8px; }
+  #settings .set-backup .sheet-btn { min-height: 48px; margin: 0; padding: 10px 6px; border: 1.5px solid var(--line); border-radius: 14px; background: transparent; color: var(--ink); font-size: 13.5px; font-weight: 700; line-height: 1.25; }
+  #settings #backupLoadBtn.armed { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  #settings .set-msg { min-height: 0; margin: 0; padding: 0 4px; font-size: 13px; line-height: 1.4; }
+  #settings .set-msg:not(:empty) { margin-top: 6px; }
+  #settings .set-backup .corrupt-backup-link { margin: 2px 4px 0; }
+  #settings .set-reset { display: block; width: 100%; min-height: 44px; margin: 2px 0 0; padding: 8px 10px; border: 0; background: none; color: var(--ink-muted); font: inherit; font-size: 13.5px; font-weight: 700; line-height: 1.3; text-align: center; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  #settings .set-reset.armed { color: var(--health); font-weight: 800; text-decoration-thickness: 2px; }
+  #settings .set-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 4px; margin: 0; }
+  #settings .set-links > * { display: inline-flex; align-items: center; min-height: 44px; }
+  #settings .set-links .set-ver { margin: 0; font-size: 12.5px; color: var(--ink-muted); }
+  #settings .set-links .set-dot { color: var(--ink-muted); font-size: 12.5px; }
+  #settings .set-links .sheet-link { margin: 0; padding: 0 4px; font-size: 13px; color: var(--ink-muted); }
+  html.easy-mode #settings .set-k { font-size: 14px; }
+  html.easy-mode #settings .set-row .tsel button { font-size: 16px; }
+  html.easy-mode #settings #sfxBtn.set-sfx { font-size: 16.5px; }
+  html.easy-mode #settings .set-backup .sheet-btn { font-size: 16px; }
+  html.easy-mode #settings .set-reset { font-size: 15.5px; }
+  html.easy-mode #settings .set-lang > summary { font-size: 16px; }
+  @media (max-width: 340px) {
+    #settings .sheet-card { --sc-px: 15px; padding-left: 15px; padding-right: 15px; }
+    #settings .set-k { width: 56px; font-size: 12px; }
+    #settings .set-row .tsel button { font-size: 13px; padding: 6px 2px; }
+    #settings .set-backup .sheet-btn { font-size: 12.5px; padding: 8px 4px; }
+  }
+  @media (max-height: 700px) {
+    #settings .sheet-card { --sc-pt: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+    #settings .set-lede { margin-bottom: 8px; }
+    #settings .set-row { padding: 2px 0; }
+    #settings #sfxBtn.set-sfx { min-height: 48px; }
+    #settings .set-backup { padding: 5px 8px; }
+    #settings .set-backup .sheet-btn { min-height: 46px; padding: 8px 6px; }
+  }
+  @media (max-height: 600px) {
+    #settings .sheet-head > h3 { font-size: 19px; }
+    #settings .set-lede { font-size: 12.5px; line-height: 1.35; margin-bottom: 6px; }
+    #settings .set-group { padding: 1px 12px; margin-bottom: 6px; }
+    #settings .set-row { padding: 0; }
+    #settings #sfxBtn.set-sfx { min-height: 44px; }
+    #settings .set-lang > summary { min-height: 44px; padding: 0 12px; }
+    #settings .set-backup { margin-top: 6px; padding: 4px 6px; }
+    #settings .set-backup .sheet-btn { min-height: 44px; padding: 7px 4px; }
+    #settings .set-reset { min-height: 44px; padding: 6px 10px; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -6125,7 +6198,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '164';};
+    window.__i18nV=function(x){return '165';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -6275,7 +6348,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     </section>
 
     <footer>
-      <button type="button" onclick="resetAllAsk()" data-en="Reset all records" data-zh="重置全部记录">전체 기록 초기화</button>
       <p class="app-disc" data-en="Clear helps you track your daily habits. It is not intended for medical diagnosis or treatment, and it does not guarantee the prevention or treatment of any disease." data-zh="清朗是生活习惯记录小助手，不用于医学诊断或治疗，也不保证预防或治疗任何疾病。">클리어는 생활 습관 기록 도우미예요. 의학적 진단·치료 목적이 아니며 어떤 질병의 예방·치료를 보장하지 않아요.</p>
     </footer>
     <div id="armSr" class="sr-only" role="status" aria-live="polite"></div>
@@ -6765,37 +6837,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '<b id="goal_' + key + '">0</b><span id="goal_u_' + key + '">' + esc(unitWord(0, unitKind)) + '</span>' +
       '<button type="button" onclick="stepGoal(\'' + key + '\',1)" aria-label="' + inc + '">+</button></div>';
   }
-  function settingsExtraHtml() {
-    const presetBtn = (k, attrs) => '<button type="button" data-preset="' + k + '" onclick="applyGoalPreset(\'' + k + '\')">' + L(GOAL_PRESET_NAMES[k][0], GOAL_PRESET_NAMES[k][1], GOAL_PRESET_NAMES[k][2]) + '</button>';
-    return '<details class="sheet-fold" id="remFold"><summary>' + icoEmoji(L('⏰ 매일 캘린더 알림', '⏰ Daily Calendar Reminder', '⏰ 每日日历提醒')) + '</summary>' +
-      '<div class="goal-block" id="remBlock">' +
-      '<p class="sheet-hint">' + L('정한 시간에 휴대폰 캘린더가 알려줘요. 앱을 열지 않아도 매일 챙길 수 있어요.', 'Your phone calendar reminds you at the time you choose. You can keep it up every day without opening the app.', '手机日历会在您设定的时间提醒您，不用打开应用也能每天坚持。') + '</p>' +
-      '<div class="goal-row"><label class="goal-lb" for="remTime">' + L('알림 시간', 'Reminder time', '提醒时间') + '</label><input type="time" id="remTime" class="goal-time" value="09:00" step="60" onchange="onRemChange()"></div>' +
-      '<div class="tsel tsel-3" id="remDays" role="group" aria-label="' + esc(L('반복 요일', 'Repeat days', '重复日期')) + '">' +
-        '<button type="button" data-rem-days="daily" onclick="setRemDays(\'daily\')">' + L('매일', 'Every day', '每天') + '</button>' +
-        '<button type="button" data-rem-days="weekdays" onclick="setRemDays(\'weekdays\')">' + L('평일', 'Weekdays', '工作日') + '</button>' +
-        '<button type="button" data-rem-days="weekend" onclick="setRemDays(\'weekend\')">' + L('주말', 'Weekends', '周末') + '</button>' +
-      '</div>' +
-      '<button type="button" class="sheet-btn goal-ics" id="icsBtn" onclick="downloadIcs()">' + icoEmoji(L('📅 캘린더 알림 파일 받기 (.ics)', '📅 Download Calendar Reminder File (.ics)', '📅 获取日历提醒文件 (.ics)')) + '</button>' +
-      '<p class="sheet-hint">' + L('받은 .ics 파일을 누르면 휴대폰 캘린더(Google·삼성·iPhone)에 바로 추가돼요.', 'Tap the downloaded .ics file to add it straight to your phone calendar (Google, Samsung, iPhone).', '点击下载的 .ics 文件，即可直接添加到手机日历（Google·三星·iPhone）。') + '</p>' +
-      '<label class="goal-check"><input type="checkbox" id="remInapp" onchange="onRemChange()"><span>' + L('앱을 열었을 때 알림 시간이 지났으면 살짝 알려주기', 'Show a gentle in-app reminder if the time has passed', '打开应用时若已过提醒时间，轻轻提示一下') + '</span></label>' +
-      '<p class="sheet-msg" id="icsMsg" role="status" aria-live="polite"></p>' +
-      '</div></details>' +
-      '<details class="sheet-fold" id="goalsFold"><summary>' + icoEmoji(L('🎯 내 맞춤 목표 설정', '🎯 My Custom Goals', '🎯 我的自定义目标')) + '</summary>' +
-      '<div class="goal-block" id="goalsBlock">' +
-      '<p class="sheet-hint">' + L('목표를 바꾸면 홈 달성도와 각 탭 진행률에 바로 반영돼요.', 'Changes apply right away to your home progress ring and tab progress.', '修改后会立即反映在首页达成度和各标签进度中。') + '</p>' +
-      '<div class="goal-row"><span class="goal-lb">' + L('주간 유산소 운동', 'Weekly aerobic exercise', '每周有氧运动') + '</span>' + v79Stepper('aerobic', 'min') + '</div>' +
-      '<p class="sheet-hint">' + L('WHO는 성인에게 주 150분 이상 중강도 유산소 운동을 권장해요. (60–300분)', 'WHO recommends 150+ minutes of moderate aerobic activity a week for adults. (60–300 min)', 'WHO建议成人每周进行150分钟以上的中等强度有氧运动。（60–300分钟）') + '</p>' +
-      '<div class="goal-row"><span class="goal-lb">' + L('주간 사회활동', 'Weekly social activity', '每周社交活动') + '</span>' + v79Stepper('socialDays', 'day') + '</div>' +
-      '<p class="sheet-p goal-sub">' + L('하루 식단·인지·건강 목표', 'Daily Diet, Cognitive Activity, and Health Goals', '每日饮食·认知·健康目标') + '</p>' +
-      '<div class="tsel tsel-3" id="goalPresets" role="group" aria-label="' + esc(L('하루 목표 프리셋', 'Daily goal presets', '每日目标预设')) + '">' + presetBtn('light') + presetBtn('standard') + presetBtn('thorough') + '</div>' +
-      '<div class="goal-row"><span class="goal-lb">' + L('식단', 'Diet', '饮食') + '</span>' + v79Stepper('diet', 'item') + '</div>' +
-      '<div class="goal-row"><span class="goal-lb">' + L('인지활동', 'Cognitive activity', '认知活动') + '</span>' + v79Stepper('cognitive', 'item') + '</div>' +
-      '<div class="goal-row"><span class="goal-lb">' + L('건강', 'Health', '健康') + '</span>' + v79Stepper('health', 'item') + '</div>' +
-      '<button type="button" class="sheet-btn goal-reset" onclick="resetGoals()">' + icoEmoji(L('↩️ 기본값으로 되돌리기', '↩️ Reset to defaults', '↩️ 恢复默认值')) + '</button>' +
-      '<p class="sheet-msg" id="goalMsg" role="status" aria-live="polite"></p>' +
-      '</div></details>';
-  }
   function renderGoalSettings() {
     const UK = { aerobic: 'min', socialDays: 'day', diet: 'item', cognitive: 'item', health: 'item' };
     ['aerobic', 'socialDays', 'diet', 'cognitive', 'health'].forEach(k => {
@@ -6915,8 +6956,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function buildGoalEntry() {
     const more = document.getElementById('homeMore');
     if (!more || document.getElementById('goalEntry')) return;
-    more.insertAdjacentHTML('beforebegin', '<div class="goal-entry" id="goalEntry"><div class="goal-remind" id="remind79" hidden></div><button type="button" class="goal-chip" onclick="openSettings(\'goals\')">' + icoEmoji(L('🎯 알림·맞춤 목표 설정', '🎯 Reminders & Custom Goals', '🎯 提醒·自定义目标')) + '</button></div>');
-    renderReminder79();
+    // v174: 설정 대청소로 '알림·맞춤 목표 설정' 칩은 없앴어요 — 예전에 켜 둔 앱 안 알림 배너(#remind79) 자리만 남겨요
+    if (remPrefs.on && remPrefs.inapp) { more.insertAdjacentHTML('beforebegin', '<div class="goal-entry" id="goalEntry"><div class="goal-remind" id="remind79" hidden></div></div>'); renderReminder79(); }
   }
   const DAY_LABELS_MAP = {
     ko: ['일','월','화','수','목','금','토'],
@@ -8089,7 +8130,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     el.textContent = (armSrAlt ? '\u200B' : '') + msg;
   }
   function resetAllAsk() {
-    const btn = document.querySelector('footer button[onclick="resetAllAsk()"]');
+    const btn = document.getElementById('resetAllBtn') || document.querySelector('footer button[onclick="resetAllAsk()"]');
     if (resetArmed) { disarmResetAll(); resetAll(); return; }
     resetArmed = true;
     if (btn) {
@@ -8104,7 +8145,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const was = resetArmed;
     resetArmed = false;
     if (resetArmTimer) { clearTimeout(resetArmTimer); resetArmTimer = null; }
-    const btn = document.querySelector('footer button[onclick="resetAllAsk()"]');
+    const btn = document.getElementById('resetAllBtn') || document.querySelector('footer button[onclick="resetAllAsk()"]');
     if (btn) { if (btn.dataset.html !== undefined) btn.innerHTML = btn.dataset.html; btn.classList.remove('armed'); }
     if (announce && was) armAnnounce(L('확인 시간이 지났어요. 취소했어요', 'Time’s up — cancelled.', '已超时，操作已取消。'));
   }
@@ -13031,60 +13072,41 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     document.querySelector('footer').insertAdjacentHTML('afterbegin', '<button type="button" onclick="openSettings()">' + icoEmoji(L('⚙️ 설정·백업', '⚙️ Settings & Backup')) + '</button> ');
     const ov = document.createElement('div');
     ov.id = 'settings'; ov.className = 'sheet';
-    ov.innerHTML = '<div class="sheet-card"><h3>' + L('설정·백업', 'Settings & Backup') + '</h3>' +
-      '<p class="sheet-p">' + L('기록은 이 기기에만 저장돼요. 폰을 바꾸거나 앱을 지우기 전에 백업해두세요.', 'Records are stored only on this device. Back them up before switching phones or deleting the app.') + '</p>' +
-      '<div class="set-grid">' +
+    // v174: 설정 시트 대청소 — 화면(모드·글자 크기·쉬운 화면·효과음) + 언어(접힘) + 백업(저장/불러오기) + 전체 초기화 + 푸터(버전·소개·개인정보)만 남겼어요.
+    ov.innerHTML = '<div class="sheet-card set-card"><h3>' + L('설정', 'Settings') + '</h3>' +
+      '<p class="sheet-p set-lede">' + L('기록은 이 기기에만 저장돼요. 폰을 바꾸거나 앱을 지우기 전에 백업해두세요.', 'Records are stored only on this device. Back them up before switching phones or deleting the app.') + '</p>' +
+      '<div class="set-group">' +
         '<div class="set-row"><span class="set-k">' + L('화면 모드', 'Display mode') + '</span>' +
           '<div class="tsel"><button type="button" data-theme-btn="auto" onclick="setTheme(&quot;auto&quot;)">' + L('자동', 'Auto') + '</button><button type="button" data-theme-btn="light" onclick="setTheme(&quot;light&quot;)">' + L('라이트', 'Light') + '</button><button type="button" data-theme-btn="dark" onclick="setTheme(&quot;dark&quot;)">' + L('다크', 'Dark') + '</button></div></div>' +
         '<div class="set-row"><span class="set-k">' + L('글자 크기', 'Text size', '字体大小') + '</span>' +
           '<div class="tsel tsel-2"><button type="button" data-fs-btn="normal" onclick="setFs(0)">' + L('보통', 'Normal', '标准') + '</button><button type="button" data-fs-btn="large" onclick="setFs(1)">' + L('크게', 'Large', '大字') + '</button></div></div>' +
         '<div class="set-row"><span class="set-k">' + L('쉬운 화면', 'Easy view', '简易视图') + '</span>' +
           '<div class="tsel tsel-2"><button type="button" data-easy-btn="off" onclick="setEasyMode(false)">' + L('기본', 'Default', '默认') + '</button><button type="button" data-easy-btn="on" onclick="setEasyMode(true)">' + L('쉬운 화면', 'Easy view', '简易视图') + '</button></div></div>' +
+        '<button type="button" class="set-sfx" id="sfxBtn" aria-pressed="true" onclick="toggleSfx()"></button>' +
       '</div>' +
-      '<div class="set-2col set-toggles"><button type="button" class="sheet-btn set-toggle" id="sfxBtn" onclick="toggleSfx()"></button></div>' +
-      '<div class="set-sec">' +
+      '<details class="sheet-fold set-lang" id="langFold"><summary>' + L('언어', 'Language') + ' · ' + NATIVE[lang] + '</summary>' +
+        '<div class="tsel tsel-10">' + LANGS.map(l => '<button type="button" data-lang-btn="' + l + '" onclick="setLang(&quot;' + l + '&quot;)">' + NATIVE[l] + '</button>').join('') + '</div>' +
+      '</details>' +
+      '<div class="set-group set-backup">' +
         '<div class="set-2col">' +
           '<button type="button" class="sheet-btn" id="backupDlBtn" onclick="downloadBackup()">' + icoEmoji(L('⬇️ 백업 저장', '⬇️ Save backup', '⬇️ 保存备份')) + '</button>' +
           '<button type="button" class="sheet-btn file-btn" id="backupLoadBtn" onclick="pickBackupFile()">' + icoEmoji(L('📂 백업 불러오기', '📂 Load backup', '📂 导入备份')) + '</button>' +
         '</div>' +
         '<input type="file" id="backupFile" accept="application/json,.json" hidden aria-hidden="true" tabindex="-1" onchange="loadBackupFile(this)">' +
         '<button type="button" class="corrupt-backup-link" id="corruptBackupDlBtn" onclick="downloadCorruptBackup()" data-backup="0" hidden><span aria-hidden="true">⚠️</span> ' + esc(L('손상된 원본 백업 다시 내려받기', 'Download the damaged original backup again')) + '</button>' +
-        '<p class="sheet-p" id="sheetMsg" role="status" aria-live="polite"></p>' +
-        '<details class="sheet-fold" id="restoreFold"><summary>' + L('백업 내용 붙여넣기', 'Paste backup text') + ' · ' + icoEmoji(L('♻️ 복원하기', '♻️ Restore')) + '</summary>' +
-          '<div class="fold-body">' +
-            '<button type="button" class="sheet-btn" onclick="copyBackup()">' + icoEmoji(L('📋 백업 복사하기', '📋 Copy backup')) + '</button>' +
-            '<textarea id="restoreTxt" aria-label="' + L('백업 내용 붙여넣기', 'Paste backup text') + '" placeholder="' + L('백업한 내용을 여기에 붙여넣고 복원하세요', 'Paste your backup here to restore') + '"></textarea>' +
-            '<button type="button" class="sheet-btn" id="restoreBtn" onclick="restoreBackup()">' + icoEmoji(L('♻️ 복원하기', '♻️ Restore')) + '</button>' +
-          '</div>' +
-        '</details>' +
+        '<p class="sheet-p set-msg" id="sheetMsg" role="status" aria-live="polite"></p>' +
       '</div>' +
-      '<details class="sheet-fold" id="langFold"><summary>' + L('언어', 'Language') + ' · ' + NATIVE[lang] + '</summary>' +
-        '<div class="tsel tsel-10">' + LANGS.map(l => '<button type="button" data-lang-btn="' + l + '" onclick="setLang(&quot;' + l + '&quot;)">' + NATIVE[l] + '</button>').join('') + '</div>' +
-      '</details>' +
-      settingsExtraHtml() +
-      '<details class="sheet-fold" id="installFold"><summary>' + icoEmoji(L('📱 앱처럼 홈 화면에 추가', '📱 Add to Home Screen', '📱 添加到主屏幕')) + '</summary>' +
-        '<div class="goal-block install-block" id="installCard">' +
-          '<p class="sheet-hint">' + L('홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 인터넷이 없어도 기록할 수 있어요.', 'Once you add Clear to your Home Screen, it opens in full-screen mode like an app, and you can still record when you are offline.', '添加到主屏幕后，可以像应用一样全屏打开，没有网络也能继续记录。') + '</p>' +
-          '<button type="button" class="sheet-btn install-native" id="installBtn" style="display:none" onclick="installApp()">' + icoEmoji(L('📲 지금 설치하기', '📲 Install now', '📲 立即安装')) + '</button>' +
-          '<p class="install-steps" id="installSteps"></p>' +
-        '</div>' +
-      '</details>' +
-      '<details class="sheet-fold" id="statsFold"><summary>' + icoEmoji(L('📊 익명 사용 통계', '📊 Anonymous usage stats', '📊 匿名使用统计')) + '</summary>' +
-        '<div class="goal-block" id="statsBlock">' +
-          '<p class="sheet-hint">' + L('방문 횟수, 언어, 기기 종류(모바일·데스크톱), 연 탭, 마친 게임과 점수, 뇌 건강 점수(0~100)만 이름 없이 보내요. 이름·메모·기록 내용은 절대 보내지 않아요. 언제든 여기서 끌 수 있어요.', 'We send only the following, without your name: visits, language, device type (mobile or desktop), tabs opened, games finished and scores, and your brain health score (0–100). Names, notes, and your records are never sent. You can turn this off here anytime.', '只发送匿名统计：访问次数、语言、设备类型（手机或电脑）、打开的标签、完成的游戏与分数、大脑健康评分（0~100）。绝不会发送姓名、备注或记录内容。随时可以在这里关闭。') + '</p>' +
-          '<label class="goal-check"><input type="checkbox" id="statsOptIn" onchange="toggleStatsOpt()"><span>' + L('익명 사용 통계 보내기', 'Send anonymous usage stats', '发送匿名使用统计') + '</span></label>' +
-          '<p class="sheet-msg" id="statsMsg" role="status" aria-live="polite"></p>' +
-        '</div>' +
-      '</details>' +
+      '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('클리어 소개 · 근거 기반 뇌 건강 가이드', 'About Clear · Evidence-Based Brain Health Guide', '关于清朗 · 基于证据的脑健康指南') + '</a>' +
-        '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보처리방침', 'Privacy Policy') + '</a>' +
+        '<span class="set-ver">' + L('클리어 v174', 'Clear v174') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
+        '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
-      '<p class="sheet-p set-ver">' + L('클리어 v173', 'Clear v173') + '</p></div>';
+    '</div>';
     document.body.appendChild(ov);
     applyLangButtons();
     applyDocLinks();
-    try { renderGoalSettings(); renderRemUI(); renderStatsUI(); renderEasyButtons(); renderInstallCard(); renderCorruptBackupRow(); } catch (e) {}
+    try { renderSfx(); renderEasyButtons(); renderCorruptBackupRow(); } catch (e) {}
   }
   // v164: 미니앱(pickle/sandbox)처럼 about.html·privacy.html이 index.html 옆에 없는 환경에서는 절대 라이브 URL로 이어요.
   //   일반 웹 호스팅(GitHub Pages·로컬)에서는 기존 ./about.html · ./privacy.html 상대 링크 그대로.
@@ -13133,18 +13155,12 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     maybeShowChallengeBanner();
     maybeStatsSession();
   }
-  function openSettings(section) {
+  function openSettings() {
     const s = document.getElementById('settings');
     if (!s) return;
     s.classList.add('open'); applyLangButtons(); applyDocLinks();
-    try { renderGoalSettings(); renderRemUI(); renderStatsUI(); renderEasyButtons(); renderInstallCard(); renderCorruptBackupRow(); } catch (e) {}
-    if (section) {
-      const blk = document.getElementById(section === 'goals' ? 'goalsBlock' : 'remBlock');
-      try { const det = blk && blk.closest('details'); if (det) det.open = true; } catch (e0) {}
-      if (blk) setTimeout(() => { try { blk.scrollIntoView({ block: 'start', behavior: scrollBehavior() }); } catch (e) { try { blk.scrollIntoView(); } catch (e2) {} } }, 90);
-    }
+    try { renderSfx(); renderEasyButtons(); renderCorruptBackupRow(); } catch (e) {}
   }
-  function closeSettings() { const s = document.getElementById('settings'); if (s) shutSheet(s); }
   // v82: 백업에 게임 최고 기록·플레이 횟수·기준 벤치마크·오늘의 약속까지 함께 담아요 (기기 변경 시 100% 이전)
   function backupExtras() {
     const o = { pledge: null, best: {}, gb: {}, plays: {}, bench: {} };
@@ -13230,14 +13246,12 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     return JSON.stringify(out);
   }
   function backupFileName() { return 'clear-backup-' + realTodayKey() + '.json'; }
-  function copyBackup() {
-    const txt = backupJsonText(), msg = document.getElementById('sheetMsg');
-    const manual = () => { document.getElementById('restoreTxt').value = txt; msg.textContent = L('아래 칸의 내용을 직접 복사해 보관하세요.', 'Copy the text in the box below and keep it safe.'); };
-    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => { msg.textContent = L('복사했어요. 메모장이나 메시지에 붙여넣어 보관하세요.', 'Copied. Paste it into a note or message to keep it.'); }, manual);
-    else manual();
-  }
+  // v174: 설정 대청소 — 붙여넣기 칸·복원 버튼을 없애고, 백업 파일을 고르면 버튼 안 2단계 확인(한 번 더 누르면 바뀌어요)으로 복원해요.
+  //       백업 파일 형식(backupJsonText)은 그대로라 예전에 받아 둔 백업 파일도 그대로 복원돼요.
+  function setSheetMsg(t) { const m = document.getElementById('sheetMsg'); if (m) m.textContent = t; }
+  function backupLoadBtnEl() { return document.getElementById('backupLoadBtn'); }
   function downloadBackup() {
-    const txt = backupJsonText(), msg = document.getElementById('sheetMsg');
+    const txt = backupJsonText();
     try {
       const blob = new Blob([txt], { type: 'application/json;charset=utf-8' });
       const u = URL.createObjectURL(blob);
@@ -13245,36 +13259,33 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       a.href = u; a.download = backupFileName();
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => { try { URL.revokeObjectURL(u); } catch (e) {} }, 4000);
-      msg.textContent = L('백업 파일을 저장했어요. 다운로드 폴더에서 확인하세요.', 'Backup file saved. Check your Downloads folder.', '备份文件已保存。请在下载文件夹中查看。');
+      setSheetMsg(L('백업 파일을 저장했어요. 다운로드 폴더에서 확인하세요.', 'Backup file saved. Check your Downloads folder.', '备份文件已保存。请在下载文件夹中查看。'));
     } catch (e) {
-      // 다운로드가 막힌 환경에서는 기존처럼 복사·직접 복사로 이어가요
-      try { copyBackup(); } catch (e2) {}
+      // 다운로드가 막힌 환경: 백업 내용을 클립보드에라도 복사해 둬요
+      let copied = false;
+      try { if (navigator.clipboard) { copied = true; navigator.clipboard.writeText(txt).then(() => { setSheetMsg(L('복사했어요. 메모장이나 메시지에 붙여넣어 보관하세요.', 'Copied. Paste it into a note or message to keep it.', '已复制。请粘贴到备忘录或消息中保存。')); }, () => {}); } } catch (e2) {}
+      if (!copied) setSheetMsg(L('파일을 만들 수 없어요. 다른 브라우저에서 다시 시도해 주세요.', 'The file could not be created. Please try again in another browser.', '无法生成文件，请换一个浏览器重试。'));
     }
   }
   // v126: 백업 파일 선택 버튼 — 숨김 file input은 aria-hidden·tabindex=-1로 접근성 트리·탭 순서에서 빼고 버튼 하나만 이름을 가져요
+  // v174: 2단계 확인 중이면 같은 버튼을 한 번 더 누르는 것으로 바로 적용해요
   function pickBackupFile() {
+    if (restoreArmedText !== null) { restoreBackup(); return; }
     const inp = document.getElementById('backupFile');
     if (inp) { try { inp.click(); } catch (e) {} }
   }
-  // v124: 내려받은 백업 파일(.json)을 골라 붙여넣기 칸에 채워요 — 그다음 '복원하기'로 적용해요
+  // v124: 내려받은 백업 파일(.json)을 고르면 확인 단계를 거쳐 복원해요 (v174: 붙여넣기 칸 없이 파일 내용을 바로 읽어요)
   function loadBackupFile(inp) {
-    const msg = document.getElementById('sheetMsg');
     const f = inp && inp.files && inp.files[0];
     if (!f) return;
     const fail = () => {
       try { inp.value = ''; } catch (e) {}
-      try { msg.textContent = L('백업 내용이 올바르지 않아요.', "This backup isn’t valid.", '备份内容无效。'); } catch (e) {}
+      setSheetMsg(L('백업 내용이 올바르지 않아요.', 'This backup isn’t valid.', '备份内容无效。'));
     };
     if (f.size > 1500000) { fail(); return; }
     try {
       const r = new FileReader();
-      r.onload = () => {
-        try {
-          document.getElementById('restoreTxt').value = String(r.result || '');
-          msg.textContent = L('백업 파일을 불러왔어요. 아래 복원하기를 눌러 적용하세요.', 'Backup file loaded. Tap Restore below to apply it.', '已导入备份文件。请点击下方的“恢复”来应用。');
-        } catch (e) {}
-        try { inp.value = ''; } catch (e) {}
-      };
+      r.onload = () => { try { inp.value = ''; } catch (e) {} restoreBackup(String(r.result || '')); };
       r.onerror = fail;
       r.readAsText(f);
     } catch (e) { fail(); }
@@ -13285,18 +13296,17 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const was = restoreArmedText !== null;
     restoreArmedText = null;
     if (restoreArmTimer) { clearTimeout(restoreArmTimer); restoreArmTimer = null; }
-    const rb = document.getElementById('restoreBtn');
+    const rb = backupLoadBtnEl();
     if (rb) { if (rb.dataset.html !== undefined) rb.innerHTML = rb.dataset.html; rb.classList.remove('armed'); rb.removeAttribute('aria-describedby'); }
     if (announce && was) {
       const msg = L('확인 시간이 지났어요. 취소했어요', 'Time’s up — cancelled.', '已超时，操作已取消。');
-      const sm = document.getElementById('sheetMsg'); if (sm) sm.textContent = msg;
+      setSheetMsg(msg);
       armAnnounce(msg);
     }
   }
-  function restoreBackup() {
-    const msg = document.getElementById('sheetMsg');
+  function restoreBackup(txt) {
     try {
-      const txt = document.getElementById('restoreTxt').value || '';
+      if (txt === undefined) txt = restoreArmedText !== null ? restoreArmedText : '';
       if (txt.length > 1500000) throw new Error('too_large');
       const raw = JSON.parse(txt);
       if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('bad');
@@ -13311,9 +13321,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (restoreArmedText !== txt) {
         disarmRestoreBackup();
         restoreArmedText = txt;
-        const rb = document.getElementById('restoreBtn');
+        const rb = backupLoadBtnEl();
         if (rb) { if (rb.dataset.html === undefined) rb.dataset.html = rb.innerHTML; rb.textContent = L('한 번 더 누르면 바뀌어요', 'Tap again to replace', '再按一次即可替换'); rb.classList.add('armed'); rb.setAttribute('aria-describedby', 'sheetMsg'); }
-        msg.textContent = L('한 번 더 누르면 현재 기록이 백업 내용으로 바뀌어요.', 'Tap Restore again to replace your current records with this backup.', '再按一次“恢复”，就会用备份内容替换现有记录。');
+        setSheetMsg(L('한 번 더 누르면 현재 기록이 백업 내용으로 바뀌어요.', 'Tap the backup button again to replace your current records with this backup.', '再按一次“导入备份”，就会用备份内容替换现有记录。'));
         restoreArmTimer = setTimeout(() => disarmRestoreBackup(true), 6000);
         return;
       }
@@ -13327,12 +13337,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       try { renderPledge(); } catch (e4) {}
       try { if (document.getElementById('hubGrid')) renderHub(); } catch (e4) {}
       try { if (document.getElementById('bdBtn')) renderBadges(); } catch (e4) {}
-      // v120: 복원에 성공하면 붙여넣기 칸을 비워 둬요 — 설정 시트는 한 번 만들어 두고 다시 열기 때문에 옛 백업 글이 남아 있었어요
-      { const rt = document.getElementById('restoreTxt'); if (rt) rt.value = ''; }
-      msg.textContent = restoredSaved ? L('복원했어요.', 'Restored.') : L('기기에 저장하지 못했어요. 저장 공간을 확인해 주세요.', 'Couldn’t save on this device. Please check your storage space.');
+      setSheetMsg(restoredSaved ? L('복원했어요.', 'Restored.') : L('기기에 저장하지 못했어요. 저장 공간을 확인해 주세요.', 'Couldn’t save on this device. Please check your storage space.'));
       // v149: 백업 복원으로 손상 상태를 벗어나면 복구 배너도 닫아요 (원본 백업 키는 그대로 보관)
       if (restoredSaved) { try { hideCorruptBanner(); } catch (e3b) {} }
-    } catch (e) { msg.textContent = L('백업 내용이 올바르지 않아요.', "This backup isn’t valid."); }
+    } catch (e) { setSheetMsg(L('백업 내용이 올바르지 않아요.', 'This backup isn’t valid.')); }
   }
 
   let shownPct = 0, lastRingPct = 0;
@@ -13450,7 +13458,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function buildMore() {
     const dn = document.querySelector('.daynav');
     if (dn) dn.insertAdjacentHTML('beforeend', '<span class="top-tools"><button type="button" id="themeBtn" class="tool-btn theme-toggle" onclick="toggleThemeQuick()"></button><button type="button" id="fsBtn" class="tool-btn" onclick="toggleFs()"></button></span>');
-    document.getElementById('sfxBtn').insertAdjacentHTML('afterend', '<button type="button" class="sheet-btn set-toggle" id="hcBtn" aria-pressed="false" onclick="toggleHc()">' + icoEmoji(L('🌓 고대비 보기', '🌓 High contrast', '🌓 高对比度')) + '</button>');
     document.getElementById('opt-health').insertAdjacentHTML('afterend',
       '<div class="hcard" id="dementiaCard"><b>' + icoEmoji(L('🏛️ 치매안심센터', '🏛️ Dementia Care Center')) + '</b><p>' + L('만 60세 이상이면 신분증만 가져가면 약 15분 문답식 선별검사를 무료로 받을 수 있어요. 걱정되는 증상이 있다면 미루지 마세요.', "Adults 60 and older can take a free 15-minute questionnaire screening at a Dementia Care Center with just an ID. If a symptom worries you, don’t put it off.") + '</p><a class="call-btn" href="tel:18999988" target="_top" rel="noopener noreferrer">' + icoEmoji(L('📞 치매상담콜센터 1899-9988', '📞 Dementia Helpline 1899-9988')) + '</a><small>' + L('매일 오전 7시~오후 10시 운영 · 지원 대상은 가까운 치매안심센터에 확인하세요.', 'Open daily 7 AM–10 PM · Check with your local Dementia Care Center for eligibility.') + '</small>' + (lang === 'ko' ? '' : '<small class="hcard-note">' + L('이 번호와 센터는 한국 기준이에요. 다른 나라에 있다면 거주 지역의 치매·알츠하이머 협회에 문의하세요.', 'This number and center are in Korea. Outside Korea, contact your local dementia or Alzheimer’s association.', '该电话与中心仅限韩国。在其他国家请咨询当地的痴呆/阿尔茨海默协会。') + '</small>') + '</div>' +
       '<div class="hcard" id="riskCard"><b>' + icoEmoji(L('🧭 내 위험요인 점검', '🧭 My Risk Check')) + '</b><p>' + L('해당되는 것만 체크하면 챙길 점을 알려드려요. 진단이 아니에요.', "Select only the items that apply to you to see which areas you may want to focus on. This is not a diagnosis.") + '</p><button type="button" class="sheet-btn" onclick="openRisk()">' + L('점검하기', 'Start check') + '</button></div>' +
@@ -14384,7 +14391,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function chime() { beep(660, .18, 0); beep(880, .22, .12); beep(1175, .3, .26); }
   function renderSfx() {
     const b = document.getElementById('sfxBtn');
-    if (b) b.innerHTML = icoEmoji(sfxOn ? L('🔔 효과음 켜짐', '🔔 Sound on', '🔔 音效开启') : L('🔕 효과음 꺼짐', '🔕 Sound off', '🔕 音效关闭'));
+    if (b) { b.innerHTML = '<span class="set-sfx-k">' + icoEmoji(sfxOn ? L('🔔 효과음 켜짐', '🔔 Sound on', '🔔 音效开启') : L('🔕 효과음 꺼짐', '🔕 Sound off', '🔕 音效关闭')) + '</span><span class="set-sw" aria-hidden="true"></span>'; b.setAttribute('aria-pressed', String(sfxOn)); }
     const g = document.getElementById('gsSfxBtn');
     if (g) {
       g.innerHTML = sfxOn ? ciIcon('sound') : ciIcon('soundOff');
