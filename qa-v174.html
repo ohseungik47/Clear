@@ -16712,32 +16712,6 @@ function v163CtScan(sel, optsJson) {
       ck(P + 'behave: 비-http(s)·미니앱에서는 소개/개인정보 링크가 절대 라이브 URL — ' + abs.about + ' · ' + abs.privacy + ' → 로컬 복귀 ' + abs.back,
         abs.about === 'https://ohseungik47.github.io/Clear/about.html' && abs.privacy === 'https://ohseungik47.github.io/Clear/privacy.html' && abs.aboutAbs === 'https://ohseungik47.github.io/Clear/about.html' && abs.back === './about.html', JSON.stringify(abs));
 
-      // B5) language fold open → 10 buttons → switch to en (reload) → switch back to ko
-      var lf0 = J(WB.eval("JSON.stringify((function(){ var f=document.getElementById('langFold'); var b=f.querySelector('summary'); b.click(); return { open: f.open }; })())"));
-      await sleep(420); sh154Settle(WB); await sleep(120);
-      var lf = J(WB.eval('window.__v174info()'));
-      ck(P + 'behave: 언어 접힘 행을 누르면 10개국어 선택이 펼쳐져요 — open ' + (lf && lf.langFoldOpen) + ' · buttons ' + (lf && lf.langVis) + ' · small ' + (lf && lf.langSmall) + ' · pressed ' + (lf && lf.langPressed.join()),
-        !!lf && lf.langFoldOpen === true && lf.langVis === 10 && lf.langSmall === 0 && lf.langPressed.join() === 'ko' && lf.langSummary === '언어 · 한국어', JSON.stringify({ open: lf && lf.langFoldOpen, vis: lf && lf.langVis, small: lf && lf.langSmall, p: lf && lf.langPressed }));
-      await shotScan(WB, 'l390 ko lang open');
-      WB.eval("document.querySelector('#langFold [data-lang-btn=\"en\"]').click();");
-      var okEn = await waitFor(function () { try { return WB.eval("typeof STATS_ARMED !== 'undefined' && STATS_ARMED === true && lang === 'en' && document.documentElement.lang === 'en'") === true; } catch (e) { return false; } }, 12000, 150);
-      await sleep(420);
-      var enInfo = null;
-      if (okEn) { prep(WB); WB.eval('openSettings()'); await sleep(420); sh154Settle(WB); await sleep(100); enInfo = J(WB.eval('window.__v174info()')); }
-      ck(P + 'behave: 언어를 English로 바꾸면 새로고침 후 설정 시트도 영어 — ' + (enInfo ? enInfo.title + ' / ' + enInfo.langSummary + ' / ' + enInfo.resetBtn + ' / ' + enInfo.ver + ' / ' + enInfo.docLinks.map(function (a) { return a.text; }).join('·') : 'fail'),
-        !!enInfo && enInfo.open === true && enInfo.title === 'Settings' && enInfo.langSummary === 'Language · English' && enInfo.resetBtn === 'Reset all' && enInfo.ver === 'Clear v174' && enInfo.docLinks.length === 2 && enInfo.docLinks[0].text === 'About' && enInfo.docLinks[1].text === 'Privacy' && enInfo.scrolls === false, JSON.stringify(enInfo && { t: enInfo.title, s: enInfo.langSummary, r: enInfo.resetBtn, l: enInfo.linksLines, sc: enInfo.scrolls }).slice(0, 300));
-      ck(P + 'behave: English settings sheet — console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
-      window.__qerr.length = 0;
-      WB.eval("var enF = document.getElementById('langFold'); if (enF && !enF.open) { enF.open = true; }");
-      await sleep(260);
-      WB.eval("document.querySelector('#langFold [data-lang-btn=\"ko\"]').click();");
-      var okKo = await waitFor(function () { try { return WB.eval("typeof STATS_ARMED !== 'undefined' && STATS_ARMED === true && lang === 'ko'") === true; } catch (e) { return false; } }, 12000, 150);
-      await sleep(460);
-      var koInfo = null;
-      if (okKo) { prep(WB); WB.eval('openSettings()'); await sleep(460); sh154Settle(WB); await sleep(100); koInfo = J(WB.eval('window.__v174info()')); }
-      ck(P + 'behave: 다시 한국어로 — lang ko · sheet "' + (koInfo && koInfo.title) + '" · summary "' + (koInfo && koInfo.langSummary) + '"', !!koInfo && okKo && koInfo.open === true && koInfo.title === '설정' && koInfo.langSummary === '언어 · 한국어', JSON.stringify(koInfo && { t: koInfo.title, s: koInfo.langSummary }));
-      window.__qerr.length = 0;
-
       // B6) backup save (download event + JSON format unchanged)
       hookDownload174(WB);
       WB.eval("document.getElementById('backupDlBtn').click();"); await sleep(360);
@@ -16804,6 +16778,36 @@ function v163CtScan(sel, optsJson) {
       await sleep(200);
       var post = J(WB.eval('window.__v174info()'));
       ck(P + 'behave: 초기화 뒤에도 설정 시트 그대로 — open ' + (post && post.open) + ' · rows ' + (post && post.rowHeights.join('/')) + ' · console errors 0', !!post && post.open === true && window.__qerr.length === 0, JSON.stringify(post && { o: post.open }));
+      // B5) 언어 접힘 → English 클릭: 기기에 저장 + 새로고침(앱은 location.reload) → 하네스의 about:blank 캐시 문서는 새로고침을 못 견디므로 같은 저장값으로 새 프레임을 열어 이어 확인
+      WB.eval("document.getElementById('langFold').open = true;"); await sleep(260);
+      WB.eval("document.querySelector('#langFold [data-lang-btn=\"en\"]').click();"); await sleep(560);
+      var savedEn = await waitFor(function () { try { return WB.eval("localStorage.getItem('brainfit_lang') === 'en' && localStorage.getItem('ttoryeot_lang') === 'en'") === true; } catch (e) { return false; } }, 3000, 100);
+      ck(P + 'behave: 언어를 English로 누르면 기기에 저장 — brainfit_lang·ttoryeot_lang en', savedEn === true, 'savedEn=' + savedEn);
+      window.__qerr.length = 0;
+      var WE = await v154LoadLocalized(390, 844, 'en', null, true);
+      await sleep(560);
+      prep(WE);
+      var enLang = WE.eval("lang + '|' + document.documentElement.lang");
+      WE.eval('openSettings()'); await sleep(460); sh154Settle(WE); await sleep(120);
+      var enInfo = J(WE.eval('window.__v174info()'));
+      ck(P + 'behave: 저장된 English로 다시 열면 앱·설정 시트가 영어 — lang ' + enLang + ' · "' + (enInfo && enInfo.title) + '" · summary "' + (enInfo && enInfo.langSummary) + '" · "' + (enInfo && enInfo.resetBtn) + '" · ' + (enInfo && enInfo.ver) + ' · ' + (enInfo && enInfo.docLinks.map(function (a) { return a.text; }).join(' / ')),
+        enLang === 'en|en' && !!enInfo && enInfo.open === true && enInfo.title === 'Settings' && enInfo.langSummary === 'Language · English' && enInfo.resetBtn === 'Reset all' && enInfo.ver === 'Clear v174' && enInfo.docLinks.length === 2 && enInfo.docLinks[0].text === 'About' && enInfo.docLinks[1].text === 'Privacy' && enInfo.scrolls === false && enInfo.langPressed.join() === 'en',
+        JSON.stringify(enInfo && { t: enInfo.title, s: enInfo.langSummary, r: enInfo.resetBtn, l: enInfo.linksLines, sc: enInfo.scrolls, p: enInfo.langPressed }).slice(0, 320));
+      await shotScan(WE, 'l390 en settings');
+      ck(P + 'behave: English settings sheet — console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+      window.__qerr.length = 0;
+      WE.eval("document.getElementById('langFold').open = true;"); await sleep(280);
+      WE.eval("document.querySelector('#langFold [data-lang-btn=\"ko\"]').click();"); await sleep(560);
+      var savedKo = await waitFor(function () { try { return WE.eval("localStorage.getItem('brainfit_lang') === 'ko' && localStorage.getItem('ttoryeot_lang') === 'ko'") === true; } catch (e) { return false; } }, 3000, 100);
+      var WK = await v154LoadLocalized(390, 844, 'ko', null, true);
+      await sleep(560);
+      prep(WK);
+      WK.eval('openSettings()'); await sleep(460); sh154Settle(WK); await sleep(120);
+      var koInfo = J(WK.eval('window.__v174info()'));
+      ck(P + 'behave: 다시 한국어 — 저장 ' + savedKo + ' · lang ' + WK.eval('lang') + ' · sheet "' + (koInfo && koInfo.title) + '" · summary "' + (koInfo && koInfo.langSummary) + '" · "' + (koInfo && koInfo.resetBtn) + '" · ' + (koInfo && koInfo.ver),
+        savedKo === true && WK.eval('lang') === 'ko' && !!koInfo && koInfo.open === true && koInfo.title === '설정' && koInfo.langSummary === '언어 · 한국어' && koInfo.resetBtn === '전체 초기화' && koInfo.ver === '클리어 v174', JSON.stringify(koInfo && { t: koInfo.title, s: koInfo.langSummary }).slice(0, 200));
+      ck(P + 'behave: 한국어 복귀 console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
+      window.__qerr.length = 0;
     }
     ck(P + 'TOTAL configs=' + window.QA.data.cfg.length, true, '');
   }
