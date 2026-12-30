@@ -17454,6 +17454,7 @@ function v163CtScan(sel, optsJson) {
     var CFGS = (qss.get('q180rcfg') || 'l320,d320,l360,d360').split(',').filter(Boolean);
     var LANGS = (qss.get('q180rlangs') || 'ko,de,pt,fr,es,ru').split(',').filter(Boolean);
     var STATES = (qss.get('q180rst') || 'win,loss').split(',').filter(Boolean);
+    var TRACE = qss.get('q180trace') === '1';
     var CFGMAP = {
       l320: { w: 320, h: 568, theme: 'light' }, d320: { w: 320, h: 568, theme: 'dark' },
       l360: { w: 360, h: 640, theme: 'light' }, d360: { w: 360, h: 640, theme: 'dark' },
@@ -17480,18 +17481,33 @@ function v163CtScan(sel, optsJson) {
           var st = STATES[si];
           window.__qerr.length = 0;
           var opp = st === 'loss' ? 18 : (st === 'tie' ? 14 : 10);
-          W.eval("activeChallenge = { g: 'stroop', s: " + opp + ", t: 48.5, n: '지민', b: 20 }; curGame = 'stroop'; " + RES_JS);
-          await sleep(760); sh154Settle(W); await sleep(160);
+          var pre = st === 'plain' ? 'activeChallenge = null; ' : ("activeChallenge = { g: 'stroop', s: " + opp + ", t: 48.5, n: '지민', b: 20 }; ");
+          W.eval(pre + "curGame = 'stroop'; " + RES_JS);
+          var trace = null;
+          if (TRACE) {
+            trace = []; var lastS = -1, tt = 0;
+            for (var ti = 0; ti < 44; ti++) { await sleep(30); tt += 30; var s0 = Math.round(W.eval("document.getElementById('gameScreen').scrollTop")); if (s0 !== lastS) { trace.push(tt + 'ms:' + s0); lastS = s0; } }
+            await sleep(120);
+          } else {
+            await sleep(760); sh154Settle(W); await sleep(160);
+          }
           var b = J(W.eval('window.__v180budget()'));
           if (!b) { ck(tag0 + ' ' + st + ': budget scan', false, 'null'); continue; }
-          b.cfg = cfg; b.lang = lang; b.state = st;
+          b.cfg = cfg; b.lang = lang; b.state = st; if (trace) b.trace = trace;
           window.QA.data.rows.push(b);
           var tag = tag0 + ' ' + st;
           var rt = b.retry, cn = b.counter;
-          ck(tag + ': .ch-vs shown (' + (b.rects['.ch-vs'] ? 'h' + b.rects['.ch-vs'].h : 'missing') + ') · card h' + (b.card ? b.card.h : '?') + ' · vh ' + b.vh + ' · scrollTop ' + b.gsScrollTop, !!rt && !!cn && !!b.rects['.ch-vs'], '');
-          ck(tag + ': 다시 도전 button fully in first screen [t' + (rt && rt.t) + '..b' + (rt && rt.b) + ' · belowBy ' + (rt && rt.belowBy) + ' · topCut ' + (rt && rt.topCutBy) + ']', !!rt && rt.inside, JSON.stringify(rt));
-          ck(tag + ': 반격 도전장 button fully in first screen [t' + (cn && cn.t) + '..b' + (cn && cn.b) + ' · belowBy ' + (cn && cn.belowBy) + ' · topCut ' + (cn && cn.topCutBy) + ']', !!cn && cn.inside, JSON.stringify(cn));
-          ck(tag + ': challenge head & goal visible [head ' + (b.vis['.ch-vs-head'] ? b.vis['.ch-vs-head'].t + '..' + b.vis['.ch-vs-head'].b : '-') + ' · goal ' + (b.vis['.ch-vs-goal'] ? b.vis['.ch-vs-goal'].t + '..' + b.vis['.ch-vs-goal'].b : '-') + ']', !!b.vis['.ch-vs-head'] && b.vis['.ch-vs-head'].inside && (!b.vis['.ch-vs-goal'] || b.vis['.ch-vs-goal'].inside), '');
+          var hasCh = st !== 'plain';
+          if (hasCh) {
+            ck(tag + ': .ch-vs shown (' + (b.rects['.ch-vs'] ? 'h' + b.rects['.ch-vs'].h : 'missing') + ') · card h' + (b.card ? b.card.h : '?') + ' · vh ' + b.vh + ' · scrollTop ' + b.gsScrollTop + (trace ? ' · trace ' + trace.join(' ') : ''), !!rt && !!cn && !!b.rects['.ch-vs'], '');
+            ck(tag + ': 다시 도전 button fully in first screen [t' + (rt && rt.t) + '..b' + (rt && rt.b) + ' · belowBy ' + (rt && rt.belowBy) + ' · topCut ' + (rt && rt.topCutBy) + ']', !!rt && rt.inside, JSON.stringify(rt));
+            ck(tag + ': 반격 도전장 button fully in first screen [t' + (cn && cn.t) + '..b' + (cn && cn.b) + ' · belowBy ' + (cn && cn.belowBy) + ' · topCut ' + (cn && cn.topCutBy) + ']', !!cn && cn.inside, JSON.stringify(cn));
+            ck(tag + ': challenge head & goal visible [head ' + (b.vis['.ch-vs-head'] ? b.vis['.ch-vs-head'].t + '..' + b.vis['.ch-vs-head'].b : '-') + ' · goal ' + (b.vis['.ch-vs-goal'] ? b.vis['.ch-vs-goal'].t + '..' + b.vis['.ch-vs-goal'].b : '-') + ']', !!b.vis['.ch-vs-head'] && b.vis['.ch-vs-head'].inside && (!b.vis['.ch-vs-goal'] || b.vis['.ch-vs-goal'].inside), '');
+            ck(tag + ': title visible [' + (b.vis['.res-title'] ? b.vis['.res-title'].t + '..' + b.vis['.res-title'].b : '-') + ']', !!b.vis['.res-title'] && b.vis['.res-title'].inside, '');
+          } else {
+            ck(tag + ': normal result — no .ch-vs block', !b.rects['.ch-vs'], '');
+            ck(tag + ': normal result resting state — scrollTop ' + b.gsScrollTop + ' · box ' + Math.round(b.box.t) + '..' + Math.round(b.box.b) + ' · primary ' + (b.rects['.res-primary'] ? Math.round(b.rects['.res-primary'].t) + '..' + Math.round(b.rects['.res-primary'].b) : '-') + ' · title ' + (b.vis['.res-title'] ? Math.round(b.vis['.res-title'].t) + '..' + Math.round(b.vis['.res-title'].b) : '-') + ' · card h' + (b.card ? b.card.h : '?'), true, '');
+          }
           ck(tag + ': console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
           window.__qerr.length = 0;
         }
