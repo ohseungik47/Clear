@@ -6196,6 +6196,25 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html.easy-mode .gscreen .nb-hint, html.fs-large .gscreen .nb-hint { font-size: 12.5px; line-height: 1.32; }
     html.easy-mode .gscreen .nb-timer, html.fs-large .gscreen .nb-timer { margin-bottom: 8px; }
   }
+  /* =====================================================================
+     v177 · 320×568 삼중(다크+쉬움+큰글자) 설정 시트 라벨 자연스러운 줄바꿈 — 361px 미만·높이 ≤600px + 확대 모드(삼중) 전용
+     ① v176 실측: set-k 52px 폭에서 de "Bildschirmmodus"가 "Bildschir/mmodus" · "Schriftgröße"가 "Schriftgr/öße",
+        fr "Mode d’affichage"가 "Mode/d’afficha/ge" · "Vue simplifiée"가 "Vue/simplifié/e", pt "Visualização fácil"이 "Visualiza/çãofácil"로
+        하이픈 없이 낱말 중간에서 끊겼어요(overflow-wrap: anywhere · hyphens: auto는 Windows Chrome에 하이픈 사전이 없어 동작 안 함).
+     ② 폭으로 해결: 그룹 좌우 패딩 10→6px · 행 간격 8→4px로 12px를 회수해 set-k를 52→64px로 넓혀도 버튼 줄(tsel) 폭은 그대로(버튼 ≥44px 유지).
+        - de "Bildschirmmodus": 64px → "Bildschirm / modus" (합성어 경계) · "Schriftgröße"(71.5px)만 2열 행에서 73px → 한 줄
+        - fr: 64px → "Mode / d’affichage" · "Taille du / texte" · "Vue / simplifiée" (둘 다 3줄 → 2줄)
+        - pt "Visualização fácil"(69.4px)만 2열 행에서 71px → "Visualização / fácil"
+        - hyphens: auto 추가 — 하이픈 사전이 있는 기기(안드로이드·iOS)에서는 "Bildschirm-"처럼 하이픈으로 끊겨요
+     ③ 높이·버튼 크기 그대로: 스크롤 0(10개 언어) · 버튼 최소 38.5px CSS(렌더 44.7px) 유지 · de 2열 버튼 79.5px(≥44px)
+     ===================================================================== */
+  @media (max-width: 340px) and (max-height: 600px) {
+    html.easy-mode.fs-large #settings .set-group:not(.set-backup) { padding-left: 6px; padding-right: 6px; }
+    html.easy-mode.fs-large #settings .set-row { gap: 4px; }
+    html.easy-mode.fs-large #settings .set-k { width: 64px; hyphens: auto; }
+    html[lang="de"].easy-mode.fs-large #settings .set-row:nth-child(2) .set-k { width: 73px; }
+    html:lang(pt).easy-mode.fs-large #settings .set-row:nth-child(3) .set-k { width: 71px; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -12934,7 +12953,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('클리어 v176', 'Clear v176') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('클리어 v177', 'Clear v177') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
