@@ -16479,6 +16479,7 @@ function v163CtScan(sel, optsJson) {
     function txt(el) { return el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
     function vis(el) {
       if (!el || el.closest('[hidden]')) return false;
+      try { if (el.checkVisibility && !el.checkVisibility({ contentVisibilityAuto: true, opacityProperty: false, visibilityProperty: true })) return false; } catch (eV) {}
       var cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden') return false;
       var r = el.getBoundingClientRect();
@@ -16518,7 +16519,7 @@ function v163CtScan(sel, optsJson) {
     var links = card.querySelector('.set-links');
     var lr = links ? R(links) : null;
     var docLinks = [];
-    card.querySelectorAll('a.doc-link').forEach(function (a) { docLinks.push({ doc: a.getAttribute('data-doc'), text: txt(a), href: a.getAttribute('href'), target: a.getAttribute('target'), rel: a.getAttribute('rel'), h: Math.round(a.getBoundingClientRect().height) }); });
+    card.querySelectorAll('a.doc-link').forEach(function (a) { docLinks.push({ doc: a.getAttribute('data-doc'), text: txt(a), href: a.getAttribute('href'), abs: String(a.href || ''), target: a.getAttribute('target'), rel: a.getAttribute('rel'), h: Math.round(a.getBoundingClientRect().height) }); });
     var rowHeights = [];
     card.querySelectorAll('.set-row').forEach(function (rw) { rowHeights.push(Math.round(rw.getBoundingClientRect().height * 10) / 10); });
     var grpRects = [];
@@ -16640,7 +16641,7 @@ function v163CtScan(sel, optsJson) {
         info.themePressed.join() === CM.opt.theme && info.fsPressed.join() === (CM.opt.fs ? 'large' : 'normal') && info.easyPressed.join() === (CM.opt.easy ? 'on' : 'off') && info.langPressed.join() === lang,
         JSON.stringify({ t: info.themePressed, f: info.fsPressed, e: info.easyPressed, l: info.langPressed }));
       ck(P + tag0 + ': footer one line — "' + info.ver + ' · ' + info.docLinks.map(function (a) { return a.text; }).join(' · ') + '" · row h ' + info.linksLines + 'px · about ' + (info.docLinks[0] && info.docLinks[0].href) + ' · privacy ' + (info.docLinks[1] && info.docLinks[1].href),
-        info.ver === T[4] && info.docLinks.length === 2 && info.docLinks[0].doc === 'about' && info.docLinks[0].text === T[2] && info.docLinks[1].doc === 'privacy' && info.docLinks[1].text === T[3] && /\/Clear\/(\.\/)?about\.html$/.test(String(info.docLinks[0].href)) && /\/Clear\/(\.\/)?privacy\.html$/.test(String(info.docLinks[1].href)) && info.docLinks[0].rel === 'noopener noreferrer' && info.docLinks[0].target === '_blank' && info.linksLines <= 46,
+        info.ver === T[4] && info.docLinks.length === 2 && info.docLinks[0].doc === 'about' && info.docLinks[0].text === T[2] && info.docLinks[1].doc === 'privacy' && info.docLinks[1].text === T[3] && info.docLinks[0].href === './about.html' && info.docLinks[1].href === './privacy.html' && /^https:\/\/ohseungik47\.github\.io\/Clear\/about\.html$/.test(String(info.docLinks[0].abs)) && /^https:\/\/ohseungik47\.github\.io\/Clear\/privacy\.html$/.test(String(info.docLinks[1].abs)) && info.docLinks[0].rel === 'noopener noreferrer' && info.docLinks[0].target === '_blank' && info.linksLines <= 46,
         JSON.stringify({ ver: info.ver, links: info.docLinks, h: info.linksLines }));
       ck(P + tag0 + ': footer keeps 설정·백업 trigger, old footer reset button gone', info.footerSettingsBtn === true && info.footerResetBtn === false, JSON.stringify({ s: info.footerSettingsBtn, r: info.footerResetBtn }));
       ck(P + tag0 + ': sheet msg is a status live region, empty at rest', info.msg === '' && info.msgRole === 'status' && info.msgLive === 'polite', JSON.stringify({ m: info.msg, r: info.msgRole, l: info.msgLive }));
@@ -16703,6 +16704,11 @@ function v163CtScan(sel, optsJson) {
         s0.pressed === 'true' && s0.sfx === true && s0.hasSw && s0.swW >= 40 && s0.swH >= 24 && s0.h >= 43.9 && s0.txt.indexOf('효과음 켜짐') >= 0 && s1.sfx === false && s1.ls === '0' && s1.pressed === 'false' && s1.txt.indexOf('효과음 꺼짐') >= 0 && s2.sfx === true && s2.ls === '1' && s2.pressed === 'true' && s2.txt.indexOf('효과음 켜짐') >= 0, JSON.stringify({ s0: s0, s1: s1, s2: s2 }));
       ck(P + 'behave: controls keep console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
       window.__qerr.length = 0;
+
+      // B4b) about/privacy links outside the web origin (mini-app / sandbox) → absolute live URL
+      var abs = J(WB.eval("JSON.stringify((function(){ var keep = docsAreLocal; var out = {}; try { docsAreLocal = function(){ return false; }; applyDocLinks(); out.about = document.querySelector('#settings a.doc-link[data-doc=\"about\"]').getAttribute('href'); out.privacy = document.querySelector('#settings a.doc-link[data-doc=\"privacy\"]').getAttribute('href'); out.aboutAbs = document.querySelector('#settings a.doc-link[data-doc=\"about\"]').href; } finally { docsAreLocal = keep; applyDocLinks(); } out.back = document.querySelector('#settings a.doc-link[data-doc=\"about\"]').getAttribute('href'); return out; })())"));
+      ck(P + 'behave: 비-http(s)·미니앱에서는 소개/개인정보 링크가 절대 라이브 URL — ' + abs.about + ' · ' + abs.privacy + ' → 로컬 복귀 ' + abs.back,
+        abs.about === 'https://ohseungik47.github.io/Clear/about.html' && abs.privacy === 'https://ohseungik47.github.io/Clear/privacy.html' && abs.aboutAbs === 'https://ohseungik47.github.io/Clear/about.html' && abs.back === './about.html', JSON.stringify(abs));
 
       // B5) language fold open → 10 buttons → switch to en (reload) → switch back to ko
       var lf0 = J(WB.eval("JSON.stringify((function(){ var f=document.getElementById('langFold'); var b=f.querySelector('summary'); b.click(); return { open: f.open }; })())"));
