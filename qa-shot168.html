@@ -348,6 +348,7 @@
       else if (g === 'touch') await waitFor(function () { return d.querySelectorAll('#schGrid .numcell').length > 0; }, 5000, 60);
       else if (g === 'trail') await waitFor(function () { return d.querySelectorAll('#trailGrid .trcell').length > 0; }, 5000, 60);
       else if (g === 'diff') await waitFor(function () { return d.querySelectorAll('#diffGrid .diffcell').length > 0; }, 5000, 60);
+      if (g === 'nback') { try { W.eval('clearGameTimers();'); } catch (eN) {} }
       if (g === 'stroop' && qs.get('color') !== null) {
         var ci = parseInt(qs.get('color'), 10) || 0;
         W.eval("(function(){ var w=document.querySelector('#gameAlt .stroop-word'); var c=document.querySelector('#gameAlt .stroop-card'); if(w&&c){ w.style.color=stcHex(" + ci + "); c.style.setProperty('--tintc', stcHex(" + ci + ")); } })()");
