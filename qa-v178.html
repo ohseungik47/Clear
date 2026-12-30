@@ -16761,6 +16761,7 @@ function v163CtScan(sel, optsJson) {
           if (Math.abs(chars[k].y - chars[k - 1].y) > 3) {
             var between = s.slice(chars[k - 1].i + 1, chars[k].i);
             if (chars[k - 1].ch === '-' || chars[k - 1].ch === '\u2010' || between.indexOf('\u00ad') >= 0 || between.length > 0) continue;
+            if (s.slice(Math.max(0, chars[k - 1].i - 2), Math.min(s.length, chars[k].i + 3)).indexOf('\u00ad') >= 0) continue; // v178: SHY break (Range rect shifts ±1~2 chars)
             bad.push({ at: chars[k].i, ctx: s.slice(Math.max(0, chars[k - 1].i - 2), chars[k].i + 3).replace(/\s+/g, ' ') });
           }
         }
@@ -16811,7 +16812,8 @@ function v163CtScan(sel, optsJson) {
       function kOk(x) {
         if (!x.midBreaks.length) return true;
         // de "Bildschirmmodus"는 합성어 경계(Bildschirm|modus = 10)에서 끊는 것만 허용 — 낱말 중간(음절) 절단 아님
-        if (x.t === 'Bildschirmmodus' && x.midBreaks.every(function (b) { return b.at === 10; })) return true;
+        var xt = String(x.t).replace(/\u00ad/g, '');
+        if (xt === 'Bildschirmmodus' && x.midBreaks.every(function (b) { return b.at === 10; })) return true;
         return false;
       }
       var midKAll = inf.items.filter(function (x) { return x.kind === 'k' && x.midWord; });
