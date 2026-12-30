@@ -6412,6 +6412,23 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   @media (max-width: 360px) {
     .ch-vs-col { padding: 6px 5px; }
   }
+  /* =====================================================================
+     v181 · 557~590px 삼중(다크+쉬움+큰글자) 설정 3열 버튼 1줄 — fr automatique · de Automatisch
+     ① v181setline before(v180 앱 · ko·en·de·pt·fr·es·ru 7개 언어):
+        - w557t: fr 버튼 내용 폭 95px < "automatique" 96.6px(−1.6) → "automat/ique" 2줄(SHY) · de 94px < "Automatisch" 96.4px(−2.4) → "Autom/atisch" 2줄(SHY)
+        - w560t: fr 96 < 96.6(−0.6) · de 95 < 96.4(−1.4) → 둘 다 2줄 (v180 보고의 'fr automatique 1개'에 de Automatisch도 함께 걸려 있었어요)
+        - w570t: fr 99 ≥ 96.6 · de 98 ≥ 96.4(여유 1.6px) · w580t: 102/101 · w590t: 105/104 · w591t: 105/104 → 570px 이상 1줄
+        - pt·ru는 557px부터 1줄(pt 93≥87.6 · ru 100≥71.1) · 스크롤 0 · mid-word 0 · 버튼 렌더 18.56px
+     ② 해결: 557~590px 삼중 전용으로 3열 버튼 폭만 6.67px 넓혀요 — 그룹 좌우 패딩 12→10px · 3열 버튼 gap 6→4px · 버튼 좌우 패딩 4→2px
+        → 557px 내용 폭 fr 101.7 ≥ 96.6(여유 5.1) · de 100.7 ≥ 96.4(여유 4.3) · w560t fr 102.7 · de 101.7
+        글자 크기(렌더 18.56px)·버튼 최소 높이 44px·카드 높이·스크롤 0·AA 대비는 그대로예요.
+        easy-only(1.07)·fs-only(1.12), 591px 이상, 556px 이하 확대/일반 모드 규칙은 건드리지 않아요(html.easy-mode.fs-large 한정).
+     ===================================================================== */
+  @media (min-width: 557px) and (max-width: 590px) {
+    html.easy-mode.fs-large #settings .set-group:not(.set-backup) { padding-left: 10px; padding-right: 10px; }
+    html.easy-mode.fs-large #settings .set-row .tsel { gap: 4px; }
+    html.easy-mode.fs-large #settings .set-row .tsel button { padding-left: 2px; padding-right: 2px; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -13165,7 +13182,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('클리어 v180', 'Clear v180') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('클리어 v181', 'Clear v181') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
