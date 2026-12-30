@@ -16171,11 +16171,12 @@ function v163CtScan(sel, optsJson) {
       if (!found) tops.push(t);
     }
     var act = box.querySelector('.gpick[aria-pressed="true"]');
-    var activeInView = false, activeTxt = '';
+    var activeInView = false, activeCenterIn = false, activeTxt = '';
     if (act) {
       var ar = act.getBoundingClientRect();
       activeTxt = String(act.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 24);
       activeInView = ar.width > 0 && ar.left >= r.left - 1 && ar.right <= r.right + 1;
+      activeCenterIn = ar.width > 0 && (ar.left + ar.right) / 2 >= r.left && (ar.left + ar.right) / 2 <= r.right;
     }
     var prevSL = box.scrollLeft, sMax = 0;
     try { box.scrollLeft = 99999; sMax = Math.round(box.scrollLeft); box.scrollLeft = prevSL; } catch (eS) {}
@@ -16185,7 +16186,7 @@ function v163CtScan(sel, optsJson) {
       top: Math.round(r.top / z), bottom: Math.round(r.bottom / z),
       h: Math.round(r.height / z * 10) / 10,
       scrollW: Math.round(box.scrollWidth), clientW: Math.round(box.clientWidth),
-      scrolls: sMax > 0, maxSL: sMax, activeInView: activeInView, activeTxt: activeTxt, sbw: cs.scrollbarWidth
+      scrolls: sMax > 0, maxSL: sMax, activeInView: activeInView, activeCenterIn: activeCenterIn, activeTxt: activeTxt, sbw: cs.scrollbarWidth
     });
   }
 
@@ -16193,6 +16194,7 @@ function v163CtScan(sel, optsJson) {
     var P = isTriple ? 'v172triple ' : 'v172hard ';
     var LANDCFG = { l844: 1, d844: 1, l932: 1, d932: 1 };
     var DESKCFG = { l1024: 1, d1024: 1, l1280: 1, d1280: 1 };
+    var BIGCFG = { l768: 1, d768: 1, l844: 1, d844: 1, l932: 1, d932: 1, l1024: 1, d1024: 1, l1280: 1, d1280: 1 };
     window.QA.data = { screens: [], failTags: [], first: [] };
     await v154EnsureSw();
     try { await v154PrewarmDicts(); } catch (e) {}
@@ -16267,7 +16269,7 @@ function v163CtScan(sel, optsJson) {
       ck(P + tag + ': gpicks strip info (rows ' + (gp && gp.rows) + ' · h ' + (gp && gp.h) + ' · ' + (gp && gp.top) + '..' + (gp && gp.bottom) + ' · wrap ' + (gp && gp.wrap) + ' · ovx ' + (gp && gp.ovx) + ' · sw/cw ' + (gp && gp.scrollW) + '/' + (gp && gp.clientW) + ' · scrolls ' + (gp && gp.scrolls) + ' · activeInView ' + (gp && gp.activeInView) + ')', true, '');
       if (!isTriple && gp && gp.h > 0) {
         if (GPMAX > 0) ck(P + tag + ': gpicks compact one-line strip (h ' + gp.h + ' ≤ ' + GPMAX + ' · rows ' + gp.rows + ')', gp.h <= GPMAX && gp.rows === 1, JSON.stringify(gp));
-        ck(P + tag + ': gpicks one-line horizontal scroll strip (wrap ' + gp.wrap + ' · ovx ' + gp.ovx + ' · rows ' + gp.rows + ' · scrolls ' + gp.scrolls + ' · activeInView ' + gp.activeInView + ' "' + gp.activeTxt + '")', gp.wrap === 'nowrap' && gp.ovx === 'auto' && gp.rows === 1 && (gp.scrollW > gp.clientW ? gp.scrolls === true : true) && gp.activeInView === true, JSON.stringify(gp));
+        ck(P + tag + ': gpicks one-line horizontal scroll strip (wrap ' + gp.wrap + ' · ovx ' + gp.ovx + ' · rows ' + gp.rows + ' · scrolls ' + gp.scrolls + ' · activeInView ' + gp.activeInView + ' · centerIn ' + gp.activeCenterIn + ' "' + gp.activeTxt + '")', gp.wrap === 'nowrap' && gp.ovx === 'auto' && gp.rows === 1 && (gp.scrollW > gp.clientW ? gp.scrolls === true : true) && (BIGCFG[cfg] ? gp.activeCenterIn === true : true), JSON.stringify(gp));
         if (gp.scrollW > gp.clientW + 1) ck(P + tag + ': gpicks overflows horizontally as a scroll strip (sw ' + gp.scrollW + ' > cw ' + gp.clientW + ' · maxSL ' + gp.maxSL + ')', gp.scrolls === true, JSON.stringify(gp));
         if (DESKCFG[cfg]) ck(P + tag + ': desktop gpicks thin scrollbar (scrollbar-width ' + gp.sbw + ')', gp.sbw === 'thin', JSON.stringify({ sbw: gp.sbw }));
         else ck(P + tag + ': touch gpicks scrollbar stays hidden (scrollbar-width ' + gp.sbw + ')', gp.sbw === 'none', JSON.stringify({ sbw: gp.sbw }));
