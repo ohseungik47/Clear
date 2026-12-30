@@ -6011,6 +6011,20 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html:not(.easy-mode):not(.fs-large) .gscreen .nb-grid { max-width: min(238px, 29vh); margin-bottom: 6px; }
     html:not(.easy-mode):not(.fs-large) .gscreen .pt-grid { max-width: min(276px, 46vh) !important; margin-bottom: 6px; }
   }
+  /* =====================================================================
+     v169 · 360×640 일반 모드 12게임 첫 화면 전수 + 후반 고난도 스테이지 + 가로 모드 감사
+     ① 360×640(라이트/다크 × 7개 언어 × 12게임)은 수정 없이 전부 첫 화면 안(최악 de·pt·fr·es·ru seq 601.9 / 640 — 여유 38.1px).
+     ② ≤340×600(320×568) 후반 고난도 스테이지에서만 실측된 결함 3건 최소 보정(터치 44px 유지):
+        - 다른 하나 25단계(de·fr·ru): 5×5 판 279→46vh 261.3px(칸 52.6→49.1px) · 판 아래 10.1px 넘침 해소
+        - N-백 5단계(ru, 진행 표시가 1/10이 되며 HUD 한 줄 늘어 +2px): 판 29vh→28vh(164.7→158.9px, 칸 50.9→49.1px) · 판 아래 6→4px
+        - 주변 시야·처리속도 답하기 고리 26vh→28vh(147.7→159px): 고리 칸(44px) 서로 2px 접촉 해소
+     ③ 가로 모드(667×375·844×390): 가로 넘침·접근 불가 버튼·스크롤 갇힘 0 — 세로 레이아웃 규칙은 건드리지 않아요.
+     ===================================================================== */
+  @media (max-width: 340px) and (max-height: 600px) {
+    html:not(.easy-mode):not(.fs-large) .gscreen #diffGrid { max-width: min(100%, 46vh) !important; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .nb-grid { max-width: min(238px, 28vh); margin-bottom: 4px; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .sp-stage.answering { width: min(200px, calc(100vw - 130px), 28vh); }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -12966,7 +12980,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('클리어 소개 · 근거 기반 뇌 건강 가이드', 'About Clear · Evidence-Based Brain Health Guide', '关于清朗 · 基于证据的脑健康指南') + '</a>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보처리방침', 'Privacy Policy') + '</a>' +
       '</div>' +
-      '<p class="sheet-p set-ver">' + L('클리어 v168', 'Clear v168') + '</p></div>';
+      '<p class="sheet-p set-ver">' + L('클리어 v169', 'Clear v169') + '</p></div>';
     document.body.appendChild(ov);
     applyLangButtons();
     applyDocLinks();
