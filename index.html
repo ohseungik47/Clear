@@ -6043,6 +6043,28 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   @media (min-width: 760px) and (orientation: portrait) {
     html:not(.easy-mode):not(.fs-large) .gscreen #diffGrid:has(> :nth-child(9)) { max-width: min(100%, 42vh) !important; }
   }
+  /* =====================================================================
+     v171 · 가로 태블릿(1024×768)·데스크톱(1280×800) 후반 고난도 + 390×844 삼중(다크+쉬움+큰글자)
+     ① ≥1024px 가로: 게임 전환 칩(.gpicks)의 wrap이 3~4줄(ko·en 160px · de·pt·fr·es·ru 210px)을 차지해
+        첫 화면을 크게 밀어내던 것 → 한 줄 가로 스크롤 필(60px, 기본 .gpicks와 동일)로 되돌림 · 768×1024 세로는 그대로
+     ② 같은 가로 미디어의 큰 판만 vh 상한(칸 ≥44px 유지): 다른 하나 5×5 42vh(520→322.6px) · 패턴 5×5 42vh(460→322.6px) ·
+        숫자 터치 5단계 6×5 46vh(560→353.3px) · 번갈아 잇기 3단계 5×4 42vh(560→322.6px) · 320~430·844×390 가로 폰은 그대로
+     ③ 361~480px 삼중: 짝 맞추기 마스터 24칸 gap 10→6px(칸 41.7→45.6px) · 숫자 터치 5단계 30칸 gap 9→6px(칸 42.6→45.6px) ·
+        ru N-백 답 버튼 두 줄 접힘 → 15px·좌우 4px·자간 -.02em·답 간격 8px → 한 줄
+     ===================================================================== */
+  @media (min-width: 1024px) and (orientation: landscape) {
+    html:not(.easy-mode):not(.fs-large) .gscreen .gpicks { flex-wrap: nowrap; overflow-x: auto; }
+    html:not(.easy-mode):not(.fs-large) .gscreen #diffGrid:has(> :nth-child(9)) { max-width: min(100%, 42vh) !important; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .pt-grid:has(> :nth-child(17)) { max-width: min(100%, 42vh) !important; }
+    html:not(.easy-mode):not(.fs-large) .gscreen #schGrid:has(> :nth-child(26)) { max-width: min(100%, 46vh) !important; }
+    html:not(.easy-mode):not(.fs-large) .gscreen .tr-grid:has(> :nth-child(17)) { max-width: min(100%, 42vh) !important; }
+  }
+  @media (min-width: 361px) and (max-width: 480px) {
+    html.easy-mode .gscreen .memory-grid:has(> :nth-child(21)), html.fs-large .gscreen .memory-grid:has(> :nth-child(21)) { gap: 6px; }
+    html.easy-mode .gscreen #schGrid:has(> :nth-child(26)), html.fs-large .gscreen #schGrid:has(> :nth-child(26)) { gap: 6px; }
+    html[lang="ru"].easy-mode .gscreen .nb-answers, html[lang="ru"].fs-large .gscreen .nb-answers { gap: 8px; }
+    html[lang="ru"].easy-mode .gscreen .nb-answers .game-btn, html[lang="ru"].fs-large .gscreen .nb-answers .game-btn { font-size: 15px; padding-left: 4px; padding-right: 4px; letter-spacing: -.02em; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -12998,7 +13020,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('클리어 소개 · 근거 기반 뇌 건강 가이드', 'About Clear · Evidence-Based Brain Health Guide', '关于清朗 · 基于证据的脑健康指南') + '</a>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보처리방침', 'Privacy Policy') + '</a>' +
       '</div>' +
-      '<p class="sheet-p set-ver">' + L('클리어 v170', 'Clear v170') + '</p></div>';
+      '<p class="sheet-p set-ver">' + L('클리어 v171', 'Clear v171') + '</p></div>';
     document.body.appendChild(ov);
     applyLangButtons();
     applyDocLinks();
