@@ -6083,6 +6083,24 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     .gscreen .sp-stage.answering { width: min(300px, max(200px, 25vh)); }
     .gscreen .nb-grid { max-width: min(380px, max(164px, 28vh)); }
   }
+  /* =====================================================================
+     v173 · 667×375 가로 폰 판 보정 + ≤759px 게임 전환 칩(.gpicks) 긴 라벨 말줄임 정렬
+     ① 667×375 가로 폰(가로 · 높이 ≤500px): v172의 가로 폰 판 보정이 ≥760px에만 적용돼 667×375에서 N-백 3×3 판 40vh=150px(칸 44.7px) ·
+        주변 시야 판 32vh=120px(고리 슬롯 겹침)로 남던 것을 같은 기준으로 확장 —
+        .gscreen .nb-grid max-width min(380px, max(164px, 28vh)) · .gscreen .sp-stage.answering width min(300px, max(200px, 25vh))
+        (.gpicks는 ≤759px 기본 규칙이 이미 한 줄 가로 스크롤 필 60px — 실측 확인)
+     ② ≤759px 게임 전환 칩 긴 라벨(de·ru·fr·es·pt·hi '주변 시야·처리속도' 등): 칩이 스트립보다 넓어
+        가운데 정렬(scrollIntoView inline center)에서 앞·뒤가 잘려 보이던 문제 →
+        .gscreen .gpick max-width 100% + 라벨 span(.glabel) 한 줄 말줄임(text-overflow ellipsis, title=전체 라벨)
+     ===================================================================== */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .gscreen .sp-stage.answering { width: min(300px, max(200px, 25vh)); }
+    .gscreen .nb-grid { max-width: min(380px, max(164px, 28vh)); }
+  }
+  @media (max-width: 759px) {
+    .gscreen .gpick { max-width: 100%; overflow: hidden; }
+    .gscreen .gpick .glabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -10529,6 +10547,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     { const kbh = document.getElementById('kbHint'); if (kbh) kbh.textContent = kbHintFor(g); }
     document.querySelectorAll('.gpick').forEach(b => b.setAttribute('aria-pressed', b.dataset.game === g ? 'true' : 'false'));
     { const ap = document.querySelector('.gpick[aria-pressed="true"]'); if (ap && ap.scrollIntoView) { try { ap.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest', inline: 'center' }); } catch (e) {} } }
+    // v173: 라벨이 말줄임된 칩은 title에 전체 라벨을 노출(잘리지 않은 칩은 title 없음)
+    { document.querySelectorAll('.gpick .glabel').forEach(gl => { const b = gl.parentElement; if (gl.scrollWidth > gl.clientWidth + 1) b.setAttribute('title', gl.textContent.trim()); else b.removeAttribute('title'); }); }
     const res = document.getElementById('gameResult');
     res.style.display = 'none'; res.innerHTML = ''; res.classList.remove('pop');
     const mem = g === 'memory';
@@ -11934,6 +11954,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (altE && fE) box.insertBefore(fE, altE.nextSibling);
       if (altE && nE) box.insertBefore(nE, fE && fE.parentNode === box ? fE.nextSibling : altE.nextSibling); }
     box.querySelectorAll('.gpick').forEach(b => { if (GAME_ICON[b.dataset.game]) b.insertAdjacentHTML('afterbegin', GAME_ICON[b.dataset.game]); });
+    // v173: 게임 전환 칩 라벨을 span(.glabel)으로 감싸요 — ≤759px에서 칩이 스트립보다 좁게 말줄임(text-overflow ellipsis), 전체 라벨은 setGame의 title로
+    box.querySelectorAll('.gpick').forEach(b => { if (b.querySelector('.glabel')) return; const gl = document.createElement('span'); gl.className = 'glabel'; const tns = []; for (let n = b.firstChild; n; n = n.nextSibling) if (n.nodeType === 3) tns.push(n); tns.forEach(n => gl.appendChild(n)); if (tns.length) b.appendChild(gl); });
     // v130: 키보드 단축키 안내(#kbHint)는 장식이 아니라 실제 조작 안내라 aria-hidden을 빼요 — 화면에 보이는 넓은 화면(hover·fine pointer, ≥900px)에서는 스크린리더도 읽을 수 있어요
     const kbh = document.createElement('p'); kbh.id = 'kbHint'; kbh.className = 'kb-hint'; box.appendChild(kbh);
     const pill = document.createElement('div'); pill.id = 'gComboPill'; pill.setAttribute('aria-hidden', 'true'); document.body.appendChild(pill);
@@ -13055,7 +13077,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('클리어 소개 · 근거 기반 뇌 건강 가이드', 'About Clear · Evidence-Based Brain Health Guide', '关于清朗 · 基于证据的脑健康指南') + '</a>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보처리방침', 'Privacy Policy') + '</a>' +
       '</div>' +
-      '<p class="sheet-p set-ver">' + L('클리어 v172', 'Clear v172') + '</p></div>';
+      '<p class="sheet-p set-ver">' + L('클리어 v173', 'Clear v173') + '</p></div>';
     document.body.appendChild(ov);
     applyLangButtons();
     applyDocLinks();
