@@ -519,4 +519,4 @@ self.addEventListener('fetch', (event) => {
     })());
   }
 });
-// v179: 최종 배포 — mindgarden-v179 캐시에 확대 모드 설정 시트 압축 CSS(--zs·calc)와 도전장 결과 버튼 44px·keep-all 수정, 설정 푸터 v179를 담은 최종 index.html을 새로 담아요 · QA 하네스 제거 최종본
+// v179: 최종 배포 — mindgarden-v179 캐시(사전 ?v=166 유지)에 확대 모드 설정 시트 압축 CSS(--zs·calc)와 도전장 결과 버튼 44px·keep-all 수정, 설정 푸터 v179를 담은 최종 index.html을 새로 담아요 · QA 하네스 제거 최종본
