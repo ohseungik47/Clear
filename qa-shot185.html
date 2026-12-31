@@ -380,7 +380,14 @@
       if (!isNaN(sv)) { try { var gs2 = d.getElementById('gameScreen'); if (gs2 && gs2.classList.contains('open')) gs2.scrollTop = sv; else W.scrollTo(0, sv); } catch (e1) {} }
       await sleep(120);
     }
-    if (qs.get('toast') !== '1') { try { d.querySelectorAll('.toast, .sw-update').forEach(function (t) { t.remove(); }); } catch (e2) {} }
+    // v185 store shot: open the health trend accordion and scroll it under the sticky header
+ if (qs.get('open') === 'trend') {
+ try { var tdc = d.querySelector('details.trend-card'); if (tdc && !tdc.open) { tdc.open = true; tdc.dispatchEvent(new Event('toggle')); await sleep(700); } } catch (eop) {}
+ }
+ if (qs.get('top') === 'trend') {
+ try { var tdc2 = d.querySelector('details.trend-card'); if (tdc2) { var ty = tdc2.getBoundingClientRect().top + W.scrollY - 74; W.scrollTo(0, Math.max(0, Math.round(ty))); await sleep(250); } } catch (etp) {}
+ }
+ if (qs.get('toast') !== '1') { try { d.querySelectorAll('.toast, .sw-update').forEach(function (t) { t.remove(); }); } catch (e2) {} }
     try { if (qs.get('notrans') === '1') { d.querySelectorAll('*').forEach(function (e) { e.style.transition = 'none'; e.style.animation = 'none'; }); } } catch (eNT) {}
     var title = 'SHOT181 ' + go + (go === 'game' ? ' ' + g : (go === 'tab' ? ' ' + tab : '')) + ' ' + lang + ' ' + w0 + 'x' + h0 + (triple ? ' triple' : (sgl ? ' ' + sgl : ' light'));
     document.title = title;
