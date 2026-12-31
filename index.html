@@ -14414,6 +14414,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     document.body.appendChild(nav);
     const SV = {
       home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+      all: '<path d="M12 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9z"/><path d="M18.8 15.4l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/>',
       exercise: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
       diet: '<path d="M5 19c0-8 5-14 14-14 0 9-6 14-14 14z"/><path d="M5 19l8-8"/>',
       social: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c2.5.3 4 2 4 4.5"/>',
@@ -14768,7 +14769,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function chime() { beep(660, .18, 0); beep(880, .22, .12); beep(1175, .3, .26); }
   function renderSfx() {
     const b = document.getElementById('sfxBtn');
-    if (b) { b.innerHTML = '<span class="set-sfx-k">' + (sfxOn ? liIcon('volume-2') : liIcon('volume-x')) + ' ' + (sfxOn ? L('🔔 효과음 켜짐', '🔔 Sound on', '🔔 音效开启') : L('🔕 효과음 꺼짐', '🔕 Sound off', '🔕 音效关闭')).replace(/^[🔔🔕]\uFE0F?\s*/, '') + '</span><span class="set-sw" aria-hidden="true"></span>'; b.setAttribute('aria-pressed', String(sfxOn)); }
+    if (b) { b.innerHTML = '<span class="set-sfx-k">' + (sfxOn ? liIcon('volume-2') : liIcon('volume-x')) + ' ' + (sfxOn ? L('🔔 효과음 켜짐', '🔔 Sound on', '🔔 音效开启') : L('🔕 효과음 꺼짐', '🔕 Sound off', '🔕 音效关闭')).replace(/^(?:🔔|🔕)\uFE0F?\s*/u, '') + '</span><span class="set-sw" aria-hidden="true"></span>'; b.setAttribute('aria-pressed', String(sfxOn)); }
     const g = document.getElementById('gsSfxBtn');
     if (g) {
       g.innerHTML = sfxOn ? ciIcon('sound') : ciIcon('soundOff');

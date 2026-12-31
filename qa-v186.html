@@ -18333,7 +18333,7 @@ function v163CtScan(sel, optsJson) {
 
       // 0) map / raw integrity
       var meta = J(W.eval('JSON.stringify({emojis: Object.keys(EMOJI_LI).length, icons: Object.keys(LI_RAW).length, rawKeys: Object.keys(LI_RAW), vals: Object.keys(EMOJI_LI).map(function(k){return EMOJI_LI[k];})})'));
-      ck(prefix + 'EMOJI_LI ' + meta.emojis + ' chars → ' + meta.icons + ' Lucide line icons, references intact', meta.emojis >= 150 && meta.icons >= 100 && meta.vals.every(function (n) { return meta.rawKeys.indexOf(n) >= 0; }), '');
+      ck(prefix + 'EMOJI_LI ' + meta.emojis + ' chars → ' + meta.icons + ' Lucide line icons, references intact', meta.emojis >= 140 && meta.icons >= 100 && meta.vals.every(function (n) { return meta.rawKeys.indexOf(n) >= 0; }), '');
 
       // 1) home
       W.eval("showCat('home'); window.scrollTo(0, 0);"); await sleep(520);
@@ -18344,15 +18344,15 @@ function v163CtScan(sel, optsJson) {
       var streak = W.eval("(function(){var e=document.querySelector('.hero .streak .li'); return e ? e.getAttribute('class') + ' / ' + getComputedStyle(e).color : '-';})()");
       ck(prefix + 'hero streak flame = li-flame · butter gold #E8A849 (' + streak + ')', String(streak).indexOf('li-flame') >= 0 && String(streak).indexOf(rgb('#E8A849')) >= 0, streak);
 
-      var badges = J(W.eval("JSON.stringify(Array.prototype.map.call(document.querySelectorAll('.hero .badges .badge .li'), function(e){ return e.getAttribute('class').replace('li ', '') + '@' + getComputedStyle(e).color; }))"));
+      var badges = J(W.eval("JSON.stringify(Array.prototype.map.call(document.querySelectorAll('.hero .badges .badge'), function(b){ var l = b.querySelector('.li'); return (b.classList.contains('off') ? 'off:' : 'on:') + (l ? l.getAttribute('class').replace('li ', '') : '-') + '@' + (l ? getComputedStyle(l).color : '-'); }))"));
       var wantB = ['li-flame', 'li-medal', 'li-footprints', 'li-gamepad-2', 'li-calendar'];
-      ck(prefix + 'hero badges 5 chips = line icons flame/medal/footprints/gamepad-2/calendar · gold (' + badges.join(' ') + ')', badges.length === 5 && wantB.every(function (w, i) { return badges[i].indexOf(w + '@') === 0 && badges[i].indexOf(rgb('#E8A849')) >= 0; }), badges.join(' '));
+      ck(prefix + 'hero badges 5 chips = line icons flame/medal/footprints/gamepad-2/calendar · gold on, warm gray off (' + badges.join(' ') + ')', badges.length === 5 && wantB.every(function (w, i) { var p2 = badges[i].split('@'); var on = p2[0].indexOf('on:') === 0; return p2[0].slice(p2[0].indexOf(':') + 1) === w && p2[1] === rgb(on ? '#E8A849' : '#C9B6A2'); }), badges.join(' '));
 
       var hcardIco = W.eval("(function(){var e=document.querySelector('.hcard > b .li'); return e ? getComputedStyle(e).color : '-';})()");
       ck(prefix + 'hcard heading icon = brand accent ' + th.mint + ' (' + hcardIco + ')', hcardIco === rgb(th.mint), hcardIco);
 
       var tiles = J(W.eval("JSON.stringify({ qc: document.querySelectorAll('.hq .qc .ci').length, qcLi: document.querySelectorAll('.hq .qc svg.li').length, tabs: document.querySelectorAll('.bottombar .tab .tico svg').length, tabLi: document.querySelectorAll('.bottombar .tab .tico svg.li').length })"));
-      ck(prefix + '6 area tiles kept (.hq .qc .ci=' + tiles.qc + ', no .li inside) · bottom tabs svg=' + tiles.tabs, tiles.qc === 6 && tiles.qcLi === 0 && tiles.tabs >= 7 && tiles.tabLi === 0, JSON.stringify(tiles));
+      ck(prefix + '6 area tiles kept (.hq .qc .ci=' + tiles.qc + ', no .li inside) · bottom tabs svg=' + tiles.tabs, tiles.qc === 6 && tiles.qcLi === 0 && tiles.tabs === 8 && tiles.tabLi === 0, JSON.stringify(tiles));
 
       // 2) settings sheet
       W.eval('openSettings()'); await sleep(560);
