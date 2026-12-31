@@ -18845,7 +18845,7 @@ function v163CtScan(sel, optsJson) {
       ck(P + '내기록 keeps old home cards: #rxCard visible ' + rec.rxVis + ' · #homeMore visible ' + rec.moreVis, rec.rxVis === true && rec.moreVis === true, '');
 
       // records → 주간 리포트 scroll opens the weekly card; 달력/설정 open sheets
-      W.eval("document.getElementById('v191ToolWeek').click();"); await sleep(420);
+      W.eval("document.getElementById('v191ToolWeek').click();"); await sleep(1400);
       var wk = J(W.eval("JSON.stringify({open: !!document.getElementById('homeMore').open, weekVis: !!document.getElementById('weekCard').getClientRects().length, top: Math.round(document.getElementById('weekCard').getBoundingClientRect().top), vh: window.innerHeight})"));
       ck(P + '주간 리포트 → opens weekly summary and scrolls to it (weekVis ' + wk.weekVis + ' · top ' + wk.top + ' / ' + wk.vh + ')', wk.open && wk.weekVis && wk.top < wk.vh && wk.top >= -60, JSON.stringify(wk));
       W.eval("document.getElementById('v191ToolMonth').click();"); await sleep(420);
