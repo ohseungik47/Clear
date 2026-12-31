@@ -17995,7 +17995,7 @@ function v163CtScan(sel, optsJson) {
       W.eval('openSettings()'); await sleep(760);
       try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e0) {}
       var sv = JSON.parse(W.eval("(function(){var v=document.querySelector('#settings .set-ver'); var card=document.querySelector('#settings .sheet-card'); var fr=v.closest('.set-foot')||v.parentNode; var r=v.getBoundingClientRect(); var rc=card?card.getBoundingClientRect():{left:0,right:0}; var rf=fr.getBoundingClientRect(); return JSON.stringify({txt:(v.textContent||'').trim(), sw:v.scrollWidth, cw:v.clientWidth, l:Math.round(r.left*10)/10, r:Math.round(r.right*10)/10, t:Math.round(r.top*10)/10, b:Math.round(r.bottom*10)/10, w:Math.round(r.width*10)/10, h:Math.round(r.height*10)/10, cardL:Math.round(rc.left*10)/10, cardR:Math.round(rc.right*10)/10, footR:Math.round(rf.right*10)/10, vw:innerWidth, vh:innerHeight, vis:r.width>0&&r.height>0, fs:parseFloat(getComputedStyle(v).fontSize)});})()"));
-      var wantVer = c.lang === 'ko' ? '피칸 v182' : 'Pecan v182';
+      var wantVer = c.lang === 'ko' ? '피칸 v185' : 'Pecan v185';
       ck(tg + 'settings footer text = ' + wantVer + ' (' + sv.txt + ' · ' + sv.fs + 'px)', sv.txt === wantVer, sv.txt);
       ck(tg + 'settings footer visible & inside card/viewport (' + sv.l + '..' + sv.r + ' / card ' + sv.cardL + '..' + sv.cardR + ' / vh ' + sv.vh + ')', sv.vis && sv.sw <= sv.cw + 1 && sv.l >= sv.cardL - 0.5 && sv.r <= sv.cardR + 0.5 && sv.r <= sv.vw + 0.5 && sv.b <= sv.vh + 0.5 && sv.t >= 0, JSON.stringify(sv));
       W.eval('closeSettings()'); await sleep(320);
