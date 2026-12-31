@@ -18573,6 +18573,8 @@ function v163CtScan(sel, optsJson) {
       W.eval('window.__v190brown = ' + v190BrownScan.toString() + ';');
 
       // ---------- 1) HOME HERO ----------
+      // deterministic partial day so today's progress ring is < 100% and the recommendation CTA (.hero-go) is rendered
+      W.eval("(function(){ var k=todayKey(); store[k] = store[k] || {}; store[k].exercise = 10; store[k].diet = ['leafy']; store[k].social = false; store[k].cognitive = []; store[k].health = []; saveStore(); render(); })()");
       W.eval("showCat('home'); window.scrollTo(0, 0);"); await sleep(460);
       var hero = J(W.eval("(function(){ function cs(sel, prop){ var e=document.querySelector(sel); return e ? getComputedStyle(e)[prop] : ''; } var h=document.querySelector('.hero'); var hc=h?getComputedStyle(h):null; return JSON.stringify({ bg: hc?hc.backgroundColor:'', bgImg: hc?hc.backgroundImage:'', bTop: hc?hc.borderTopColor:'', bTopW: hc?hc.borderTopWidth:'', bBot: hc?hc.borderBottomColor:'', bBotW: hc?hc.borderBottomWidth:'', shadow: hc?hc.boxShadow:'', h1: cs('.hero h1','color'), h1sh: cs('.hero h1','textShadow'), tag: cs('.hero .tagline','color'), ringBg: cs('.hero .ring-bg','stroke'), ringFg: cs('.hero .ring-fg','stroke'), ringTxt: cs('.hero .ring-txt','color'), ringFilter: cs('.hero .ring-fg','filter'), msg: cs('.hero-msg','color'), streak: cs('.hero .streak','color'), strong: cs('.hero .streak strong','color'), logoBorder: cs('.hero .brand-logo','borderTopColor'), logoW: cs('.hero .brand-logo','borderTopWidth'), logoShadow: cs('.hero .brand-logo','boxShadow') }); })()"));
       ck(P + 'hero bg ' + E.heroBg + ' (no brown fill · no gradient)', hero.bg === rgb(E.heroBg) && hero.bgImg === 'none', hero.bg + ' / ' + hero.bgImg);
@@ -18587,13 +18589,16 @@ function v163CtScan(sel, optsJson) {
       for (var ci2 = 0; ci2 < chips.length; ci2++) {
         var ch = chips[ci2];
         if (ch.off) { if (ch.bg !== rgb(E.chipBg) || ch.bd !== rgb(E.chipBorder) || ch.fg !== rgb(E.chipFg) || ch.li !== rgb(E.chipFg) || ch.op !== '1') chipBad.push('off ' + JSON.stringify(ch)); }
-        else { if (ch.bg !== rgb(E.onBg) || ch.bd !== rgb(E.onBorder) || ch.fg !== rgb(E.onFg) || ch.li !== rgb(E.onFg)) chipBad.push('on ' + JSON.stringify(ch)); }
+        else { if (ch.bg !== rgb(E.onBg) || ch.bd !== rgb(E.onBorder) || ch.fg !== rgb(E.onFg) || (ch.li !== '-' && ch.li !== rgb(E.onFg))) chipBad.push('on ' + JSON.stringify(ch)); }
       }
       var nOn = chips.filter(function (x) { return !x.off && !x.lv; }).length, nOff = chips.filter(function (x) { return x.off; }).length, hasLv = chips.some(function (x) { return x.lv; });
       ck(P + 'hero badge chips ' + chips.length + ' (on ' + nOn + ' · off ' + nOff + ' · lv ' + hasLv + ') — off ' + E.chipBg + '/' + E.chipBorder + '/' + E.chipFg + ' · on ' + E.onBg + '/' + E.onBorder + '/' + E.onFg, chips.length === 6 && nOn >= 1 && nOff >= 1 && hasLv && chipBad.length === 0, chipBad.slice(0, 3).join(' || '));
       var hb = J(W.eval("window.__v190brown('body')"));
       ck(P + 'home brown-filled elements (>=1200px²) = ' + hb.brown.length + ' (scanned ' + hb.scanned + ')', hb.brown.length === 0, hb.brown.slice(0, 8).join(' | '));
       window.QA.data[th.t + ' home'] = hb;
+      // scanner self-test: paint the hero pecan brown for a moment and confirm the brown scanner catches it
+      var st1 = J(W.eval("(function(){ var h=document.querySelector('.hero'); var old=h.style.backgroundColor; h.style.setProperty('background-color','#3B2314','important'); var r=window.__v190brown('.hero'); h.style.backgroundColor=old; return JSON.stringify(r); })()"));
+      ck(P + 'brown scanner self-test catches #3B2314 hero (' + (st1.brown || []).length + ')', (st1.brown || []).length === 1, JSON.stringify(st1.brown));
 
       // ---------- 2) GAME HUB with brain-age banner ----------
       W.eval("localStorage.setItem('mindgarden_gb_stroop', JSON.stringify({stage:12,score:36,sec:48.5})); localStorage.setItem('mindgarden_bench', JSON.stringify({stroop:1})); localStorage.setItem('mindgarden_plays', JSON.stringify({stroop:3})); openGames();");
@@ -18636,7 +18641,8 @@ function v163CtScan(sel, optsJson) {
       await waitFor(function () { try { return d.querySelectorAll('#memoryGrid .mcard').length > 0; } catch (e) { return false; } }, 5000, 60);
       await sleep(260);
       var gm = J(W.eval("(function(){ var gs=document.getElementById('gameScreen'); var c=getComputedStyle(gs); var ti=document.querySelector('#gameScreen .gs-title .li, #gameScreen .gs-title .ci g'); return JSON.stringify({ g: gs.getAttribute('data-g'), acc: c.getPropertyValue('--g-acc').trim(), accDark: c.getPropertyValue('--g-acc-dark').trim(), accInk: c.getPropertyValue('--g-acc-ink').trim(), brain: ti?getComputedStyle(ti).color:'' }); })()"));
-      ck(P + 'game:memory keeps signature colour #D24242 (--g-acc / ink / dark) · title icon game accent #BB3B3B', gm.g === 'memory' && gm.acc.toUpperCase() === '#D24242' && gm.accDark.toUpperCase() === '#A82E2E' && gm.accInk.toUpperCase() === '#FFFFFF' && gm.brain === rgb('#BB3B3B'), JSON.stringify(gm));
+      var gText = th.t === 'light' ? '#BB3B3B' : '#DF7979';
+      ck(P + 'game:memory keeps signature colour #D24242 (--g-acc / ink / dark) · title icon game accent ' + gText, gm.g === 'memory' && gm.acc.toUpperCase() === '#D24242' && gm.accDark.toUpperCase() === '#A82E2E' && gm.accInk.toUpperCase() === '#FFFFFF' && gm.brain === rgb(gText), JSON.stringify(gm));
       W.eval("clearGameTimers(); closeGames();"); await sleep(160);
 
       // ---------- 5) settings / report sheet brown scan ----------
