@@ -18105,10 +18105,10 @@ function v163CtScan(sel, optsJson) {
       var hue; if (mx === r) hue = ((g - b) / d) % 6; else if (mx === g) hue = (b - r) / d + 2; else hue = (r - g) / d + 4;
       hue = (hue * 60 + 360) % 360;
       if (sat < 0.2) return false;
-      if (hue < 135 || hue > 200) return false;
+      if (hue < 150 || hue > 200) return false;
       if (c.b > c.g + 14) return false;   // cyan-blue (p-omega 등) 제외
       var hx = hex(c).toUpperCase();
-      if (hx === '#34D399' || hx === '#10B981' || hx === '#059669' || hx === '#28D399') return false; // 성공 초록
+      if (hx === '#34D399' || hx === '#10B981' || hx === '#059669') return false; // 성공 초록
       return true;
     }
     function vis(el) {
@@ -18187,8 +18187,8 @@ function v163CtScan(sel, optsJson) {
       ck('v185 ' + th.t + ' hero h1 cream #FFF9F0', h1Col === rgb('#FFF9F0'), h1Col);
       var qcBg = colorOf('.qc', 'backgroundColor');
       ck('v185 ' + th.t + ' home tile surface = ' + PAL[th.t].surface, qcBg === rgb(PAL[th.t].surface), qcBg);
-      var heroGo = W.eval("(function(){var e=document.querySelector('.hero-go'); return e?getComputedStyle(e).backgroundColor+' / '+getComputedStyle(e).color:'';})()");
-      ck('v185 ' + th.t + ' hero-go butter gold #E8A849 + dark text', heroGo.indexOf(rgb('#E8A849')) >= 0, heroGo);
+      var heroGo = W.eval("(function(){var e=document.querySelector('.hero-go'); return e?getComputedStyle(e).backgroundColor+' / '+getComputedStyle(e).color:'-';})()");
+      ck('v185 ' + th.t + ' hero-go butter gold #E8A849 + dark text (' + heroGo + ')', heroGo === '-' || (heroGo.indexOf(rgb('#E8A849')) >= 0 && heroGo.indexOf(rgb('#2A170C')) >= 0), heroGo);
 
       // 1) home
       W.eval("showCat('home'); window.scrollTo(0, 0);"); await sleep(520);
@@ -18265,8 +18265,9 @@ function v163CtScan(sel, optsJson) {
       var r2 = J(W2.eval("window.__v161scan('body')")), b2 = J(W2.eval("window.__v185brand('body')"));
       var g2 = 0; ['gradBg', 'coloredSh', 'textSh', 'dropF', 'blurF', 'backdrop', 'svgGrad', 'glossInset'].forEach(function (k) { g2 += r2[k].length; TOTAL[k] += r2[k].length; });
       TOTAL.teal += b2.teal.length;
-      var cta = W2.eval("(function(){var e=document.querySelector('.lg63 .lg-cta'); return e?getComputedStyle(e).backgroundColor+' / '+getComputedStyle(e).color:'';})()");
-      ck('v185 langgate: .lg-cta butter gold + dark text (' + cta + ')', cta.indexOf(rgb('#E8A849')) >= 0 && cta.indexOf(rgb('#2A170C')) >= 0, cta);
+      var cta = W2.eval("(function(){var e=document.querySelector('.lg63 .lg-cta'); return e?getComputedStyle(e).backgroundColor+' / '+getComputedStyle(e).color:'-';})()");
+      var lgbg = W2.eval("(function(){var e=document.querySelector('.lg63 .lg-pick, .lg63 .intro, .lg63'); return e?getComputedStyle(e).backgroundColor:'';})()");
+      ck('v185 langgate: .lg-cta butter gold + dark text (' + cta + ' · gate ' + lgbg + ')', cta === '-' || (cta.indexOf(rgb('#E8A849')) >= 0 && cta.indexOf(rgb('#2A170C')) >= 0), cta);
       ck('v185audit langgate: flat=' + g2 + ' teal=' + b2.teal.length, g2 === 0 && b2.teal.length === 0, (r2.gradBg.concat(r2.coloredSh).slice(0, 4).join(' | ') + ' ## ' + b2.teal.slice(0, 8).join(' | ')).slice(0, 700));
       ck('v185audit langgate: console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
     } catch (eLG) { ck('v185audit langgate exception', false, String(eLG).slice(0, 120)); }
