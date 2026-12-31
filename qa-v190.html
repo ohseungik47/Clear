@@ -18597,7 +18597,7 @@ function v163CtScan(sel, optsJson) {
       ck(P + 'home brown-filled elements (>=1200px²) = ' + hb.brown.length + ' (scanned ' + hb.scanned + ')', hb.brown.length === 0, hb.brown.slice(0, 8).join(' | '));
       window.QA.data[th.t + ' home'] = hb;
       // scanner self-test: a temporary #3B2314 probe box (120x120) must be flagged by the same brown scanner
-      var st1 = J(W.eval("(function(){ var d=document.createElement('div'); d.id='__v190probe'; d.style.cssText='position:fixed;left:0;top:0;width:120px;height:120px;background-color:#3B2314;z-index:9999'; document.body.appendChild(d); var r=window.__v190brown('body'); d.remove(); return JSON.stringify(r); })()"));
+      var st1 = J(W.eval("(function(){ var d=document.createElement('div'); d.id='__v190probe'; d.style.cssText='position:fixed;left:0;top:0;width:120px;height:120px;background-color:#3B2314;z-index:9999'; document.body.appendChild(d); var r=window.__v190brown('body'); d.remove(); return r; })()"));
       ck(P + 'brown scanner self-test catches a #3B2314 probe box (' + (st1.brown || []).length + ' hit of ' + st1.scanned + ' scanned)', (st1.brown || []).length === 1, JSON.stringify(st1.brown));
 
       // ---------- 2) GAME HUB with brain-age banner ----------
