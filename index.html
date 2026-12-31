@@ -7387,7 +7387,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .v191-seg { flex: 1 1 auto; min-width: 0; display: flex; gap: 6px; padding: 4px; border-radius: 16px; background: #FFFFFF; border: 2px solid #111318; }
   .v191-seg-btn { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 0 8px; border: 0; border-radius: 12px; background: transparent; color: #111318; font: inherit; font-size: 16px; font-weight: 800; letter-spacing: -.02em; cursor: pointer; white-space: nowrap; }
   .v191-seg-btn[aria-pressed="true"] { background: #111318; color: #FFFFFF; }
-  .v191-seg-btn[data-seg="diet"], .v191-seg-btn[data-seg="health"] { display: none; }
+  .v191-seg-btn[data-seg="diet"], .v191-seg-btn[data-seg="health"], .v191-seg-btn[data-seg="social"], .v191-seg-btn[data-seg="cognitive"] { display: none; }
   body[data-view="diet"] .v191-seg-btn[data-seg="diet"], body[data-view="diet"] .v191-seg-btn[data-seg="health"],
   body[data-view="health"] .v191-seg-btn[data-seg="diet"], body[data-view="health"] .v191-seg-btn[data-seg="health"] { display: block; }
   body[data-view="social"] .v191-seg-btn[data-seg="social"], body[data-view="social"] .v191-seg-btn[data-seg="cognitive"],
@@ -7470,16 +7470,24 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
   /* 8) 좁은 화면·낮은 화면 — 4개 버튼·4탭이 한 화면에 들어오게 */
   @media (max-height: 700px) {
-    .v191-streak { min-height: 46px; margin-bottom: 10px; padding: 8px 12px; font-size: 16.5px; }
-    .v191-grid { gap: 12px; }
-    .v191-tile { min-height: 148px; padding: 12px 12px 14px; }
-    .v191-tile-main { font-size: 23px; }
-    .v191-wide { min-height: 58px; margin-top: 12px; font-size: 17px; }
+    body[data-view="home"] .wrap { padding-top: 14px; }
+    .v191-top { margin-bottom: 4px; }
+    .daynav { margin-bottom: 8px; }
+    .v191-streak { min-height: 44px; margin-bottom: 8px; padding: 6px 12px; font-size: 16px; }
+    .v191-grid { gap: 10px; }
+    .v191-tile { min-height: 138px; padding: 10px 12px 12px; }
+    .v191-tile-main { font-size: 22px; }
+    .v191-tile-sub { font-size: 14.5px; }
+    .v191-pill { min-height: 30px; padding: 3px 11px; font-size: 14px; }
+    .v191-wide { min-height: 54px; margin-top: 10px; font-size: 16.5px; }
   }
   @media (max-height: 600px) {
-    .v191-tile { min-height: 126px; padding: 10px 12px 12px; }
-    .v191-tile-main { font-size: 21px; }
+    body[data-view="home"] .wrap { padding-top: 8px; }
+    .v191-tile { min-height: 116px; padding: 8px 12px 10px; }
+    .v191-tile-main { font-size: 20px; }
     .v191-tile-sub { font-size: 14px; }
+    .v191-wide { min-height: 50px; margin-top: 8px; }
+    .v191-streak { min-height: 40px; }
   }
   @media (max-width: 400px) {
     .v191-top { gap: 6px; }
@@ -18745,8 +18753,12 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function v191ScrollTo(id) {
     const el = document.getElementById(id || '');
     if (!el) return;
-    try { el.scrollIntoView({ behavior: (typeof reduceMotion === 'function' && reduceMotion()) ? 'auto' : 'smooth', block: 'start' }); }
-    catch (e) { try { el.scrollIntoView(); } catch (e2) {} }
+    try { const dt = el.closest ? el.closest('details') : null; if (dt && !dt.open) dt.open = true; } catch (e) {}
+    const go = () => {
+      try { el.scrollIntoView({ behavior: (typeof reduceMotion === 'function' && reduceMotion()) ? 'auto' : 'smooth', block: 'start' }); }
+      catch (e) { try { el.scrollIntoView(); } catch (e2) {} }
+    };
+    setTimeout(go, 70);
   }
 
   function v191RenderHome() {
