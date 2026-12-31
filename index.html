@@ -6451,9 +6451,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
      ===================================================================== */
 
   /* v185: 스트룹 자극 카드(다크) — 4색 잉크(빨강·파랑·초록·노랑) AA 여유(≥4.6)를 지키도록 잉크 틴트를 18%→14%로 */
-  :root[data-theme="dark"] .stroop-card { background: color-mix(in srgb, var(--tintc, var(--accent)) 14%, var(--surface)) !important; }
+  :root[data-theme="dark"] .stroop-card { background: color-mix(in srgb, var(--tintc, var(--accent)) 12%, var(--surface)) !important; }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .stroop-card { background: color-mix(in srgb, var(--tintc, var(--accent)) 14%, var(--surface)) !important; }
+    :root:not([data-theme="light"]) .stroop-card { background: color-mix(in srgb, var(--tintc, var(--accent)) 12%, var(--surface)) !important; }
   }
   /* =====================================================================
      v185 · 로스티드 피칸 + 버터 골드 브랜드 컬러 전면 적용 (1안 · 고급·따뜻·또렷)
@@ -7023,6 +7023,16 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .stage-banner .sb-combo { background: #E8A849 !important; color: #1B1404 !important; box-shadow: none !important; }
   .stage-banner .ci > rect { display: none !important; }
   .stage-banner .ci g { color: #E8A849 !important; }
+
+  /* ---------- 13) v189 AA 보완 — 다크 대비 여유 확보 (뉴트럴 표면 위) ---------- */
+  :root[data-theme="dark"] .bmi-cat { background: color-mix(in srgb, var(--bc, var(--health)) 12%, transparent) !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .bmi-cat { background: color-mix(in srgb, var(--bc, var(--health)) 12%, transparent) !important; }
+  }
+  :root[data-theme="dark"] .exg { border-color: var(--line) !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .exg { border-color: var(--line) !important; }
+  }
 
   /* ---------- 12) 정답 팝 · 오답 셰이크 (≤240ms) ---------- */
   @keyframes gPop { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 70% { transform: scale(.992); } 100% { transform: scale(1); } }
