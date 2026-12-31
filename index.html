@@ -7067,6 +7067,246 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   @keyframes gShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-4px); } 45% { transform: translateX(4px); } 70% { transform: translateX(-2px); } 85% { transform: translateX(1px); } }
   .g-shake { animation: gShake .24s cubic-bezier(.25,.6,.35,1) both; }
   @keyframes shake2 { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 55% { transform: translateX(4px); } 80% { transform: translateX(-2px); } }
+
+  /* =====================================================================
+     v190 · 홈 피칸 히어로·게임 허브 순위표·두뇌 나이 배너 갈색 제거 — 뉴트럴 화이트/딥차콜 + 버터 골드 대비
+     ① 홈 '피칸' 히어로: 갈색 전면 채움(#3B2314/#2B1B12) 폐지
+        라이트 #FFFFFF · 1px #DFE3EC · 하단 3px #D3D8E4 · 제목 #111318 · 부제 #4E5566 · 링 트랙 #E6E9F0/채움 #E8A849 · % #111318
+        다크 #191D24 · 1px #2D3340 · 하단 3px #0B0D11 · 제목 #F5F7FA · 부제 #A4ADBF · 링 트랙 #2C3340/채움 #F2B94B · % #FFFFFF
+        CTA(.hero-go): 라이트 #E8A849·먹색 #16181F·하단 엣지 #B87E26 / 다크 #F2B94B·#14171D·#B87E26
+        배지: 라이트 미달성 #F1F3F8·#DFE3EC·#333A48 / 달성 #FEF3DC·#7A4A10 · 다크 미달성 #232833·#353D4D·#CBD2E0 / 달성 테두리 #F2B94B·글씨 #F5DFB0
+     ② 게임 허브: 순위표 버튼(.hub-lb-btn) = 버터 골드 #F2B94B + 먹색 #14171D + 하단 엣지 #B87E26 (라이트/다크 공통)
+        두뇌 나이 배너(.hub-bench): 라이트 #EEF2FF·1px #C7D2FE·#1E293B·칩 #FFFFFF/#1D4ED8
+                                    다크 #1E2430·1px #3A465E·#F3F5F9·칩 #2D374B/#F2B94B
+        허브 기본 포인트 --g-acc #F2B94B / --g-acc-dark #B87E26 / --g-acc-ink #14171D (12게임 고유색은 그대로)
+        허브 상단 두뇌 아이콘: 라이트 #B87822 · 다크 #F2B94B
+     ③ 순위표 모달: 활성 탭/필·주 버튼·아이콘 = 버터 골드 + 먹색, 내 기록 바 = 뉴트럴 차콜(라이트 #16181F · 다크 #262B37)
+     ④ 그라디언트·유색 그림자·글로우·블러 0 유지 · prefers-reduced-motion 존중(!important 애니메이션 금지)
+     ===================================================================== */
+
+  /* ---------- 1) 홈 피칸 히어로 — 라이트: 순백 + 뉴트럴 라인 + 버터 골드 포인트 ---------- */
+  .hero {
+    background-color: #FFFFFF !important;
+    background-image: none !important;
+    border: 1px solid #DFE3EC !important;
+    border-bottom: 3px solid #D3D8E4 !important;
+    box-shadow: none !important;
+    color: #111318 !important;
+  }
+  .hero h1 { color: #111318 !important; text-shadow: none !important; }
+  .hero .tagline { color: #4E5566 !important; }
+  .hero .streak { color: #333A48 !important; }
+  .hero .streak strong { color: #7A4A10 !important; }
+  .hero-msg { color: #7A4A10 !important; }
+  .hero .ring-bg { stroke: #E6E9F0 !important; }
+  .hero .ring-fg, .hero .ring.hi .ring-fg, .hero .ring.max .ring-fg { stroke: #E8A849 !important; filter: none !important; }
+  .hero .ring-txt { color: #111318 !important; }
+  .hero .brand-logo { border: 1px solid #DFE3EC !important; box-shadow: none !important; }
+  .hero .hero-go {
+    background: #E8A849 !important;
+    color: #16181F !important;
+    border: 0 !important;
+    border-bottom: 3px solid #B87E26 !important;
+    box-shadow: none !important;
+  }
+  .hero .hero-go .li, .hero .hero-go .ci g { color: #16181F !important; }
+  .hero .hero-go:active { transform: translateY(2px); border-bottom-width: 1px !important; }
+  .hero .badges .badge { background: #F1F3F8 !important; border: 1px solid #DFE3EC !important; color: #333A48 !important; opacity: 1 !important; }
+  .hero .badges .badge.off { opacity: 1 !important; }
+  .hero .badges .badge > span { opacity: 1 !important; }
+  .hero .badges .badge .li { color: #333A48 !important; opacity: 1 !important; }
+  .hero .badges .badge:not(.off) { background: #FEF3DC !important; border-color: #7A4A10 !important; color: #7A4A10 !important; }
+  .hero .badges .badge:not(.off) .li { color: #7A4A10 !important; opacity: 1 !important; }
+
+  /* ---------- 1b) 홈 피칸 히어로 — 다크: 딥 차콜 + 뉴트럴 라인 + 밝은 버터 골드 포인트 ---------- */
+  :root[data-theme="dark"] .hero {
+    background-color: #191D24 !important;
+    background-image: none !important;
+    border: 1px solid #2D3340 !important;
+    border-bottom: 3px solid #0B0D11 !important;
+    box-shadow: none !important;
+    color: #F5F7FA !important;
+  }
+  :root[data-theme="dark"] .hero h1 { color: #F5F7FA !important; text-shadow: none !important; }
+  :root[data-theme="dark"] .hero .tagline { color: #A4ADBF !important; }
+  :root[data-theme="dark"] .hero .streak { color: #CBD2E0 !important; }
+  :root[data-theme="dark"] .hero .streak strong { color: #F2B94B !important; }
+  :root[data-theme="dark"] .hero-msg { color: #F2B94B !important; }
+  :root[data-theme="dark"] .hero .ring-bg { stroke: #2C3340 !important; }
+  :root[data-theme="dark"] .hero .ring-fg, :root[data-theme="dark"] .hero .ring.hi .ring-fg, :root[data-theme="dark"] .hero .ring.max .ring-fg { stroke: #F2B94B !important; filter: none !important; }
+  :root[data-theme="dark"] .hero .ring-txt { color: #FFFFFF !important; }
+  :root[data-theme="dark"] .hero .brand-logo { border: 1.5px solid #F2B94B !important; box-shadow: none !important; }
+  :root[data-theme="dark"] .hero .hero-go {
+    background: #F2B94B !important;
+    color: #14171D !important;
+    border: 0 !important;
+    border-bottom: 3px solid #B87E26 !important;
+    box-shadow: none !important;
+  }
+  :root[data-theme="dark"] .hero .hero-go .li, :root[data-theme="dark"] .hero .hero-go .ci g { color: #14171D !important; }
+  :root[data-theme="dark"] .hero .badges .badge { background: #232833 !important; border: 1px solid #353D4D !important; color: #CBD2E0 !important; opacity: 1 !important; }
+  :root[data-theme="dark"] .hero .badges .badge > span { opacity: 1 !important; }
+  :root[data-theme="dark"] .hero .badges .badge .li { color: #CBD2E0 !important; opacity: 1 !important; }
+  :root[data-theme="dark"] .hero .badges .badge:not(.off) { border-color: #F2B94B !important; color: #F5DFB0 !important; }
+  :root[data-theme="dark"] .hero .badges .badge:not(.off) .li { color: #F5DFB0 !important; opacity: 1 !important; }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .hero {
+      background-color: #191D24 !important;
+      background-image: none !important;
+      border: 1px solid #2D3340 !important;
+      border-bottom: 3px solid #0B0D11 !important;
+      box-shadow: none !important;
+      color: #F5F7FA !important;
+    }
+    :root:not([data-theme="light"]) .hero h1 { color: #F5F7FA !important; text-shadow: none !important; }
+    :root:not([data-theme="light"]) .hero .tagline { color: #A4ADBF !important; }
+    :root:not([data-theme="light"]) .hero .streak { color: #CBD2E0 !important; }
+    :root:not([data-theme="light"]) .hero .streak strong { color: #F2B94B !important; }
+    :root:not([data-theme="light"]) .hero-msg { color: #F2B94B !important; }
+    :root:not([data-theme="light"]) .hero .ring-bg { stroke: #2C3340 !important; }
+    :root:not([data-theme="light"]) .hero .ring-fg, :root:not([data-theme="light"]) .hero .ring.hi .ring-fg, :root:not([data-theme="light"]) .hero .ring.max .ring-fg { stroke: #F2B94B !important; filter: none !important; }
+    :root:not([data-theme="light"]) .hero .ring-txt { color: #FFFFFF !important; }
+    :root:not([data-theme="light"]) .hero .brand-logo { border: 1.5px solid #F2B94B !important; box-shadow: none !important; }
+    :root:not([data-theme="light"]) .hero .hero-go {
+      background: #F2B94B !important;
+      color: #14171D !important;
+      border: 0 !important;
+      border-bottom: 3px solid #B87E26 !important;
+      box-shadow: none !important;
+    }
+    :root:not([data-theme="light"]) .hero .hero-go .li, :root:not([data-theme="light"]) .hero .hero-go .ci g { color: #14171D !important; }
+    :root:not([data-theme="light"]) .hero .badges .badge { background: #232833 !important; border: 1px solid #353D4D !important; color: #CBD2E0 !important; opacity: 1 !important; }
+    :root:not([data-theme="light"]) .hero .badges .badge > span { opacity: 1 !important; }
+    :root:not([data-theme="light"]) .hero .badges .badge .li { color: #CBD2E0 !important; opacity: 1 !important; }
+    :root:not([data-theme="light"]) .hero .badges .badge:not(.off) { border-color: #F2B94B !important; color: #F5DFB0 !important; }
+    :root:not([data-theme="light"]) .hero .badges .badge:not(.off) .li { color: #F5DFB0 !important; opacity: 1 !important; }
+  }
+
+  /* ---------- 2) 게임 허브 기본 포인트(허브에 있을 때만) — 피칸 갈색 → 버터 골드 ---------- */
+  .gscreen {
+    --g-acc: #F2B94B;
+    --g-acc-dark: #B87E26;
+    --g-acc-ink: #14171D;
+    --g-acc-text: #7A4A10;
+    --g-acc-soft: #FDF3DE;
+  }
+  :root[data-theme="dark"] .gscreen {
+    --g-acc: #F2B94B;
+    --g-acc-dark: #B87E26;
+    --g-acc-ink: #14171D;
+    --g-acc-text: #F2B94B;
+    --g-acc-soft: #2B2E38;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .gscreen {
+      --g-acc: #F2B94B;
+      --g-acc-dark: #B87E26;
+      --g-acc-ink: #14171D;
+      --g-acc-text: #F2B94B;
+      --g-acc-soft: #2B2E38;
+    }
+  }
+
+  /* 허브 상단 '두뇌 게임' 뇌 아이콘 — 흐린 갈색 대신 선명한 라이트 골드(라이트 #B87822 · 다크 #F2B94B) */
+  .gscreen:not([data-g]) .gs-title .li,
+  .gscreen:not([data-g]) .gs-title .ci g { color: #B87822 !important; }
+  :root[data-theme="dark"] .gscreen:not([data-g]) .gs-title .li,
+  :root[data-theme="dark"] .gscreen:not([data-g]) .gs-title .ci g { color: #F2B94B !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .gscreen:not([data-g]) .gs-title .li,
+    :root:not([data-theme="light"]) .gscreen:not([data-g]) .gs-title .ci g { color: #F2B94B !important; }
+  }
+
+  /* 순위표 버튼 — 라이트/다크 공통 버터 골드 #F2B94B + 먹색 #14171D + 하단 엣지 #B87E26 */
+  .gscreen .hub-lb-btn,
+  :root[data-theme="dark"] .gscreen .hub-lb-btn {
+    background: #F2B94B !important;
+    color: #14171D !important;
+    border: 1px solid #F2B94B !important;
+    border-bottom: 4px solid #B87E26 !important;
+    box-shadow: none !important;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .gscreen .hub-lb-btn {
+      background: #F2B94B !important;
+      color: #14171D !important;
+      border: 1px solid #F2B94B !important;
+      border-bottom: 4px solid #B87E26 !important;
+      box-shadow: none !important;
+    }
+  }
+  .gscreen .hub-lb-btn .li,
+  .gscreen .hub-lb-btn .ci g,
+  :root[data-theme="dark"] .gscreen .hub-lb-btn .li,
+  :root[data-theme="dark"] .gscreen .hub-lb-btn .ci g { color: #14171D !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .gscreen .hub-lb-btn .li,
+    :root:not([data-theme="light"]) .gscreen .hub-lb-btn .ci g { color: #14171D !important; }
+  }
+
+  /* 두뇌 나이 배너(내 추정 두뇌 나이 … | 평균 상위 N%) — 라이트: 옅은 인디고 뉴트럴 / 다크: 차콜 + 골드 칩 */
+  .gscreen .hub-bench {
+    background: #EEF2FF !important;
+    color: #1E293B !important;
+    border: 1px solid #C7D2FE !important;
+    box-shadow: none !important;
+  }
+  .gscreen .hub-bench .hb-age { color: #1E293B !important; }
+  .gscreen .hub-bench .ci g { color: #1E293B !important; }
+  .gscreen .hub-bench .hb-pct {
+    background: #FFFFFF !important;
+    color: #1D4ED8 !important;
+    border: 1px solid #C7D2FE !important;
+  }
+  :root[data-theme="dark"] .gscreen .hub-bench {
+    background: #1E2430 !important;
+    color: #F3F5F9 !important;
+    border: 1px solid #3A465E !important;
+    box-shadow: none !important;
+  }
+  :root[data-theme="dark"] .gscreen .hub-bench .hb-age { color: #F3F5F9 !important; }
+  :root[data-theme="dark"] .gscreen .hub-bench .ci g { color: #F3F5F9 !important; }
+  :root[data-theme="dark"] .gscreen .hub-bench .hb-pct {
+    background: #2D374B !important;
+    color: #F2B94B !important;
+    border: 1px solid #F2B94B !important;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .gscreen .hub-bench {
+      background: #1E2430 !important;
+      color: #F3F5F9 !important;
+      border: 1px solid #3A465E !important;
+      box-shadow: none !important;
+    }
+    :root:not([data-theme="light"]) .gscreen .hub-bench .hb-age { color: #F3F5F9 !important; }
+    :root:not([data-theme="light"]) .gscreen .hub-bench .ci g { color: #F3F5F9 !important; }
+    :root:not([data-theme="light"]) .gscreen .hub-bench .hb-pct {
+      background: #2D374B !important;
+      color: #F2B94B !important;
+      border: 1px solid #F2B94B !important;
+    }
+  }
+
+  /* ---------- 3) 순위표 모달 — 갈색 활성 탭·주 버튼·아이콘·내 기록 바 정리 ---------- */
+  .lb-tab.on, .lb-pill.on { background: #F2B94B !important; color: #14171D !important; border-color: #F2B94B !important; box-shadow: none !important; }
+  .lb-nick-save { background: #F2B94B !important; color: #14171D !important; }
+  .lb-btn.primary { background: #F2B94B !important; color: #14171D !important; border-color: transparent !important; box-shadow: none !important; }
+  .lb-myrank .lb-btn.primary { background: #F2B94B !important; color: #14171D !important; }
+  .lb-setup-ico { background: #F2B94B !important; color: #14171D !important; box-shadow: none !important; }
+  .lb-setup-ico .li, .lb-setup-ico .ci g { color: #14171D !important; }
+  .lb-you { background: #F2B94B !important; color: #14171D !important; }
+  .lb-myrank-in { background: #16181F !important; }
+  :root[data-theme="dark"] .lb-myrank-in { background: #262B37 !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .lb-myrank-in { background: #262B37 !important; }
+  }
+
+  /* ---------- 4) 잔여 갈색 강조 칩(다크 가이드 시트) — 버터 골드 + 먹색 ---------- */
+  :root[data-theme="dark"] .gd-introw em { background: #F2B94B !important; color: #14171D !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .gd-introw em { background: #F2B94B !important; color: #14171D !important; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -14047,7 +14287,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v189', 'Pecan v189', 'Pecan v189') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v190', 'Pecan v190', 'Pecan v190') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
