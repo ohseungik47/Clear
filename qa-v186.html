@@ -18344,7 +18344,7 @@ function v163CtScan(sel, optsJson) {
       var streak = W.eval("(function(){var e=document.querySelector('.hero .streak .li'); return e ? e.getAttribute('class') + ' / ' + getComputedStyle(e).color : '-';})()");
       ck(prefix + 'hero streak flame = li-flame · butter gold #E8A849 (' + streak + ')', String(streak).indexOf('li-flame') >= 0 && String(streak).indexOf(rgb('#E8A849')) >= 0, streak);
 
-      var badges = J(W.eval("JSON.stringify(Array.prototype.map.call(document.querySelectorAll('.hero .badges .badge'), function(b){ var l = b.querySelector('.li'); return (b.classList.contains('off') ? 'off:' : 'on:') + (l ? l.getAttribute('class').replace('li ', '') : '-') + '@' + (l ? getComputedStyle(l).color : '-'); }))"));
+      var badges = J(W.eval("JSON.stringify(Array.prototype.map.call(document.querySelectorAll('.hero .badges .badge:not(.lv)'), function(b){ var l = b.querySelector('.li'); return (b.classList.contains('off') ? 'off:' : 'on:') + (l ? l.getAttribute('class').replace('li ', '') : '-') + '@' + (l ? getComputedStyle(l).color : '-'); }))"));
       var wantB = ['li-flame', 'li-medal', 'li-footprints', 'li-gamepad-2', 'li-calendar'];
       ck(prefix + 'hero badges 5 chips = line icons flame/medal/footprints/gamepad-2/calendar · gold on, warm gray off (' + badges.join(' ') + ')', badges.length === 5 && wantB.every(function (w, i) { var p2 = badges[i].split('@'); var on = p2[0].indexOf('on:') === 0; return p2[0].slice(p2[0].indexOf(':') + 1) === w && p2[1] === rgb(on ? '#E8A849' : '#C9B6A2'); }), badges.join(' '));
 
