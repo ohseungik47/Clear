@@ -610,7 +610,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .fs-large .bottombar .tab .tico svg { width: 21px; height: 21px; }
   .bottombar .tab[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--ink); box-shadow: none; font-weight: 700; }
   .bottombar .tab.done::after { top: 1px; right: 10px; font-size: 11px; }
-  body:not([data-view="home"]) header.hero, body:not([data-view="home"]) .tip, body:not([data-view="home"]) .chal, body:not([data-view="home"]) .remind, body:not([data-view="home"]) .week, body:not([data-view="home"]) #homeQuick, body:not([data-view="home"]) #rxCard, body:not([data-view="home"]) #radarCard, body:not([data-view="home"]) #courseCard, body:not([data-view="home"]) #pledgeCard, body:not([data-view="home"]) #homeMore, body:not([data-view="home"]) #goalEntry, body:not([data-view="home"]) footer { display: none; }
+  body:not([data-view="home"]):not([data-view="records"]) header.hero, body:not([data-view="home"]):not([data-view="records"]) .tip, body:not([data-view="home"]):not([data-view="records"]) .chal, body:not([data-view="home"]):not([data-view="records"]) .remind, body:not([data-view="home"]):not([data-view="records"]) .week, body:not([data-view="home"]):not([data-view="records"]) #homeQuick, body:not([data-view="home"]):not([data-view="records"]) #rxCard, body:not([data-view="home"]):not([data-view="records"]) #radarCard, body:not([data-view="home"]):not([data-view="records"]) #courseCard, body:not([data-view="home"]):not([data-view="records"]) #pledgeCard, body:not([data-view="home"]):not([data-view="records"]) #homeMore, body:not([data-view="home"]):not([data-view="records"]) #goalEntry, body:not([data-view="home"]):not([data-view="records"]) footer { display: none; }
   body[data-view="home"] section.today { display: none; }
   .hq { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
   .qc { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 4px 12px; border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-radius: 18px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; box-shadow: 0 10px 30px -18px rgba(0,0,0,.35); }
@@ -679,7 +679,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .rk-care { color: var(--social); }
   .insight { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; padding: 14px 16px; border-radius: 16px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--line) 70%, transparent); font-size: 14.5px; line-height: 1.55; }
   .insight b { font-size: 15.5px; }
-  body:not([data-view="home"]) #insight { display: none; }
+  body:not([data-view="home"]):not([data-view="records"]) #insight { display: none; }
   .menu { margin: 0 0 14px; padding: 14px 16px; border-radius: 16px; background: var(--bg); border: 1px solid var(--line); }
   .menu b { display: block; margin-bottom: 8px; font-size: 16px; }
   .menu p { margin: 6px 0; font-size: 14.5px; line-height: 1.5; }
@@ -689,7 +689,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .tm { width: 100%; margin: 0 0 12px; padding: 14px; border: 1.5px dashed var(--accent); border-radius: 14px; background: transparent; color: var(--accent); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
   .tm.on { background: var(--accent); color: var(--bg); border-style: solid; }
   .bd-btn { width: 100%; margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); font: inherit; font-size: 15.5px; font-weight: 700; cursor: pointer; }
-  body:not([data-view="home"]) .bd-btn { display: none; }
+  body:not([data-view="home"]):not([data-view="records"]) .bd-btn { display: none; }
   .bd { display: flex; align-items: center; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
   .bd.off { opacity: .42; }
   .bd i { font-style: normal; font-size: 28px; }
@@ -7317,6 +7317,181 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .cbar i { background: #F2B94B !important; }
   }
+
+  /* ==========================================================================
+     v191 · B안 큰 버튼 리모컨형 홈 + 하단 4탭 (홈·게임·운동·내기록)
+     50~70대 초고대비 · 단색 솔리드 · 그라디언트 0 · 글로우 0
+     ========================================================================== */
+  /* 0) 상단 헤더 — 피칸 · 두뇌 건강 + [글자 크게] */
+  .v191-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; }
+  .v191-brand { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; }
+  .v191-logo { display: block; width: clamp(28px, 8.5vw, 36px); height: clamp(28px, 8.5vw, 36px); border-radius: 10px; flex: none; }
+  .v191-brand-t { font-size: clamp(17px, 5.4vw, 23px); font-weight: 800; letter-spacing: -.03em; line-height: 1.14; color: #111318; word-break: keep-all; }
+  .v191-fsbtn { flex: none; min-height: 48px; padding: 0 clamp(10px, 3vw, 16px); border-radius: 999px; border: 2px solid #111318; background: #FFFFFF; color: #111318; font: inherit; font-size: clamp(13px, 3.9vw, 16px); font-weight: 800; line-height: 1.1; letter-spacing: -.02em; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+  .v191-fsbtn[aria-pressed="true"] { background: #111318; color: #FFFFFF; }
+  .v191-fsbtn:active { transform: translateY(2px); }
+
+  /* 1) 날짜 줄 — 오늘 날짜 + 테마 + 설정 (글자 크기는 위 큰 토글로 이동) */
+  #fsBtn { display: none !important; }
+  .daynav .top-tools .v191-setbtn .li { width: 22px; height: 22px; }
+
+  /* 2) 홈 — B안 리모컨형 */
+  .v191-home { display: none; max-width: 560px; margin: 0 auto; }
+  body[data-view="home"] .v191-home { display: block; }
+  .v191-streak { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; margin: 0 0 14px; padding: 10px 14px; border-radius: 16px; background: #E8F5EE; border: 2px solid #1B6B46; color: #145235; font-size: 18px; font-weight: 800; letter-spacing: -.02em; line-height: 1.3; text-align: center; }
+  .v191-streak .li { width: 22px; height: 22px; flex: none; color: #145235; }
+  .v191-streak span { word-break: keep-all; }
+  .v191-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .v191-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; width: 100%; min-width: 0; min-height: 176px; margin: 0; padding: 14px 14px 16px; border: 0; border-radius: 22px; color: #FFFFFF; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .v191-tile:active { transform: translateY(3px); }
+  .v191-tile:focus-visible { outline: 3px solid #111318; outline-offset: 3px; }
+  .v191-pill { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 4px 13px; border-radius: 999px; background: #FFFFFF; font-size: 15px; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; white-space: nowrap; }
+  .v191-tile-main { display: block; margin-top: auto; font-size: 26px; font-weight: 800; line-height: 1.12; letter-spacing: -.03em; color: #FFFFFF; word-break: keep-all; }
+  .v191-tile-sub { display: block; margin-top: 4px; font-size: 15px; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; color: #FFFFFF; word-break: keep-all; }
+  .v191-t-game { background: #1D5FD6; border-bottom: 6px solid #13429A; }
+  .v191-t-game .v191-pill { color: #1D5FD6; }
+  .v191-t-exercise { background: #1B6B46; border-bottom: 6px solid #11472E; }
+  .v191-t-exercise .v191-pill { color: #1B6B46; }
+  .v191-t-dh { background: #BE4E0F; border-bottom: 6px solid #8C360A; }
+  .v191-t-dh .v191-pill { color: #BE4E0F; }
+  .v191-t-sc { background: #6A3EC8; border-bottom: 6px solid #4A2892; }
+  .v191-t-sc .v191-pill { color: #6A3EC8; }
+  .v191-wide { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 66px; margin: 14px 0 0; padding: 12px 18px; border: 2px solid #C98A1A; border-bottom-width: 4px; border-radius: 18px; background: #FFF7E6; color: #111318; font: inherit; font-size: 18px; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .v191-wide:active { transform: translateY(2px); }
+  .v191-wide-main { word-break: keep-all; }
+  .v191-wide-go { flex: none; font-size: 22px; font-weight: 800; line-height: 1; color: #111318; }
+
+  /* 3) 하단 4탭 (홈 · 게임 · 운동 · 내기록) */
+  .tabs.bottombar { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 4px; padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .bottombar .tab[data-tab="all"], .bottombar .tab[data-tab="diet"], .bottombar .tab[data-tab="social"], .bottombar .tab[data-tab="cognitive"], .bottombar .tab[data-tab="health"] { display: none !important; }
+  .bottombar .tab[data-tab="home"] { order: 1; }
+  .bottombar .tab[data-tab="games"] { order: 2; }
+  .bottombar .tab[data-tab="exercise"] { order: 3; }
+  .bottombar .tab[data-tab="records"] { order: 4; }
+  .bottombar .tab { min-height: 58px; padding: 7px 0 6px; gap: 4px; border-radius: 16px; color: #333A48; background: transparent; box-shadow: none; }
+  .bottombar .tab .tico svg { width: 24px; height: 24px; }
+  .bottombar .tab span:last-child { font-size: 14px; font-weight: 700; letter-spacing: -.02em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bottombar .tab[aria-pressed="true"] { background: #1D5FD6 !important; color: #FFFFFF !important; font-weight: 800; box-shadow: none !important; }
+  .bottombar .tab[aria-pressed="true"] .tico { color: #FFFFFF !important; }
+  .bottombar .tab[aria-pressed="true"]::before { display: none; }
+  .bottombar .tab[aria-pressed="true"].done::after { color: #1D5FD6; background: #FFFFFF; }
+  html.fs-large .bottombar .tab span:last-child { font-size: 12.5px; letter-spacing: -.02em; }
+  html[lang="es"] .bottombar .tab span:last-child, html[lang="pt"] .bottombar .tab span:last-child, html[lang="pt-BR"] .bottombar .tab span:last-child, html[lang="fr"] .bottombar .tab span:last-child, html[lang="de"] .bottombar .tab span:last-child, html[lang="ru"] .bottombar .tab span:last-child, html[lang="hi"] .bottombar .tab span:last-child { font-size: 12.5px; letter-spacing: -.02em; }
+  html.fs-large[lang="es"] .bottombar .tab span:last-child, html.fs-large[lang="pt"] .bottombar .tab span:last-child, html.fs-large[lang="pt-BR"] .bottombar .tab span:last-child, html.fs-large[lang="fr"] .bottombar .tab span:last-child, html.fs-large[lang="de"] .bottombar .tab span:last-child, html.fs-large[lang="ru"] .bottombar .tab span:last-child, html.fs-large[lang="hi"] .bottombar .tab span:last-child { font-size: 12px; letter-spacing: -.02em; }
+
+  /* 4) 영역 통합 화면 상단바 (← 홈/내기록 + 영역 전환 탭) */
+  .v191-pairbar { display: none; align-items: center; gap: 8px; max-width: 560px; margin: 0 auto 10px; }
+  body[data-view="diet"] .v191-pairbar, body[data-view="health"] .v191-pairbar, body[data-view="social"] .v191-pairbar, body[data-view="cognitive"] .v191-pairbar { display: flex; }
+  .v191-back { flex: none; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 2px solid #111318; background: #FFFFFF; color: #111318; font: inherit; font-size: 16px; font-weight: 800; letter-spacing: -.02em; cursor: pointer; white-space: nowrap; }
+  .v191-back:active { transform: translateY(2px); }
+  .v191-seg { flex: 1 1 auto; min-width: 0; display: flex; gap: 6px; padding: 4px; border-radius: 16px; background: #FFFFFF; border: 2px solid #111318; }
+  .v191-seg-btn { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 0 8px; border: 0; border-radius: 12px; background: transparent; color: #111318; font: inherit; font-size: 16px; font-weight: 800; letter-spacing: -.02em; cursor: pointer; white-space: nowrap; }
+  .v191-seg-btn[aria-pressed="true"] { background: #111318; color: #FFFFFF; }
+  .v191-seg-btn[data-seg="diet"], .v191-seg-btn[data-seg="health"] { display: none; }
+  body[data-view="diet"] .v191-seg-btn[data-seg="diet"], body[data-view="diet"] .v191-seg-btn[data-seg="health"],
+  body[data-view="health"] .v191-seg-btn[data-seg="diet"], body[data-view="health"] .v191-seg-btn[data-seg="health"] { display: block; }
+  body[data-view="social"] .v191-seg-btn[data-seg="social"], body[data-view="social"] .v191-seg-btn[data-seg="cognitive"],
+  body[data-view="cognitive"] .v191-seg-btn[data-seg="social"], body[data-view="cognitive"] .v191-seg-btn[data-seg="cognitive"] { display: block; }
+
+  /* 5) 내기록 탭 */
+  .v191-records { display: none; max-width: 560px; margin: 0 auto 4px; }
+  body[data-view="records"] .v191-records { display: block; }
+  .v191-h3 { margin: 16px 0 8px; font-size: 17px; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; color: #111318; }
+  .v191-rec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .v191-rec, .v191-tool { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; width: 100%; min-width: 0; min-height: 78px; padding: 12px 14px; border-radius: 18px; border: 2px solid #DFE3EC; border-bottom-width: 4px; background: #FFFFFF; color: #111318; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .v191-tool { min-height: 64px; }
+  .v191-rec:active, .v191-tool:active { transform: translateY(2px); }
+  .v191-rec-top { display: flex; align-items: center; gap: 8px; font-size: 19px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
+  .v191-rec .li, .v191-tool .li { width: 22px; height: 22px; flex: none; }
+  .v191-rec small { font-size: 14.5px; font-weight: 700; color: #4E5566; }
+  .v191-rec[data-go="diet"] { border-color: #BE4E0F; }
+  .v191-rec[data-go="diet"] .li, .v191-rec[data-go="diet"] small { color: #BE4E0F; }
+  .v191-rec[data-go="health"] { border-color: #B42318; }
+  .v191-rec[data-go="health"] .li, .v191-rec[data-go="health"] small { color: #B42318; }
+  .v191-rec[data-go="social"] { border-color: #1D5FD6; }
+  .v191-rec[data-go="social"] .li, .v191-rec[data-go="social"] small { color: #1D5FD6; }
+  .v191-rec[data-go="cognitive"] { border-color: #6A3EC8; }
+  .v191-rec[data-go="cognitive"] .li, .v191-rec[data-go="cognitive"] small { color: #6A3EC8; }
+  .v191-tool .rec-top, .v191-tool .v191-rec-top { font-size: 17px; }
+
+  /* 6) 홈에서는 B안 리모컨만 — 옛 히어로·퀵타일·홈 카드는 숨김 */
+  header.hero, #homeQuick { display: none !important; }
+  body[data-view="home"] #rxCard, body[data-view="home"] #radarCard, body[data-view="home"] #courseCard, body[data-view="home"] #pledgeCard, body[data-view="home"] #homeMore, body[data-view="home"] #goalEntry, body[data-view="home"] footer, body[data-view="home"] #insight, body[data-view="home"] .bd-btn { display: none !important; }
+  /* 내기록: 옛 홈 카드(주간 요약·배지·처방 등)가 이어짐 */
+  body[data-view="records"] #rxCard { margin-top: 16px; }
+
+  /* 7) 다크 모드 — 동일한 선명한 타일 색 + 딥 차콜(#0F1115) 바탕 */
+  :root[data-theme="dark"] .v191-brand-t { color: #F5F7FA; }
+  :root[data-theme="dark"] .v191-fsbtn { background: #191D24; color: #F5F7FA; border-color: #F5F7FA; }
+  :root[data-theme="dark"] .v191-fsbtn[aria-pressed="true"] { background: #F5F7FA; color: #111318; }
+  :root[data-theme="dark"] .v191-streak { background: #14261E; border-color: #34D399; color: #D1FAE5; }
+  :root[data-theme="dark"] .v191-streak .li { color: #D1FAE5; }
+  :root[data-theme="dark"] .v191-wide { background: #1E2430; border-color: #F2B94B; color: #F5F7FA; }
+  :root[data-theme="dark"] .v191-wide .v191-wide-go { color: #F5F7FA; }
+  :root[data-theme="dark"] .bottombar .tab { color: #CBD2E0; }
+  :root[data-theme="dark"] .bottombar .tab[aria-pressed="true"] { background: #2563EB !important; color: #FFFFFF !important; }
+  :root[data-theme="dark"] .bottombar .tab[aria-pressed="true"].done::after { color: #2563EB; background: #FFFFFF; }
+  :root[data-theme="dark"] .v191-back { background: #191D24; color: #F5F7FA; border-color: #F5F7FA; }
+  :root[data-theme="dark"] .v191-seg { background: #191D24; border-color: #F5F7FA; }
+  :root[data-theme="dark"] .v191-seg-btn { color: #F5F7FA; }
+  :root[data-theme="dark"] .v191-seg-btn[aria-pressed="true"] { background: #F5F7FA; color: #111318; }
+  :root[data-theme="dark"] .v191-h3 { color: #F5F7FA; }
+  :root[data-theme="dark"] .v191-rec, :root[data-theme="dark"] .v191-tool { background: #191D24; border-color: #2D3340; color: #F5F7FA; }
+  :root[data-theme="dark"] .v191-rec small { color: #CBD2E0; }
+  :root[data-theme="dark"] .v191-rec[data-go="diet"] .li { color: #FDBA74; }
+  :root[data-theme="dark"] .v191-rec[data-go="health"] .li { color: #FCA5A5; }
+  :root[data-theme="dark"] .v191-rec[data-go="social"] .li { color: #93C5FD; }
+  :root[data-theme="dark"] .v191-rec[data-go="cognitive"] .li { color: #C4B5FD; }
+
+  /* 7b) OS 자동 다크(설정 없음) 미러 */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .v191-brand-t { color: #F5F7FA; }
+    :root:not([data-theme="light"]) .v191-fsbtn { background: #191D24; color: #F5F7FA; border-color: #F5F7FA; }
+    :root:not([data-theme="light"]) .v191-fsbtn[aria-pressed="true"] { background: #F5F7FA; color: #111318; }
+    :root:not([data-theme="light"]) .v191-streak { background: #14261E; border-color: #34D399; color: #D1FAE5; }
+    :root:not([data-theme="light"]) .v191-streak .li { color: #D1FAE5; }
+    :root:not([data-theme="light"]) .v191-wide { background: #1E2430; border-color: #F2B94B; color: #F5F7FA; }
+    :root:not([data-theme="light"]) .v191-wide .v191-wide-go { color: #F5F7FA; }
+    :root:not([data-theme="light"]) .bottombar .tab { color: #CBD2E0; }
+    :root:not([data-theme="light"]) .bottombar .tab[aria-pressed="true"] { background: #2563EB !important; color: #FFFFFF !important; }
+    :root:not([data-theme="light"]) .bottombar .tab[aria-pressed="true"].done::after { color: #2563EB; background: #FFFFFF; }
+    :root:not([data-theme="light"]) .v191-back { background: #191D24; color: #F5F7FA; border-color: #F5F7FA; }
+    :root:not([data-theme="light"]) .v191-seg { background: #191D24; border-color: #F5F7FA; }
+    :root:not([data-theme="light"]) .v191-seg-btn { color: #F5F7FA; }
+    :root:not([data-theme="light"]) .v191-seg-btn[aria-pressed="true"] { background: #F5F7FA; color: #111318; }
+    :root:not([data-theme="light"]) .v191-h3 { color: #F5F7FA; }
+    :root:not([data-theme="light"]) .v191-rec, :root:not([data-theme="light"]) .v191-tool { background: #191D24; border-color: #2D3340; color: #F5F7FA; }
+    :root:not([data-theme="light"]) .v191-rec small { color: #CBD2E0; }
+    :root:not([data-theme="light"]) .v191-rec[data-go="diet"] .li { color: #FDBA74; }
+    :root:not([data-theme="light"]) .v191-rec[data-go="health"] .li { color: #FCA5A5; }
+    :root:not([data-theme="light"]) .v191-rec[data-go="social"] .li { color: #93C5FD; }
+    :root:not([data-theme="light"]) .v191-rec[data-go="cognitive"] .li { color: #C4B5FD; }
+  }
+
+  /* 8) 좁은 화면·낮은 화면 — 4개 버튼·4탭이 한 화면에 들어오게 */
+  @media (max-height: 700px) {
+    .v191-streak { min-height: 46px; margin-bottom: 10px; padding: 8px 12px; font-size: 16.5px; }
+    .v191-grid { gap: 12px; }
+    .v191-tile { min-height: 148px; padding: 12px 12px 14px; }
+    .v191-tile-main { font-size: 23px; }
+    .v191-wide { min-height: 58px; margin-top: 12px; font-size: 17px; }
+  }
+  @media (max-height: 600px) {
+    .v191-tile { min-height: 126px; padding: 10px 12px 12px; }
+    .v191-tile-main { font-size: 21px; }
+    .v191-tile-sub { font-size: 14px; }
+  }
+  @media (max-width: 400px) {
+    .v191-top { gap: 6px; }
+    .v191-seg-btn { font-size: 15px; padding: 0 4px; }
+    .v191-back { padding: 0 10px; font-size: 15px; }
+  }
+
+  /* 9) 태블릿·데스크톱 — 홈은 B안 리모컨을 가운데 한 줄로 */
+  @media (min-width: 760px) {
+    body[data-view="home"] .wrap { display: block; }
+    .v191-top, .v191-home, .v191-pairbar, .v191-records { max-width: 560px; margin-left: auto; margin-right: auto; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -7341,7 +7516,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '167';};
+    window.__i18nV=function(x){return '168';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -9193,8 +9368,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     document.getElementById('socialToggle').checked = entry.social;
     document.querySelectorAll('input[data-f]').forEach(cb => { cb.checked = (entry[cb.dataset.f] || []).includes(cb.value); });
     renderTabChrome(entry); // v117: 하단 탭 완료 표시·탭별 개수 배지는 어느 탭에서나 갱신
+    try { v191RenderHome(); } catch (e) {}
     // v117: 숨겨진 홈의 히어로(링·배지·주간 통계·도전)는 건너뛰고, 홈으로 돌아올 때 showCat이 한 번에 그려요.
-    if (catVisible('home')) { renderHero(); _heroDirty = false; } else _heroDirty = true;
+    if (catVisible('home')) { renderHero(); _heroDirty = false; } else if (document.body.dataset.view === 'records') { try { renderHero(); _heroDirty = false; } catch (e) {} } else _heroDirty = true;
     if (catVisible('health')) { renderMore(); renderMood(); renderCheckups(); }
     setStyle(document.getElementById('gameCompleteMsg'), 'display', entry.cognitive.includes('puzzle') ? 'inline' : 'none');
 
@@ -13265,7 +13441,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     document.getElementById('gameScreen').classList.remove('open');
     document.body.style.overflow = '';
     const curTab = document.body.dataset.view || 'home';
-    document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === curTab ? 'true' : 'false'));
+    const _cgTab = (['diet', 'health', 'social', 'cognitive'].indexOf(curTab) >= 0) ? (_v191Return || 'home') : curTab;
+    document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === _cgTab ? 'true' : 'false'));
   }
   // v147: PWA 단축키·딥링크(#games · #braincheck · #exercise · #diet …) — 첫 로드와 앱이 이미 열린 뒤의 해시 변경(hashchange)을 모두 처리해요.
   //       처리한 해시는 주소에서 지워(history.replaceState) 같은 단축키를 다시 눌러도 동작하고, 게임을 닫은 뒤 새로고침해도 그 화면이 남지 않아요.
@@ -14297,7 +14474,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v190', 'Pecan v190', 'Pecan v190') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v191', 'Pecan v191', 'Pecan v191') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
@@ -14617,6 +14794,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       fb.setAttribute('aria-label', lbl); fb.title = lbl;
     }
     document.querySelectorAll('[data-fs-btn]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.fsBtn === 'large') === (fsIdx === 1))));
+    try { if (typeof v191SyncFs === 'function') v191SyncFs(); } catch (e) {}
   }
   function applyFs() {
     document.body.style.zoom = easyMode ? (fsIdx === 1 ? 1.16 : 1.07) : FS[fsIdx];
@@ -17112,6 +17290,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (c === 'home' || c === 'all') { renderWeekGrid(); renderHomeFinger(); if (c === 'home' && _heroDirty) { _heroDirty = false; renderHero(); } }
     } catch (er) {}
     try { localStorage.setItem('mindgarden_tab', c); } catch (e) {}
+    try { v191OnShow(c); } catch (e) {}
     if (['home', 'exercise', 'diet', 'social', 'cognitive', 'health'].indexOf(c) >= 0) trackEvent('tab_view', { target: c });
   }
 
@@ -18524,6 +18703,193 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       try { sw.ready.then((reg) => cacheLocale(reg && reg.active)).catch(() => {}); } catch (e) {}
     });
   }
+  // =====================================================================
+  //  v191 · B안 큰 버튼 리모컨형 홈 + 하단 4탭 (홈 · 게임 · 운동 · 내기록)
+  //   · 식단·건강 / 사회·인지 통합 화면: 상단 [← 홈] + 영역 전환 탭(식단|건강 · 사회|인지)
+  //   · 기존 기능·저장 키 100% 유지 — 새 기능(호흡·점검 등) 없음
+  // =====================================================================
+  let _v191Return = 'home';
+  const V191_PAIR = ['diet', 'health', 'social', 'cognitive'];
+  const V191_SHORT_LANG = { es: 1, pt: 1, fr: 1, de: 1, ru: 1 };
+
+  function v191TabRecordsLabel() {
+    const b = document.querySelector('.bottombar .tab[data-tab="records"]');
+    if (!b) return;
+    const s = b.querySelector('span:last-child');
+    if (!s) return;
+    let narrow = false;
+    try { narrow = !!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches); } catch (e) {}
+    s.textContent = (narrow && V191_SHORT_LANG[lang]) ? L('하단 탭 내기록', 'Records', '记录') : L('내기록', 'Records', '我的记录');
+  }
+
+  function v191SyncFs() {
+    const b = document.getElementById('v191FsBtn');
+    if (!b) return;
+    const on = (typeof fsIdx !== 'undefined') && fsIdx === 1;
+    b.textContent = on ? L('보통 글자', 'Normal Text', '标准字体') : L('글자 크게', 'Larger Text', '大字体');
+    b.setAttribute('aria-pressed', String(on));
+    const lbl = on ? L('글자 크기: 크게 (누르면 보통)', 'Text size: Large (tap for Normal)', '字体大小：大字（点击切换标准）') : L('글자 크기: 보통 (누르면 크게)', 'Text size: Normal (tap for Large)', '字体大小：标准（点击切换大字）');
+    b.setAttribute('aria-label', lbl); b.title = lbl;
+  }
+
+  function v191GoTab(t) {
+    if (t === 'home' || t === 'records') _v191Return = t;
+    showCat(t);
+  }
+  function v191Open(sub, parent) {
+    if (parent === 'home' || parent === 'records') _v191Return = parent;
+    showCat(sub);
+  }
+  function v191Seg(sub) { showCat(sub); }
+  function v191Back() { showCat(_v191Return === 'records' ? 'records' : 'home'); }
+  function v191ScrollTo(id) {
+    const el = document.getElementById(id || '');
+    if (!el) return;
+    try { el.scrollIntoView({ behavior: (typeof reduceMotion === 'function' && reduceMotion()) ? 'auto' : 'smooth', block: 'start' }); }
+    catch (e) { try { el.scrollIntoView(); } catch (e2) {} }
+  }
+
+  function v191RenderHome() {
+    if (!document.getElementById('v191Home')) return;
+    const e = getEntry(todayKey());
+    const streak = computeStreak();
+    const streakTxt = streak > 0
+      ? L(streak + '일 연속으로 챙기고 계세요!', streak + '-day streak — keep it going!', '已连续坚持 ' + streak + ' 天，继续保持！')
+      : L('오늘부터 첫 기록을 시작해 보세요!', 'Start your first record today!', '从今天开始记录吧！');
+    setText(document.getElementById('v191StreakTxt'), streakTxt);
+    setText(document.getElementById('v191RecStreakTxt'), streakTxt);
+    const DONE = L('완료', 'Done', '完成');
+    // 1) 두뇌 게임 — 12종 / 완료
+    const gDone = (e.games || []).length > 0 || (e.cognitive || []).indexOf('puzzle') >= 0;
+    setText(document.getElementById('v191PillGame'), gDone ? DONE : L('12종', '12 games', '12种'));
+    // 2) 쉬운 운동 — 완료 / N분 (하루 권장 = 주간 목표의 1/5)
+    const exDay = Math.max(10, Math.round(goals.aerobic / 5));
+    const ex = e.exercise || 0;
+    setText(document.getElementById('v191PillExercise'), ex > 0 ? DONE : L(exDay + '분', exDay + ' min', exDay + '分钟'));
+    // 3) 식단·건강 — 완료 / N개 남음
+    const dLeft = Math.max(0, goals.diet - (e.diet || []).length) + Math.max(0, goals.health - (e.health || []).length);
+    setText(document.getElementById('v191PillDH'), dLeft === 0 ? DONE : L(dLeft + '개 남음', dLeft + ' left', '剩 ' + dLeft + ' 项'));
+    // 4) 사회·인지 — 완료 / N개 남음
+    const sLeft = (e.social ? 0 : 1) + Math.max(0, goals.cognitive - (e.cognitive || []).length);
+    setText(document.getElementById('v191PillSC'), sLeft === 0 ? DONE : L(sLeft + '개 남음', sLeft + ' left', '剩 ' + sLeft + ' 项'));
+    // 내기록 — 오늘 체크 현황
+    if (document.getElementById('v191Records')) {
+      setText(document.getElementById('v191RecDietN'), (e.diet || []).length + '/' + goals.diet);
+      setText(document.getElementById('v191RecHealthN'), (e.health || []).length + '/' + goals.health);
+      setText(document.getElementById('v191RecSocialN'), (e.social ? 1 : 0) + '/1');
+      setText(document.getElementById('v191RecCogN'), (e.cognitive || []).length + '/' + goals.cognitive);
+    }
+  }
+
+  function v191OnShow(c) {
+    if (!document.getElementById('v191Home')) return;
+    const isPair = V191_PAIR.indexOf(c) >= 0;
+    if (isPair) {
+      const parent = (_v191Return === 'records') ? 'records' : 'home';
+      document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === parent ? 'true' : 'false'));
+    } else if (c === 'home' || c === 'records' || c === 'exercise') {
+      _v191Return = c;
+    }
+    document.querySelectorAll('.v191-seg-btn').forEach(b => b.setAttribute('aria-pressed', b.dataset.seg === c ? 'true' : 'false'));
+    const bk = document.getElementById('v191BackBtn');
+    if (bk) bk.textContent = (_v191Return === 'records') ? L('← 내기록', '← Records', '← 我的记录') : L('← 홈', '← Home', '← 首页');
+    if (c === 'records') {
+      try { renderWeekGrid(); renderHomeFinger(); renderHero(); _heroDirty = false; } catch (e) {}
+    }
+    try { v191RenderHome(); } catch (e2) {}
+  }
+
+  function v191Init() {
+    const wrap = document.querySelector('.wrap');
+    if (!wrap || document.getElementById('v191Home')) return;
+    const daynav = wrap.querySelector('.daynav');
+    if (!daynav) return;
+    // 1) 상단 헤더 — 피칸 · 두뇌 건강 + [글자 크게]
+    const top = document.createElement('div');
+    top.className = 'v191-top'; top.id = 'v191Top';
+    top.innerHTML = '<div class="v191-brand"><img class="v191-logo" src="./icon-64.png" alt="" width="36" height="36" decoding="async"><span class="v191-brand-t">' + L('피칸 · 두뇌 건강', 'Pecan · Brain Health', 'Pecan · 脑健康') + '</span></div>' +
+      '<button type="button" class="v191-fsbtn" id="v191FsBtn" aria-pressed="false" onclick="toggleFs()">' + L('글자 크게', 'Larger Text', '大字体') + '</button>';
+    wrap.insertBefore(top, wrap.firstChild);
+    // 2) 날짜 줄 오른쪽에 설정 버튼 추가 (글자 크기 도구 버튼 #fsBtn 은 숨김)
+    const tools = daynav.querySelector('.top-tools');
+    if (tools && !document.getElementById('v191SetBtn')) {
+      const sb = document.createElement('button');
+      sb.type = 'button'; sb.id = 'v191SetBtn'; sb.className = 'tool-btn v191-setbtn';
+      sb.setAttribute('onclick', 'openSettings()');
+      const sl = L('설정', 'Settings', '设置');
+      sb.setAttribute('aria-label', sl); sb.title = sl;
+      sb.innerHTML = liIcon('settings');
+      tools.appendChild(sb);
+    }
+    // 3) 홈 — B안 리모컨 (연속 기록 배너 + 2×2 큰 버튼 + 하단 와이드 버튼)
+    const home = document.createElement('section');
+    home.id = 'v191Home'; home.className = 'v191-home';
+    home.setAttribute('aria-label', L('홈', 'Home', '首页'));
+    home.innerHTML =
+      '<div class="v191-streak" id="v191Streak" role="status" aria-live="polite">' + liIcon('flame') + '<span id="v191StreakTxt"></span></div>' +
+      '<div class="v191-grid">' +
+        '<button type="button" class="v191-tile v191-t-game" id="v191GoGame" onclick="openGames()"><span class="v191-pill" id="v191PillGame">' + L('12종', '12 games', '12种') + '</span><span class="v191-tile-main">' + L('두뇌 게임', 'Brain Games', '脑力游戏') + '</span><span class="v191-tile-sub">' + L('재미있게 1분', 'Fun in 1 minute', '趣味1分钟') + '</span></button>' +
+        '<button type="button" class="v191-tile v191-t-exercise" id="v191GoExercise" onclick="v191GoTab(\'exercise\')"><span class="v191-pill" id="v191PillExercise"></span><span class="v191-tile-main">' + L('쉬운 운동', 'Easy Exercise', '轻松运动') + '</span><span class="v191-tile-sub">' + L('집에서 5분', '5 min at home', '在家5分钟') + '</span></button>' +
+        '<button type="button" class="v191-tile v191-t-dh" id="v191GoDH" onclick="v191Open(\'diet\',\'home\')"><span class="v191-pill" id="v191PillDH"></span><span class="v191-tile-main">' + L('식단·건강', 'Diet & Health', '饮食·健康') + '</span><span class="v191-tile-sub">' + L('오늘 체크', 'Check today', '今日打卡') + '</span></button>' +
+        '<button type="button" class="v191-tile v191-t-sc" id="v191GoSC" onclick="v191Open(\'social\',\'home\')"><span class="v191-pill" id="v191PillSC"></span><span class="v191-tile-main">' + L('사회·인지', 'Social & Mind', '社交·认知') + '</span><span class="v191-tile-sub">' + L('대화 · 두뇌 활동', 'Talk · Brain activity', '交流 · 脑力活动') + '</span></button>' +
+      '</div>' +
+      '<button type="button" class="v191-wide" id="v191WideReport" onclick="v191GoTab(\'records\')"><span class="v191-wide-main">' + L('내 기록 · 리포트 보기', 'My Records · Report', '我的记录 · 查看报告') + '</span><span class="v191-wide-go" aria-hidden="true">›</span></button>';
+    daynav.parentNode.insertBefore(home, daynav.nextSibling);
+    // 4) 영역 통합 화면 상단바 — [← 홈] + 영역 전환 탭
+    const bar = document.createElement('div');
+    bar.id = 'v191PairBar'; bar.className = 'v191-pairbar';
+    bar.innerHTML = '<button type="button" class="v191-back" id="v191BackBtn" onclick="v191Back()">' + L('← 홈', '← Home', '← 首页') + '</button>' +
+      '<div class="v191-seg" role="group" aria-label="' + L('영역 선택', 'Choose area', '选择类别') + '">' +
+      '<button type="button" class="v191-seg-btn" data-seg="diet" aria-pressed="false" onclick="v191Seg(\'diet\')">' + L('식단', 'Diet', '饮食') + '</button>' +
+      '<button type="button" class="v191-seg-btn" data-seg="health" aria-pressed="false" onclick="v191Seg(\'health\')">' + L('건강', 'Health', '健康') + '</button>' +
+      '<button type="button" class="v191-seg-btn" data-seg="social" aria-pressed="false" onclick="v191Seg(\'social\')">' + L('사회', 'Social', '社交') + '</button>' +
+      '<button type="button" class="v191-seg-btn" data-seg="cognitive" aria-pressed="false" onclick="v191Seg(\'cognitive\')">' + L('인지', 'Mind', '认知') + '</button>' +
+      '</div>';
+    home.parentNode.insertBefore(bar, home.nextSibling);
+    // 5) 내기록 — 오늘 체크 현황 4버튼 + 주간 리포트/달력/연속 기록/설정
+    const rec = document.createElement('section');
+    rec.id = 'v191Records'; rec.className = 'v191-records';
+    rec.setAttribute('aria-label', L('내기록', 'Records', '我的记录'));
+    rec.innerHTML =
+      '<div class="v191-streak" id="v191RecStreak">' + liIcon('flame') + '<span id="v191RecStreakTxt"></span></div>' +
+      '<h2 class="v191-h3">' + L('오늘 체크', 'Check today', '今日打卡') + '</h2>' +
+      '<div class="v191-rec-grid">' +
+        '<button type="button" class="v191-rec" data-go="diet" onclick="v191Open(\'diet\',\'records\')"><span class="v191-rec-top">' + liIcon('leaf') + L('식단', 'Diet', '饮食') + '</span><small id="v191RecDietN">0/5</small></button>' +
+        '<button type="button" class="v191-rec" data-go="health" onclick="v191Open(\'health\',\'records\')"><span class="v191-rec-top">' + liIcon('heart') + L('건강', 'Health', '健康') + '</span><small id="v191RecHealthN">0/4</small></button>' +
+        '<button type="button" class="v191-rec" data-go="social" onclick="v191Open(\'social\',\'records\')"><span class="v191-rec-top">' + liIcon('users') + L('사회', 'Social', '社交') + '</span><small id="v191RecSocialN">0/1</small></button>' +
+        '<button type="button" class="v191-rec" data-go="cognitive" onclick="v191Open(\'cognitive\',\'records\')"><span class="v191-rec-top">' + liIcon('brain') + L('인지', 'Mind', '认知') + '</span><small id="v191RecCogN">0/2</small></button>' +
+      '</div>' +
+      '<h2 class="v191-h3">' + L('한눈에 보기', 'At a glance', '一览') + '</h2>' +
+      '<div class="v191-rec-grid">' +
+        '<button type="button" class="v191-tool" id="v191ToolWeek" onclick="v191ScrollTo(\'weekCard\')"><span class="v191-rec-top">' + liIcon('chart-column') + L('주간 리포트', 'Weekly Report', '周报') + '</span></button>' +
+        '<button type="button" class="v191-tool" id="v191ToolMonth" onclick="openMonth()"><span class="v191-rec-top">' + liIcon('calendar') + L('달력', 'Calendar', '日历') + '</span></button>' +
+        '<button type="button" class="v191-tool" id="v191ToolStreak" onclick="v191ScrollTo(\'v191RecStreak\')"><span class="v191-rec-top">' + liIcon('flame') + L('연속 기록', 'Streak', '连续记录') + '</span></button>' +
+        '<button type="button" class="v191-tool" id="v191ToolSettings" onclick="openSettings()"><span class="v191-rec-top">' + liIcon('settings') + L('설정', 'Settings', '设置') + '</span></button>' +
+      '</div>';
+    bar.parentNode.insertBefore(rec, bar.nextSibling);
+    // 6) 하단 탭에 내기록 추가 (홈 · 게임 · 운동 · 내기록 4개만 표시)
+    const nav = document.querySelector('.tabs.bottombar');
+    if (nav && !nav.querySelector('.tab[data-tab="records"]')) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tab'; b.dataset.tab = 'records'; b.setAttribute('aria-pressed', 'false');
+      b.setAttribute('onclick', "showCat('records')");
+      b.innerHTML = '<span class="tico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8"/><path d="M9 3h6a1 1 0 0 1 1 1v1H8V4a1 1 0 0 1 1-1z"/><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 11h6M9 15h4"/></svg></span><span>' + L('내기록', 'Records', '我的记录') + '</span>';
+      nav.appendChild(b);
+    }
+    v191TabRecordsLabel();
+    try {
+      if (window.matchMedia) {
+        const mq = window.matchMedia('(max-width: 640px)');
+        const onMq = () => { try { v191TabRecordsLabel(); } catch (e) {} };
+        if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq);
+      }
+    } catch (e) {}
+    try { v191SyncFs(); } catch (e) {}
+    try { v191OnShow(document.body.dataset.view || 'home'); } catch (e) {}
+    try { v191RenderHome(); } catch (e) {}
+  }
+  try { v191Init(); } catch (e) {}
+
 </script>
 </body>
 </html>
