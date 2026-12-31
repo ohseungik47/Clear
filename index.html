@@ -6629,6 +6629,33 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   :root[data-theme="dark"] .gscreen[data-g="trail"], :root[data-theme="dark"] .hub-card[data-g="trail"], :root[data-theme="dark"] .hub-spot[data-g="trail"] { --g-acc-text: #DC779B; --g-acc-soft: #382434; }
   :root[data-theme="dark"] .gscreen[data-g="nback"], :root[data-theme="dark"] .hub-card[data-g="nback"], :root[data-theme="dark"] .hub-spot[data-g="nback"] { --g-acc-text: #BD7ED0; --g-acc-soft: #302440; }
   :root[data-theme="dark"] .gscreen[data-g="pattern"], :root[data-theme="dark"] .hub-card[data-g="pattern"], :root[data-theme="dark"] .hub-spot[data-g="pattern"] { --g-acc-text: #65A482; --g-acc-soft: #1D2F2F; }
+  /* dark: 게임 고유색 유지 (다크 .gscreen 기본값보다 우선) */
+  :root[data-theme="dark"] .gscreen[data-g="memory"] { --g-acc: #D24242; --g-acc-dark: #A82E2E; --g-acc-ink: #FFFFFF; }
+  :root[data-theme="dark"] .gscreen[data-g="touch"] { --g-acc: #2177D2; --g-acc-dark: #1859A0; --g-acc-ink: #FFFFFF; }
+  :root[data-theme="dark"] .gscreen[data-g="digits"] { --g-acc: #5454D4; --g-acc-dark: #3B3BA0; --g-acc-ink: #FFFFFF; }
+  :root[data-theme="dark"] .gscreen[data-g="diff"] { --g-acc: #D98F0E; --g-acc-dark: #A66C08; --g-acc-ink: #16181F; }
+  :root[data-theme="dark"] .gscreen[data-g="stroop"] { --g-acc: #198659; --g-acc-dark: #126A45; --g-acc-ink: #FFFFFF; }
+  :root[data-theme="dark"] .gscreen[data-g="seq"] { --g-acc: #7C4DE0; --g-acc-dark: #5A33AD; --g-acc-ink: #FFFFFF; }
+  :root[data-theme="dark"] .gscreen[data-g="words"] { --g-acc: #128480; --g-acc-dark: #0B6360; --g-acc-ink: #FFFFFF; }
+  :root[data-theme="dark"] .gscreen[data-g="calc"] { --g-acc: #D9621C; --g-acc-dark: #A54610; --g-acc-ink: #16181F; }
+  :root[data-theme="dark"] .gscreen[data-g="speed"] { --g-acc: #3362DB; --g-acc-dark: #2247A8; --g-acc-ink: #FFFFFF; }
+  :root[data-theme="dark"] .gscreen[data-g="trail"] { --g-acc: #CC3A6E; --g-acc-dark: #992650; --g-acc-ink: #FFFFFF; }
+  :root[data-theme="dark"] .gscreen[data-g="nback"] { --g-acc: #9B3BB8; --g-acc-dark: #73268B; --g-acc-ink: #FFFFFF; }
+  :root[data-theme="dark"] .gscreen[data-g="pattern"] { --g-acc: #237D4C; --g-acc-dark: #175935; --g-acc-ink: #FFFFFF; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .gscreen[data-g="memory"] { --g-acc: #D24242; --g-acc-dark: #A82E2E; --g-acc-ink: #FFFFFF; }
+    :root:not([data-theme="light"]) .gscreen[data-g="touch"] { --g-acc: #2177D2; --g-acc-dark: #1859A0; --g-acc-ink: #FFFFFF; }
+    :root:not([data-theme="light"]) .gscreen[data-g="digits"] { --g-acc: #5454D4; --g-acc-dark: #3B3BA0; --g-acc-ink: #FFFFFF; }
+    :root:not([data-theme="light"]) .gscreen[data-g="diff"] { --g-acc: #D98F0E; --g-acc-dark: #A66C08; --g-acc-ink: #16181F; }
+    :root:not([data-theme="light"]) .gscreen[data-g="stroop"] { --g-acc: #198659; --g-acc-dark: #126A45; --g-acc-ink: #FFFFFF; }
+    :root:not([data-theme="light"]) .gscreen[data-g="seq"] { --g-acc: #7C4DE0; --g-acc-dark: #5A33AD; --g-acc-ink: #FFFFFF; }
+    :root:not([data-theme="light"]) .gscreen[data-g="words"] { --g-acc: #128480; --g-acc-dark: #0B6360; --g-acc-ink: #FFFFFF; }
+    :root:not([data-theme="light"]) .gscreen[data-g="calc"] { --g-acc: #D9621C; --g-acc-dark: #A54610; --g-acc-ink: #16181F; }
+    :root:not([data-theme="light"]) .gscreen[data-g="speed"] { --g-acc: #3362DB; --g-acc-dark: #2247A8; --g-acc-ink: #FFFFFF; }
+    :root:not([data-theme="light"]) .gscreen[data-g="trail"] { --g-acc: #CC3A6E; --g-acc-dark: #992650; --g-acc-ink: #FFFFFF; }
+    :root:not([data-theme="light"]) .gscreen[data-g="nback"] { --g-acc: #9B3BB8; --g-acc-dark: #73268B; --g-acc-ink: #FFFFFF; }
+    :root:not([data-theme="light"]) .gscreen[data-g="pattern"] { --g-acc: #237D4C; --g-acc-dark: #175935; --g-acc-ink: #FFFFFF; }
+  }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .gscreen[data-g="memory"], :root:not([data-theme="light"]) .hub-card[data-g="memory"], :root:not([data-theme="light"]) .hub-spot[data-g="memory"] { --g-acc-text: #DF7979; --g-acc-soft: #39252D; }
     :root:not([data-theme="light"]) .gscreen[data-g="touch"], :root:not([data-theme="light"]) .hub-card[data-g="touch"], :root:not([data-theme="light"]) .hub-spot[data-g="touch"] { --g-acc-text: #5D9CDE; --g-acc-soft: #1D2E44; }
