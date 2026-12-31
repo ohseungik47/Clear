@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://ohseungik47.github.io/Clear/sitemap.xml
+Sitemap: https://ohseungik47.github.io/Pecan/sitemap.xml

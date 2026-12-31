@@ -1,9 +1,9 @@
 {
   "name": "피칸 (Pecan) — 하루 5분 뇌 건강 습관",
   "short_name": "피칸",
-  "id": "/Clear/",
-  "start_url": "/Clear/",
-  "scope": "/Clear/",
+  "id": "/Pecan/",
+  "start_url": "/Pecan/",
+  "scope": "/Pecan/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0F4C3A",
@@ -79,7 +79,7 @@
       "name": "두뇌 게임",
       "short_name": "게임",
       "description": "12가지 두뇌 게임 바로 열기",
-      "url": "/Clear/#games",
+      "url": "/Pecan/#games",
       "icons": [
         {
           "src": "./icon-192.png",
@@ -92,7 +92,7 @@
       "name": "뇌 건강 점검",
       "short_name": "점검",
       "description": "1분 뇌 건강 점검 시작",
-      "url": "/Clear/#braincheck",
+      "url": "/Pecan/#braincheck",
       "icons": [
         {
           "src": "./icon-192.png",
@@ -105,7 +105,7 @@
       "name": "오늘의 운동",
       "short_name": "운동",
       "description": "오늘의 운동 기록하기",
-      "url": "/Clear/#exercise",
+      "url": "/Pecan/#exercise",
       "icons": [
         {
           "src": "./icon-192.png",
