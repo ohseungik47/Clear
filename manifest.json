@@ -1,6 +1,6 @@
 {
-  "name": "클리어 - 하루 5분 뇌 건강 습관",
-  "short_name": "클리어",
+  "name": "피칸 (Pecan) — 하루 5분 뇌 건강 습관",
+  "short_name": "피칸",
   "id": "/Clear/",
   "start_url": "/Clear/",
   "scope": "/Clear/",
@@ -57,7 +57,7 @@
       "sizes": "390x844",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "클리어 홈 — 오늘의 5분 처방과 5대 뇌 건강 영역"
+      "label": "피칸 홈 — 오늘의 5분 처방과 5대 뇌 건강 영역"
     },
     {
       "src": "./assets/store/screen-mobile-trends.png",
