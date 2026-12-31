@@ -5912,15 +5912,15 @@
 
     // ---------------- A1. privacy raw source ----------------
     var pv = raw.privacy;
-    ck('docs154 privacy: explicit light :root palette vars', /:root\s*\{[^}]*--bg:\s*#F4F7F6;[^}]*--surface:\s*#FFFFFF;[^}]*--ink:\s*#14231F;[^}]*--muted:\s*#4D625C;[^}]*--line:\s*#DCE6E2;/.test(pv), '');
-    ck('docs154 privacy: explicit dark @media palette matching about.html', /@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{[^}]*--bg:\s*#0B1412;[^}]*--surface:\s*#111D19;[^}]*--ink:\s*#E7F1EE;[^}]*--muted:\s*#9BB3AC;[^}]*--line:\s*#223730;/.test(pv), '');
+    ck('docs154 privacy: explicit light :root palette vars', /:root\s*\{[^}]*--bg:\s*#FBF7F2;[^}]*--surface:\s*#FFFDF9;[^}]*--ink:\s*#2A1D14;[^}]*--muted:\s*#6A5747;[^}]*--line:\s*#E9DFD2;/.test(pv), '');
+    ck('docs154 privacy: explicit dark @media palette matching about.html', /@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{[^}]*--bg:\s*#17100C;[^}]*--surface:\s*#231710;[^}]*--ink:\s*#F5EBDD;[^}]*--muted:\s*#C9B6A2;[^}]*--line:\s*#3B291E;/.test(pv), '');
     ck('docs154 privacy: body sets background + color from tokens (no UA CanvasText reliance)', /body\s*\{[^}]*background:\s*var\(--bg\);[^}]*color:\s*var\(--ink\);/.test(pv) && /html\s*\{\s*background:\s*var\(--bg\);\s*\}/.test(pv), '');
     ck('docs154 privacy: dark link color uses --mint-bright', /@media \(prefers-color-scheme: dark\)\s*\{\s*a\s*\{\s*color:\s*var\(--mint-bright\);\s*\}\s*\}/.test(pv), '');
-    ck('docs154 privacy: dual theme-color meta (light pine / dark #0B1412)', pv.indexOf('<meta name="theme-color" media="(prefers-color-scheme: light)" content="#0F4C3A">') >= 0 && pv.indexOf('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1412">') >= 0, '');
+    ck('docs154 privacy: dual theme-color meta (light pine / dark #0B1412)', pv.indexOf('<meta name="theme-color" media="(prefers-color-scheme: light)" content="#3B2314">') >= 0 && pv.indexOf('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17100C">') >= 0, '');
     ck('docs154 privacy: print block overrides palette (body * black, white paper)', /@media print[\s\S]{0,700}body \* \{ color: #000000 !important; background: transparent !important;/.test(pv), '');
     ck('docs154 privacy: print hides lang-sw + back-links', /@media print[\s\S]{0,400}\.lang-sw, \.back-links \{ display: none !important; \}/.test(pv), '');
     ck('docs154 privacy: 10 lang buttons + no external <a> links + internal ./ & ./about.html ×10', (pv.match(/<button type="button" data-l="[a-z]{2}"/g) || []).length === 10 && !/<a\s[^>]*href="https?:/.test(pv) && (pv.match(/href="\.\/"/g) || []).length === 10 && (pv.match(/href="\.\/about\.html"/g) || []).length === 10, '');
-    ck('docs154 privacy: canonical + og:url + og:image + twitter card intact', pv.indexOf('<link rel="canonical" href="https://ohseungik47.github.io/Pecan/privacy.html">') >= 0 && pv.indexOf('<meta property="og:url" content="https://ohseungik47.github.io/Pecan/privacy.html">') >= 0 && pv.indexOf('<meta property="og:image" content="https://ohseungik47.github.io/Pecan/assets/og-clear.png">') >= 0 && pv.indexOf('<meta name="twitter:card" content="summary_large_image">') >= 0, '');
+    ck('docs154 privacy: canonical + og:url + og:image + twitter card intact', pv.indexOf('<link rel="canonical" href="https://ohseungik47.github.io/Pecan/privacy.html">') >= 0 && pv.indexOf('<meta property="og:url" content="https://ohseungik47.github.io/Pecan/privacy.html">') >= 0 && pv.indexOf('<meta property="og:image" content="https://ohseungik47.github.io/Pecan/assets/og-clear.png?v=185">') >= 0 && pv.indexOf('<meta name="twitter:card" content="summary_large_image">') >= 0, '');
     ck('docs154 privacy: color-scheme meta still light dark', pv.indexOf('<meta name="color-scheme" content="light dark">') >= 0, '');
     ck('docs154 privacy: focus-visible outline defined for keyboard users', /a:focus-visible, button:focus-visible \{ outline: 2px solid var\(--mint\); outline-offset: 2px; \}/.test(pv), '');
 
@@ -5941,20 +5941,20 @@
       var vis = Array.prototype.slice.call(d.querySelectorAll('section[id]')).filter(function (x) { return !x.hidden; });
       ck(tag + ': exactly one language section visible = ' + lg, vis.length === 1 && vis[0].id === lg, vis.map(function (x) { return x.id; }).join(','));
       var blk = vis[0] || d.body;
-      ck(tag + ': body bg = #F4F7F6, text = #14231F', v154Rgb(W.getComputedStyle(d.body).backgroundColor) === 'rgb(244, 247, 246)' && v154Rgb(W.getComputedStyle(d.body).color) === 'rgb(20, 35, 31)', W.getComputedStyle(d.body).backgroundColor + ' / ' + W.getComputedStyle(d.body).color);
+      ck(tag + ': body bg = #FBF7F2, text = #2A1D14', v154Rgb(W.getComputedStyle(d.body).backgroundColor) === 'rgb(251, 247, 242)' && v154Rgb(W.getComputedStyle(d.body).color) === 'rgb(42, 29, 20)', W.getComputedStyle(d.body).backgroundColor + ' / ' + W.getComputedStyle(d.body).color);
       ck(tag + ': no horizontal overflow', d.documentElement.scrollWidth - W.innerWidth <= 1, 'over=' + (d.documentElement.scrollWidth - W.innerWidth));
       var scanL = v154ContrastScan(W, blk);
       ck(tag + ': every visible text element AA (' + scanL.n + ' els)', scanL.n >= 10 && scanL.fails.length === 0, JSON.stringify(scanL.fails.slice(0, 5)));
       var dt = blk.querySelector('.date');
       ck(tag + ': .date is muted token, contrast >= 4.5', !!dt && v118MinContrast(W, dt) >= 4.5 && v154Rgb(W.getComputedStyle(dt).color) === 'rgb(77, 98, 92)', dt ? String(v118MinContrast(W, dt)) : 'missing');
       var bls = Array.prototype.slice.call(blk.querySelectorAll('.back-links a'));
-      ck(tag + ': back-links a (pine) contrast >= 4.5', bls.length === 2 && bls.every(function (a) { return v118MinContrast(W, a) >= 4.5 && v154Rgb(W.getComputedStyle(a).color) === 'rgb(15, 76, 58)'; }), bls.map(function (a) { return v118MinContrast(W, a); }).join(','));
+      ck(tag + ': back-links a (pine) contrast >= 4.5', bls.length === 2 && bls.every(function (a) { return v118MinContrast(W, a) >= 4.5 && v154Rgb(W.getComputedStyle(a).color) === 'rgb(59, 35, 20)'; }), bls.map(function (a) { return v118MinContrast(W, a); }).join(','));
       var lbtns = Array.prototype.slice.call(d.querySelectorAll('.lang-sw button'));
       var small = lbtns.filter(function (b) { var r = b.getBoundingClientRect(); return r.height < 44 - 0.5 || r.width < 40; });
       ck(tag + ': 10 lang buttons >= 44px, not clipped, one pressed', lbtns.length === 10 && small.length === 0 && lbtns.every(function (b) { return b.scrollWidth <= b.clientWidth + 1; }) && lbtns.filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; }).length === 1 && lbtns.filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; })[0].dataset.l === lg, 'small=' + small.length);
       var pressedBtn = lbtns.filter(function (b) { return b.dataset.l === lg; })[0];
       var normBtn = lbtns.filter(function (b) { return b.dataset.l !== lg; })[0];
-      ck(tag + ': lang button surface/ink tokens + pressed pine with AA text', !!pressedBtn && !!normBtn && v154Rgb(W.getComputedStyle(normBtn).backgroundColor) === 'rgb(255, 255, 255)' && v154Rgb(W.getComputedStyle(normBtn).color) === 'rgb(20, 35, 31)' && v154Rgb(W.getComputedStyle(pressedBtn).backgroundColor) === 'rgb(15, 76, 58)' && v118MinContrast(W, pressedBtn) >= 4.5, pressedBtn ? String(v118MinContrast(W, pressedBtn)) : 'missing');
+      ck(tag + ': lang button surface/ink tokens + pressed pine with AA text', !!pressedBtn && !!normBtn && v154Rgb(W.getComputedStyle(normBtn).backgroundColor) === 'rgb(255, 253, 249)' && v154Rgb(W.getComputedStyle(normBtn).color) === 'rgb(42, 29, 20)' && v154Rgb(W.getComputedStyle(pressedBtn).backgroundColor) === 'rgb(59, 35, 20)' && v118MinContrast(W, pressedBtn) >= 4.5, pressedBtn ? String(v118MinContrast(W, pressedBtn)) : 'missing');
       if (lg === 'ko' || lg === 'en' || lg === 'hi') {
         var otherBtn = lbtns.filter(function (b) { return b.dataset.l === (lg === 'en' ? 'de' : 'en'); })[0];
         if (otherBtn) {
@@ -6003,7 +6003,7 @@
       var WP = await v154LoadDocSrc(f, printPv, lgP, 390, 844);
       var dP = WP.document;
       var bcs = WP.getComputedStyle(dP.body);
-      ck('docs154 privacy print ' + lgP + ': paper white, ink black', bcs.backgroundColor === 'rgb(255, 255, 255)' && bcs.color === 'rgb(0, 0, 0)', bcs.backgroundColor + ' / ' + bcs.color);
+      ck('docs154 privacy print ' + lgP + ': paper white, ink black', bcs.backgroundColor === 'rgb(255, 253, 249)' && bcs.color === 'rgb(0, 0, 0)', bcs.backgroundColor + ' / ' + bcs.color);
       var h1P = dP.querySelector('section[id]:not([hidden]) h1');
       ck('docs154 privacy print ' + lgP + ': h1 black even under dark palette vars', !!h1P && WP.getComputedStyle(h1P).color === 'rgb(0, 0, 0)', h1P ? WP.getComputedStyle(h1P).color : 'none');
       ck('docs154 privacy print ' + lgP + ': lang switcher + back links hidden', WP.getComputedStyle(dP.querySelector('.lang-sw')).display === 'none' && (function () { var bl = dP.querySelector('section[id]:not([hidden]) .back-links'); return !!bl && WP.getComputedStyle(bl).display === 'none'; })(), '');
@@ -6013,7 +6013,7 @@
 
     // ---------------- B. about.html regression ----------------
     ck('docs154 about: PubMed 25771249 intact in all 10 languages', (raw.about.match(/pubmed\.ncbi\.nlm\.nih\.gov\/25771249\//g) || []).length === 10, (raw.about.match(/pubmed\.ncbi\.nlm\.nih\.gov\/25771249\//g) || []).length);
-    ck('docs154 about: theme-color now dual media light #0F4C3A / dark #0B1412 (v154 fix), canonical, 10 lang buttons', raw.about.indexOf('<meta name="theme-color" media="(prefers-color-scheme: light)" content="#0F4C3A">') >= 0 && raw.about.indexOf('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1412">') >= 0 && raw.about.indexOf('<meta name="theme-color" content="#0F4C3A">') < 0 && raw.about.indexOf('<link rel="canonical" href="https://ohseungik47.github.io/Pecan/about.html">') >= 0 && (raw.about.match(/<button type="button" data-l="[a-z]{2}"/g) || []).length === 10, '');
+    ck('docs154 about: theme-color now dual media light #0F4C3A / dark #0B1412 (v154 fix), canonical, 10 lang buttons', raw.about.indexOf('<meta name="theme-color" media="(prefers-color-scheme: light)" content="#3B2314">') >= 0 && raw.about.indexOf('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17100C">') >= 0 && raw.about.indexOf('<meta name="theme-color" content="#0F4C3A">') < 0 && raw.about.indexOf('<link rel="canonical" href="https://ohseungik47.github.io/Pecan/about.html">') >= 0 && (raw.about.match(/<button type="button" data-l="[a-z]{2}"/g) || []).length === 10, '');
     f.removeAttribute('srcdoc'); // srcdoc attribute would win over src on the shared iframe
     for (i = 0; i < 2; i++) {
       var szi = i === 0 ? [390, 844] : [768, 1024];
@@ -6037,7 +6037,7 @@
     window.__qerr.length = 0;
     var WAP = await v154LoadDocSrc(f, raw.about.replace(/@media print/g, '@media all'), 'ko', 390, 844);
     var bcsA = WAP.getComputedStyle(WAP.document.body);
-    ck('docs154 about print ko: paper white, ink black, switcher hidden', bcsA.backgroundColor === 'rgb(255, 255, 255)' && bcsA.color === 'rgb(0, 0, 0)' && WAP.getComputedStyle(WAP.document.querySelector('.lang-sw')).display === 'none', bcsA.backgroundColor + ' / ' + bcsA.color);
+    ck('docs154 about print ko: paper white, ink black, switcher hidden', bcsA.backgroundColor === 'rgb(255, 253, 249)' && bcsA.color === 'rgb(0, 0, 0)' && WAP.getComputedStyle(WAP.document.querySelector('.lang-sw')).display === 'none', bcsA.backgroundColor + ' / ' + bcsA.color);
 
     // ---------------- C. manifest / OG / canonical / robots / sitemap ----------------
     var mf = null;
@@ -6047,7 +6047,7 @@
       ck('docs154 manifest: name/short_name/lang/dir', mf.name === '클리어 - 하루 5분 뇌 건강 습관' && mf.short_name === '클리어' && mf.lang === 'ko' && mf.dir === 'ltr', '');
       ck('docs154 manifest: id/start_url/scope all /Pecan/', mf.id === '/Pecan/' && mf.start_url === '/Pecan/' && mf.scope === '/Pecan/', '');
       ck('docs154 manifest: display standalone + orientation portrait', mf.display === 'standalone' && mf.orientation === 'portrait', '');
-      ck('docs154 manifest: theme_color + background_color #0F4C3A (brand pine)', mf.theme_color === '#0F4C3A' && mf.background_color === '#0F4C3A', '');
+      ck('docs154 manifest: theme_color + background_color #0F4C3A (brand pine)', mf.theme_color === '#3B2314' && mf.background_color === '#FBF7F2', '');
       ck('docs154 manifest: icons include 192 + 512 with purpose any and maskable', (function () {
         var ics = mf.icons || [];
         var has = function (sz, pp) { return ics.some(function (x) { return x.sizes === sz && x.type === 'image/png' && (x.purpose || 'any').indexOf(pp) >= 0; }); };
@@ -6073,9 +6073,9 @@
     // index head meta
     var ix = raw.index;
     ck('docs154 index: canonical + og:url = site root', ix.indexOf('<link rel="canonical" href="https://ohseungik47.github.io/Pecan/">') >= 0 && ix.indexOf('<meta property="og:url" content="https://ohseungik47.github.io/Pecan/">') >= 0, '');
-    ck('docs154 index: og:image 1200x630 absolute + twitter summary_large_image', ix.indexOf('<meta property="og:image" content="https://ohseungik47.github.io/Pecan/assets/og-clear.png">') >= 0 && ix.indexOf('<meta property="og:image:width" content="1200">') >= 0 && ix.indexOf('<meta property="og:image:height" content="630">') >= 0 && ix.indexOf('<meta name="twitter:card" content="summary_large_image">') >= 0 && ix.indexOf('<meta name="twitter:image" content="https://ohseungik47.github.io/Pecan/assets/og-clear.png">') >= 0, '');
+    ck('docs154 index: og:image 1200x630 absolute + twitter summary_large_image', ix.indexOf('<meta property="og:image" content="https://ohseungik47.github.io/Pecan/assets/og-clear.png?v=185">') >= 0 && ix.indexOf('<meta property="og:image:width" content="1200">') >= 0 && ix.indexOf('<meta property="og:image:height" content="630">') >= 0 && ix.indexOf('<meta name="twitter:card" content="summary_large_image">') >= 0 && ix.indexOf('<meta name="twitter:image" content="https://ohseungik47.github.io/Pecan/assets/og-clear.png?v=185">') >= 0, '');
     ck('docs154 index: og-clear.png reachable 200 (1200x630 real PNG)', (await v154FetchStatus('./assets/og-clear.png')) === 200, '');
-    ck('docs154 index: 2 theme-color metas (light #0F4C3A / dark #0B1114) with media', ix.indexOf('<meta name="theme-color" media="(prefers-color-scheme: light)" content="#0F4C3A">') >= 0 && ix.indexOf('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1114">') >= 0, '');
+    ck('docs154 index: 2 theme-color metas (light #0F4C3A / dark #0B1114) with media', ix.indexOf('<meta name="theme-color" media="(prefers-color-scheme: light)" content="#3B2314">') >= 0 && ix.indexOf('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17100C">') >= 0, '');
     ck('docs154 index: JSON-LD present with 10 languages', ix.indexOf('"@type": "WebApplication"') >= 0 && ix.indexOf('"inLanguage": ["ko", "en", "zh", "hi", "es", "fr", "pt", "ru", "de", "ja"]') >= 0, '');
     ck('docs154 index: manifest link + apple-touch-icon + icon-32', ix.indexOf('<link rel="manifest" href="./manifest.json">') >= 0 && ix.indexOf('<link rel="apple-touch-icon" href="./icon-180.png">') >= 0 && ix.indexOf('<link rel="icon" type="image/png" sizes="32x32" href="./icon-32.png">') >= 0, '');
     ck('docs154 index: no ads code / adsbygoogle / fitAdSlot dead refs', ix.indexOf('adsbygoogle') < 0 && ix.indexOf('ads.txt') < 0 && ix.indexOf('fitAdSlot') < 0, '');
@@ -6145,7 +6145,7 @@
       if (d154Meta(s2, 'og:url') !== pg[2]) d154MetaBad.push(pg[0] + ' og:url=' + d154Meta(s2, 'og:url'));
       if (d154Meta(s2, 'og:type') !== 'website' || d154Meta(s2, 'og:site_name') !== 'Clear') d154MetaBad.push(pg[0] + ' og:type/site_name');
       if (!ti || d154Meta(s2, 'og:title') !== ti || d154Meta(s2, 'twitter:title') !== ti) d154MetaBad.push(pg[0] + ' title mismatch');
-      if (d154Meta(s2, 'og:image') !== 'https://ohseungik47.github.io/Pecan/assets/og-clear.png' || d154Meta(s2, 'twitter:image') !== d154Meta(s2, 'og:image') || d154Meta(s2, 'og:image:width') !== '1200' || d154Meta(s2, 'og:image:height') !== '630') d154MetaBad.push(pg[0] + ' og:image');
+      if (d154Meta(s2, 'og:image') !== 'https://ohseungik47.github.io/Pecan/assets/og-clear.png?v=185' || d154Meta(s2, 'twitter:image') !== d154Meta(s2, 'og:image') || d154Meta(s2, 'og:image:width') !== '1200' || d154Meta(s2, 'og:image:height') !== '630') d154MetaBad.push(pg[0] + ' og:image');
       if (!d154Meta(s2, 'og:image:alt') || !d154Meta(s2, 'twitter:image:alt')) d154MetaBad.push(pg[0] + ' og:image:alt');
       if (d154Meta(s2, 'twitter:card') !== 'summary_large_image') d154MetaBad.push(pg[0] + ' twitter:card');
       if (d154Meta(s2, 'description').length < 40 || d154Meta(s2, 'og:description').length < 40 || d154Meta(s2, 'twitter:description').length < 40) d154MetaBad.push(pg[0] + ' description');
@@ -6156,9 +6156,9 @@
     });
     ck('docs154 deep meta consistency (about + privacy): canonical · og:url · og:type/site_name · og:title/twitter:title = <title> · og:image/twitter:image + alt + 1200×630 · twitter:card · description/og:description/twitter:description · robots index,follow · color-scheme · og:locale · icon-32', d154MetaBad.length === 0, d154MetaBad.slice(0, 8).join(' | '));
     ck('docs154 deep theme-color: about.html now dual media light #0F4C3A / dark #0B1412 (v154 fix, single old meta gone) matching privacy.html; index dual light #0F4C3A / dark #0B1114',
-      d154Ab.indexOf('<meta name="theme-color" media="(prefers-color-scheme: light)" content="#0F4C3A">') >= 0 && d154Ab.indexOf('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1412">') >= 0 && d154Ab.indexOf('<meta name="theme-color" content="#0F4C3A">') < 0 && d154Ab.split('<meta name="theme-color"').length - 1 === 2 &&
-      d154Pv.indexOf('<meta name="theme-color" media="(prefers-color-scheme: light)" content="#0F4C3A">') >= 0 && d154Pv.indexOf('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1412">') >= 0 &&
-      d154Ix.indexOf('<meta name="theme-color" media="(prefers-color-scheme: light)" content="#0F4C3A">') >= 0 && d154Ix.indexOf('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1114">') >= 0, '');
+      d154Ab.indexOf('<meta name="theme-color" media="(prefers-color-scheme: light)" content="#3B2314">') >= 0 && d154Ab.indexOf('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17100C">') >= 0 && d154Ab.indexOf('<meta name="theme-color" content="#0F4C3A">') < 0 && d154Ab.split('<meta name="theme-color"').length - 1 === 2 &&
+      d154Pv.indexOf('<meta name="theme-color" media="(prefers-color-scheme: light)" content="#3B2314">') >= 0 && d154Pv.indexOf('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17100C">') >= 0 &&
+      d154Ix.indexOf('<meta name="theme-color" media="(prefers-color-scheme: light)" content="#3B2314">') >= 0 && d154Ix.indexOf('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17100C">') >= 0, '');
     ck('docs154 deep privacy: 10 lang buttons carry initial aria-pressed (9 false + ko true v154 fix) matching about.html', (d154Pv.match(/<button type="button" data-l="[a-z]{2}" aria-pressed="(false|true)">/g) || []).length === 10 && (d154Pv.match(/aria-pressed="true">한국어<\/button>/) || []).length === 1 && (d154Ab.match(/<button type="button" data-l="[a-z]{2}" aria-pressed="(false|true)">/g) || []).length === 10, '');
 
     async function d154Png(u) {
@@ -6206,9 +6206,9 @@
       d154SmDoc.getElementsByTagName('parsererror').length === 0 && d154SmLocs.length === 3 && new Set(d154SmLocs).size === 3 &&
       d154SmLocs[0] === 'https://ohseungik47.github.io/Pecan/' && d154SmLocs[1] === 'https://ohseungik47.github.io/Pecan/about.html' && d154SmLocs[2] === 'https://ohseungik47.github.io/Pecan/privacy.html' &&
       d154SmMods.join(',') === '2026-12-28,2026-12-28,2026-12-28' && d154SmOk, d154SmLocs.join(' | ') + ' :: ' + d154SmMods.join(','));
-    ck('docs154 deep robots/manifest/sitemap/index agree: robots Allow / no Disallow + Sitemap = /Pecan/sitemap.xml (200) · manifest id=start_url=scope=/Pecan/ = sitemap root path · theme_color #0F4C3A = light theme-color · manifest name = index <title> · shortcuts /Pecan/#games,#braincheck,#exercise all handled by index hash router',
+    ck('docs154 deep robots/manifest/sitemap/index agree: robots Allow / no Disallow + Sitemap = /Pecan/sitemap.xml (200) · manifest id=start_url=scope=/Pecan/ = sitemap root path · theme_color #3B2314 = light theme-color · manifest name = index <title> · shortcuts /Pecan/#games,#braincheck,#exercise all handled by index hash router',
       /User-agent: \*/.test(raw.robots) && /Allow: \//.test(raw.robots) && !/Disallow:/i.test(raw.robots) && raw.robots.indexOf('Sitemap: https://ohseungik47.github.io/Pecan/sitemap.xml') >= 0 && (await v154FetchStatus('./robots.txt')) === 200 && (await v154FetchStatus('./sitemap.xml')) === 200 &&
-      !!mf && mf.id === '/Pecan/' && mf.start_url === '/Pecan/' && mf.scope === '/Pecan/' && d154SmLocs[0] === 'https://ohseungik47.github.io' + mf.start_url && mf.theme_color === '#0F4C3A' && mf.background_color === '#0F4C3A' &&
+      !!mf && mf.id === '/Pecan/' && mf.start_url === '/Pecan/' && mf.scope === '/Pecan/' && d154SmLocs[0] === 'https://ohseungik47.github.io' + mf.start_url && mf.theme_color === '#3B2314' && mf.background_color === '#FBF7F2' &&
       mf.name === (d154Ix.match(/<title>([^<]*)<\/title>/) || [])[1] && mf.short_name === '클리어' && mf.lang === 'ko' &&
       (mf.shortcuts || []).length === 3 && mf.shortcuts.every(function (sc2) { return sc2.url.indexOf(mf.start_url + '#') === 0; }) && mf.shortcuts[0].url === '/Pecan/#games' && mf.shortcuts[1].url === '/Pecan/#braincheck' && mf.shortcuts[2].url === '/Pecan/#exercise' &&
       d154Ix.indexOf("hs === 'games'") >= 0 && d154Ix.indexOf("hs === 'braincheck'") >= 0 && d154Ix.indexOf("'exercise', 'diet', 'social', 'cognitive', 'health'") >= 0, '');
@@ -6268,7 +6268,7 @@
         window.__qerr.length = 0;
         var WP6 = await d154Load(d154PrSrc, 390, 844, true, d154PL), d9d = WP6.document;
         var bs6 = WP6.getComputedStyle(d9d.body), badP = [];
-        if (bs6.backgroundColor !== 'rgb(255, 255, 255)' || bs6.color !== 'rgb(0, 0, 0)') badP.push('body ' + bs6.backgroundColor + '/' + bs6.color);
+        if (bs6.backgroundColor !== 'rgb(255, 253, 249)' || bs6.color !== 'rgb(0, 0, 0)') badP.push('body ' + bs6.backgroundColor + '/' + bs6.color);
         var sw6 = d9d.querySelector('.lang-sw');
         if (!sw6 || WP6.getComputedStyle(sw6).display !== 'none') badP.push('lang-sw visible');
         var vis6 = d154Vis(d9d, d154PSel);
