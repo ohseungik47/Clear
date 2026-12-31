@@ -7501,6 +7501,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   /* 9) 태블릿·데스크톱 — 홈은 B안 리모컨을 가운데 한 줄로 */
   @media (min-width: 760px) {
     body[data-view="home"] .wrap { display: block; }
+    body[data-view="home"] .wrap > .daynav { max-width: 560px; margin-left: auto; margin-right: auto; }
     .v191-top, .v191-home, .v191-pairbar, .v191-records { max-width: 560px; margin-left: auto; margin-right: auto; }
   }
 </style>
@@ -18890,6 +18891,11 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       b.setAttribute('onclick', "showCat('records')");
       b.innerHTML = '<span class="tico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8"/><path d="M9 3h6a1 1 0 0 1 1 1v1H8V4a1 1 0 0 1 1-1z"/><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 11h6M9 15h4"/></svg></span><span>' + L('내기록', 'Records', '我的记录') + '</span>';
       nav.appendChild(b);
+    }
+    if (nav) {
+      // v191: 키보드·스크린리더 순서도 화면 순서(홈 · 게임 · 운동 · 내기록)와 같게 — 게임 탭을 운동 앞으로
+      const gT = nav.querySelector('.tab[data-tab="games"]'), eT = nav.querySelector('.tab[data-tab="exercise"]');
+      if (gT && eT) nav.insertBefore(gT, eT);
     }
     v191TabRecordsLabel();
     try {
