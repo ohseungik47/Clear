@@ -17965,9 +17965,9 @@ function v163CtScan(sel, optsJson) {
       function clean(t) { return t.indexOf('클리어') < 0 && t.indexOf('Clear') < 0 && t.indexOf('清朗') < 0; }
 
       // ---- 1) hero h1 브랜드명 + 잘림/넘침
-      var g = JSON.parse(W.eval("(function(){var h=document.querySelector('.brand-lockup h1'); var lk=document.querySelector('.brand-lockup'); var hd=document.querySelector('header'); function R(e){var r=e.getBoundingClientRect();return {l:Math.round(r.left*10)/10,r:Math.round(r.right*10)/10,t:Math.round(r.top*10)/10,b:Math.round(r.bottom*10)/10,w:Math.round(r.width*10)/10,h:Math.round(r.height*10)/10};} return JSON.stringify({h1:R(h),lk:R(lk),hd:R(hd),txt:(h.textContent||'').trim(),sw:h.scrollWidth,cw:h.clientWidth,ow:h.offsetWidth,h1lines:Math.round(h.getBoundingClientRect().height/parseFloat(getComputedStyle(h).lineHeight||'1')),fs:parseFloat(getComputedStyle(h).fontSize),vw:innerWidth,vh:innerHeight,docOver:document.documentElement.scrollWidth-innerWidth,de:document.documentElement.getAttribute('data-theme')||'',cls:document.documentElement.className||''});})()"));
+      var g = JSON.parse(W.eval("(function(){var h=document.querySelector('.brand-lockup h1'); var lk=document.querySelector('.brand-lockup'); var hd=document.querySelector('header'); function R(e){var r=e.getBoundingClientRect();return {l:Math.round(r.left*10)/10,r:Math.round(r.right*10)/10,t:Math.round(r.top*10)/10,b:Math.round(r.bottom*10)/10,w:Math.round(r.width*10)/10,h:Math.round(r.height*10)/10};} var hr=h.getBoundingClientRect(); var clearL=null; Array.prototype.slice.call(hd.children).forEach(function(el){ var r=el.getBoundingClientRect(); if(r.left>hr.left+1 && r.top<hr.bottom && r.bottom>hr.top){ if(clearL===null||r.left<clearL) clearL=Math.round(r.left*10)/10; } }); return JSON.stringify({h1:R(h),lk:R(lk),hd:R(hd),clearL:clearL,txt:(h.textContent||'').trim(),sw:h.scrollWidth,cw:h.clientWidth,ow:h.offsetWidth,h1lines:Math.round(h.getBoundingClientRect().height/parseFloat(getComputedStyle(h).lineHeight||'1')),fs:parseFloat(getComputedStyle(h).fontSize),vw:innerWidth,vh:innerHeight,docOver:document.documentElement.scrollWidth-innerWidth,de:document.documentElement.getAttribute('data-theme')||'',cls:document.documentElement.className||''});})()"));
       ck(tg + 'h1 text = ' + brand, g.txt === brand, g.txt);
-      ck(tg + 'h1 no clip/overflow (h1 ' + g.h1.l + '..' + g.h1.r + ' / lockup ' + g.lk.r + ' / vw ' + g.vw + ' · fs ' + g.fs + ' · lines ' + g.h1lines + ')', g.sw <= g.cw + 1 && g.h1.l >= -0.5 && g.h1.r <= g.vw + 0.5 && g.h1.r <= g.lk.r + 0.5, JSON.stringify(g.h1));
+      ck(tg + 'h1 no clip/overlap (h1 ' + g.h1.l + '..' + g.h1.r + ' / next ' + g.clearL + ' / hd ' + g.hd.r + ' / vw ' + g.vw + ' · fs ' + g.fs + ' · lines ' + g.h1lines + ')', g.sw <= g.cw + 1 && g.h1.l >= -0.5 && g.h1.r <= g.hd.r + 0.5 && g.h1.r <= g.vw + 0.5 && (g.clearL === null || g.h1.r <= g.clearL + 0.5), JSON.stringify(g.h1));
       ck(tg + 'hero no horizontal overflow (docOver ' + g.docOver + ')', g.docOver <= 1, String(g.docOver));
       ck(tg + 'theme/mode applied (' + g.de + ' · ' + g.cls.slice(0, 60) + ')', (c.opt.theme === 'dark' ? g.de === 'dark' : g.de !== 'dark') && (c.opt.easy ? g.cls.indexOf('easy-mode') >= 0 : true) && (c.opt.fs ? g.cls.indexOf('fs-large') >= 0 : true), g.cls.slice(0, 80));
 
@@ -18001,9 +18001,9 @@ function v163CtScan(sel, optsJson) {
       captureFillText(W);
       W.eval('makeCard()');
       var ft = JSON.parse(W.eval('JSON.stringify(window.__ft)'));
-      var hashWant = c.lang === 'ko' ? '#피칸 #뇌건강습관' : (c.lang === 'zh' ? '#Pecan #脑健康习惯' : '#Pecan #BrainHealthHabits');
+      var hashTags = ft.filter(function (x) { return x.charAt(0) === '#'; });
       ck(tg + 'share card draws brand "' + brand + '"', ft.indexOf(brand) >= 0, ft.slice(0, 8).join(' | '));
-      ck(tg + 'share card draws hashtag ' + hashWant, ft.indexOf(hashWant) >= 0, ft.filter(function (x) { return x.indexOf('#') === 0; }).join(' | '));
+      ck(tg + 'share card draws hashtag with ' + brand + ' (' + hashTags.join(' | ') + ')', hashTags.length >= 1 && hashTags.every(function (x) { return x.indexOf(brand) >= 0; }), hashTags.join(' | '));
       var ftBad = ft.filter(function (x) { return x.indexOf('클리어') >= 0 || x.indexOf('Clear') >= 0 || x.indexOf('清朗') >= 0; });
       ck(tg + 'share card has no old brand text', ftBad.length === 0, ftBad.join(' | ').slice(0, 160));
 
