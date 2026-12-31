@@ -7506,6 +7506,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   }
 
 
+
   /* ==========================================================================
      v192 · 무테두리 모던 UI 전면 리디자인 (Toss · Apple Health 감성)
      표면 계층(--bg → --surface → --surface-2) · 높은 대비(본문 5.5+ / 제목 10+) · 그라디언트 0
@@ -7722,6 +7723,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .bottombar .tab[aria-pressed="true"] span:last-child { font-weight: 800 !important; }
   .bottombar .tab[aria-pressed="true"]::before { content: ''; display: block !important; position: absolute; top: 0; left: 50%; width: 28px; height: 3px; margin-left: -14px; border-radius: 0 0 3px 3px; background: var(--v192-ind) !important; animation: none !important; }
   .bottombar .tab.done::after { content: '' !important; display: block !important; position: absolute !important; top: 8px !important; right: calc(50% - 21px) !important; width: 8px !important; height: 8px !important; min-width: 0 !important; padding: 0 !important; border-radius: 50% !important; background: var(--v192-green) !important; color: transparent !important; font-size: 0 !important; line-height: 0 !important; box-shadow: 0 0 0 2px var(--surface) !important; }
+  .bottombar .tab[aria-pressed="true"].done::after { background: var(--v192-green) !important; color: transparent !important; }
+  :root[data-theme="dark"] .bottombar .tab[aria-pressed="true"] { background: transparent !important; color: var(--v192-tab-on) !important; box-shadow: none !important; }
+  :root[data-theme="dark"] .bottombar .tab[aria-pressed="true"] .tico { color: var(--v192-tab-on) !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .bottombar .tab[aria-pressed="true"] { background: transparent !important; color: var(--v192-tab-on) !important; box-shadow: none !important; }
+    :root:not([data-theme="light"]) .bottombar .tab[aria-pressed="true"] .tico { color: var(--v192-tab-on) !important; }
+  }
   .wrap { padding-bottom: 84px; }
   html.easy-mode .bottombar .tab, html.fs-large .bottombar .tab { min-height: 56px; }
   html.easy-mode .bottombar .tab span:last-child, html.fs-large .bottombar .tab span:last-child { font-size: 12.5px; letter-spacing: -.02em; }
@@ -19359,6 +19367,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     try { v191RenderHome(); } catch (e) {}
   }
   try { v191Init(); } catch (e) {}
+
 
 
   // =====================================================================
