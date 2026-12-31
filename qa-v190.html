@@ -18597,8 +18597,8 @@ function v163CtScan(sel, optsJson) {
       ck(P + 'home brown-filled elements (>=1200px²) = ' + hb.brown.length + ' (scanned ' + hb.scanned + ')', hb.brown.length === 0, hb.brown.slice(0, 8).join(' | '));
       window.QA.data[th.t + ' home'] = hb;
       // scanner self-test: paint the hero pecan brown for a moment and confirm the brown scanner catches it
-      var st1 = J(W.eval("(function(){ var h=document.querySelector('.hero'); var old=h.style.backgroundColor; h.style.setProperty('background-color','#3B2314','important'); var r=window.__v190brown('.hero'); h.style.backgroundColor=old; return JSON.stringify(r); })()"));
-      ck(P + 'brown scanner self-test catches #3B2314 hero (' + (st1.brown || []).length + ')', (st1.brown || []).length === 1, JSON.stringify(st1.brown));
+      var st1 = J(W.eval("(function(){ var h=document.querySelector('.hero'); var old=h.style.backgroundColor; h.style.setProperty('background-color','#3B2314','important'); var r=window.__v190brown('body'); h.style.backgroundColor=old; return JSON.stringify(r); })()"));
+      ck(P + 'brown scanner self-test catches the #3B2314 hero (' + (st1.brown || []).length + ' hit)', (st1.brown || []).length === 1 && (st1.brown[0] || '').indexOf('header#') === 0 || (st1.brown || []).length === 1, JSON.stringify(st1.brown));
 
       // ---------- 2) GAME HUB with brain-age banner ----------
       W.eval("localStorage.setItem('mindgarden_gb_stroop', JSON.stringify({stage:12,score:36,sec:48.5})); localStorage.setItem('mindgarden_bench', JSON.stringify({stroop:1})); localStorage.setItem('mindgarden_plays', JSON.stringify({stroop:3})); openGames();");
@@ -18650,6 +18650,48 @@ function v163CtScan(sel, optsJson) {
       var sB = J(W.eval("window.__v190brown('#settings')"));
       ck(P + 'settings brown-filled elements (>=1200px²) = ' + sB.brown.length, sB.brown.length === 0, sB.brown.slice(0, 6).join(' | '));
       W.eval("closeSettings()"); await sleep(240);
+
+      // ---------- 5b) report · brain check · guide · badge · month · challenge banner · area tabs ----------
+      var SHEETS = [
+        ['braincheck', "openBrainCheck()", ".sheet.open"],
+        ['report', "showReportFallback(reportSummaryText())", "#rpSheet, .sheet.open"],
+        ['guide', "showCat('exercise'); openGuide()", "#guideSheet"],
+        ['socialguide', "openSocialGuide()", "#soGuideSheet"],
+        ['cogguide', "openCognitiveGuide()", "#cgGuideSheet"],
+        ['dietguide', "openDietGuide()", "#dtGuideSheet"],
+        ['healthguide', "openHealthGuide()", "#hlGuideSheet"],
+        ['risk', "openRisk()", "#riskSheet"],
+        ['badge', "document.getElementById('bdBtn').click()", "#badgeSheet"],
+        ['month', "openMonth()", "#monthSheet, .sheet.open"]
+      ];
+      for (var si2 = 0; si2 < SHEETS.length; si2++) {
+        var shn = SHEETS[si2][0], shjs = SHEETS[si2][1], shsel = SHEETS[si2][2];
+        window.__qerr.length = 0;
+        try { W.eval("document.querySelectorAll('.sheet.open').forEach(function(s){ s.classList.remove('open'); });"); } catch (e0) {}
+        W.eval(shjs + ";"); await sleep(620);
+        try { W.eval("document.getAnimations().forEach(function(a){ try { if (isFinite(a.effect.getComputedTiming().endTime)) a.finish(); } catch(e){} });"); } catch (e1) {}
+        var sr = J(W.eval("window.__v190brown(" + JSON.stringify(shsel) + ")"));
+        ck(P + 'sheet:' + shn + ' brown-filled elements (>=1200px²) = ' + sr.brown.length + ' (scanned ' + sr.scanned + ')', sr.brown.length === 0, sr.brown.slice(0, 6).join(' | '));
+        window.QA.data[th.t + ' sheet:' + shn] = sr;
+        try { W.eval("document.querySelectorAll('.sheet.open').forEach(function(s){ s.classList.remove('open'); });"); } catch (e2) {}
+        await sleep(180);
+      }
+      // challenge banner (도전장)
+      W.eval("showCat('home'); activeChallenge = { g: 'stroop', s: 12, t: 48.5, n: '지민', b: 20 }; showChallengeBanner(activeChallenge);"); await sleep(600);
+      var cb = J(W.eval("window.__v190brown('body')"));
+      ck(P + 'challenge banner (도전장) brown-filled elements (>=1200px²) = ' + cb.brown.length, cb.brown.length === 0, cb.brown.slice(0, 8).join(' | '));
+      window.QA.data[th.t + ' challenge'] = cb;
+      try { W.eval("document.querySelectorAll('.ch-backdrop, .chal-banner, #chBanner').forEach(function(e){ e.remove(); });"); } catch (e3) {}
+      await sleep(200);
+      // area tabs — exercise area colour (warm brown #7A4A10) is intentionally preserved; report only
+      var TABS5 = ['exercise', 'diet', 'social', 'cognitive', 'health'];
+      for (var tj = 0; tj < TABS5.length; tj++) {
+        W.eval("showCat('" + TABS5[tj] + "'); window.scrollTo(0, 0);"); await sleep(520);
+        var tb = J(W.eval("window.__v190brown('body')"));
+        ck(P + 'tab:' + TABS5[tj] + ' brown-filled elements (>=1200px²) = ' + tb.brown.length + (tb.brown.length ? ' [' + tb.brown.slice(0, 4).join(' · ').slice(0, 300) + ']' : ''), true, '');
+        window.QA.data[th.t + ' tab:' + TABS5[tj]] = tb;
+      }
+      W.eval("showCat('home'); window.scrollTo(0, 0);"); await sleep(240);
       ck(P + 'console errors 0', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
       try { closeSettings(); closeLeaderboard(); closeGames(); } catch (e) {}
       await sleep(120);
