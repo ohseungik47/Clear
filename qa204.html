@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pecan v204 QA (temporary)</title>
+<style>html,body{margin:0;padding:0;background:#fff} iframe#f{border:0;display:block;width:390px;height:844px;background:#fff} #out{font:12px/1.4 monospace;white-space:pre-wrap;padding:8px;margin:0} body.clean #out{display:none} body.clean{background:#888}</style>
+</head><body>
+<iframe id="f" title="qa frame" aria-hidden="true" tabindex="-1"></iframe>
+<pre id="out">running…</pre>
+<script>
+(function(){
+  var qs = new URLSearchParams(location.search);
+  var f = document.getElementById('f'), out = document.getElementById('out');
+  if (qs.get('clean') === '1') document.body.classList.add('clean');
+  function log(s){ out.textContent = s; }
+
+  window.QA = { ready:false, status:'', pass:0, fail:0, fails:[], notes:[], audit:[], done:0, total:0, scen:{}, perf:{}, sw:{} };
+  
+  function pad2(n){ return String(n).padStart(2,'0'); }
+  function keyFor(off){ var d=new Date(); d.setDate(d.getDate()-off); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+  function seedStore(mode){
+    var st={}; var SLEEP=[7.0,7.9,7.3,6.8,null,7.6,7.4,8.0,null,6.5,7.8,7.5]; var MOOD=[4,5,3,4,4,0,3,5,4,2,4,3];
+    var DIET=[['leafy','berries','tea','grains','fish'],['leafy','veg','grains','oil','fish'],['leafy','tea','grains'],['veg','berries','nuts','seafood'],['leafy','beans','poultry'],['grains','fish'],['berries','nuts','egg']];
+    var N = mode === 'empty' ? 0 : (mode === 'sparse' ? 3 : 12);
+    for (var off=N-1; off>=0; off--){ var k=keyFor(off); var e={ exercise:[20,15,0,25,10,0,0][off%7], exerciseTypes: off%2?['walk']:['strength'], diet: DIET[off%DIET.length], social: off%3===0, socialTypes: off%3===0?['family']:[], cognitive:['reading','puzzle'], health:['sleep','bp','mood','breath'], games: off%4===0?['memory']:[] };
+      if (SLEEP[off]!=null) e.sleepH=SLEEP[off]; if (MOOD[off]) e.mood=MOOD[off]; st[k]=e; }
+    if (mode !== 'empty'){ st._habits=[{id:'h1',t:'Habit A'},{id:'h2',t:'Habit B'}]; st._goals={aerobic:180,socialDays:4,diet:6,cognitive:3,health:5}; for (var o2=N-1;o2>=0;o2--) st[keyFor(o2)].custom=o2%4===0?['h1']:[]; }
+    return JSON.stringify(st);
+  }
+  function seedLS(st) {
+    var lang = st.lang === undefined ? 'ko' : st.lang, theme = st.theme || 'light';
+    try { localStorage.clear(); } catch(e){}
+    var ls = { mindgarden_theme: theme, mindgarden_stats_optout: '1' };
+    if (lang) { ls.brainfit_lang = lang; ls.ttoryeot_lang = lang; }
+    if (st.intro !== '0') ls.mindgarden_intro = '1';
+    if (st.fs) ls.mindgarden_prefs = JSON.stringify({ fs: 1, hc: false });
+    var data = JSON.parse(seedStore(st.state || 'full'));
+    if ((st.state || 'full') !== 'empty') {
+      data._brain = { date: keyFor(0), a: { bp: 1, smoke: 1, sleep: 1 } };
+      data._brainHist = [{ d: keyFor(2), s: 82 }, { d: keyFor(1), s: 86 }, { d: keyFor(0), s: 79 }];
+      data._body = [{ d: keyFor(3), h: 170, w: 76.2, bmi: 26.4, std: 'kr' }, { d: keyFor(0), h: 170, w: 71.6, bmi: 24.8, sbp: 128, dbp: 82, std: 'kr' }];
+      data._checkups = { checkup: keyFor(40), eye: keyFor(18) };
+      ls.mindgarden_gb_stroop = JSON.stringify({ stage: 12, score: 36, sec: 48.5 });
+      ls.mindgarden_bench = JSON.stringify({ stroop: 1 });
+      ls.mindgarden_plays = JSON.stringify({ stroop: 3 });
+      ls.mindgarden_gb_memory = JSON.stringify({ stage: 2, moves: 14, sec: 31.2 });
+      ls.mindgarden_gb_touch = JSON.stringify({ stage: 3, score: 21, sec: 22.4 });
+    }
+    ls.mindgarden_v1 = JSON.stringify(data);
+    Object.keys(ls).forEach(function(k){ try { localStorage.setItem(k, ls[k]); } catch(e){} });
+  }
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+  var SHIM = '<scr' + 'ipt>(function(){' +
+    'window.__errs=[];' +
+    'window.addEventListener("error",function(e){try{if(e&&e.message)window.__errs.push(String(e.message)+" @"+(e.filename||"")+":"+e.lineno);}catch(x){}},true);' +
+    'window.addEventListener("unhandledrejection",function(e){try{window.__errs.push("rej:"+String(e.reason&&e.reason.message||e.reason).slice(0,160));}catch(x){}});' +
+    'var mm=window.matchMedia?window.matchMedia.bind(window):null;' +
+    'function mk(q,m){return {matches:m,media:q,onchange:null,addEventListener:function(){},removeEventListener:function(){},addListener:function(){},removeListener:function(){},dispatchEvent:function(){return false;}};}' +
+    'window.matchMedia=function(q){try{var s=String(q);if(/prefers-color-scheme\\\\s*:\\\\s*dark/i.test(s))return mk(s,FAKE_OS===\"dark\");if(/prefers-color-scheme\\\\s*:\\\\s*light/i.test(s))return mk(s,FAKE_OS!==\"dark\");}catch(e){}return mm?mm(q):mk(q,false);};' +
+    'try{if(navigator.serviceWorker){navigator.serviceWorker.register=function(){return Promise.reject(new Error("sw off"));};}}catch(e){}' +
+    '})();</scr' + 'ipt>';
+
+  function transform(t, os) {
+    var si = t.indexOf('<style'), se = t.indexOf('</style>', si);
+    var headPart = t.slice(0, si), cssPart = t.slice(si, se), rest = t.slice(se);
+    cssPart = cssPart.split('@media (prefers-color-scheme: dark)').join(os === 'dark' ? '@media all' : '@media not all');
+    t = headPart + cssPart + rest;
+    var shim = SHIM.replace('FAKE_OS', '"' + os + '"');
+    t = t.replace('<head>', '<head>' + shim);
+    t = t.replace('<head>', '<head><style>html,body,.gscreen,.sheet-card,.sheet-card *,.lb-sheet,.lb-sheet *{scrollbar-width:none!important}html::-webkit-scrollbar,body::-webkit-scrollbar,.gscreen::-webkit-scrollbar,.sheet-card::-webkit-scrollbar,.sheet-card *::-webkit-scrollbar,.lb-sheet::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}</style>');
+    t = t.replace("window.__i18nV=function(x){return '174';};", "window.__i18nV=function(x){return '174q'+Date.now();};");
+    return t;
+  }
+
+  function parseColor(s){ var m=/rgba?\(([^)]+)\)/.exec(s||''); if(!m) return null; var p=m[1].split(',').map(function(x){return parseFloat(x);}); return {r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1}; }
+  function lum(c){ function f(v){ v/=255; return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4); } return 0.2126*f(c.r)+0.7152*f(c.g)+0.0722*f(c.b); }
+  function ratio(a,b){ var l1=lum(a), l2=lum(b); if(l1<l2){var t=l1;l1=l2;l2=t;} return (l1+0.05)/(l2+0.05); }
+  function effBg(W, el){ var d=W.document, c=null, n=el; while(n && n.nodeType===1){ var s=W.getComputedStyle(n).backgroundColor; var pc=parseColor(s); if(pc && pc.a>0.999){ c=pc; break; } n=n.parentElement; } if(!c) c={r:255,g:255,b:255,a:1}; return c; }
+
+  // ---------- audit helpers (adapted from v200 audit) ----------
+
+  function v200Desc(el) {
+    if (!el) return '?';
+    var s = el.tagName ? el.tagName.toLowerCase() : '?';
+    if (el.id) s += '#' + el.id;
+    if (el.className && typeof el.className === 'string') {
+      var cl = el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2).join('.');
+      if (cl) s += '.' + cl;
+    }
+    var t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (t) s += ' "' + t.slice(0, 24) + '"';
+    return s;
+  }
+  function v200ParseColor(str) {
+    if (!str) return null;
+    var s0 = String(str);
+    var m = s0.match(/rgba?\(([^)]+)\)/);
+    if (m) {
+      var p = m[1].split(',').map(function (x) { return parseFloat(x); });
+      if (p.length < 3) return null;
+      return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+    }
+    var c = s0.match(/color\(\s*srgb\s+([^)]+)\)/);
+    if (c) {
+      var q = c[1].split(/[\s\/]+/).filter(Boolean).map(Number);
+      if (q.length >= 3 && !isNaN(q[0])) return { r: q[0] * 255, g: q[1] * 255, b: q[2] * 255, a: q.length > 3 ? q[3] : 1 };
+    }
+    return null;
+  }
+  function v200Blend(top, bot) {
+    var a = top.a;
+    return { r: top.r * a + bot.r * (1 - a), g: top.g * a + bot.g * (1 - a), b: top.b * a + bot.b * (1 - a), a: 1 };
+  }
+  function v200Lum(c) {
+    function f(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+    return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+  }
+  function v200Ratio(a, b) {
+    var l1 = v200Lum(a), l2 = v200Lum(b);
+    var hi = Math.max(l1, l2), lo = Math.min(l1, l2);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+  function v200RGB(c) { return 'rgb(' + Math.round(c.r) + ', ' + Math.round(c.g) + ', ' + Math.round(c.b) + ')'; }
+  function v200EffBg(W, el) {
+    var d = W.document, stack = [], a = el;
+    while (a && a.nodeType === 1) {
+      var s = W.getComputedStyle(a);
+      var bg = v200ParseColor(s.backgroundColor);
+      if (bg && bg.a > 0) {
+        stack.push(bg);
+        if (bg.a >= 0.999) break;
+      }
+      if (a === d.documentElement) break;
+      a = a.parentElement;
+    }
+    var base = { r: 255, g: 255, b: 255, a: 1 };
+    if (stack.length && stack[stack.length - 1].a >= 0.999) base = stack.pop();
+    else if (d.body) { var bb = v200ParseColor(W.getComputedStyle(d.body).backgroundColor); if (bb && bb.a >= 0.999) base = bb; else if (bb && bb.a > 0) base = v200Blend(bb, base); }
+    for (var i = stack.length - 1; i >= 0; i--) base = v200Blend(stack[i], base);
+    return base;
+  }
+  function v200Visible(W, el) {
+    if (!el || !el.getClientRects) return false;
+    var rc = el.getClientRects();
+    if (!rc || !rc.length) return false;
+    var s = W.getComputedStyle(el);
+    if (!s || s.visibility === 'hidden' || s.display === 'none') return false;
+    if (parseFloat(s.opacity) === 0) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 0.5 && r.height > 0.5;
+  }
+  function v200ContrastScan(W, scope, label) {
+    var d = W.document, out = { label: label, low: [], n: 0, min: 99 };
+    if (!scope) scope = d.body;
+    var tw = d.createTreeWalker(scope, 4, null, false), tn;
+    while ((tn = tw.nextNode())) {
+      var txt = (tn.nodeValue || '').replace(/\s+/g, ' ').trim();
+      if (!txt) continue;
+      var pe = tn.parentElement; if (!pe) continue;
+      if (/^(SCRIPT|STYLE|NOSCRIPT|OPTION|TITLE)$/.test(pe.tagName)) continue;
+      if (pe.closest && pe.closest('.sr-only, .visually-hidden, .lg-sr, [aria-hidden="true"]')) continue;
+      var cs = W.getComputedStyle(pe);
+      if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) === 0) continue;
+      if (pe.closest('button[disabled], [disabled], [aria-disabled="true"], .mcard.ruled')) continue;
+      var rects = pe.getClientRects();
+      if (!rects || !rects.length) continue;
+      var r0 = pe.getBoundingClientRect();
+      if (r0.width < 1 || r0.height < 1) continue;
+      var hid = false, a = pe;
+      while (a && a !== d.body) { if (a.hidden) { hid = true; break; } a = a.parentElement; }
+      if (hid) continue;
+      var fg = v200ParseColor(cs.color); if (!fg) continue;
+      var bg = v200EffBg(W, pe);
+      if (fg.a < 1) fg = v200Blend(fg, bg);
+      var ratio = v200Ratio(fg, bg);
+      var size = parseFloat(cs.fontSize) || 14;
+      var weight = parseInt(cs.fontWeight, 10) || 400;
+      var large = size >= 24 || (size >= 18.66 && weight >= 700);
+      var need = large ? 3.0 : 4.5;
+      out.n++;
+      if (ratio < out.min) out.min = ratio;
+      if (ratio < need - 0.01) out.low.push({ el: v200Desc(pe), txt: txt.slice(0, 28), ratio: Math.round(ratio * 100) / 100, need: need, fg: cs.color, bg: v200RGB(bg), size: size, weight: weight });
+    }
+    var seen = {}, ded = [];
+    out.low.forEach(function (x) { var k = x.el + '|' + x.txt; if (!seen[k]) { seen[k] = 1; ded.push(x); } });
+    out.low = ded.slice(0, 40);
+    out.min = Math.round(out.min * 100) / 100;
+    return out;
+  }
+  var V200_BAD = /\bNaN\b|\bundefined\b|\bInfinity\b|\[object Object\]/;
+  function v200BadText(root) {
+    if (!root) return '';
+    var t = root.innerText || '';
+    var m = t.match(V200_BAD);
+    if (!m) return '';
+    var i = t.indexOf(m[0]);
+    return m[0] + ' :: ' + t.slice(Math.max(0, i - 40), i + 40).replace(/\s+/g, ' ');
+  }
+  function v200Overflow(W) {
+    var de = W.document.documentElement;
+    return Math.max(0, de.scrollWidth - de.clientWidth);
+  }
+
+  function desc(el) {
+    if (!el) return '?';
+    var s = el.tagName ? el.tagName.toLowerCase() : '?';
+    if (el.id) s += '#' + el.id;
+    if (el.className && typeof el.className === 'string') {
+      var cl = el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2).join('.');
+      if (cl) s += '.' + cl;
+    }
+    var t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (t) s += ' "' + t.slice(0, 22) + '"';
+    return s;
+  }
+  function accName(W, el) {
+    var d = W.document;
+    var al = el.getAttribute('aria-label');
+    if (al && al.trim()) return al.trim();
+    var lb = el.getAttribute('aria-labelledby');
+    if (lb) { var t = lb.split(/\s+/).map(function(id){ var e = d.getElementById(id); return e ? (e.textContent || '') : ''; }).join(' ').replace(/\s+/g, ' ').trim(); if (t) return t; }
+    var el2 = el.cloneNode(true);
+    try { el2.querySelectorAll('svg, img, .li, .ci, .ico').forEach(function(x){ x.remove(); }); } catch(e){}
+    var tx = (el2.textContent || '').replace(/\s+/g, ' ').trim();
+    if (tx) return tx;
+    var ti = el.getAttribute('title'); if (ti && ti.trim()) return ti.trim();
+    var im = el.querySelector ? el.querySelector('img[alt]') : null; if (im && (im.getAttribute('alt') || '').trim()) return im.getAttribute('alt').trim();
+    if (el.tagName === 'INPUT') { var ph = el.getAttribute('placeholder'); if (ph && ph.trim()) return ph.trim(); var v = el.value; if (v && v.trim()) return v.trim(); }
+    return '';
+  }
+  function a11yScan(W, scope, label) {
+    var d = W.document, res = { label: label, n: 0, unnamed: [], small: [], nonfocus: [], dark: [], negTab: [], clips: [] };
+    if (!scope) scope = d.body;
+    var els = scope.querySelectorAll('button, a[href], select, textarea, summary, input:not([type="hidden"]), [role="button"], [onclick], [tabindex]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (!v200Visible(W, el)) continue;
+      if (el.closest && el.closest('.sr-only, .visually-hidden, .lg-sr')) continue;
+      if (el.getAttribute('aria-hidden') === 'true') continue;
+      var tag = el.tagName;
+      var role = el.getAttribute('role') || '';
+      var interactive = (tag === 'BUTTON' || tag === 'A' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'SUMMARY' || tag === 'INPUT' || role === 'button' || role === 'tab' || role === 'link' || el.hasAttribute('onclick'));
+      if (!interactive) continue;
+      if (el.type === 'file' && el.hidden) continue;
+      res.n++;
+      var nm = accName(W, el);
+      if (!nm) res.unnamed.push(desc(el) + ' <' + tag.toLowerCase() + (role ? ' role=' + role : '') + '>');
+      var focusable = false;
+      if (tag === 'BUTTON' || tag === 'A' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'SUMMARY' || tag === 'INPUT') focusable = !el.disabled;
+      else focusable = el.tabIndex >= 0;
+      if (!focusable) res.nonfocus.push(desc(el) + ' <' + tag.toLowerCase() + (role ? ' role=' + role : '') + ' tabIndex=' + el.tabIndex + '>');
+      if (el.tabIndex < 0 && tag !== 'INPUT' && !el.hasAttribute('data-ok-neg')) res.negTab.push(desc(el) + ' tabIndex=' + el.tabIndex);
+      var cs = W.getComputedStyle(el);
+      var r = el.getBoundingClientRect();
+      if (tag === 'INPUT' && (el.type === 'checkbox' || el.type === 'radio')) {
+        var lb2 = el.closest('label'); if (lb2) { var lr = lb2.getBoundingClientRect(); if (lr.height >= 43.5) continue; }
+      }
+      if (cs.display !== 'inline') {
+        var ew = r.width, eh = r.height;
+        try { var pb = W.getComputedStyle(el, '::before'); if (pb && pb.content && pb.content !== 'none' && pb.position === 'absolute') { var pbw = parseFloat(pb.width) || 0, pbh = parseFloat(pb.height) || 0; if (pbw > ew) ew = pbw; if (pbh > eh) eh = pbh; } } catch (e) {}
+        if (eh < 43.5 || ew < 43.5) res.small.push(desc(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + (ew !== r.width || eh !== r.height ? ' (hit ' + Math.round(ew) + 'x' + Math.round(eh) + ')' : ''));
+      }
+      if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && cs.overflowX !== 'visible') res.clips.push(desc(el) + ' ' + el.scrollWidth + '>' + el.clientWidth);
+      if (el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 2 && cs.overflowY !== 'visible') res.clips.push(desc(el) + ' v' + el.scrollHeight + '>' + el.clientHeight);
+    }
+    // dedupe
+    function uniq(a){ var s={}, o=[]; a.forEach(function(x){ if(!s[x]){s[x]=1;o.push(x);} }); return o; }
+    res.unnamed = uniq(res.unnamed); res.small = uniq(res.small); res.nonfocus = uniq(res.nonfocus); res.negTab = uniq(res.negTab);
+    return res;
+  }
+
+  var QPHASE = qs.get('phase') || 'after';
+  var I18NV = qs.get('i18nv') || '175';
+  var EXP = {"keys": ["아래 카드에서 하나만 골라 가볍게 시작해 보세요", "첫 체크 시작하기", "파일이 너무 커요. 피칸에서 내려받은 백업 파일(.json)을 골라 주세요.", "피칸 백업 파일이 아니에요. 피칸에서 내려받은 .json 파일을 골라 주세요.", "백업 파일에 읽을 수 있는 날짜가 없어요. 다른 백업 파일을 골라 주세요.", "파일을 읽지 못했어요. 다른 백업 파일을 골라 다시 시도해 주세요."], "expect": {"ko": {"아래 카드에서 하나만 골라 가볍게 시작해 보세요": "아래 카드에서 하나만 골라 가볍게 시작해 보세요", "첫 체크 시작하기": "첫 체크 시작하기", "파일이 너무 커요. 피칸에서 내려받은 백업 파일(.json)을 골라 주세요.": "파일이 너무 커요. 피칸에서 내려받은 백업 파일(.json)을 골라 주세요.", "피칸 백업 파일이 아니에요. 피칸에서 내려받은 .json 파일을 골라 주세요.": "피칸 백업 파일이 아니에요. 피칸에서 내려받은 .json 파일을 골라 주세요.", "백업 파일에 읽을 수 있는 날짜가 없어요. 다른 백업 파일을 골라 주세요.": "백업 파일에 읽을 수 있는 날짜가 없어요. 다른 백업 파일을 골라 주세요.", "파일을 읽지 못했어요. 다른 백업 파일을 골라 다시 시도해 주세요.": "파일을 읽지 못했어요. 다른 백업 파일을 골라 다시 시도해 주세요."}, "en": {"아래 카드에서 하나만 골라 가볍게 시작해 보세요": "Pick any card below to get started — one small step is enough", "첫 체크 시작하기": "Start your first check", "파일이 너무 커요. 피칸에서 내려받은 백업 파일(.json)을 골라 주세요.": "파일이 너무 커요. 피칸에서 내려받은 백업 파일(.json)을 골라 주세요.", "피칸 백업 파일이 아니에요. 피칸에서 내려받은 .json 파일을 골라 주세요.": "This isn’t a Pecan backup file. Choose a .json file downloaded from Pecan.", "백업 파일에 읽을 수 있는 날짜가 없어요. 다른 백업 파일을 골라 주세요.": "This backup file has no readable dated records. Try another backup file.", "파일을 읽지 못했어요. 다른 백업 파일을 골라 다시 시도해 주세요.": "Couldn’t read the file. Choose another backup file and try again."}, "zh": {"아래 카드에서 하나만 골라 가볍게 시작해 보세요": "从下面任选一张卡片，轻松开始吧", "첫 체크 시작하기": "开始第一次打卡", "파일이 너무 커요. 피칸에서 내려받은 백업 파일(.json)을 골라 주세요.": "파일이 너무 커요. 피칸에서 내려받은 백업 파일(.json)을 골라 주세요.", "피칸 백업 파일이 아니에요. 피칸에서 내려받은 .json 파일을 골라 주세요.": "这不是 Pecan 备份文件。请选择从 Pecan 下载的 .json 文件。", "백업 파일에 읽을 수 있는 날짜가 없어요. 다른 백업 파일을 골라 주세요.": "备份文件中没有可读取的日期记录。请选择其他备份文件。", "파일을 읽지 못했어요. 다른 백업 파일을 골라 다시 시도해 주세요.": "无法读取文件。请选择其他备份文件后重试。"}, "ja": {"아래 카드에서 하나만 골라 가볍게 시작해 보세요": "下のカードから1つ選んで、気軽に始めましょう", "첫 체크 시작하기": "最初のチェックを始める", "파일이 너무 커요. 피칸에서 내려받은 백업 파일(.json)을 골라 주세요.": "ファイルが大きすぎます。Pecan からダウンロードしたバックアップファイル（.json）を選んでください。", "피칸 백업 파일이 아니에요. 피칸에서 내려받은 .json 파일을 골라 주세요.": "Pecan のバックアップファイルではありません。Pecan からダウンロードした .json ファイルを選んでください。", "백업 파일에 읽을 수 있는 날짜가 없어요. 다른 백업 파일을 골라 주세요.": "バックアップファイルに読み取れる日付の記録がありません。別のバックアップファイルを選んでください。", "파일을 읽지 못했어요. 다른 백업 파일을 골라 다시 시도해 주세요.": "ファイルを読み込めませんでした。別のバックアップファイルを選んで再度お試しください。"}, "es": {"아래 카드에서 하나만 골라 가볍게 시작해 보세요": "Elige cualquier tarjeta de abajo para empezar — con un solo paso basta", "첫 체크 시작하기": "Empezar mi primer registro", "파일이 너무 커요. 피칸에서 내려받은 백업 파일(.json)을 골라 주세요.": "El archivo es demasiado grande. Elige un archivo de copia de seguridad (.json) descargado de Pecan.", "피칸 백업 파일이 아니에요. 피칸에서 내려받은 .json 파일을 골라 주세요.": "No es un archivo de copia de seguridad de Pecan. Elige un archivo .json descargado de Pecan.", "백업 파일에 읽을 수 있는 날짜가 없어요. 다른 백업 파일을 골라 주세요.": "Este archivo de copia de seguridad no tiene registros con fechas legibles. Prueba con otro archivo.", "파일을 읽지 못했어요. 다른 백업 파일을 골라 다시 시도해 주세요.": "No se pudo leer el archivo. Elige otro archivo de copia de seguridad e inténtalo de nuevo."}, "pt": {"아래 카드에서 하나만 골라 가볍게 시작해 보세요": "Escolha qualquer cartão abaixo para começar — um passo já basta", "첫 체크 시작하기": "Começar meu primeiro registro", "파일이 너무 커요. 피칸에서 내려받은 백업 파일(.json)을 골라 주세요.": "O arquivo é muito grande. Escolha um arquivo de backup (.json) baixado do Pecan.", "피칸 백업 파일이 아니에요. 피칸에서 내려받은 .json 파일을 골라 주세요.": "Este não é um arquivo de backup do Pecan. Escolha um arquivo .json baixado do Pecan.", "백업 파일에 읽을 수 있는 날짜가 없어요. 다른 백업 파일을 골라 주세요.": "Este arquivo de backup não tem registros com datas legíveis. Tente outro arquivo de backup.", "파일을 읽지 못했어요. 다른 백업 파일을 골라 다시 시도해 주세요.": "Não foi possível ler o arquivo. Escolha outro arquivo de backup e tente de novo."}, "fr": {"아래 카드에서 하나만 골라 가볍게 시작해 보세요": "Choisissez une carte ci-dessous pour commencer — un seul petit pas suffit", "첫 체크 시작하기": "Commencer mon premier suivi", "파일이 너무 커요. 피칸에서 내려받은 백업 파일(.json)을 골라 주세요.": "Le fichier est trop volumineux. Choisissez un fichier de sauvegarde (.json) téléchargé depuis Pecan.", "피칸 백업 파일이 아니에요. 피칸에서 내려받은 .json 파일을 골라 주세요.": "Ce n’est pas un fichier de sauvegarde Pecan. Choisissez un fichier .json téléchargé depuis Pecan.", "백업 파일에 읽을 수 있는 날짜가 없어요. 다른 백업 파일을 골라 주세요.": "Ce fichier de sauvegarde ne contient aucune date lisible. Essayez un autre fichier de sauvegarde.", "파일을 읽지 못했어요. 다른 백업 파일을 골라 다시 시도해 주세요.": "Impossible de lire le fichier. Choisissez un autre fichier de sauvegarde et réessayez."}, "de": {"아래 카드에서 하나만 골라 가볍게 시작해 보세요": "Wählen Sie unten eine Karte – ein kleiner Schritt genügt für den Anfang", "첫 체크 시작하기": "Ersten Eintrag starten", "파일이 너무 커요. 피칸에서 내려받은 백업 파일(.json)을 골라 주세요.": "Die Datei ist zu groß. Wählen Sie eine von Pecan heruntergeladene Backup-Datei (.json).", "피칸 백업 파일이 아니에요. 피칸에서 내려받은 .json 파일을 골라 주세요.": "Das ist keine Pecan-Backup-Datei. Wählen Sie eine von Pecan heruntergeladene .json-Datei.", "백업 파일에 읽을 수 있는 날짜가 없어요. 다른 백업 파일을 골라 주세요.": "Diese Backup-Datei enthält keine lesbaren Datumseinträge. Wählen Sie eine andere Backup-Datei.", "파일을 읽지 못했어요. 다른 백업 파일을 골라 다시 시도해 주세요.": "Die Datei konnte nicht gelesen werden. Wählen Sie eine andere Backup-Datei und versuchen Sie es erneut."}, "ru": {"아래 카드에서 하나만 골라 가볍게 시작해 보세요": "Выберите любую карточку ниже — для начала достаточно одного небольшого шага", "첫 체크 시작하기": "Начать первую отметку", "파일이 너무 커요. 피칸에서 내려받은 백업 파일(.json)을 골라 주세요.": "Файл слишком большой. Выберите файл резервной копии (.json), скачанный из Pecan.", "피칸 백업 파일이 아니에요. 피칸에서 내려받은 .json 파일을 골라 주세요.": "Это не файл резервной копии Pecan. Выберите файл .json, скачанный из Pecan.", "백업 파일에 읽을 수 있는 날짜가 없어요. 다른 백업 파일을 골라 주세요.": "В этом файле резервной копии нет записей с читаемыми датами. Выберите другой файл.", "파일을 읽지 못했어요. 다른 백업 파일을 골라 다시 시도해 주세요.": "Не удалось прочитать файл. Выберите другой файл резервной копии и попробуйте снова."}, "hi": {"아래 카드에서 하나만 골라 가볍게 시작해 보세요": "नीचे कोई भी कार्ड चुनकर आसानी से शुरुआत करें — एक छोटा कदम ही काफ़ी है", "첫 체크 시작하기": "पहली प्रविष्टि शुरू करें", "파일이 너무 커요. 피칸에서 내려받은 백업 파일(.json)을 골라 주세요.": "फ़ाइल बहुत बड़ी है। Pecan से डाउनलोड की गई बैकअप फ़ाइल (.json) चुनें।", "피칸 백업 파일이 아니에요. 피칸에서 내려받은 .json 파일을 골라 주세요.": "यह Pecan बैकअप फ़ाइल नहीं है। Pecan से डाउनलोड की गई .json फ़ाइल चुनें।", "백업 파일에 읽을 수 있는 날짜가 없어요. 다른 백업 파일을 골라 주세요.": "इस बैकअप फ़ाइल में पढ़ी जा सकने वाली तारीखों वाली प्रविष्टियाँ नहीं हैं। कोई दूसरी बैकअप फ़ाइल चुनें।", "파일을 읽지 못했어요. 다른 백업 파일을 골라 다시 시도해 주세요.": "फ़ाइल पढ़ी नहीं जा सकी। कोई दूसरी बैकअप फ़ाइल चुनकर फिर से कोशिश करें।"}}, "about": {"en": {"label": "Health", "text": "Sleep and recovery, blood pressure, blood sugar and vessels, senses and head protection, mood, and regular check-ups. Includes 1-minute breathing, a sleep diary, and a checkup log with a due-time notice."}, "zh": {"label": "健康", "text": "睡眠与恢复、血压·血糖·血管、感官与头部保护、心情与定期体检。还有1分钟呼吸、睡眠日记和定期体检记录与时间提示。"}, "hi": {"label": "स्वास्थ्य", "text": "नींद व विश्राम, रक्तचाप-शुगर-नसें, इंद्रियों व सिर की सुरक्षा, मन व नियमित जाँच। साथ ही 1 मिनट का श्वास अभ्यास, नींद की डायरी और जाँच रिकॉर्ड व समय की जानकारी।"}, "es": {"label": "Salud", "text": "Sueño y descanso, presión arterial, glucosa y vasos sanguíneos, protección de los sentidos y la cabeza, ánimo y revisiones periódicas. También incluye respiración de 1 minuto, diario de sueño y registro de revisiones con aviso de cuándo toca."}, "fr": {"label": "Santé", "text": "Sommeil et récupération, tension, glycémie et vaisseaux, protection des sens et de la tête, humeur et bilans réguliers. Comprend aussi la respiration d’une minute, le journal de sommeil et l’historique des bilans de santé, avec une indication du moment où les faire."}, "pt": {"label": "Saúde", "text": "Sono e recuperação, pressão, glicemia e vasos, proteção dos sentidos e da cabeça, humor e consultas periódicas. Inclui respiração de 1 minuto, diário de sono e registro de exames com aviso de quando é a hora."}, "ru": {"label": "Здоровье", "text": "Сон и восстановление, давление, сахар и сосуды, защита органов чувств и головы, настроение и регулярные осмотры. А также минутное дыхание, дневник сна и журнал осмотров с подсказкой, когда пора на обследование."}, "de": {"label": "Gesundheit", "text": "Schlaf und Erholung, Blutdruck, Blutzucker und Gefäße, Schutz von Sinnen und Kopf, Stimmung und regelmäßige Vorsorge. Dazu 1-Minuten-Atmung, Schlaftagebuch und ein Vorsorge-Protokoll mit Hinweis, wann eine Untersuchung fällig ist."}, "ja": {"label": "健康", "text": "睡眠・回復、血圧・血糖・血管、感覚・頭の保護、こころ・定期検診。1分間の呼吸エクササイズや睡眠日記、定期検診の記録と時期の目安も一緒にケアします。"}, "ko": {"label": "건강", "text": "수면·회복, 혈압·혈당·혈관, 감각·머리 보호, 마음·정기검진. 1분 호흡과 수면 일기, 검진 기록과 시기 안내도 함께 챙겨요."}}};
+  var K = EXP.keys;
+  var TEXTS = null, ABOUT_TXT = null;
+  async function text(file){
+    if (file === 'index.html') { if (TEXTS) return TEXTS; }
+    if (file === 'about.html') { if (ABOUT_TXT) return ABOUT_TXT; }
+    // plain URL hits the SW cache (always the active version's precached copy) — instant; ?raw= fallback goes to network
+    var t = '';
+    try { var r0 = await fetch('./' + file); if (r0 && r0.ok) { t = await r0.text(); } } catch (e0) {}
+    if (!t || t.length < 1000) {
+      var r = await fetch('./' + file + '?raw=' + Date.now(), { cache:'no-store' });
+      if (!r.ok) throw new Error('fetch ' + file + ' ' + r.status);
+      t = await r.text();
+    }
+    if (file === 'index.html') TEXTS = t;
+    if (file === 'about.html') ABOUT_TXT = t;
+    return t;
+  }
+  function ck(name, cond, info){
+    if (cond) window.QA.pass++; else { window.QA.fail++; window.QA.fails.push(name + ' :: ' + (info===undefined?'':String(info)).slice(0,300)); }
+  }
+  var DICTC = {};
+  async function dictText(lang){
+    if (['zh','ja','es','pt','fr','de','ru','hi'].indexOf(lang) < 0) return '';
+    if (DICTC[lang]) return DICTC[lang];
+    var urls = ['./i18n/' + lang + '.js?raw=' + Date.now(), './i18n/' + lang + '.js?v=' + I18NV];
+    for (var i=0;i<urls.length;i++){
+      try { var r = await fetch(urls[i], { cache:'no-store' }); if (r && r.ok) { var t = await r.text(); if (t && t.length > 10000) { DICTC[lang] = t; return t; } } } catch(e){}
+    }
+    return '';
+  }
+  var NOEXT_CSP = '<meta http-equiv="Content-Security-Policy" content="default-src \'self\' data: blob:; script-src \'unsafe-inline\' \'unsafe-eval\' \'self\'; style-src \'unsafe-inline\' \'self\'; img-src \'self\' data: blob:">';
+  function transform204(t, os, lang, dictTxt, noExt){
+    var si = t.indexOf('<style'), se = t.indexOf('</style>', si);
+    var headPart = t.slice(0, si), cssPart = t.slice(si, se), rest = t.slice(se);
+    cssPart = cssPart.split('@media (prefers-color-scheme: dark)').join(os === 'dark' ? '@media all' : '@media not all');
+    t = headPart + cssPart + rest;
+    var shim = SHIM.replace('FAKE_OS', '"' + os + '"');
+    t = t.replace('<head>', '<head>' + shim);
+    t = t.replace('<head>', '<head><style>html,body,.gscreen,.sheet-card,.sheet-card *,.lb-sheet,.lb-sheet *{scrollbar-width:none!important}html::-webkit-scrollbar,body::-webkit-scrollbar,.gscreen::-webkit-scrollbar,.sheet-card::-webkit-scrollbar,.sheet-card *::-webkit-scrollbar,.lb-sheet::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}</style>');
+    t = t.replace(/window\.__i18nV=function\(x\)\{return '\d+';\};/, "window.__i18nV=function(x){return '" + I18NV + "q'+Date.now();};");
+    if (dictTxt) {
+      var preLine = "var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);";
+      var dwLine = "document.write('<script src=\"'+src+'\"><\\/script>');";
+      if (t.indexOf(preLine) < 0) throw new Error('preload line missing');
+      if (t.indexOf(dwLine) < 0) throw new Error('document.write dict line missing');
+      t = t.replace(preLine, '');
+      t = t.replace(dwLine, '/* dict injected by harness */');
+      t = t.replace('<head>', '<head><scr' + 'ipt>' + dictTxt.replace(/<\/script/gi, '<\\/script') + '</scr' + 'ipt>');
+    }
+    if (noExt) t = t.replace('<head>', '<head>' + NOEXT_CSP);
+    return t;
+  }
+  async function loadFrame(sc){
+    seedLS(sc);
+    var os = sc.theme === 'dark' ? 'dark' : 'light';
+    f.style.width = sc.w + 'px'; f.style.height = sc.h + 'px';
+    var t = await text('index.html');
+    var dict = await dictText(sc.lang || 'ko');
+    var p = new Promise(function(res){ f.onload = function(){ res(); }; });
+    f.srcdoc = transform204(t, os, sc.lang || 'ko', dict, !!sc.noExt);
+    await p;
+    await sleep(sc.boot || 1500);
+    var W = f.contentWindow;
+    try { f.focus(); W.focus(); } catch (eF) {}
+    try { W.eval("try{ showSwUpdate=function(){}; var _su=document.getElementById('swUpdate'); if(_su) _su.remove(); }catch(e){}"); } catch(e){}
+    try { W.eval("try{ lbIsConfigured=function(){ return false; }; }catch(e){}"); } catch(e){}
+    return W;
+  }
+  function visibleText(W){ return (W.document.body.innerText || '').replace(/\s+/g, ' '); }
+  function txtOf(W, sel){ var e = W.document.querySelector(sel); return e ? (e.textContent || '').replace(/\s+/g, ' ').trim() : '(missing ' + sel + ')'; }
+  function isClipped(W, el){
+    if (!el) return 'missing';
+    var cs = W.getComputedStyle(el);
+    var bad = [];
+    if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1) bad.push('w ' + el.scrollWidth + '>' + el.clientWidth);
+    if (el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 2 && cs.overflowY !== 'visible') bad.push('h ' + el.scrollHeight + '>' + el.clientHeight);
+    var r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) bad.push('zero-rect');
+    if (r.left < -1 || r.right > W.innerWidth + 1) bad.push('outside-x ' + Math.round(r.left) + '..' + Math.round(r.right) + '/' + W.innerWidth);
+    return bad.join('; ');
+  }
+  function rectOf(W, el){ if (!el) return null; var r = el.getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height) }; }
+  function overlap(a, b){ if (!a || !b) return 0; var x = Math.min(a.r, b.r) - Math.max(a.l, b.l); var y = Math.min(a.b, b.b) - Math.max(a.t, b.t); return (x > 1 && y > 1) ? Math.round(x * y) : 0; }
+
+  // ======================= 1) SW simulation environment (adapted from v192 makeEnv) =======================
+  var BASE = location.origin + '/Pecan/';
+  function recRes(body, ct, status){ return new Response(body, { status: status || 200, headers: { 'Content-Type': ct || 'text/plain' } }); }
+  function htmlRes(body){ return new Response(body, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }); }
+  function mkCacheStore(initial){
+    var env = { map: {}, order: [], calls: [], inits: [], order2: [], handlers: {}, claim: 0, skip: 0, swTxt: '' };
+    if (initial) { Object.keys(initial).forEach(function(k){ env.map[k] = { data: {}, order: [] }; Object.keys(initial[k]).forEach(function(u){ env.map[k].data[u] = initial[k][u]; env.map[k].order.push(u); }); }); }
+    function abs(u){ return new URL(typeof u === 'string' ? u : u.url, BASE).href; }
+    env.abs = abs;
+    env.mk = function(name){
+      if (!env.map[name]) env.map[name] = { data: {}, order: [] };
+      var st = env.map[name];
+      return {
+        match: async function(req, opts){
+          var u = abs(req);
+          function hit(x){ try { return x.clone(); } catch(e){ return x; } }
+          if (st.data[u]) return hit(st.data[u]);
+          if (opts && opts.ignoreSearch) { var base = u.split('?')[0]; for (var k in st.data) { if (k.split('?')[0] === base) return hit(st.data[k]); } }
+          return undefined;
+        },
+        add: async function(u){
+          var url = abs(u);
+          env.order2.push('add:' + url.replace(BASE, ''));
+          var res = await env.fetchImpl(url);
+          if (!res || !res.ok) throw new Error('add fail ' + url);
+          st.data[url] = res; if (st.order.indexOf(url) < 0) st.order.push(url);
+          return undefined;
+        },
+        put: async function(req, res){ var url = abs(req); st.data[url] = res; if (st.order.indexOf(url) < 0) st.order.push(url); return undefined; },
+        keys: async function(){ return st.order.map(function(u){ return { url: u }; }); }
+      };
+    };
+    env.make = function(fetchImpl){
+      env.fetchImpl = fetchImpl;
+      var handlers = env.handlers = {};
+      var selfObj = {
+        addEventListener: function(t, fn){ (handlers[t] = handlers[t] || []).push(fn); },
+        skipWaiting: function(){ env.skip = 1; return Promise.resolve(); },
+        clients: { claim: function(){ env.claim = 1; return Promise.resolve(); } },
+        location: { href: BASE + 'sw.js', origin: location.origin }
+      };
+      var cachesObj = {
+        open: async function(n){ return env.mk(n); },
+        keys: async function(){ return Object.keys(env.map); },
+        delete: async function(n){ var had = !!env.map[n]; delete env.map[n]; return had; },
+        match: async function(req, opts){
+          var u = abs(req);
+          function hit(x){ try { return x.clone(); } catch(e){ return x; } }
+          for (var k in env.map) {
+            if (env.map[k].data[u]) return hit(env.map[k].data[u]);
+            if (opts && opts.ignoreSearch) { var base = u.split('?')[0]; for (var k2 in env.map[k].data) { if (k2.split('?')[0] === base) return hit(env.map[k].data[k2]); } }
+          }
+          return undefined;
+        }
+      };
+      var locObj = { origin: location.origin, href: BASE + 'qa204.html', pathname: '/Pecan/qa204.html' };
+      var fn = new Function('self', 'caches', 'location', 'fetch', 'URL', 'AbortController', 'Response', 'setTimeout', 'clearTimeout', env.swTxt);
+      fn(selfObj, cachesObj, locObj, function(u, init){ var a = abs(u); env.calls.push(a); env.inits.push(init || null); return env.fetchImpl(a, init); }, URL, AbortController, Response, setTimeout, clearTimeout);
+      env.fire = async function(type, extra){
+        var waits = [], respSet = false, resp = null;
+        var ev = Object.assign({ waitUntil: function(p){ waits.push(p); }, respondWith: function(r){ respSet = true; resp = r; } }, extra || {});
+        (handlers[type] || []).slice().forEach(function(fn){ try { fn(ev); } catch (e) { waits.push(Promise.reject(e)); } });
+        var out = await Promise.all(waits.map(function(p){ return Promise.resolve(p).catch(function(e){ return 'ERR:' + e; }); }));
+        var r = null;
+        if (respSet) { try { r = await resp; } catch (e) { r = { __err: String(e) }; } }
+        return { res: r, waits: out };
+      };
+      return env;
+    };
+    return env;
+  }
+  function isErrResp(r){ return !r || r.__err || r.type === 'error' || r.status === 0; }
+  async function textOf(r){ try { return await r.clone().text(); } catch (e) { return ''; } }
+  function fakeReq(url, mode){ return { url: url, method: 'GET', mode: mode || 'cors', headers: { get: function(){ return null; } } }; }
+
+  var SCEN = {};
+
+  // ---------- SW static audit ----------
+  SCEN['sw-static'] = async function(){
+    var r = await fetch('./sw.js?raw=' + Date.now(), { cache:'no-store' });
+    var sw = await r.text();
+    window.QA.sw.bytes = sw.length;
+    window.QA.sw.gzipNote = 'see python';
+    // comment-only weight
+    var lines = sw.split('\n'), cb = 0;
+    lines.forEach(function(l){ if (l.trim().indexOf('//') === 0) cb += l.length + 1; });
+    window.QA.sw.commentBytes = cb;
+    function parseList(marker){
+      var i = sw.indexOf(marker); if (i < 0) return null;
+      var j = sw.indexOf('];', i); var seg = sw.slice(i, j);
+      return (seg.match(/'(\.[^']*)'/g) || []).map(function(x){ return x.slice(1, -1); });
+    }
+    var req = parseList('const REQUIRED_ASSETS = [');
+    var opt = parseList('const OPTIONAL_ASSETS = [');
+    ck('[sw] REQUIRED list parsed', !!req && req.length > 0, req && req.length);
+    ck('[sw] OPTIONAL list parsed', !!opt && opt.length > 0, opt && opt.length);
+    window.QA.sw.req = req; window.QA.sw.opt = opt;
+    ck('[sw] lists unique and disjoint', (new Set(req.concat(opt))).size === req.length + opt.length, req.length + '+' + opt.length);
+    ck('[sw] no og-clear / i18n / store / sw.js in precache', !req.concat(opt).some(function(u){ return /og-clear|i18n|store|sw\.js|ads\.txt|qa204/.test(u); }), '');
+    // every precache entry resolves live (HTTP 200)
+    var all = req.concat(opt);
+    var missing = [];
+    for (var i = 0; i < all.length; i++) {
+      try { var rr = await fetch('./' + all[i].replace(/^\.\//, ''), { method: 'HEAD', cache: 'no-store' }); if (!rr.ok) missing.push(all[i] + ' ' + rr.status); } catch (e) { missing.push(all[i] + ' ERR'); }
+    }
+    ck('[sw] every precache entry resolves 200 (' + all.length + ')', missing.length === 0, missing.join(', '));
+    window.QA.sw.precacheCount = all.length;
+    try { new Function('self','caches','location','fetch','URL','AbortController','Response','setTimeout','clearTimeout', sw); ck('[sw] sw.js parses', true); } catch (e) { ck('[sw] sw.js parses', false, String(e)); }
+    if (QPHASE === 'after') {
+      ck('[sw] REQUIRED is 8: index.html + manifest + 6 icons (root ./ removed)', JSON.stringify(req) === JSON.stringify(['./index.html','./manifest.json','./icon-32.png','./icon-64.png','./icon-180.png','./icon-192.png','./icon-256.png','./icon-512.png']), JSON.stringify(req));
+      var expOpt = ['./about.html','./privacy.html'].concat(opt.filter(function(u){ return /assets\/exercise\//.test(u); }));
+      ck('[sw] OPTIONAL is 18: about + privacy + 16 exercise webp (robots/sitemap removed)', opt.length === 18 && JSON.stringify(opt) === JSON.stringify(expOpt), opt.length + ' ' + JSON.stringify(opt));
+      ck('[sw] unused ASSETS const removed', sw.indexOf('const ASSETS = REQUIRED_ASSETS.concat') < 0, '');
+      ck('[sw] CACHE_NAME mindgarden-v204', sw.indexOf("const CACHE_NAME = 'mindgarden-v204';") >= 0 && sw.indexOf('mindgarden-v203') < 0, '');
+      ck('[sw] first line // v204:', sw.indexOf('// v204:') === 0, sw.slice(0, 40));
+      ck('[sw] dict migration target ?v=175 (old ?v=174 code gone)', sw.indexOf("uu.search = '?v=175'") >= 0 && sw.indexOf("uu.search = '?v=174'") < 0, '');
+      ck('[sw] nav cache put normalized via navShellFor', sw.indexOf('const putRel = navShellFor(url.pathname') >= 0 && sw.indexOf('cache.put(putRel, copy)') >= 0, '');
+      ck('[sw] comment weight trimmed under 45% of sw.js', cb / sw.length < 0.45, Math.round(cb / sw.length * 100) + '% ' + cb + '/' + sw.length);
+    } else {
+      window.QA.sw.before = { req: req, opt: opt };
+    }
+  };
+
+  // ---------- SW simulation: install → offline ----------
+  SCEN['sw-offline'] = async function(){
+    // fetch sw text (already cached in TEXTS? no: sw text fetched again)
+    var sw = await (await fetch('./sw.js?raw=' + Date.now(), { cache:'no-store' })).text();
+    var MARK = {}; // url -> marker body
+    function virt(url){
+      var rel = url.replace(BASE, '');
+      var path = rel.split('?')[0];
+      if (path === '' ) return htmlRes('<!doctype html><html><head><title>INDEX-SHELL</title></head><body>INDEX-SHELL</body></html>');
+      if (/\.html$/.test(path)) return htmlRes('<!doctype html><html><head><title>' + path.toUpperCase() + '-SHELL</title></head><body>' + path.toUpperCase() + '-SHELL</body></html>');
+      if (/\.json$/.test(path)) return recRes('{"name":"Pecan"}', 'application/json');
+      if (/\.png$/.test(path)) return recRes('PNG-' + path, 'image/png');
+      if (/\.webp$/.test(path)) return recRes('WEBP-' + path, 'image/webp');
+      if (/\.js$/.test(path)) return recRes('JS-' + rel, 'application/javascript');
+      return recRes('TXT-' + rel, 'text/plain');
+    }
+    // --- install online ---
+    var env1 = mkCacheStore(null);
+    env1.swTxt = sw;
+    var online = function(url){ return Promise.resolve(virt(url)); };
+    env1.make(online);
+    var r1 = await env1.fire('install');
+    await sleep(120);
+    var CACHE = (sw.match(/const CACHE_NAME = '([^']+)';/) || [])[1];
+    var inst = env1.map[CACHE] || { data: {}, order: [] };
+    var keys = inst.order.map(function(u){ return u.replace(BASE, '/'); });
+    window.QA.sw.install = { cache: CACHE, entries: keys.length, keys: keys.slice(0, 40) };
+    ck('[sim] install creates ' + CACHE, !!env1.map[CACHE], CACHE);
+    ck('[sim] install caches no root "/" duplicate and no robots/sitemap', !inst.data[BASE] && !inst.data[BASE + 'robots.txt'] && !inst.data[BASE + 'sitemap.xml'], '');
+    ck('[sim] install cached index.html / manifest / icons / about / privacy / 16 webp', !!inst.data[BASE + 'index.html'] && !!inst.data[BASE + 'manifest.json'] && !!inst.data[BASE + 'about.html'] && !!inst.data[BASE + 'privacy.html'] && Object.keys(inst.data).filter(function(u){ return /exercise\/.*\.webp$/.test(u); }).length === 16, Object.keys(inst.data).length);
+    ck('[sim] install never requested "/" root or robots/sitemap', !env1.calls.some(function(u){ return u === BASE || /robots\.txt|sitemap\.xml/.test(u); }), env1.calls.filter(function(u){ return u === BASE || /robots|sitemap/.test(u); }).join(','));
+    ck('[sim] install finished with skipWaiting', env1.skip === 1, env1.skip);
+
+    // --- offline env seeded with install cache ---
+    var seedMap = {}; seedMap[CACHE] = {};
+    Object.keys(inst.data).forEach(function(u){ seedMap[CACHE][u] = inst.data[u]; });
+    var env2 = mkCacheStore(seedMap);
+    env2.swTxt = sw;
+    env2.make(function(){ return Promise.reject(new TypeError('Failed to fetch (offline)')); });
+    var navCases = [
+      ['root /', BASE, 'INDEX(\\.HTML)?-SHELL'],
+      ['index.html', BASE + 'index.html', 'INDEX(\\.HTML)?-SHELL'],
+      ['root ?ch= launch', BASE + '?ch=AbC123', 'INDEX(\\.HTML)?-SHELL'],
+      ['index.html?utm=1', BASE + 'index.html?utm_source=x', 'INDEX(\\.HTML)?-SHELL'],
+      ['about', BASE + 'about', 'ABOUT.HTML-SHELL'],
+      ['about.html', BASE + 'about.html', 'ABOUT.HTML-SHELL'],
+      ['privacy', BASE + 'privacy', 'PRIVACY.HTML-SHELL'],
+      ['privacy.html', BASE + 'privacy.html', 'PRIVACY.HTML-SHELL']
+    ];
+    var navBad = [], navInfo = [];
+    for (var i = 0; i < navCases.length; i++) {
+      var rr = await env2.fire('fetch', { request: fakeReq(navCases[i][1], 'navigate') });
+      var body = isErrResp(rr.res) ? '' : await textOf(rr.res);
+      var ok = new RegExp(navCases[i][2]).test(body);
+      navInfo.push(navCases[i][0] + '=' + (ok ? 'OK' : 'BAD:' + (isErrResp(rr.res) ? 'err' : body.slice(0, 24))));
+      if (!ok) navBad.push(navCases[i][0] + '→' + (isErrResp(rr.res) ? 'error' : body.slice(0, 30)));
+    }
+    ck('[sim offline] cold navigation to 8 app routes served from cache (0 network)', navBad.length === 0, navBad.join(' | '));
+    window.QA.sw.offlineNav = navInfo;
+    var badNav = ['nonexistent.html', 'qa204.html', 'index2.html', 'foo/bar', 'index/', 'sw.js', 'i18n/de.js'];
+    var leak = [];
+    for (var j = 0; j < badNav.length; j++) {
+      var rb = await env2.fire('fetch', { request: fakeReq(BASE + badNav[j], 'navigate') });
+      if (!isErrResp(rb.res)) leak.push(badNav[j] + ' ' + (await textOf(rb.res)).slice(0, 20));
+    }
+    ck('[sim offline] unknown paths return error (no index masquerade)', leak.length === 0, leak.join(' | '));
+
+    // static assets offline
+    var statics = ['manifest.json', 'icon-32.png', 'icon-64.png', 'icon-180.png', 'icon-192.png', 'icon-256.png', 'icon-512.png', 'about.html', 'privacy.html'];
+    Object.keys(inst.data).forEach(function(u){ if (/exercise\/.*\.webp$/.test(u)) statics.push(u.replace(BASE, '')); });
+    var sbad = [];
+    for (var s = 0; s < statics.length; s++) {
+      var rs = await env2.fire('fetch', { request: fakeReq(BASE + statics[s], 'no-cors') });
+      if (isErrResp(rs.res)) { sbad.push(statics[s] + ' err'); continue; }
+      var bt = await textOf(rs.res);
+      if (!bt || bt.indexOf(statics[s].split('/').pop().replace(/\.(png|webp|json|html)$/, '').toUpperCase().slice(0, 6)) < 0) {
+        if (!(statics[s].indexOf('webp') >= 0 && bt.indexOf('webp') >= 0) && !(statics[s].indexOf('icon') >= 0 && bt.indexOf('PNG') >= 0) && !(statics[s].indexOf('manifest') >= 0 && bt.indexOf('Pecan') >= 0) && !(statics[s].indexOf('.html') >= 0 && bt.indexOf('-SHELL') >= 0)) sbad.push(statics[s] + ' body?');
+      }
+    }
+    ck('[sim offline] manifest + 6 icons + about/privacy + 16 exercise webp served from cache (' + statics.length + ')', sbad.length === 0, sbad.join(' | '));
+    // sw.js / og-clear not cached offline -> error (not faked)
+    var rsw = await env2.fire('fetch', { request: fakeReq(BASE + 'sw.js', 'cors') });
+    var rog = await env2.fire('fetch', { request: fakeReq(BASE + 'assets/og-clear.png', 'no-cors') });
+    ck('[sim offline] sw.js and og-clear.png are not served from cache (network only)', isErrResp(rsw.res) && isErrResp(rog.res), '');
+
+    // runtime dict: versioned i18n dict cached → served offline; plain ?query not cached
+    var dictUrl = BASE + 'i18n/de.js?v=' + I18NV;
+    env2.map[CACHE].data[dictUrl] = recRes('(window.__CLEAR_I18N=window.__CLEAR_I18N||{}).DE={"k":"DICT-DE"}', 'application/javascript');
+    env2.map[CACHE].order.push(dictUrl);
+    var rd = await env2.fire('fetch', { request: fakeReq(dictUrl, 'cors') });
+    var db = isErrResp(rd.res) ? '' : await textOf(rd.res);
+    ck('[sim offline] cached i18n/de.js?v=' + I18NV + ' served from cache offline', db.indexOf('DICT-DE') >= 0, db.slice(0, 30));
+    var rq = await env2.fire('fetch', { request: fakeReq(BASE + 'index.html?raw=123', 'cors') });
+    ck('[sim offline] query probe (?raw=) is not cached → error offline (no cache pollution)', isErrResp(rq.res), '');
+    // message cache-locale online: stores dict
+    var env3 = mkCacheStore(seedMap); env3.swTxt = sw;
+    env3.make(function(u){ return Promise.resolve(recRes('(window.__CLEAR_I18N=window.__CLEAR_I18N||{}).FR={"k":"DICT-FR"}', 'application/javascript')); });
+    var mw = [];
+    await env3.fire('message', { data: { type: 'cache-locale', url: BASE + 'i18n/fr.js?v=' + I18NV }, waitUntil: function(p){ mw.push(p); } });
+    await Promise.all(mw);
+    var hasFr = !!env3.map[CACHE].data[BASE + 'i18n/fr.js?v=' + I18NV];
+    ck('[sim] cache-locale message stores the active language dict in cache', hasFr, Object.keys(env3.map[CACHE].data).filter(function(u){ return /i18n/.test(u); }).join(','));
+  };
+
+  // ---------- SW simulation (after only): navigation cache normalization ----------
+  SCEN['sw-navnorm'] = async function(){
+    if (QPHASE !== 'after') { ck('[navnorm] skipped on before phase', true); return; }
+    var sw = await (await fetch('./sw.js?raw=' + Date.now(), { cache:'no-store' })).text();
+    var CACHE = (sw.match(/const CACHE_NAME = '([^']+)';/) || [])[1];
+    var env = mkCacheStore(null); env.swTxt = sw;
+    env.make(function(u){
+      var path = u.replace(BASE, '').split('?')[0];
+      if (path === '' || path === 'index.html') return Promise.resolve(htmlRes('<html><body>INDEX-V2</body></html>'));
+      if (/^about(\.html)?$/.test(path)) return Promise.resolve(htmlRes('<html><body>ABOUT-V2</body></html>'));
+      if (/^privacy(\.html)?$/.test(path)) return Promise.resolve(htmlRes('<html><body>PRIVACY-V2</body></html>'));
+      if (/\.html$/.test(path)) return Promise.resolve(htmlRes('<html><body>OTHER-V2</body></html>'));
+      return Promise.resolve(recRes('x'));
+    });
+    // navigate to root online
+    var r1 = await env.fire('fetch', { request: fakeReq(BASE, 'navigate') });
+    await sleep(50);
+    var c = env.map[CACHE];
+    ck('[navnorm] online root navigation writes ./index.html entry', !!c.data[BASE + 'index.html'] && (await textOf(c.data[BASE + 'index.html'])).indexOf('INDEX-V2') >= 0, Object.keys(c.data).join(','));
+    ck('[navnorm] online root navigation adds NO separate "/" duplicate entry', !c.data[BASE], Object.keys(c.data).join(','));
+    var r2 = await env.fire('fetch', { request: fakeReq(BASE + 'about', 'navigate') });
+    await sleep(50);
+    ck('[navnorm] extensionless /about writes normalized about.html only', !!c.data[BASE + 'about.html'] && !c.data[BASE + 'about'], Object.keys(c.data).join(','));
+    var r3 = await env.fire('fetch', { request: fakeReq(BASE + 'qa-v204-x.html', 'navigate') });
+    await sleep(50);
+    ck('[navnorm] unknown html path is not cached (never served offline)', !c.data[BASE + 'qa-v204-x.html'], Object.keys(c.data).join(','));
+    // offline after normalization: root still served
+    var env2 = mkCacheStore({}); env2.map[CACHE] = { data: c.data, order: c.order.slice() }; env2.swTxt = sw;
+    env2.make(function(){ return Promise.reject(new TypeError('offline')); });
+    var ro = await env2.fire('fetch', { request: fakeReq(BASE, 'navigate') });
+    var bo = isErrResp(ro.res) ? '' : await textOf(ro.res);
+    ck('[navnorm] offline root navigation after normalized write serves INDEX-V2 via navShellFor', bo.indexOf('INDEX-V2') >= 0, bo.slice(0, 30));
+  };
+
+  // ---------- SW simulation (after only): migrate from v203 cache to new cache ----------
+  SCEN['sw-migrate'] = async function(){
+    if (QPHASE !== 'after') { ck('[migrate] skipped on before phase', true); return; }
+    var sw = await (await fetch('./sw.js?raw=' + Date.now(), { cache:'no-store' })).text();
+    var CACHE = (sw.match(/const CACHE_NAME = '([^']+)';/) || [])[1];
+    var OLD = 'mindgarden-v203';
+    var req = (sw.slice(sw.indexOf('const REQUIRED_ASSETS = ['), sw.indexOf('];', sw.indexOf('const REQUIRED_ASSETS = ['))).match(/'(\.[^']*)'/g) || []).map(function(x){ return x.slice(1, -1); });
+    var opt = (sw.slice(sw.indexOf('const OPTIONAL_ASSETS = ['), sw.indexOf('];', sw.indexOf('const OPTIONAL_ASSETS = ['))).match(/'(\.[^']*)'/g) || []).map(function(x){ return x.slice(1, -1); });
+    var seed = {};
+    seed[CACHE] = {};
+    req.concat(opt).forEach(function(u){ seed[CACHE][new URL(u, BASE).href] = recRes('NEW-' + u, 'text/plain'); });
+    seed[OLD] = {};
+    seed[OLD][BASE + 'i18n/de.js?v=174'] = recRes('(window.__CLEAR_I18N={}).DE={"k":"OLD-DE-DICT"}', 'application/javascript');
+    seed[OLD][BASE + 'index.html'] = htmlRes('OLD-INDEX');
+    seed[OLD][BASE + 'about.html'] = htmlRes('OLD-ABOUT');
+    seed[OLD][BASE + 'privacy.html'] = htmlRes('OLD-PRIVACY');
+    var env = mkCacheStore(seed); env.swTxt = sw;
+    env.make(function(){ return Promise.reject(new TypeError('offline')); });
+    var ra = await env.fire('activate');
+    await sleep(200);
+    var nc = env.map[CACHE];
+    var migrated = nc.data[BASE + 'i18n/de.js?v=' + I18NV];
+    var mb = migrated ? await textOf(migrated) : '';
+    ck('[migrate] old cache i18n/de.js?v=174 carried to i18n/de.js?v=' + I18NV + ' in new cache', mb.indexOf('OLD-DE-DICT') >= 0, mb.slice(0, 30));
+    ck('[migrate] old cache deleted after successful migration', !env.map[OLD], Object.keys(env.map).join(','));
+    ck('[migrate] claim() called', env.claim === 1, env.claim);
+    var off = await env.fire('fetch', { request: fakeReq(BASE + 'i18n/de.js?v=' + I18NV, 'cors') });
+    var ob = isErrResp(off.res) ? '' : await textOf(off.res);
+    ck('[migrate] migrated dict served offline after activate', ob.indexOf('OLD-DE-DICT') >= 0, ob.slice(0, 30));
+  };
+
+  // ---------- perf: boot + interactions ----------
+  SCEN['perf'] = async function(){
+    var sc = { w:390, h:844, state:'full', lang:'ko', theme:'light' };
+    seedLS(sc); f.style.width = '390px'; f.style.height = '844px';
+    var t = await text('index.html');
+    var boots = [];
+    for (var b = 0; b < 3; b++) {
+      var t0 = performance.now();
+      var p = new Promise(function(res){ f.onload = function(){ res(); }; });
+      f.srcdoc = transform204(t, 'light', 'ko', '', false);
+      await p;
+      var Wt = f.contentWindow, d = Wt.document;
+      var ready = false;
+      for (var k = 0; k < 300; k++) { try { if (d.getElementById('v192HeroDone') && (d.getElementById('v192HeroDone').textContent || '').trim().length > 0) { ready = true; break; } } catch (e) {} await sleep(10); }
+      boots.push(Math.round((performance.now() - t0) * 10) / 10);
+      void ready;
+      await sleep(250);
+    }
+    function med(a){ var s = a.slice().sort(function(x, y){ return x - y; }); return s[Math.floor(s.length / 2)]; }
+    var W = f.contentWindow; var d = W.document;
+    try { W.eval("try{ showSwUpdate=function(){}; var _su=document.getElementById('swUpdate'); if(_su) _su.remove(); }catch(e){}"); } catch(e){}
+    var ops = {
+      openGames: 'openGames()',
+      openGameMemory: 'openGame("memory")',
+      backToHub: 'openGames()',
+      tabRecords: 'showCat("records")',
+      tabDiet: 'showCat("diet")',
+      tabExercise: 'showCat("exercise")',
+      tabHome: 'showCat("home")',
+      openSettings: 'openSettings()',
+      closeSettings: 'closeSettings()'
+    };
+    var res = {};
+    Object.keys(ops).forEach(function(name){
+      var xs = [];
+      for (var i = 0; i < 5; i++) {
+        try {
+          var t1 = performance.now();
+          W.eval(ops[name]);
+          // force style/layout flush like a frame would
+          void d.body.offsetHeight;
+          xs.push(Math.round((performance.now() - t1) * 10) / 10);
+        } catch (e) { xs.push(-1); }
+        try { W.eval('try{ closeSettings(); }catch(e){}'); } catch (e) {}
+      }
+      res[name] = { median: med(xs), runs: xs };
+    });
+    window.QA.perf = {
+      bootReadyMs: boots, bootMedian: med(boots), ops: res,
+      domNodes: d.getElementsByTagName('*').length,
+      inlineJsBytes: [].slice.call(d.scripts).filter(function(s){ return !s.src; }).reduce(function(a, s){ return a + s.textContent.length; }, 0),
+      scripts: d.scripts.length
+    };
+    ck('[perf] boot ready measured (' + med(boots) + 'ms)', med(boots) > 0 && med(boots) < 6000, boots.join(','));
+    ck('[perf] openGames median < 150ms', res.openGames.median >= 0 && res.openGames.median < 150, res.openGames.median);
+    ck('[perf] openGame(memory) median < 200ms', res.openGameMemory.median >= 0 && res.openGameMemory.median < 200, res.openGameMemory.median);
+    ck('[perf] tab switch medians < 150ms', ['tabRecords','tabDiet','tabExercise','tabHome'].every(function(k){ return res[k].median >= 0 && res[k].median < 150; }), ['tabRecords','tabDiet','tabExercise','tabHome'].map(function(k){ return k + '=' + res[k].median; }).join(' '));
+  };
+
+  // ---------- 10-language hero (first-run) @ 320x568 large text ----------
+  function heroScen(lang, extra){
+    return async function(){
+      var sc = Object.assign({ w:320, h:568, fs:'1', state:'empty', lang:lang, theme:'light', boot: 1600 }, extra || {});
+      var id = 'hero-' + lang + (extra && extra.theme ? '-' + extra.theme : '');
+      var W = await loadFrame(sc);
+      var d = W.document;
+      var errs = (W.__errs || []).slice();
+      ck('[' + id + '] 0 JS errors', errs.length === 0, errs.slice(0, 3).join(' | '));
+      var exp = EXP.expect[lang];
+      var sub = txtOf(W, '#v192HeroSub'), cta = txtOf(W, '#v192CtaT');
+      ck('[' + id + '] hero sub is localized new string', sub === exp[K[0]], sub.slice(0, 60));
+      ck('[' + id + '] hero CTA is localized first-check string', cta === exp[K[1]], cta.slice(0, 60));
+      ck('[' + id + '] horizontal overflow 0', v200Overflow(W) === 0, v200Overflow(W));
+      var subEl = d.getElementById('v192HeroSub'), ctaEl = d.getElementById('v192CtaT');
+      ck('[' + id + '] hero sub not clipped', isClipped(W, subEl) === '', isClipped(W, subEl));
+      ck('[' + id + '] hero CTA text not clipped', isClipped(W, ctaEl) === '', isClipped(W, ctaEl));
+      var ctaBtn = ctaEl ? (ctaEl.closest('button, a, [role="button"]') || ctaEl.parentElement) : null;
+      var cr = ctaBtn ? ctaBtn.getBoundingClientRect() : { width: 0, height: 0 };
+      ck('[' + id + '] hero CTA tap target >= 44px', cr.height >= 43.5 && cr.width >= 43.5, Math.round(cr.width) + 'x' + Math.round(cr.height));
+      var hero = d.querySelector('.v192-hero');
+      var hr = rectOf(W, hero), sr = rectOf(W, subEl), br = rectOf(W, ctaBtn);
+      ck('[' + id + '] hero sub and CTA do not overlap', overlap(sr, br) === 0, JSON.stringify({ sub: sr, cta: br }));
+      ck('[' + id + '] hero card starts inside viewport', !!hr && hr.t >= 0 && hr.l >= 0 && hr.r <= sc.w, JSON.stringify(hr));
+      ck('[' + id + '] no NaN/undefined in visible text', v200BadText(d.body) === '', v200BadText(d.body));
+      var cs = v200ContrastScan(W, hero || d.body, id);
+      ck('[' + id + '] hero text contrast >= 4.8 (min=' + cs.min + ')', cs.min >= 4.8 && cs.low.length === 0, JSON.stringify(cs.low.slice(0, 2)));
+      var a = a11yScan(W, hero || d.body, id);
+      ck('[' + id + '] hero a11y: unnamed 0 / small 0', a.unnamed.length === 0 && a.small.length === 0, JSON.stringify({ u: a.unnamed.slice(0, 2), s: a.small.slice(0, 2) }));
+      window.QA.scen[id] = { sub: sub, cta: cta, hero: hr, subRect: sr, ctaRect: br };
+    };
+  }
+
+  // ---------- 10-language settings + backup error messages @ 320x568 large text ----------
+  function settingsScen(lang){
+    return async function(){
+      var sc = { w:320, h:568, fs:'1', state:'full', lang:lang, theme:'light', boot: 1600 };
+      var id = 'settings-' + lang;
+      var W = await loadFrame(sc);
+      var d = W.document;
+      try { W.eval("showCat('home'); var _sb=document.getElementById('v191SetBtn'); if(_sb) _sb.focus(); openSettings()"); } catch (e) {}
+      await sleep(800);
+      var errs = (W.__errs || []).slice();
+      ck('[' + id + '] 0 JS errors', errs.length === 0, errs.slice(0, 3).join(' | '));
+      var exp = EXP.expect[lang];
+      var kinds = ['too_large', 'bad_dates', 'read', 'bad'];
+      var got = {};
+      try {
+        W.eval("window.__bm=[]; window.__bmTest=function(k){ var t = backupMsg(k); setSheetMsg(t); window.__bm.push(document.getElementById('sheetMsg').textContent); return t; };");
+        kinds.forEach(function(k){ got[k] = W.eval("__bmTest('" + k + "')"); });
+      } catch (e) { got.err = String(e).slice(0, 160); }
+      ck('[' + id + '] backupMsg too_large localized', got.too_large === exp[K[2]], String(got.too_large).slice(0, 70));
+      ck('[' + id + '] backupMsg bad localized', got.bad === exp[K[3]], String(got.bad).slice(0, 70));
+      ck('[' + id + '] backupMsg bad_dates localized', got.bad_dates === exp[K[4]], String(got.bad_dates).slice(0, 70));
+      ck('[' + id + '] backupMsg read localized', got.read === exp[K[5]], String(got.read).slice(0, 70));
+      // leave the longest message visible (bad_dates is usually longest; show each and measure)
+      var msgEl = d.getElementById('sheetMsg');
+      var out = {};
+      for (var i = 0; i < kinds.length; i++) {
+        try { W.eval("setSheetMsg(backupMsg('" + kinds[i] + "'))"); } catch (e) {}
+        await sleep(260);
+        var cl = isClipped(W, msgEl);
+        var rr = rectOf(W, msgEl);
+        var sheet = d.querySelector('#settings .sheet-card') || d.getElementById('settings');
+        var srect = sheet ? sheet.getBoundingClientRect() : null;
+        var scl = sheet ? { ch: sheet.clientHeight, sh: sheet.scrollHeight, oy: W.getComputedStyle(sheet).overflowY } : null;
+        out[kinds[i]] = { clip: cl, rect: rr, sheet: srect ? { t: Math.round(srect.top), b: Math.round(srect.bottom), h: Math.round(srect.height) } : null, scl: scl };
+        ck('[' + id + '] msg "' + kinds[i] + '" not clipped @320 large', cl === '', cl + ' ' + JSON.stringify(rr));
+        var visBottom = srect ? Math.min(sc.h, srect.bottom) : sc.h;
+        ck('[' + id + '] msg "' + kinds[i] + '" is visible inside the sheet without manual scroll', !!rr && rr.t >= (srect ? srect.top : 0) - 1 && rr.b <= visBottom + 1, 'msg ' + JSON.stringify(rr) + ' sheetBottom=' + Math.round(visBottom));
+        ck('[' + id + '] msg "' + kinds[i] + '" fits viewport width', !!rr && rr.l >= 0 && rr.r <= sc.w, JSON.stringify(rr));
+        if (scl) ck('[' + id + '] msg "' + kinds[i] + '": settings sheet not clipped without scroll (scrollH<=clientH+2 or scrollable)', scl.sh <= scl.ch + 2 || scl.oy === 'auto' || scl.oy === 'scroll', JSON.stringify(scl));
+      }
+      // final contrast with a message shown
+      try { W.eval("setSheetMsg(backupMsg('bad'))"); } catch (e) {}
+      await sleep(200);
+      var cs = v200ContrastScan(W, d.getElementById('settings'), id + ' msg');
+      ck('[' + id + '] settings message contrast >= 4.8 (min=' + cs.min + ')', cs.min >= 4.8 && cs.low.length === 0, JSON.stringify(cs.low.slice(0, 2)));
+      var a = a11yScan(W, d.getElementById('settings'), id);
+      ck('[' + id + '] settings a11y: unnamed 0 / small 0', a.unnamed.length === 0 && a.small.length === 0, JSON.stringify({ u: a.unnamed.slice(0, 2), s: a.small.slice(0, 2) }));
+      ck('[' + id + '] horizontal overflow 0', v200Overflow(W) === 0, v200Overflow(W));
+      var foot = txtOf(W, '#settings');
+      var verOk = /피칸 v20\d|Pecan v20\d/.test(foot);
+      window.QA.scen[id] = { msgs: got, layout: out, footer: (foot.match(/(피칸|Pecan) v\d+/) || [''])[0] };
+      ck('[' + id + '] settings footer shows version', verOk, (foot.match(/(피칸|Pecan) v\d+/) || [''])[0]);
+    };
+  }
+
+  // ---------- 10-language about.html health pillar @ 320 wide ----------
+  function aboutScen(lang){
+    return async function(){
+      var id = 'about-' + lang;
+      seedLS({ lang: lang, theme: 'light' });
+      f.style.width = '320px'; f.style.height = '640px';
+      var t = await text('about.html');
+      var p = new Promise(function(res){ f.onload = function(){ res(); }; });
+      f.srcdoc = t.replace('<head>', '<head><base href="' + location.origin + '/Pecan/">');
+      await p;
+      await sleep(700);
+      var W = f.contentWindow, d = W.document;
+      var errs = (W.__errs || []).slice();
+      ck('[' + id + '] 0 JS errors', errs.length === 0, errs.slice(0, 3).join(' | '));
+      var blk = d.getElementById(lang);
+      ck('[' + id + '] about.html shows ' + lang + ' block only', !!blk && !blk.hidden, blk ? ('hidden=' + blk.hidden) : 'missing');
+      var exp = EXP.about[lang];
+      var smalls = blk ? blk.querySelectorAll('.pillars li small') : [];
+      var txt = '', el = null;
+      for (var i = 0; i < smalls.length; i++) { if ((smalls[i].textContent || '').trim() === exp.text.trim()) { el = smalls[i]; txt = smalls[i].textContent; break; } }
+      if (!el && smalls.length >= 5) { el = smalls[4]; txt = el.textContent; }
+      ck('[' + id + '] health pillar text matches current about.html sentence', !!el && txt.trim() === exp.text.trim(), (txt || '').slice(0, 60));
+      var cl = isClipped(W, el);
+      ck('[' + id + '] health pillar sentence not clipped @320', cl === '', cl);
+      var ov = v200Overflow(W);
+      ck('[' + id + '] about horizontal overflow 0 @320', ov === 0, ov);
+      var cs = v200ContrastScan(W, el ? el.parentElement : blk, id);
+      ck('[' + id + '] health pillar contrast >= 4.5 (min=' + cs.min + ')', cs.min >= 4.5 && cs.low.length === 0, JSON.stringify(cs.low.slice(0, 2)));
+      window.QA.scen[id] = { text: (txt || '').trim().slice(0, 140), ov: ov };
+    };
+  }
+
+  // ---------- 5 main tabs @390x844 light + dark ----------
+  function tabsScen(theme){
+    return async function(){
+      var id = 'tabs-' + theme;
+      var sc = { w:390, h:844, state:'full', lang:'ko', theme:theme, boot: 1600 };
+      var W = await loadFrame(sc);
+      var d = W.document;
+      var steps = [
+        ['home', "showCat('home')"],
+        ['diet', "v191Open('diet','records')"],
+        ['exercise', "v191GoTab('exercise')"],
+        ['games', "openGames()"],
+        ['records', "showCat('records')"]
+      ];
+      var bad = [];
+      for (var i = 0; i < steps.length; i++) {
+        try { W.eval(steps[i][1]); } catch (e) { bad.push(steps[i][0] + ' eval ' + e); continue; }
+        await sleep(700);
+        var errs = (W.__errs || []).slice();
+        if (errs.length) bad.push(steps[i][0] + ' js ' + errs[0]);
+        var ov = v200Overflow(W);
+        if (ov !== 0) bad.push(steps[i][0] + ' ov ' + ov);
+        var bt = v200BadText(d.body);
+        if (bt) bad.push(steps[i][0] + ' bad ' + bt.slice(0, 30));
+        var a = a11yScan(W, d.body, id + ' ' + steps[i][0]);
+        if (a.unnamed.length) bad.push(steps[i][0] + ' unnamed ' + a.unnamed[0]);
+        if (a.small.length) bad.push(steps[i][0] + ' small ' + a.small[0]);
+        var cs = v200ContrastScan(W, d.body, id + ' ' + steps[i][0]);
+        if (cs.low.length) bad.push(steps[i][0] + ' contrast ' + cs.min + ' ' + cs.low[0].el + ' ' + cs.low[0].txt);
+        if (steps[i][0] === 'games') {
+          // close game screen via Escape to return
+          try { W.eval("var _g=document.getElementById('gameScreen'); if(_g && _g.classList.contains('open')){ try{ closeGameScreen(); }catch(e){} }"); } catch (e) {}
+          await sleep(400);
+        }
+      }
+      ck('[' + id + '] 5 tabs: 0 JS errors / overflow / unnamed / <44px / contrast<4.8', bad.length === 0, bad.slice(0, 4).join(' | '));
+      // settings footer version
+      try { W.eval("showCat('home'); openSettings()"); } catch (e) {}
+      await sleep(700);
+      var sm = txtOf(W, '#settings');
+      window.QA.scen[id] = { footer: (sm.match(/(피칸|Pecan) v\d+/) || [''])[0], keys: Object.keys(W.localStorage).length };
+      if (QPHASE === 'after') ck('[' + id + '] footer v204', sm.indexOf('피칸 v204') >= 0, (sm.match(/피칸 v\d+/) || [''])[0]);
+      try { W.eval('closeSettings()'); } catch (e) {}
+      await sleep(300);
+      var lsk = Object.keys(W.localStorage);
+      ck('[' + id + '] no new versioned localStorage key (mindgarden_v204/v203 absent) + core keys kept', lsk.indexOf('mindgarden_v204') < 0 && lsk.indexOf('mindgarden_v203') < 0 && ['brainfit_lang','ttoryeot_lang','mindgarden_theme','mindgarden_intro','mindgarden_v1'].every(function(k){ return lsk.indexOf(k) >= 0; }), lsk.join(','));
+    };
+  }
+
+  // ---------- offline game (no external requests allowed via CSP) ----------
+  SCEN['offline-game'] = async function(){
+    var sc = { w:390, h:844, state:'full', lang:'ko', theme:'light', noExt: true, boot: 1700 };
+    var W = await loadFrame(sc);
+    var d = W.document;
+    try { W.eval("showCat('home'); openGames()"); } catch (e) { ck('[offline-game] openGames ok', false, String(e)); }
+    await sleep(1100);
+    var errs1 = (W.__errs || []).slice();
+    ck('[offline-game] hub opens with external requests blocked', errs1.length === 0 && d.getElementById('gamesHub').classList.contains('active'), errs1.slice(0, 2).join(' | '));
+    try { W.eval("openGame('digits')"); } catch (e) { ck('[offline-game] openGame digits ok', false, String(e)); }
+    await sleep(1300);
+    var gs = d.getElementById('gameScreen');
+    ck('[offline-game] digits game screen open (inline JS, offline-safe)', !!gs && gs.classList.contains('open') && gs.getAttribute('data-g') === 'digits', gs && gs.getAttribute('data-g'));
+    // tap the right digit if a question is rendered
+    var tapped = 'none';
+    try {
+      var opts = d.querySelectorAll('#gameScreen .digit-pad button, #gameScreen .dopt, #gameScreen [data-digit]');
+      if (opts.length) { opts[0].click(); tapped = 'clicked ' + opts.length; }
+    } catch (e) { tapped = 'err ' + e; }
+    await sleep(600);
+    var errs2 = (W.__errs || []).slice();
+    ck('[offline-game] 0 JS errors after playing a move', errs2.length === 0, errs2.slice(0, 2).join(' | ') + ' / ' + tapped);
+    ck('[offline-game] horizontal overflow 0', v200Overflow(W) === 0, v200Overflow(W));
+    var extReq = 0;
+    try {
+      W.eval("window.__ext=0; var of=window.fetch; window.fetch=function(u){ try{ if(String(u&&u.url||u).indexOf('http')===0 && String(u&&u.url||u).indexOf(location.origin)!==0) window.__ext++; }catch(e){} return of.apply(window, arguments); };");
+    } catch (e) {}
+    window.QA.scen['offline-game'] = { errs: errs2.length, tapped: tapped };
+  };
+
+  // register 10-language scenarios
+  ['ko','en','zh','ja','es','pt','fr','de','ru','hi'].forEach(function(L){
+    SCEN['hero-' + L] = heroScen(L);
+    SCEN['settings-' + L] = settingsScen(L);
+    SCEN['about-' + L] = aboutScen(L);
+  });
+  SCEN['hero-ru-dark'] = heroScen('ru', { theme: 'dark' });
+  SCEN['hero-de-dark'] = heroScen('de', { theme: 'dark' });
+  SCEN['hero-hi-light390'] = heroScen('hi', { w: 390, h: 844, fs: '' });
+  SCEN['tabs-light'] = tabsScen('light');
+  SCEN['tabs-dark'] = tabsScen('dark');
+
+  (async function(){
+    try {
+      var defaultIds = ['sw-static','sw-offline','sw-navnorm','sw-migrate','perf','tabs-light','tabs-dark','offline-game']
+        .concat(['ko','en','zh','ja','es','pt','fr','de','ru','hi'].map(function(L){ return 'hero-' + L; }))
+        .concat(['ko','en','zh','ja','es','pt','fr','de','ru','hi'].map(function(L){ return 'settings-' + L; }))
+        .concat(['ko','en','zh','ja','es','pt','fr','de','ru','hi'].map(function(L){ return 'about-' + L; }))
+        .concat(['hero-ru-dark','hero-de-dark','hero-hi-light390']);
+      var ids = (qs.get('only') || defaultIds.join(',')).split(',');
+      window.QA.total = ids.length;
+      for (var i = 0; i < ids.length; i++) {
+        var id = ids[i];
+        window.QA.status = 'running ' + id + ' (' + window.QA.pass + '/' + window.QA.fail + ')';
+        log(window.QA.status);
+        if (!SCEN[id]) { ck('unknown scenario ' + id, false); continue; }
+        try { await SCEN[id](); } catch (e) { ck('[' + id + '] harness exception', false, String(e && e.stack || e).slice(0, 300)); }
+        window.QA.done++;
+        window.QA.status = id + ' done (' + window.QA.pass + ' pass / ' + window.QA.fail + ' fail)';
+        log(window.QA.status);
+        await sleep(60);
+      }
+    } catch (e) {
+      window.QA.fail++; window.QA.fails.push('harness exception: ' + String(e && e.stack || e).slice(0, 400));
+    }
+    window.QA.ready = true; window.QA.status = 'END ' + window.QA.pass + ' pass / ' + window.QA.fail + ' fail';
+    log(window.QA.status);
+  })();
+})();
+</script>
+</body></html>
