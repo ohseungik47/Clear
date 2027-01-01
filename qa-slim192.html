@@ -130,15 +130,17 @@
     return loadSrcdoc(w, h, lang, extra, keep);
   }
   var __HTML = null;
+  var __JSD = 'https://cdn.jsdelivr.net/gh/ohseungik47/Pecan@2a170af2740031c54ef5c750387c1a6393c460f6/';
   async function ensureHtml() {
     if (__HTML) return __HTML;
-    var r = await fetch('./index.html?raw=' + Date.now(), { cache: 'no-store' });
-    var t = await r.text();
-    if (t.length < 100000) throw new Error('raw index too short ' + t.length);
-    var shim = '<scr' + 'ipt>try{if(navigator.serviceWorker){var __reg=navigator.serviceWorker.register.bind(navigator.serviceWorker);navigator.serviceWorker.register=function(){try{return __reg.apply(null,arguments);}catch(e){return Promise.reject(e);}};}}catch(e){}<' + '/scr' + 'ipt>';
+    var t = null, src = '';
+    try { var r = await fetch(__JSD + 'index.html', { cache: 'no-store' }); if (r.ok) { var x = await r.text(); if (x.length > 100000) { t = x; src = 'jsdelivr'; } } } catch (e) {}
+    if (!t) { try { var r2 = await fetch('./index.html?raw=' + Date.now(), { cache: 'no-store' }); t = await r2.text(); src = 'origin'; } catch (e2) {} }
+    if (!t || t.length < 100000) throw new Error('index fetch failed ' + (t ? t.length : 0));
+    var shim = '<base href="' + __JSD + '"><scr' + 'ipt>try{if(navigator.serviceWorker){var __reg=navigator.serviceWorker.register.bind(navigator.serviceWorker);navigator.serviceWorker.register=function(){try{return __reg.apply(null,arguments);}catch(e){return Promise.reject(e);}};}}catch(e){}<' + '/scr' + 'ipt>';
     t = t.replace('<head>', '<head>' + shim);
     __HTML = t;
-    window.__htmlLen = t.length;
+    window.__htmlLen = t.length; window.__htmlSrc = src;
     return t;
   }
   async function loadSrcdoc(w, h, lang, extra, keep) {
