@@ -8386,27 +8386,27 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .v192-date { color: var(--ink-muted); }
 
   /* ---------- ③ 홈 히어로 — 원형 진행 링 + 버터 연속 알약 + 7일 스파크라인 ---------- */
-  .v192-hero.v195-hero { padding: 18px 18px 14px; border-radius: 24px; background: var(--surface); box-shadow: var(--v192-elev); }
-  .v192-hero-top { margin-bottom: 10px; }
+  .v192-hero.v195-hero { padding: 15px 16px 12px; border-radius: 24px; background: var(--surface); box-shadow: var(--v192-elev); }
+  .v192-hero-top { margin-bottom: 6px; }
   .v192-streakpill { background: var(--v195-butter-bg) !important; color: var(--v195-butter-ink) !important; padding: 5px 12px 5px 9px; min-height: 30px; }
   .v192-streakpill .li { color: var(--v195-butter-ink); stroke: var(--v195-butter-ink); }
-  .v195-hero-main { display: flex; align-items: center; gap: 14px; }
+  .v195-hero-main { display: flex; align-items: center; gap: 12px; }
   .v195-hero-left { flex: 1 1 auto; min-width: 0; }
-  .v195-hero-h { margin-bottom: 5px; font-variant-numeric: tabular-nums; }
-  .v195-hero-sub { margin-bottom: 0; }
-  .v195-ring { position: relative; width: 94px; height: 94px; flex: none; display: grid; place-items: center; }
-  .v195-ring svg { width: 94px; height: 94px; display: block; transform: rotate(-90deg); }
+  .v195-hero-h { margin-bottom: 4px; font-size: 26px; line-height: 1.16; font-variant-numeric: tabular-nums; }
+  .v195-hero-sub { margin-bottom: 0; font-size: 14px; line-height: 1.38; }
+  .v195-ring { position: relative; width: 84px; height: 84px; flex: none; display: grid; place-items: center; }
+  .v195-ring svg { width: 84px; height: 84px; display: block; transform: rotate(-90deg); }
   .v195-ring circle { fill: none; stroke-width: 9; }
   .v195-ring .v195-ring-track { stroke: var(--v195-ring-track); }
   .v195-ring .v195-ring-fill { stroke: var(--v195-accent); stroke-linecap: round; transition: stroke-dashoffset .6s cubic-bezier(.22, 1, .36, 1); }
   .v195-ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; pointer-events: none; }
-  .v195-ring-center b { font-size: 22px; font-weight: 800; letter-spacing: -.03em; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .v195-ring-center span { font-size: 11.5px; font-weight: 700; line-height: 1.1; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+  .v195-ring-center b { font-size: 20px; font-weight: 800; letter-spacing: -.03em; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .v195-ring-center span { font-size: 11px; font-weight: 700; line-height: 1.1; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
   .v195-hero .v192-hero-bar { display: none !important; }
-  .v195-spark { margin-top: 14px; padding-top: 11px; border-top: 1px solid var(--hairline); }
+  .v195-spark { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--hairline); }
   .v195-spark-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
   .v195-spark-head span { font-size: 12.5px; font-weight: 800; letter-spacing: .01em; line-height: 1.2; color: var(--ink-muted); }
-  .v195-spark svg { display: block; width: 100%; height: 56px; }
+  .v195-spark svg { display: block; width: 100%; height: 44px; }
   .v195-spark-line { fill: none; stroke: var(--v195-accent); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
   .v195-spark-line.v195-empty { stroke: var(--v195-ring-track); }
   .v195-spark-area { fill: var(--v195-spark-area); stroke: none; }
@@ -8415,12 +8415,18 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .v195-spark-dot.peak { fill: var(--v195-accent); stroke: var(--v195-accent); }
   .v195-spark-dot.zero { fill: var(--v195-ring-track); stroke: var(--v195-ring-track); }
   .v195-spark-dot.today { stroke-width: 3; }
-  .v195-spark-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 3px; }
+  .v195-spark-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 2px; }
   .v195-spark-days span { text-align: center; font-size: 12px; font-weight: 700; line-height: 1.2; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
   .v195-spark-days span.today { color: var(--v195-accent-text); font-weight: 800; }
 
   /* ---------- ④ 2×2 액션 카드 · 두뇌 나이 행 · 로열 블루 CTA ---------- */
-  .v192-card { border-radius: 22px; background: var(--surface); box-shadow: var(--v192-elev); }
+  .v192-sec { margin: 14px 2px 8px; }
+  .v192-grid { gap: 10px; }
+  .v192-card { border-radius: 22px; background: var(--surface); box-shadow: var(--v192-elev); min-height: 120px; padding: 12px 13px 13px; }
+  .v192-card-top { margin-bottom: 10px; }
+  .v192-chip { width: 40px; height: 40px; }
+  .v192-card-t { font-size: 20.5px; }
+  .v192-card-s { font-size: 14px; }
   .v192-card:active { transform: scale(.98); }
   .v192-chip { border-radius: 14px; }
   .v192-chip-blue { background: var(--v192-blue-soft); color: var(--v192-blue); }
@@ -8433,7 +8439,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .v192-pill-amber { background: var(--v192-amber-soft); color: var(--v192-amber); }
   .v192-pill-purple { background: var(--v192-purple-soft); color: var(--v192-purple); }
   .v192-pill-neutral { background: var(--v192-neutral-soft); color: var(--v192-neutral); }
-  .v192-agecard.v195-agecard { padding: 13px 12px 13px 14px; gap: 12px; border-radius: 22px; background: var(--surface); box-shadow: var(--v192-elev); align-items: center; }
+  .v192-agecard.v195-agecard { padding: 11px 10px 11px 12px; margin-top: 12px; gap: 12px; border-radius: 22px; background: var(--surface); box-shadow: var(--v192-elev); align-items: center; }
   .v195-age-chip { width: 42px; height: 42px; border-radius: 14px; background: var(--v192-purple-soft); color: var(--v192-purple); }
   .v195-age-chip .li { width: 24px; height: 24px; display: block; }
   .v195-agecard .v192-age-body { gap: 5px; }
@@ -8441,7 +8447,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .v195-age-pill { display: none; align-items: center; min-height: 24px; padding: 2px 9px; border-radius: 999px; background: var(--v195-sky-bg); color: var(--v195-sky-ink); font-size: 12.5px; font-weight: 800; line-height: 1.2; letter-spacing: -.01em; white-space: nowrap; }
   .v195-age-pill.on { display: inline-flex; }
   .v195-agecard .v192-age-s { color: var(--ink-muted); }
-  .v192-cta.v195-cta { border-radius: 999px; min-height: 56px; gap: 5px; background: var(--v192-cta-bg); color: var(--v192-cta-fg); box-shadow: var(--v192-elev); }
+  .v192-cta.v195-cta { border-radius: 999px; min-height: 54px; margin-top: 12px; gap: 5px; background: var(--v192-cta-bg); color: var(--v192-cta-fg); box-shadow: var(--v192-elev); }
   .v192-cta.v195-cta:active { transform: translateY(1px); opacity: .94; }
   .v195-cta-chev { font-size: 22px; font-weight: 800; line-height: 1; margin-top: -2px; }
 
@@ -8656,22 +8662,36 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
   /* ---------- ⑬ 작은 화면 · 가로 넘침 보정 ---------- */
   @media (max-width: 370px) {
-    .v195-ring { width: 84px; height: 84px; }
-    .v195-ring svg { width: 84px; height: 84px; }
-    .v195-ring-center b { font-size: 20px; }
+    .v195-ring { width: 76px; height: 76px; }
+    .v195-ring svg { width: 76px; height: 76px; }
+    .v195-ring-center b { font-size: 18px; }
     .v195-hero-main { gap: 10px; }
+    .v195-hero-h { font-size: 23px; }
+  }
+  @media (max-width: 335px) {
+    .v195-hero-main { flex-wrap: wrap; }
+    .v195-ring { order: -1; margin-left: auto; }
   }
   @media (max-height: 700px) {
-    .v192-hero.v195-hero { padding: 14px 16px 12px; }
-    .v195-ring { width: 84px; height: 84px; }
-    .v195-ring svg { width: 84px; height: 84px; }
-    .v195-ring-center b { font-size: 20px; }
-    .v195-spark { margin-top: 10px; padding-top: 9px; }
-    .v195-spark svg { height: 46px; }
+    .v192-hero.v195-hero { padding: 12px 15px 10px; }
+    .v195-ring { width: 76px; height: 76px; }
+    .v195-ring svg { width: 76px; height: 76px; }
+    .v195-ring-center b { font-size: 18px; }
+    .v195-hero-h { font-size: 24px; }
+    .v195-spark { margin-top: 8px; padding-top: 6px; }
+    .v195-spark svg { height: 36px; }
+    .v192-card { min-height: 102px; padding: 10px 12px 11px; }
+    .v192-card-top { margin-bottom: 6px; }
+    .v192-chip { width: 36px; height: 36px; }
+    .v192-card-t { font-size: 18.5px; }
+    .v192-card-s { font-size: 13.5px; }
+    .v192-sec { margin: 10px 2px 6px; font-size: 15.5px; }
+    .v192-agecard.v195-agecard { padding: 9px 9px 9px 11px; margin-top: 8px; }
+    .v192-cta.v195-cta { min-height: 48px; margin-top: 8px; }
   }
   @media (max-height: 600px) {
-    .v195-spark { margin-top: 8px; padding-top: 7px; }
-    .v195-spark svg { height: 38px; }
+    .v195-spark { margin-top: 6px; padding-top: 5px; }
+    .v195-spark svg { height: 30px; }
     .v195-spark-days span { font-size: 11px; }
   }
 </style>
@@ -20569,6 +20589,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       var C = 2 * Math.PI * 42;
       if (!fill.getAttribute('stroke-dasharray')) fill.setAttribute('stroke-dasharray', C.toFixed(2));
       fill.setAttribute('stroke-dashoffset', (C * (1 - pct / 100)).toFixed(2));
+      fill.style.opacity = pct === 0 ? '0' : '1';
       setText(document.getElementById('v195RingPct'), pct + '%');
       setText(document.getElementById('v195RingCount'), st.doneN + '/4');
       var ring = document.getElementById('v195Ring');

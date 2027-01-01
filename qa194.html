@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Pecan v195 QA (temporary)</title>
+<script>window.addEventListener("error", function (e) { try { window.__booterr = String(e.message || e.type) + " @" + e.lineno + ":" + e.colno; } catch (x) {} });</script>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; }
+  iframe#f { border: 0; display: block; width: 390px; height: 844px; background: #fff; }
+  #out { font: 12px/1.4 monospace; white-space: pre-wrap; padding: 8px; }
+  body.clean #out { display: none; }
+  body.quiet #f { visibility: hidden; }
+  body.quiet #out { display: none; }
+</style>
+</head>
+<body>
+<iframe id="f" title="qa frame" aria-hidden="true"></iframe>
+<pre id="out">running…</pre>
+<script>
+(function () {
+  var qs = new URLSearchParams(location.search);
+  var mode = qs.get('mode') || 'v195audit';
+  if (qs.get('clean') === '1') document.body.classList.add('clean');
+  if (qs.get('quiet') === '1') document.body.classList.add('quiet');
+  var f = document.getElementById('f'), out = document.getElementById('out');
+  var lines = [], fails = 0, passes = 0;
+  window.QA = { ready: false, result: null, status: '' };
+  function log(s) { lines.push(s); out.textContent = lines.join('\n'); }
+  function ck(name, cond, info) {
+    if (cond) { passes++; log('PASS ' + name + (info !== undefined && info !== '' ? ' [' + info + ']' : '')); }
+    else { fails++; log('FAIL ' + name + (info !== undefined && info !== '' ? ' [' + info + ']' : '')); }
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  window.__qerr = [];
+  function hook() {
+    try {
+      var w = f.contentWindow; if (!w || w.__h) return; w.__h = 1;
+      w.addEventListener('error', function (ev) { window.__qerr.push('err:' + (ev.message || ev.type)); });
+      w.addEventListener('unhandledrejection', function (ev) { window.__qerr.push('rej:' + ((ev.reason && ev.reason.message) || ev.reason)); });
+      var oe = w.console.error; w.console.error = function () { window.__qerr.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 200)); oe.apply(w.console, arguments); };
+    } catch (e) {}
+  }
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function keyFor(off) { var d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function seedStore(full) {
+    var st = {};
+    var SLEEP = [7.0, 7.9, 7.3, 6.8, null, 7.6, 7.4, 8.0, null, 6.5, 7.8, 7.5];
+    var MOOD  = [4, 5, 3, 4, 4, 0, 3, 5, 4, 2, 4, 3];
+    var DIET  = [['leafy', 'berries', 'tea', 'grains', 'fish'], ['leafy', 'veg', 'grains', 'oil', 'fish'], ['leafy', 'tea', 'grains'], ['veg', 'berries', 'nuts', 'seafood'], ['leafy', 'beans', 'poultry'], ['grains', 'fish'], ['berries', 'nuts', 'egg']];
+    for (var off = 11; off >= 0; off--) {
+      var k = keyFor(off);
+      var e = {
+        exercise: [20, 15, 0, 25, 10, 0, 0][off % 7],
+        exerciseTypes: off % 2 ? ['walk'] : ['strength'],
+        diet: DIET[off % DIET.length],
+        social: off % 3 === 0,
+        socialTypes: off % 3 === 0 ? ['family'] : [],
+        cognitive: ['reading', 'puzzle'],
+        health: ['sleep', 'bp', 'mood', 'breath'],
+        games: off % 4 === 0 ? ['memory'] : []
+      };
+      if (SLEEP[off] != null) e.sleepH = SLEEP[off];
+      if (MOOD[off]) e.mood = MOOD[off];
+      st[k] = e;
+    }
+    if (full) {
+      st._habits = [{ id: 'h1', t: 'Habit A' }, { id: 'h2', t: 'Habit B' }];
+      st._goals = { aerobic: 180, socialDays: 4, diet: 6, cognitive: 3, health: 5 };
+      for (var o2 = 11; o2 >= 0; o2--) st[keyFor(o2)].custom = o2 % 4 === 0 ? ['h1'] : [];
+    }
+    return JSON.stringify(st);
+  }
+  function baseLS(lang, seed, opts) {
+    opts = opts || {};
+    var o = { brainfit_lang: lang, ttoryeot_lang: lang, mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: opts.theme || 'light', mindgarden_easy_mode: opts.easy ? '1' : '0' };
+    if (opts.fs) o.mindgarden_prefs = JSON.stringify({ fs: 1, hc: !!opts.hc });
+    if (seed) o.mindgarden_v1 = seedStore(seed === 'full');
+    return o;
+  }
+  function v118SeedOpts(lang, opts) {
+    opts = opts || {};
+    var o = baseLS(lang, 'full', opts);
+    var st = JSON.parse(o.mindgarden_v1);
+    st._brain = { date: keyFor(0), a: { bp: 1, smoke: 1, sleep: 1 } };
+    st._brainHist = [{ d: keyFor(2), s: 82 }, { d: keyFor(1), s: 86 }, { d: keyFor(0), s: 79 }];
+    st._body = [
+      { d: keyFor(3), h: 170, w: 76.2, bmi: 26.4, std: 'kr' },
+      { d: keyFor(0), h: 170, w: 71.6, bmi: 24.8, sbp: 128, dbp: 82, std: 'kr' }
+    ];
+    st._checkups = { checkup: keyFor(40), eye: keyFor(18) };
+    o.mindgarden_v1 = JSON.stringify(st);
+    return o;
+  }
+  function seed(lang, extra, clear) {
+    try { if (clear !== false) localStorage.clear(); } catch (e) {}
+    if (lang) { try { localStorage.setItem('brainfit_lang', lang); localStorage.setItem('ttoryeot_lang', lang); } catch (e) {} }
+    if (extra) Object.keys(extra).forEach(function (k) { if (extra[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, extra[k]); });
+  }
+  function finish(tag) {
+    var st = 'DONE ' + tag + ' pass=' + passes + ' fail=' + fails + ' qerr=' + window.__qerr.length + (window.__qerr.length ? ' :: ' + window.__qerr.slice(0, 4).join(' | ') : '');
+    try { document.title = st; } catch (e) {}
+    log(st);
+    window.QA.ready = true; window.QA.status = st; window.QA.result = { pass: passes, fail: fails, qerr: window.__qerr.slice(0, 8) };
+    window.__done = true;
+  }
+  var __HTMLC = {};
+  var OS_SHIM = function (os) {
+    return '<scr' + 'ipt>(function(){var FAKE="' + os + '";var mm=window.matchMedia?window.matchMedia.bind(window):null;' +
+      'function mk(q,m){return {matches:m,media:q,onchange:null,addEventListener:function(){},removeEventListener:function(){},addListener:function(){},removeListener:function(){},dispatchEvent:function(){return false;}};}' +
+      'window.matchMedia=function(q){try{var s=String(q);if(/prefers-color-scheme\\s*:\\s*dark/i.test(s))return mk(s,FAKE==="dark");if(/prefers-color-scheme\\s*:\\s*light/i.test(s))return mk(s,FAKE!=="dark");}catch(e){}return mm?mm(q):mk(q,false);};' +
+      'try{if(navigator.serviceWorker){navigator.serviceWorker.register=function(){return Promise.reject(new Error("sw off"));};}}catch(e){}' +
+      '})();</scr' + 'ipt>';
+  };
+  async function ensureHtml(os) {
+    os = os || 'light';
+    if (__HTMLC[os]) return __HTMLC[os];
+    var t = null;
+    try { var r2 = await fetch('./index.html?raw=' + Date.now(), { cache: 'no-store' }); if (r2.ok) t = await r2.text(); } catch (e2) {}
+    if (!t || t.length < 100000) throw new Error('index fetch failed ' + (t ? t.length : 0));
+    // OS 색 모드 시뮬레이션 — <style> 안의 prefers-color-scheme: dark 블록만 강제로 켜기(@media all)/끄기(@media not all)
+    var si = t.indexOf('<style'), se = t.indexOf('</style>', si);
+    var headPart = t.slice(0, si), cssPart = t.slice(si, se), rest = t.slice(se);
+    cssPart = cssPart.split('@media (prefers-color-scheme: dark)').join(os === 'dark' ? '@media all' : '@media not all');
+    t = headPart + cssPart + rest;
+    var hi = t.indexOf('<head>') + 6;
+    t = t.slice(0, hi) + OS_SHIM(os) + t.slice(hi);
+    __HTMLC[os] = t;
+    window.__htmlLen = t.length;
+    return t;
+  }
+  async function loadSrcdoc(w, h, lang, extra, keep, os) {
+    if (!keep) seed(lang, extra, true);
+    var html = await ensureHtml(os);
+    f.style.width = (w || 390) + 'px'; f.style.height = (h || 844) + 'px';
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error('srcdoc timeout')); }, 40000);
+      f.onload = function () { clearTimeout(t); setTimeout(function () { try { hook(); } catch (e) {} res(f.contentWindow); }, 420); };
+      f.srcdoc = html;
+    });
+  }
+  async function v154Load(w, h, lang, extra, keep, os) {
+    var W = await loadSrcdoc(w, h, lang, extra, keep, os);
+    await sleep(200);
+    try { var sb = W.document.getElementById('swLaterBtn'); if (sb) sb.click(); } catch (e) {}
+    return W;
+  }
+  async function v154WaitDict(W, lang) {
+    if (lang === 'ko' || lang === 'en') return true;
+    var code = { zh: 'ZH', ja: 'JA', ru: 'RU', es: 'ES', fr: 'FR', de: 'DE', pt: 'PT', hi: 'HI' }[lang];
+    for (var k = 0; k < 24; k++) {
+      var ok = false; try { ok = !!W.eval('window.__CLEAR_I18N && !!window.__CLEAR_I18N.' + code); } catch (e) {}
+      if (ok) return true;
+      await sleep(500);
+    }
+    return false;
+  }
+  async function v154LoadLocalized(w, h, lang, extra, keep, os) {
+    var W = await v154Load(w, h, lang, extra, keep, os);
+    if (await v154WaitDict(W, lang)) return W;
+    W = await v154Load(w, h, lang, extra, keep, os);
+    await v154WaitDict(W, lang);
+    return W;
+  }
+  function v194HelperFactory(W) {
+    var d = W.document;
+    function P(s) {
+      if (!s) return null; s = String(s).trim(); if (s === 'transparent') return [0, 0, 0, 0];
+      var m = s.match(/^rgba?\(([^)]+)\)$/);
+      if (m) { var a = m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat); return [a[0], a[1], a[2], a.length > 3 ? a[3] : 1]; }
+      m = s.match(/^color\(srgb\s+([^)]+)\)$/);
+      if (m) { var q = m[1].split(/[\s\/]+/).filter(Boolean); return [parseFloat(q[0]) * 255, parseFloat(q[1]) * 255, parseFloat(q[2]) * 255, q.length > 3 ? parseFloat(q[3]) : 1]; }
+      return null;
+    }
+    function comp(cs) {
+      var base = [255, 255, 255];
+      for (var i = cs.length - 1; i >= 0; i--) { var c = cs[i]; if (!c) continue; var a = c[3]; if (a <= 0) continue; base = [c[0] * a + base[0] * (1 - a), c[1] * a + base[1] * (1 - a), c[2] * a + base[2] * (1 - a)]; }
+      return base;
+    }
+    function effBg(el) {
+      var cs = []; var e = el;
+      while (e && e.nodeType === 1) { var c = P(W.getComputedStyle(e).backgroundColor); if (c && c[3] > 0) cs.push(c); if (c && c[3] >= 1) break; e = e.parentElement; }
+      if (!cs.length) { var b = P(W.getComputedStyle(d.body).backgroundColor); if (b) cs.push(b); }
+      return comp(cs);
+    }
+    function L(c) { function f(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); } return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }
+    function ratio(a, b) { var l1 = L(a), l2 = L(b); if (l1 < l2) { var t = l1; l1 = l2; l2 = t; } return (l1 + 0.05) / (l2 + 0.05); }
+    function R(c) { return 'rgb(' + Math.round(c[0]) + ', ' + Math.round(c[1]) + ', ' + Math.round(c[2]) + ')'; }
+    function m(sel, fgSel) {
+      var el = typeof sel === 'string' ? d.querySelector(sel) : sel; if (!el) return null;
+      var r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return null;
+      var fe = fgSel ? (typeof fgSel === 'string' ? el.querySelector(fgSel) : fgSel) : el; if (!fe) return null;
+      var fc = W.getComputedStyle(fe); var fg = P(fc.color); if (!fg) return null;
+      var bg = effBg(el); var rr = ratio(fg, bg);
+      return { r: Math.round(rr * 100) / 100, fg: R(fg), bg: R(bg), fs: parseFloat(fc.fontSize), fw: fc.fontWeight, txt: (fe.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 34), w: Math.round(r.width), h: Math.round(r.height), l: Math.round(r.left), top: Math.round(r.top), rr: Math.round(r.right), b: Math.round(r.bottom), color: fc.color, op: fc.opacity, vis: fc.visibility, disp: fc.display, ws: fc.whiteSpace };
+    }
+    function txt(sel) { var el = typeof sel === 'string' ? d.querySelector(sel) : sel; return el ? (el.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
+    function mwb(selList) {
+      var out = [];
+      selList.forEach(function (sel) {
+        d.querySelectorAll(sel).forEach(function (el) {
+          if (!el.getClientRects().length) return;
+          var cs = W.getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') return;
+          var walker = d.createTreeWalker(el, NodeFilter.SHOW_TEXT, null); var node;
+          while ((node = walker.nextNode())) {
+            var t = node.nodeValue; if (!t || !t.trim()) continue;
+            var words = t.split(/([\s\u200B\u2060]+)/); var idx = 0;
+            for (var wi = 0; wi < words.length; wi++) {
+              var w = words[wi]; if (!w) continue;
+              if (!/[^\s\u200B\u2060]/.test(w)) { idx += w.length; continue; }
+              var prevTop = null;
+              for (var ci = 0; ci < w.length; ci++) {
+                var off = idx + ci;
+                var rg = d.createRange(); rg.setStart(node, off); rg.setEnd(node, off + 1);
+                var rects = rg.getClientRects(); if (!rects.length) continue;
+                var top = Math.round(rects[0].top);
+                if (prevTop !== null && Math.abs(top - prevTop) > 2) {
+                  out.push({ sel: sel, word: w, ctx: t.replace(/\s+/g, ' ').trim().slice(0, 60) });
+                  break;
+                }
+                prevTop = top;
+              }
+              idx += w.length;
+            }
+          }
+        });
+      });
+      return out;
+    }
+    function lines(el) {
+      // 문자 단위 Range로 실제 줄(윗선)과 줄별 텍스트를 읽어요
+      if (!el) return [];
+      var out = []; var w = d.createTreeWalker(el, NodeFilter.SHOW_TEXT, null); var n; var lastTop = null; var buf = '';
+      while ((n = w.nextNode())) {
+        var t = n.nodeValue || '';
+        for (var i = 0; i < t.length; i++) {
+          var rg = d.createRange(); rg.setStart(n, i); rg.setEnd(n, i + 1);
+          var rc = rg.getClientRects(); if (!rc.length) { buf += t[i]; continue; }
+          var top = Math.round(rc[0].top);
+          if (lastTop !== null && Math.abs(top - lastTop) > 2) { out.push(buf); buf = ''; }
+          buf += t[i]; lastTop = top;
+        }
+      }
+      if (buf) out.push(buf);
+      return out;
+    }
+    function pageOv() { return Math.max(0, d.documentElement.scrollWidth - d.documentElement.clientWidth); }
+    function hasEmoji(s) { return /[\uD800-\uDBFF]|[\u2600-\u27BF]|[\uFE0F]/.test(String(s)); }
+    return { m: m, txt: txt, mwb: mwb, lines: lines, pageOv: pageOv, hasEmoji: hasEmoji, effBg: effBg };
+  }
+
+  // ============================================================ mode: v195audit — Midnight Navy × Royal Blue 리디자인 실측
+
+  async function runV195Audit() {
+    var CONTRAST = [];
+    var BANNED = [];
+    function J(x) { try { return JSON.parse(x); } catch (e) { return null; } }
+    function prep(W) {
+      W.eval('window.__v195 = (' + v194HelperFactory.toString() + ')(window)');
+      try { W.eval("(function(){ if(window.__qw195) return; window.__qw195=[]; var o=console.warn; console.warn=function(){ window.__qw195.push(Array.prototype.map.call(arguments,String).join(' ').slice(0,200)); o.apply(console, arguments); }; })()"); } catch (e) {}
+      try { W.eval("lbIsConfigured = function(){ return false; }; readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; wordsStudyMs = function () { return 40; }; digitsStudyMs = function () { return 40; };"); } catch (e) {}
+      try { W.eval("showSwUpdate = function(){}; var su=document.getElementById('swUpdate'); if(su) su.remove();"); } catch (e) {}
+    }
+    function C(tag, W, sel, fgSel, need) {
+      var m = W.__v195.m(sel, fgSel);
+      if (!m) { ck(tag + ' · present (' + sel + ')', false, 'missing/invisible'); return null; }
+      var n = need || 4.5;
+      CONTRAST.push({ tag: tag, r: m.r, need: n, fg: m.fg, bg: m.bg, txt: m.txt, fs: m.fs });
+      ck(tag + ' · ' + m.r.toFixed(2) + ':1 (≥' + n.toFixed(1) + ') "' + m.txt + '"', m.r >= n - 0.005, m.fg + ' on ' + m.bg + ' ' + m.fs + 'px');
+      return m;
+    }
+    function seedWithAge(lang, opt) {
+      var o = v118SeedOpts(lang, opt);
+      o['mindgarden_gb_stroop'] = JSON.stringify({ stage: 12, score: 36, sec: 48.5 });
+      o['mindgarden_bench'] = JSON.stringify({ stroop: 1 });
+      o['mindgarden_plays'] = JSON.stringify({ stroop: 3 });
+      return o;
+    }
+    function qerrInfo() { return window.__qerr.slice(0, 4).join(' | '); }
+    async function load(w, h, lang, opt, os) {
+      var W = await v154LoadLocalized(w, h, lang, seedWithAge(lang, opt), false, os);
+      await sleep(380); prep(W);
+      return W;
+    }
+    function col(W, sel, prop) {
+      return W.eval("(function(){ var e=document.querySelector(" + JSON.stringify(sel) + "); if(!e) return ''; return getComputedStyle(e)[" + JSON.stringify(prop) + "]; })()");
+    }
+
+    var LIGHT = { bg: 'rgb(245, 247, 252)', surf: 'rgb(255, 255, 255)', surf2: 'rgb(238, 242, 250)', ink: 'rgb(17, 24, 39)', muted: 'rgb(59, 70, 94)', bar: 'rgb(255, 255, 255)', pill: 'rgb(255, 255, 255)', accent: 'rgb(37, 99, 235)', accentText: 'rgb(37, 99, 235)', tabOn: 'rgb(37, 99, 235)', ind: 'rgb(37, 99, 235)', ctaFg: 'rgb(255, 255, 255)', butterBg: 'rgb(253, 230, 138)', butterInk: 'rgb(146, 64, 14)', skyBg: 'rgb(219, 234, 254)', skyInk: 'rgb(29, 78, 216)', lavBg: 'rgb(237, 233, 254)', lavInk: 'rgb(91, 33, 182)', mintBg: 'rgb(209, 250, 229)', mintInk: 'rgb(6, 95, 70)', roseBg: 'rgb(255, 228, 230)', roseInk: 'rgb(159, 18, 57)', track: 'rgb(225, 232, 245)', tabOff: 'rgb(75, 88, 118)', neutralSoft: 'rgb(231, 237, 248)', gsBg: 'rgb(245, 247, 252)', segOnFg: 'rgb(17, 24, 39)' };
+    var DARK = { bg: 'rgb(17, 21, 40)', surf: 'rgb(27, 33, 58)', surf2: 'rgb(35, 43, 73)', ink: 'rgb(248, 250, 255)', muted: 'rgb(185, 194, 220)', bar: 'rgb(21, 26, 46)', pill: 'rgb(35, 43, 73)', accent: 'rgb(59, 130, 246)', accentText: 'rgb(147, 197, 253)', tabOn: 'rgb(255, 255, 255)', ind: 'rgb(59, 130, 246)', ctaFg: 'rgb(10, 16, 36)', butterBg: 'rgb(59, 49, 22)', butterInk: 'rgb(252, 211, 77)', skyBg: 'rgb(23, 42, 78)', skyInk: 'rgb(147, 197, 253)', lavBg: 'rgb(43, 34, 72)', lavInk: 'rgb(216, 180, 254)', mintBg: 'rgb(18, 48, 40)', mintInk: 'rgb(110, 231, 183)', roseBg: 'rgb(58, 28, 44)', roseInk: 'rgb(253, 164, 175)', track: 'rgb(44, 55, 96)', tabOff: 'rgb(168, 179, 209)', neutralSoft: 'rgb(42, 51, 84)', gsBg: 'rgb(17, 21, 40)', segOnFg: 'rgb(255, 255, 255)' };
+
+    // 금지된 옛 팔레트(뉴트럴 화이트/딥차콜 · 갈색 · 옛 골드/블루) — 화면에 남아 있으면 FAIL
+    var BAN = {
+      'rgb(11, 13, 16)': '#0B0D10 구 다크 바탕', 'rgb(24, 27, 33)': '#181B21 구 다크 카드', 'rgb(34, 38, 47)': '#22262F 구 다크 표면2',
+      'rgb(15, 17, 21)': '#0F1115 구 다크 v189', 'rgb(25, 29, 36)': '#191D24 구 v189 카드', 'rgb(244, 246, 250)': '#F4F6FA 구 라이트 바탕',
+      'rgb(238, 241, 245)': '#EEF1F5 구 라이트 v192 바탕', 'rgb(242, 244, 247)': '#F2F4F7 구 라이트 표면2', 'rgb(42, 47, 58)': '#2A2F3A 구 라인',
+      'rgb(45, 51, 64)': '#2D3340 구 v187 라인', 'rgb(36, 41, 52)': '#242934 구 온보딩 카드', 'rgb(22, 24, 31)': '#16181F 구 v189 잉크',
+      'rgb(38, 43, 55)': '#262B37 구 다크 카드', 'rgb(28, 32, 41)': '#1C2029 구 v189 다크 카드', 'rgb(59, 35, 20)': '#3B2314 갈색',
+      'rgb(232, 168, 73)': '#E8A849 옛 버터 골드', 'rgb(242, 185, 75)': '#F2B94B 옛 v190 골드', 'rgb(18, 82, 190)': '#1252BE 옛 블루',
+      'rgb(127, 184, 255)': '#7FB8FF 옛 v192 다크 블루', 'rgb(42, 23, 12)': '#2A170C 갈색 먹', 'rgb(122, 74, 16)': '#7A4A10 캐러멜',
+      'rgb(245, 225, 194)': '#F5E1C2 크림', 'rgb(224, 203, 180)': '#E0CBB4 구 크림', 'rgb(20, 23, 29)': '#14171D v190 먹',
+      'rgb(238, 242, 255)': '#EEF2FF 구 인디고 배너', 'rgb(199, 210, 254)': '#C7D2FE 구 배너 테두리', 'rgb(30, 36, 48)': '#1E2430 구 배너 다크',
+      'rgb(45, 55, 75)': '#2D374B 구 배너 칩 다크', 'rgb(35, 40, 51)': '#232833 구 배지 다크', 'rgb(44, 51, 64)': '#2C3340 구 링 트랙',
+      'rgb(74, 222, 128)': '#4ADE80 구 다크 그린', 'rgb(253, 164, 175)': '#FDA4AF 구 다크 로즈', 'rgb(212, 187, 255)': '#D4BBFF 구 다크 퍼플'
+    };
+    function scanBanned(W, screen, theme) {
+      var res = W.eval("(function(){ var BAN=" + JSON.stringify(BAN) + "; var out=[]; var seen={}; var all=document.querySelectorAll('body *'); for (var i=0;i<all.length;i++){ var e=all[i]; var cs=getComputedStyle(e); if(cs.display==='none'||cs.visibility==='hidden') continue; var r=e.getBoundingClientRect(); if(r.width<1||r.height<1) continue; var props=['backgroundColor','color','borderTopColor','borderBottomColor','outlineColor','fill','stroke']; for (var p=0;p<props.length;p++){ var v=cs[props[p]]; if(!v) continue; if(!BAN[v]) continue; if((props[p]==='borderTopColor'||props[p]==='borderBottomColor'||props[p]==='outlineColor') && parseFloat(cs[props[p]==='outlineColor'?'outlineWidth':'borderTopWidth']||'0')<=0) continue; var k=v+'|'+p+'|'+e.tagName+'.'+(e.className&&typeof e.className==='string'?e.className.split(' ')[0]:''); if(seen[k]) continue; seen[k]=1; out.push({c:v,h:BAN[v],p:props[p],el:(e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(e.className&&typeof e.className==='string'?'.'+e.className.trim().split(/\\s+/).slice(0,2).join('.'):'')).slice(0,50)}); } } return JSON.stringify(out); })()");
+      var arr = J(res) || [];
+      arr.forEach(function (x) { BANNED.push({ screen: screen, theme: theme, c: x.c, h: x.h, p: x.p, el: x.el }); });
+    }
+
+    // ================================================================
+    //  A) 6-combo OS 색 모드 × 앱 테마 (390×844) — 사용자 실기기 조합(OS 다크 + 앱 라이트) 포함
+    // ================================================================
+    var COMBOS = [
+      { id: 'OSdark+APPlight (user phone)', os: 'dark', theme: 'light', eff: 'light' },
+      { id: 'OSdark+APPdark', os: 'dark', theme: 'dark', eff: 'dark' },
+      { id: 'OSlight+APPlight', os: 'light', theme: 'light', eff: 'light' },
+      { id: 'OSlight+APPdark', os: 'light', theme: 'dark', eff: 'dark' },
+      { id: 'OSdark+APPauto', os: 'dark', theme: 'auto', eff: 'dark' },
+      { id: 'OSlight+APPauto', os: 'light', theme: 'auto', eff: 'light' }
+    ];
+    for (var ci = 0; ci < COMBOS.length; ci++) {
+      var Cb = COMBOS[ci], CE = Cb.eff === 'dark' ? DARK : LIGHT, CP = 'v195 [' + Cb.id + '] ';
+      window.__qerr.length = 0;
+      var W = await load(390, 844, 'ko', { theme: Cb.theme }, Cb.os);
+      var d = W.document;
+      W.eval("showCat('home'); window.scrollTo(0,0);"); await sleep(420);
+      var th = J(W.eval("(function(){ var r=document.documentElement; var cs=getComputedStyle(r); var meta=document.querySelector('meta[name=\"color-scheme\"]'); var btn=document.getElementById('themeBtn'), fsb=document.getElementById('v191FsBtn'), setb=document.getElementById('v191SetBtn'); function B(e){ if(!e) return null; var c=getComputedStyle(e), q=e.getBoundingClientRect(); return {bg:c.backgroundColor, fg:c.color, w:Math.round(q.width), h:Math.round(q.height)}; } var hero=document.querySelector('.v192-hero'); var tabs=document.querySelector('.tabs.bottombar'); return JSON.stringify({ cs: cs.colorScheme, meta: meta?meta.getAttribute('content'):'', inline: r.style.colorScheme, bodyBg: getComputedStyle(document.body).backgroundColor, heroBg: hero?getComputedStyle(hero).backgroundColor:'', cardBg: (function(){var c=document.getElementById('v192GoGame'); return c?getComputedStyle(c).backgroundColor:'';})(), tabBg: tabs?getComputedStyle(tabs).backgroundColor:'', themeBtn: B(btn), fsBtn: B(fsb), setBtn: B(setb), pressed: btn.getAttribute('aria-pressed'), moon: !!btn.querySelector('svg.li-moon'), sun: !!btn.querySelector('svg.li-sun'), fsTxt: fsb.textContent.trim(), heroTxt: getComputedStyle(document.getElementById('v192HeroDone')).color, ctaBg: getComputedStyle(document.getElementById('v192Cta')).backgroundColor, ctaFg: getComputedStyle(document.getElementById('v192Cta')).color, ov: window.__v195.pageOv() }); })()"));
+      ck(CP + 'color-scheme = ' + (th && th.cs) + ' (effective app theme ' + Cb.eff + ') · meta "' + (th && th.meta) + '"',
+        th && th.cs === (Cb.eff === 'dark' ? 'dark' : 'light only') && th.meta === (Cb.eff === 'dark' ? 'dark' : 'only light'), JSON.stringify([th && th.cs, th && th.meta, th && th.inline]));
+      ck(CP + 'page bg ' + (th && th.bodyBg) + ' = ' + CE.bg + ' · hero ' + (th && th.heroBg) + ' = ' + CE.surf + ' · card ' + (th && th.cardBg) + ' · text ' + (th && th.heroTxt) + ' = ' + CE.ink,
+        th && th.bodyBg === CE.bg && th.heroBg === CE.surf && th.cardBg === CE.surf && th.heroTxt === CE.ink, th && [th.bodyBg, th.heroBg, th.cardBg, th.heroTxt].join(' / '));
+      ck(CP + 'tab bar ' + (th && th.tabBg) + ' = ' + CE.bar + ' · theme icon ' + (th && (th.sun ? 'sun(dark)' : th.moon ? 'moon(light)' : '?')) + ' · CTA ' + (th && th.ctaBg) + '/' + (th && th.ctaFg),
+        th && th.tabBg === CE.bar && th.pressed === String(Cb.eff === 'dark') && (Cb.eff === 'dark' ? th.sun : th.moon) && th.ctaBg === CE.accent && th.ctaFg === CE.ctaFg, th && JSON.stringify([th.tabBg, th.pressed, th.ctaBg, th.ctaFg]));
+      var muddy = [th && th.themeBtn, th && th.fsBtn, th && th.setBtn].filter(function (b) { return !b || b.bg !== CE.pill; });
+      ck(CP + 'header pills (가+/theme/gear) all ' + CE.pill + ' circles 44×44 (muddy ' + muddy.length + ')',
+        th && muddy.length === 0 && [th.themeBtn, th.fsBtn, th.setBtn].every(function (b) { return b && b.w >= 44 && b.h >= 44 && b.bg === CE.pill; }) && th.fsTxt === '가+', th && JSON.stringify([th.themeBtn, th.fsBtn, th.setBtn]));
+      C(CP + 'header 가+', W, '#v191FsBtn', null, 5.5);
+      C(CP + 'hero title', W, '#v192HeroDone', null, 5.5);
+      C(CP + 'hero sub', W, '#v192HeroSub', null, 4.5);
+      C(CP + 'hero kicker', W, '.v192-hero-kicker', null, 4.5);
+      C(CP + 'streak pill', W, '#v192StreakPill', null, 4.5);
+      C(CP + 'ring %', W, '#v195RingPct', null, 5.5);
+      C(CP + 'ring count', W, '#v195RingCount', null, 4.5);
+      C(CP + 'spark label', W, '.v195-spark-head span', null, 4.5);
+      C(CP + 'spark day (today)', W, '.v195-spark-days span.today', null, 4.5);
+      C(CP + 'spark day (other)', W, '.v195-spark-days span:first-child', null, 4.5);
+      C(CP + 'card title', W, '#v192GoGame .v192-card-t', null, 5.5);
+      C(CP + 'card sub', W, '#v192GoGame .v192-card-s', null, 4.5);
+      C(CP + 'card pill', W, '#v192PillDH', null, 4.5);
+      C(CP + 'age title', W, '#v192AgeT', null, 5.5);
+      C(CP + 'age pill', W, '#v195AgePill', null, 4.5);
+      C(CP + 'age sub', W, '#v192AgeS', null, 4.5);
+      C(CP + 'CTA label', W, '#v192Cta', null, 4.5);
+      C(CP + 'tab label (inactive)', W, '.bottombar .tab[data-tab="diet"] span:last-child', null, 4.5);
+      C(CP + 'tab label (active)', W, '.bottombar .tab[data-tab="home"] span:last-child', null, 4.5);
+      ck(CP + 'no overflow at 390×844', th && th.ov === 0, th && th.ov);
+      var warn = W.eval("(window.__qw195 || []).length");
+      ck(CP + 'console errors/warnings 0', window.__qerr.length === 0 && warn === 0, qerrInfo());
+      scanBanned(W, 'home', Cb.eff);
+    }
+
+    // ================================================================
+    //  B) 홈 히어로 실측 — 원형 링 · 버터 연속 알약 · 7일 스파크라인 · 두뇌 나이 알약 · CTA › (라이트·다크)
+    // ================================================================
+    var DAY_KO = null;
+    for (var hi = 0; hi < 2; hi++) {
+      var HZ = hi === 0 ? LIGHT : DARK, HT = hi === 0 ? 'light' : 'dark', HP = 'v195 hero ' + HT + ' · ';
+      window.__qerr.length = 0;
+      var W = await load(390, 844, 'ko', { theme: HT }, hi === 0 ? 'dark' : 'light');
+      W.eval("showCat('home'); window.scrollTo(0,0);"); await sleep(450);
+      var hr = J(W.eval("(function(){ var q=function(s){return document.querySelector(s);}; var hero=q('.v192-hero'); var ring=q('#v195Ring'); var fill=q('#v195RingFill'); var rk=q('.v195-ring-track'); var circ=fill?fill.r.baseVal.value:0; var C=2*Math.PI*circ; var off=fill?parseFloat(fill.getAttribute('stroke-dashoffset')):0; var h=q('#v192HeroDone'); var hs=getComputedStyle(h); var sp=q('#v192StreakPill'); var ssvg=sp?sp.querySelector('svg'):null; var spark=q('#v195SparkSvg'); var paths=spark?spark.querySelectorAll('path').length:0; var dots=spark?spark.querySelectorAll('circle').length:0; var peaks=spark?spark.querySelectorAll('circle.peak').length:0; var zeros=spark?spark.querySelectorAll('circle.zero').length:0; var todayDot=spark?spark.querySelectorAll('circle.today').length:0; var labels=Array.prototype.slice.call(document.querySelectorAll('.v195-spark-days span')).map(function(s){return s.textContent;}); var todayLbl=q('.v195-spark-days span.today'); var cta=q('#v192Cta'); var ccs=getComputedStyle(cta); var cchev=q('#v192Cta .v195-cta-chev'); var age=q('#v192AgeCard'); var apill=q('#v195AgePill'); var aps=getComputedStyle(apill); var achip=q('#v192AgeCard .v195-age-chip'); var acs=getComputedStyle(achip); var aicon=achip?achip.querySelector('svg'):null; var achev=age?age.querySelector('.v192-chev svg'):null; var ringPct=q('#v195RingPct'), ringCnt=q('#v195RingCount'); function cs(e,p){return e?getComputedStyle(e)[p]:'';} return JSON.stringify({ hasHero: !!hero && hero.classList.contains('v195-hero'), ring: !!ring, ringRole: ring?ring.getAttribute('role'):'', ringAria: ring?ring.getAttribute('aria-label'):'', r: circ, trackStroke: rk?getComputedStyle(rk).stroke:'', fillStroke: fill?getComputedStyle(fill).stroke:'', fillWidth: fill?getComputedStyle(fill).strokeWidth:'', fillOpacity: fill?fill.style.opacity:'', off: off, C: C, pctTxt: ringPct?ringPct.textContent:'', cntTxt: ringCnt?ringCnt.textContent:'', pctColor: cs(ringPct,'color'), cntColor: cs(ringCnt,'color'), hTxt: h?h.textContent:'', hNum: hs.fontVariantNumeric, hWeight: hs.fontWeight, hFs: hs.fontSize, barDisplay: cs(q('#v192HeroBar'),'display'), streakBg: cs(sp,'backgroundColor'), streakFg: cs(sp,'color'), flame: !!ssvg, spark: !!spark, sparkEmpty: spark?spark.getAttribute('data-empty'):'', vals: spark?spark.getAttribute('data-vals'):'', sparkAria: spark?spark.getAttribute('aria-label'):'', paths: paths, dots: dots, peaks: peaks, zeros: zeros, todayDot: todayDot, labels: labels, todayCls: todayLbl?todayLbl.className:'', todayColor: cs(todayLbl,'color'), ctaBg: ccs.backgroundColor, ctaFg: ccs.color, ctaRadius: ccs.borderRadius, ctaH: Math.round(cta.getBoundingClientRect().height), ctaTxt: q('#v192CtaT')?q('#v192CtaT').textContent:'', chev: cchev?cchev.textContent:'', ageChipBg: acs.backgroundColor, ageChipFg: acs.color, ageIcon: !!aicon, ageChev: !!achev, pillTxt: apill?apill.textContent:'', pillBg: aps.backgroundColor, pillFg: aps.color, pillDisplay: aps.display, ageSub: q('#v192AgeS')?q('#v192AgeS').textContent:'', cards: Array.prototype.slice.call(document.querySelectorAll('.v192-grid .v192-card')).map(function(c){ return { id:c.id, bg:getComputedStyle(c).backgroundColor, t:cs(c.querySelector('.v192-card-t'),'color'), s:cs(c.querySelector('.v192-card-s'),'color') }; }), chips: Array.prototype.slice.call(document.querySelectorAll('.v192-grid .v192-chip')).map(function(c){ return getComputedStyle(c).backgroundColor+' / '+getComputedStyle(c).color; }), ov: window.__v195.pageOv(), ctaBottom: Math.round(cta.getBoundingClientRect().bottom), vpH: window.innerHeight }); })()"));
+      ck(HP + 'hero v195 restructured (ring + spark) · progress bar hidden', hr && hr.hasHero && hr.ring && hr.spark && hr.barDisplay === 'none', JSON.stringify(hr && [hr.hasHero, hr.ring, hr.spark, hr.barDisplay]));
+      ck(HP + 'ring SVG: role img · radius 42 · track ' + (hr && hr.trackStroke) + ' = ' + HZ.track + ' · fill ' + (hr && hr.fillStroke) + ' = ' + HZ.accent + ' (' + (hr && hr.fillWidth) + ')',
+        hr && hr.ringRole === 'img' && hr.r === 42 && hr.trackStroke === HZ.track && hr.fillStroke === HZ.accent, hr && JSON.stringify([hr.r, hr.trackStroke, hr.fillStroke, hr.fillWidth]));
+      var expOff = hr ? hr.C * 0.5 : 0;
+      ck(HP + 'ring progress 50% (today 2/4): dashoffset ' + (hr && hr.off.toFixed(1)) + ' ≈ ' + expOff.toFixed(1) + ' · center "' + (hr && hr.pctTxt) + '" / "' + (hr && hr.cntTxt) + '" · aria "' + (hr && hr.ringAria) + '"',
+        hr && Math.abs(hr.off - expOff) < 1.5 && hr.pctTxt === '50%' && hr.cntTxt === '2/4' && hr.ringAria.indexOf('50%') >= 0 && hr.fillOpacity !== '0', hr && JSON.stringify([hr.off, expOff, hr.pctTxt, hr.cntTxt]));
+      ck(HP + 'headline "' + (hr && hr.hTxt) + '" big tabular-nums (font-variant-numeric ' + (hr && hr.hNum) + ' · weight ' + (hr && hr.hWeight) + ' · ' + (hr && hr.hFs) + ')',
+        hr && hr.hTxt === '오늘 2개 완료' && hr.hNum.indexOf('tabular-nums') >= 0 && parseInt(hr.hWeight, 10) >= 700, hr && JSON.stringify([hr.hNum, hr.hWeight, hr.hFs]));
+      ck(HP + 'streak pill Butter: ' + (hr && hr.streakBg) + ' / ' + (hr && hr.streakFg) + ' = ' + HZ.butterBg + ' / ' + HZ.butterInk + ' · flame icon ' + (hr && hr.flame),
+        hr && hr.streakBg === HZ.butterBg && hr.streakFg === HZ.butterInk && hr.flame, hr && JSON.stringify([hr.streakBg, hr.streakFg, hr.flame]));
+      // 기대 7일 값: 씨앗 데이터에서 독립 계산 (오늘=off0 … 6일 전)
+      var expVals = J(W.eval("(function(){ var out=[]; for(var off=6; off>=0; off--){ var d=new Date(todayD.getFullYear(),todayD.getMonth(),todayD.getDate()-off); var k=dateKey(d); var e=store[k]||null; if(!e){ out.push(0); continue; } var g=(e.games||[]).length>0||(e.cognitive||[]).indexOf('puzzle')>=0; var ex=(e.exercise||0)>0; var dL=Math.max(0,goals.diet-(e.diet||[]).length)+Math.max(0,goals.health-(e.health||[]).length); var sL=(e.social?0:1)+Math.max(0,goals.cognitive-(e.cognitive||[]).length); out.push([g,ex,dL===0,sL===0].filter(Boolean).length); } return out.join(','); })()"));
+      ck(HP + 'sparkline data = real last-7-days habit completion [' + expVals + '] (shown "' + (hr && hr.vals) + '")',
+        hr && hr.vals === expVals && hr.sparkEmpty === '0', hr && hr.vals);
+      var expPeak = 0, exArr = (expVals || '').split(',').map(Number), mx = Math.max.apply(null, exArr);
+      for (var pi = 0; pi < exArr.length; pi++) { if (exArr[pi] === mx) { expPeak = pi; break; } }
+      var expZeros = exArr.filter(function (v) { return v === 0; }).length;
+      ck(HP + 'sparkline SVG: ' + (hr && hr.dots) + ' dots · peak ' + (hr && hr.peaks) + ' (expected 1) · zero dots ' + (hr && hr.zeros) + ' (expected ' + expZeros + ') · today dot ' + (hr && hr.todayDot) + ' · area+line paths ' + (hr && hr.paths),
+        hr && hr.dots === 7 && hr.peaks === (mx > 0 ? 1 : 0) && hr.zeros === expZeros && hr.todayDot === 1 && hr.paths === 2, hr && JSON.stringify([hr.dots, hr.peaks, hr.zeros, hr.todayDot, hr.paths]));
+      var expDays = J(W.eval("(function(){ var f=new Intl.DateTimeFormat('ko-KR',{weekday:'narrow'}); var a=[]; for(var off=6; off>=0; off--){ a.push(f.format(new Date(todayD.getFullYear(),todayD.getMonth(),todayD.getDate()-off))); } return a.join(','); })()"));
+      ck(HP + 'sparkline day labels [' + (hr && hr.labels.join(' ')) + '] = last 7 weekdays [' + expDays.split(',').join(' ') + '] · today highlighted (' + (hr && hr.todayColor) + ')',
+        hr && hr.labels.join(',') === expDays && hr.todayCls === 'today' && hr.todayColor === HZ.accentText, hr && JSON.stringify([hr.labels, hr.todayCls, hr.todayColor]));
+      ck(HP + 'CTA Royal Blue pill: ' + (hr && hr.ctaBg) + ' / ' + (hr && hr.ctaFg) + ' = ' + HZ.accent + ' / ' + HZ.ctaFg + ' · radius ' + (hr && hr.ctaRadius) + ' · ' + (hr && hr.ctaH) + 'px · label "' + (hr && hr.ctaTxt) + '" + chevron "' + (hr && hr.chev) + '"',
+        hr && hr.ctaBg === HZ.accent && hr.ctaFg === HZ.ctaFg && hr.ctaRadius === '999px' && hr.ctaH >= 48 && hr.ctaTxt === '남은 체크 이어서 하기' && hr.chev === '›', hr && JSON.stringify([hr.ctaBg, hr.ctaFg, hr.ctaRadius, hr.ctaH, hr.ctaTxt, hr.chev]));
+      ck(HP + 'age card: lavender chip ' + (hr && hr.ageChipBg) + '/' + (hr && hr.ageChipFg) + ' + icon ' + (hr && hr.ageIcon) + ' · sky pill "' + (hr && hr.pillTxt) + '" ' + (hr && hr.pillBg) + '/' + (hr && hr.pillFg) + ' · sub "' + (hr && hr.ageSub) + '" · chevron ' + (hr && hr.ageChev),
+        hr && hr.ageChipBg === HZ.lavBg && hr.ageChipFg === HZ.lavInk && hr.ageIcon && hr.pillTxt === '평균 상위 1%' && hr.pillBg === HZ.skyBg && hr.pillFg === HZ.skyInk && hr.pillDisplay !== 'none' && hr.ageSub === '주간 리포트 보기' && hr.ageChev, hr && JSON.stringify([hr.ageChipBg, hr.pillTxt, hr.pillBg, hr.pillFg, hr.ageSub]));
+      ck(HP + '2×2 cards: 4 cards on ' + HZ.surf + ' · chips/pills use pastel tokens (' + (hr && hr.chips.slice(0, 4).join(' | ')) + ')',
+        hr && hr.cards.length === 4 && hr.cards.every(function (c) { return c.bg === HZ.surf && c.t === HZ.ink && c.s === HZ.muted; }) && hr.chips[0] === HZ.skyBg + ' / ' + HZ.skyInk && hr.chips[1] === HZ.mintBg + ' / ' + HZ.mintInk && hr.chips[2] === HZ.butterBg + ' / ' + HZ.butterInk && hr.chips[3] === HZ.lavBg + ' / ' + HZ.lavInk, hr && JSON.stringify(hr.chips));
+      ck(HP + 'home fits 390×844 above the fold: CTA bottom ' + (hr && hr.ctaBottom) + ' ≤ viewport ' + (hr && hr.vpH) + ' · overflow ' + (hr && hr.ov),
+        hr && hr.ctaBottom <= hr.vpH && hr.ov === 0, hr && JSON.stringify([hr.ctaBottom, hr.vpH, hr.ov]));
+    }
+
+    // ================================================================
+    //  C) 스파크라인·링 엣지 케이스 — 100% 완료일 · 빈 데이터(0일)
+    // ================================================================
+    // C-1) 100% 완료: 오늘 4개 영역 모두 완료 (기본 목표 diet 5 · health 4 · cognitive 2)
+    {
+      window.__qerr.length = 0;
+      try { localStorage.clear(); } catch (e) {}
+      var o = v118SeedOpts('ko', { theme: 'dark' });
+      var st = JSON.parse(o.mindgarden_v1);
+      var k0 = keyFor(0);
+      st[k0] = { exercise: 30, exerciseTypes: ['walk'], diet: ['leafy', 'berries', 'tea', 'grains', 'fish'], social: true, socialTypes: ['family'], cognitive: ['reading', 'puzzle'], health: ['sleep', 'bp', 'mood', 'breath'], games: ['memory'], sleepH: 7.5, mood: 4 };
+      o.mindgarden_v1 = JSON.stringify(st);
+      Object.keys(o).forEach(function (k) { try { localStorage.setItem(k, o[k]); } catch (e) {} });
+      var W = await v154LoadLocalized(390, 844, 'ko', null, true, 'light');
+      await sleep(380); prep(W);
+      await sleep(300);
+      W.eval("showCat('home'); window.scrollTo(0,0);"); await sleep(400);
+      var full = J(W.eval("(function(){ var fill=document.querySelector('#v195RingFill'); var off=parseFloat(fill.getAttribute('stroke-dashoffset')); var C=2*Math.PI*42; var spark=document.querySelector('#v195SparkSvg'); var last=spark?spark.querySelector('circle.today'):null; return JSON.stringify({ pct:document.querySelector('#v195RingPct').textContent, cnt:document.querySelector('#v195RingCount').textContent, off:off, C:C, op:fill.style.opacity, empty:spark.getAttribute('data-empty'), peaks:spark.querySelectorAll('circle.peak').length, lastPeak: last?last.classList.contains('peak'):false, vals:spark.getAttribute('data-vals'), done:document.querySelector('#v192HeroDone').textContent, cta:document.querySelector('#v192CtaT').textContent, aria:spark.getAttribute('aria-label'), ov: window.__v195.pageOv() }); })()"));
+      ck('v195 edge 100%: ring "' + (full && full.pct) + '" / "' + (full && full.cnt) + '" · dashoffset ' + (full && full.off.toFixed(1)) + ' ≈ 0 · opacity ' + (full && full.op) + ' · headline "' + (full && full.done) + '" · CTA "' + (full && full.cta) + '"',
+        full && full.pct === '100%' && full.cnt === '4/4' && Math.abs(full.off) < 1 && full.op !== '0' && full.done === '오늘 4개 완료' && full.cta === '주간 리포트 보기', JSON.stringify(full));
+      ck('v195 edge 100%: sparkline today = peak (' + (full && full.vals) + ') · peak dot on last point ' + (full && full.lastPeak) + ' · aria "' + (full && full.aria) + '"',
+        full && full.lastPeak && full.peaks === 1 && full.vals.split(',').length === 7 && full.vals.split(',')[6] === '4' && full.aria.indexOf('/28') >= 0 && full.ov === 0, JSON.stringify(full));
+      scanBanned(W, 'home-100', 'dark');
+    }
+    // C-2) 빈 데이터: 기록 없음 → 0% · 평평한 회색 선 · 피크 점 없음
+    {
+      window.__qerr.length = 0;
+      try { localStorage.clear(); } catch (e) {}
+      var o2 = { brainfit_lang: 'ko', ttoryeot_lang: 'ko', mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: 'light' };
+      Object.keys(o2).forEach(function (k) { try { localStorage.setItem(k, o2[k]); } catch (e) {} });
+      var W = await v154LoadLocalized(390, 844, 'ko', null, true, 'dark');
+      await sleep(380); prep(W);
+      await sleep(300);
+      W.eval("showCat('home'); window.scrollTo(0,0);"); await sleep(400);
+      var em = J(W.eval("(function(){ var fill=document.querySelector('#v195RingFill'); var off=parseFloat(fill.getAttribute('stroke-dashoffset')); var C=2*Math.PI*42; var spark=document.querySelector('#v195SparkSvg'); var line=spark.querySelector('.v195-spark-line'); var areas=spark.querySelectorAll('.v195-spark-area').length; return JSON.stringify({ pct:document.querySelector('#v195RingPct').textContent, cnt:document.querySelector('#v195RingCount').textContent, off:off, C:C, op:fill.style.opacity, empty:spark.getAttribute('data-empty'), vals:spark.getAttribute('data-vals'), dots:spark.querySelectorAll('circle').length, zeros:spark.querySelectorAll('circle.zero').length, peaks:spark.querySelectorAll('circle.peak').length, areas:areas, lineCls:line?line.className.baseVal:line.getAttribute('class'), lineStroke:line?getComputedStyle(line).stroke:'', aria:spark.getAttribute('aria-label'), labels:document.querySelectorAll('.v195-spark-days span').length, done:document.querySelector('#v192HeroDone').textContent, streak:document.querySelector('#v192StreakTxt').textContent, ov: window.__v195.pageOv() }); })()"));
+      ck('v195 edge empty: ring "' + (em && em.pct) + '" / "' + (em && em.cnt) + '" · dashoffset ' + (em && em.off.toFixed(1)) + ' = C ' + (em && em.C.toFixed(1)) + ' · fill hidden (opacity ' + (em && em.op) + ')',
+        em && em.pct === '0%' && em.cnt === '0/4' && Math.abs(em.off - em.C) < 1 && em.op === '0', JSON.stringify(em).slice(0, 260));
+      ck('v195 edge empty: sparkline flat muted line (' + (em && em.lineCls) + ' · ' + (em && em.lineStroke) + ' = ' + LIGHT.track + ') · 7 zero dots · 0 peaks · no area fill · 7 day labels · headline "' + (em && em.done) + '"',
+        em && em.empty === '1' && em.vals === '0,0,0,0,0,0,0' && em.dots === 7 && em.zeros === 7 && em.peaks === 0 && em.areas === 0 && String(em.lineCls).indexOf('v195-empty') >= 0 && em.lineStroke === LIGHT.track && em.labels === 7 && em.done === '오늘 0개 완료' && em.ov === 0, JSON.stringify(em).slice(0, 300));
+      scanBanned(W, 'home-empty', 'light');
+    }
+
+    // ================================================================
+    //  D) 하단 5탭 + 화면 이동 (라이트·다크)
+    // ================================================================
+    var TABORDER = ['home', 'diet', 'games', 'exercise', 'records'];
+    for (var ti = 0; ti < 2; ti++) {
+      var T = ti === 0 ? LIGHT : DARK, TT = ti === 0 ? 'light' : 'dark', P = 'v195 ' + TT + ' 390 · ';
+      window.__qerr.length = 0;
+      var W = await load(390, 844, 'ko', { theme: TT }, ti === 0 ? 'dark' : 'light');
+      W.eval("showCat('home'); window.scrollTo(0,0);"); await sleep(480);
+      var tb = J(W.eval("(function(){ var vis=Array.prototype.slice.call(document.querySelectorAll('.tabs.bottombar .tab')).filter(function(t){ return t.getClientRects().length>0 && getComputedStyle(t).display!=='none'; }); vis.sort(function(a,b){ return a.getBoundingClientRect().left - b.getBoundingClientRect().left; }); var bar=document.querySelector('.tabs.bottombar'); var br=bar.getBoundingClientRect(); var bcs=getComputedStyle(bar); var inner=bar.clientWidth-parseFloat(bcs.paddingLeft)-parseFloat(bcs.paddingRight); var colW=inner/vis.length; var out=vis.map(function(t){ var r=t.getBoundingClientRect(); var s=t.querySelector('span:last-child'); var sr=s.getBoundingClientRect(); var ico=t.querySelector('.tico svg'); return { k:t.dataset.tab, label:s.textContent.trim(), x:Math.round(r.left), w:Math.round(r.width), h:Math.round(r.height), lh:Math.round(sr.height), clip: s.scrollWidth>s.clientWidth+1, pressed:t.getAttribute('aria-pressed'), col:getComputedStyle(t).color, lfs: parseFloat(getComputedStyle(s).fontSize), ws: getComputedStyle(s).whiteSpace, ico: !!ico, iw: ico?Math.round(ico.getBoundingClientRect().width):0 }; }); var ind=document.querySelector('.bottombar .tab[aria-pressed=\"true\"]'); var indw=ind?getComputedStyle(ind,'::before'):null; return JSON.stringify({ keys:out.map(function(o){return o.k;}), labels:out.map(function(o){return o.label;}), out:out, inner: Math.round(inner), colW: Math.round(colW*10)/10, barH:Math.round(br.height), barL:Math.round(br.left), barR:Math.round(br.right), barBg:getComputedStyle(bar).backgroundColor, barBT:getComputedStyle(bar).borderTopWidth, barBorder:getComputedStyle(bar).borderTopColor, indW: indw?indw.width:'', indBg: indw?indw.backgroundColor:'', ov: window.__v195.pageOv(), vw: document.documentElement.clientWidth }); })()"));
+      ck(P + 'bottom bar: 5 visible tabs in order [' + (tb && tb.keys.join(' · ')) + ']', tb && tb.keys.join('|') === TABORDER.join('|') && tb.out.length === 5, tb && JSON.stringify(tb.keys));
+      ck(P + 'bottom bar: labels [' + (tb && tb.labels.join(' · ')) + ']', tb && tb.labels.join('|') === '홈|식단|게임|운동|내기록', tb && tb.labels.join('|'));
+      ck(P + 'bottom bar: 5 equal columns (' + (tb && tb.out[0] && (tb.out[0].w + 'px')) + ', inner/5 ' + (tb && tb.colW) + ') · full-bleed ' + (tb && (tb.barL + '..' + tb.barR)) + '/' + (tb && tb.vw) + ' · 1px hairline ' + (tb && tb.barBorder) + ' = ' + T.track.replace('rgb(225, 232, 245)', 'rgb(220, 227, 240)').replace('rgb(44, 55, 96)', 'rgb(44, 55, 96)') + ' · bg ' + (tb && tb.barBg) + ' = ' + T.bar,
+        tb && tb.out.every(function (o) { return Math.abs(o.w - tb.colW) <= 1.2 && o.h >= 48; }) && tb.barL === 0 && tb.barR === tb.vw && tb.barBT === '1px' && tb.barBg === T.bar, tb && JSON.stringify([tb.out.map(function (o) { return [o.w, o.h]; }), tb.barBg, tb.barBorder]));
+      ck(P + 'bottom bar: zero truncation/wrapping · icons 20px+ · label ≥12px', tb && tb.out.every(function (o) { return !o.clip && o.ws === 'nowrap' && o.lh <= 24 && o.ico && o.iw >= 20 && o.lfs >= 12; }), tb && JSON.stringify(tb.out.map(function (o) { return [o.clip, o.ws, o.ico, o.iw, o.lfs]; })));
+      ck(P + 'bottom bar: active home ' + (tb && tb.out[0].col) + ' = ' + T.tabOn + ' · inactive diet ' + (tb && tb.out[1].col) + ' = ' + T.tabOff + ' · indicator ' + (tb && tb.indW) + ' ' + (tb && tb.indBg) + ' = ' + T.ind,
+        tb && tb.out[0].pressed === 'true' && tb.out[0].col === T.tabOn && tb.out[1].col === T.tabOff && tb.out[1].pressed === 'false' && tb.indW === '28px' && tb.indBg === T.ind, tb && JSON.stringify([tb.out[0].col, tb.out[1].col, tb.indW, tb.indBg]));
+      ck(P + 'bottom bar: 운동/식단 done dots kept (mint ' + (ti === 0 ? 'rgb(6, 95, 70)' : 'rgb(110, 231, 183)') + ')',
+        W.eval("document.querySelector('.bottombar .tab[data-tab=\"exercise\"]').classList.contains('done') && document.querySelector('.bottombar .tab[data-tab=\"diet\"]').classList.contains('done') && getComputedStyle(document.querySelector('.bottombar .tab[data-tab=\"diet\"]'), '::after').backgroundColor === '" + (ti === 0 ? 'rgb(6, 95, 70)' : 'rgb(110, 231, 183)') + "'"), W.eval("getComputedStyle(document.querySelector('.bottombar .tab[data-tab=\"diet\"]'), '::after').backgroundColor"));
+
+      // --- 식단 탭 → 식단 화면 ---
+      W.eval("document.querySelector('.tabs.bottombar .tab[data-tab=\"diet\"]').click();"); await sleep(650);
+      var dv = J(W.eval("(function(){ var cat=document.querySelector('[data-cat=\"diet\"]'); var cr=cat.getBoundingClientRect(); var pair=document.querySelector('.v191-pairbar'); var segs=Array.prototype.slice.call(document.querySelectorAll('.v191-seg-btn')).filter(function(b){ return b.getClientRects().length>0; }).map(function(b){ return {seg:b.dataset.seg, pr:b.getAttribute('aria-pressed'), bg:getComputedStyle(b).backgroundColor, fg:getComputedStyle(b).color, h:Math.round(b.getBoundingClientRect().height)}; }); var segBg=getComputedStyle(document.querySelector('.v191-seg')).backgroundColor; var pressed=Array.prototype.slice.call(document.querySelectorAll('.tabs.bottombar .tab[aria-pressed=\"true\"]')).map(function(t){return t.dataset.tab;}); var bk=document.getElementById('v191BackBtn'); var h3=cat.querySelector('h3'); return JSON.stringify({ view:document.body.dataset.view, catVis: !cat.hidden && cr.height>200, segs: segs, segBg: segBg, backTxt: bk?bk.textContent.trim():'', pressed: pressed, h3: h3?getComputedStyle(h3).color:'', cardBg: (function(){var c=cat.querySelector('.exp-card,.ext-card,.tabstat'); return c?getComputedStyle(c).backgroundColor:'';})(), ov: window.__v195.pageOv() }); })()"));
+      ck(P + 'tap 식단 → diet view · seg [식단• | 건강] (active ' + (dv && dv.segs[0].bg) + '/' + (dv && dv.segs[0].fg) + ' · track ' + (dv && dv.segBg) + ' = ' + T.surf2 + ') · back "' + (dv && dv.backTxt) + '" · card ' + (dv && dv.cardBg) + ' = ' + T.surf,
+        dv && dv.view === 'diet' && dv.catVis && dv.segs.length === 2 && dv.segs[0].pr === 'true' && dv.segs[0].bg === (ti === 0 ? 'rgb(255, 255, 255)' : 'rgb(37, 99, 235)') && dv.segs[0].fg === T.segOnFg && dv.segs[1].pr === 'false' && dv.segs.every(function (s) { return s.h >= 44; }) && dv.backTxt === '← 홈' && dv.pressed.join(',') === 'diet' && dv.cardBg === T.surf && dv.ov === 0, JSON.stringify(dv).slice(0, 300));
+      C(P + 'diet title', W, '[data-cat="diet"] h3', null, 10);
+      C(P + 'diet note', W, '[data-cat="diet"] .note', null, 4.5);
+      var fchip = J(W.eval("(function(){ var b=document.querySelector('#dtFilters button[aria-pressed=\"true\"]'); return b?JSON.stringify({bg:getComputedStyle(b).backgroundColor, fg:getComputedStyle(b).color, t:b.textContent.trim()}):''; })()"));
+      ck(P + 'diet active filter chip "' + (fchip && fchip.t) + '" = Royal Blue ' + (fchip && fchip.bg) + '/' + (fchip && fchip.fg) + ' (' + T.accent + '/' + T.ctaFg + ')',
+        fchip && fchip.bg === T.accent && fchip.fg === T.ctaFg, JSON.stringify(fchip));
+      scanBanned(W, 'diet', TT);
+
+      // --- 건강 세그먼트 ---
+      W.eval("document.querySelector('.v191-seg-btn[data-seg=\"health\"]').click();"); await sleep(650);
+      var hv = J(W.eval("(function(){ var cat=document.querySelector('[data-cat=\"health\"]'); var pressed=Array.prototype.slice.call(document.querySelectorAll('.tabs.bottombar .tab[aria-pressed=\"true\"]')).map(function(t){return t.dataset.tab;}); return JSON.stringify({ view:document.body.dataset.view, catVis: !cat.hidden && cat.getBoundingClientRect().height>200, pressed: pressed, bg: getComputedStyle(cat.querySelector('.hcard,.clean-acc,.menu,.tabstat')||cat).backgroundColor }); })()"));
+      ck(P + '건강 segment → health view · 식단 tab stays active (' + (hv && hv.pressed.join(',')) + ') · card ' + (hv && hv.bg),
+        hv && hv.view === 'health' && hv.catVis && hv.pressed.join(',') === 'diet' && hv.bg === T.surf, JSON.stringify(hv));
+      C(P + 'health title', W, '[data-cat="health"] h3', null, 10);
+      C(P + 'health note', W, '[data-cat="health"] .note', null, 4.5);
+      scanBanned(W, 'health', TT);
+
+      // --- 사회·인지 ---
+      W.eval("document.getElementById('v191BackBtn').click();"); await sleep(500);
+      W.eval("document.getElementById('v192GoSC').click();"); await sleep(600);
+      var sc = J(W.eval("(function(){ var cat=document.querySelector('[data-cat=\"social\"]'); return JSON.stringify({ view:document.body.dataset.view, vis: !cat.hidden && cat.getBoundingClientRect().height>150, pressed: Array.prototype.slice.call(document.querySelectorAll('.tabs.bottombar .tab[aria-pressed=\"true\"]')).map(function(t){return t.dataset.tab;}), card: (function(){var c=cat.querySelector('.exp-card,.tabstat,.idea'); return c?getComputedStyle(c).backgroundColor:'';})() }); })()"));
+      ck(P + '사회·인지 card → social view · home tab active · card ' + (sc && sc.card) + ' = ' + T.surf, sc && sc.view === 'social' && sc.vis && sc.pressed.join(',') === 'home' && sc.card === T.surf, JSON.stringify(sc));
+      C(P + 'social title', W, '[data-cat="social"] h3', null, 10);
+      scanBanned(W, 'social', TT);
+      W.eval("document.querySelector('.v191-seg-btn[data-seg=\"cognitive\"]').click();"); await sleep(500);
+      C(P + 'cognitive title', W, '[data-cat="cognitive"] h3', null, 10);
+      C(P + 'cognitive note', W, '[data-cat="cognitive"] .note', null, 4.5);
+      scanBanned(W, 'cognitive', TT);
+      W.eval("document.getElementById('v191BackBtn').click();"); await sleep(450);
+
+      // --- 운동 + 가이드 시트 ---
+      W.eval("document.querySelector('.tabs.bottombar .tab[data-tab=\"exercise\"]').click();"); await sleep(650);
+      C(P + 'exercise title', W, '[data-cat="exercise"] h3', null, 10);
+      C(P + 'exercise note', W, '[data-cat="exercise"] .note', null, 4.5);
+      C(P + 'talk test 중강도 label', W, '#exTalk .ext-pill.on b', null, 4.5);
+      C(P + 'talk test 중강도 desc', W, '#exTalk .ext-pill.on span', null, 4.5);
+      ck(P + 'talk test keep-all kept', W.eval("getComputedStyle(document.querySelector('#exTalk .ext-pill span')).wordBreak") === 'keep-all');
+      var exbg = J(W.eval("(function(){ var c=document.querySelector('[data-cat=\"exercise\"] .exp-card'); var t=document.querySelector('[data-cat=\"exercise\"] .tabstat'); return JSON.stringify({ exp:getComputedStyle(c).backgroundColor, stat:getComputedStyle(t).backgroundColor, pill:getComputedStyle(document.querySelector('#exPill')).backgroundColor }); })()"));
+      ck(P + 'exercise cards on surface ' + (exbg && exbg.exp) + ' / ' + (exbg && exbg.stat) + ' = ' + T.surf,
+        exbg && exbg.exp === T.surf && exbg.stat === T.surf, JSON.stringify(exbg));
+      scanBanned(W, 'exercise', TT);
+      // 가이드 시트 + 16 일러스트
+      W.eval("openGuide();"); await sleep(600);
+      var gd = J(W.eval("(function(){ var sh=document.getElementById('guideSheet'); var card=sh.querySelector('.sheet-card'); var imgs=sh.querySelectorAll('img'); var ok=0, tot=imgs.length; for (var i=0;i<tot;i++){ if(imgs[i].naturalWidth>0) ok++; } var h3=sh.querySelector('h3'); return JSON.stringify({ open: sh.classList.contains('open'), bg: getComputedStyle(card).backgroundColor, h3: h3?getComputedStyle(h3).color:'', imgs: tot, loaded: ok, webp: Array.prototype.slice.call(imgs).filter(function(im){ return /\\.webp(\\?|$)/.test(im.getAttribute('src')||''); }).length }); })()"));
+      ck(P + 'Exercise Guide sheet opens · card ' + (gd && gd.bg) + ' = ' + T.surf + ' · illustrations ' + (gd && gd.loaded) + '/' + (gd && gd.imgs) + ' loaded (webp ' + (gd && gd.webp) + ')',
+        gd && gd.open && gd.bg === T.surf && gd.imgs >= 16 && gd.loaded >= 16 && gd.webp >= 16, JSON.stringify(gd));
+      C(P + 'guide heading', W, '#guideSheet h3', null, 10);
+      scanBanned(W, 'guide', TT);
+      W.eval("try { closeGuide(); } catch(e) { var sh=document.getElementById('guideSheet'); if(sh) sh.classList.remove('open'); }"); await sleep(400);
+
+      // --- 게임 허브 ---
+      W.eval("document.querySelector('.tabs.bottombar .tab[data-tab=\"games\"]').click();"); await sleep(700);
+      var hub = J(W.eval("(function(){ var gs=document.getElementById('gameScreen'); var x=gs.querySelector('.gs-bar .x-close'); var back=gs.querySelector('.gs-back'); var sfx=gs.querySelector('.gs-sfx'); var ttl=gs.querySelector('.gs-title'); function R(e){ if(!e) return null; var r=e.getBoundingClientRect(); return [Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height),Math.round(r.right)]; } var lb=gs.querySelector('.hub-lb-btn'); var bench=gs.querySelector('.hub-bench'); var card=gs.querySelector('.hub-card'); return JSON.stringify({ open:gs.classList.contains('open'), hubc:gs.classList.contains('v193-hub'), bg:getComputedStyle(gs).backgroundColor, xVis:x?x.getClientRects().length>0:false, xR:R(x), xBg:x?getComputedStyle(x).backgroundColor:'', xFg:x?getComputedStyle(x).color:'', xAria:x?x.getAttribute('aria-label'):'', backVis: back?back.getClientRects().length>0:false, ttl:ttl.textContent.trim(), ttlR:R(ttl), sfxR:R(sfx), vw:document.documentElement.clientWidth, gAcc:getComputedStyle(gs).getPropertyValue('--g-acc').trim(), lbBg:lb?getComputedStyle(lb).backgroundColor:'', lbFg:lb?getComputedStyle(lb).color:'', benchBg:bench?getComputedStyle(bench).backgroundColor:'', cardBg:card?getComputedStyle(card).backgroundColor:'', cardIco: card&&card.querySelector('.hub-ico')?getComputedStyle(card.querySelector('.hub-ico')).backgroundColor:'', ov:window.__v195.pageOv() }); })()"));
+      ck(P + 'game hub: canvas ' + (hub && hub.bg) + ' = ' + T.bg + ' · ✕ 44×44 top-right (' + (hub && hub.xR && hub.xR.join(',')) + ') aria "' + (hub && hub.xAria) + '" · ← hidden · title "' + (hub && hub.ttl) + '"',
+        hub && hub.open && hub.hubc && hub.bg === T.bg && hub.xVis && hub.xR[2] >= 44 && hub.xR[3] >= 44 && hub.xR[4] <= hub.vw && hub.xAria === '닫기' && hub.backVis === false && hub.ttl.indexOf('두뇌 게임') >= 0 && hub.ov === 0, JSON.stringify(hub).slice(0, 320));
+      ck(P + 'game hub chrome: ✕ surface circle ' + (hub && hub.xBg) + '/' + (hub && hub.xFg) + ' · 순위표 버튼 ' + (hub && hub.lbBg) + '/' + (hub && hub.lbFg) + ' = ' + T.accent + '/' + T.ctaFg + ' · 두뇌 나이 배너 ' + (hub && hub.benchBg) + ' = ' + T.surf + ' · 카드 ' + (hub && hub.cardBg) + ' = ' + T.surf,
+        hub && hub.xBg === T.surf && hub.xFg === T.ink && hub.lbBg === T.accent && hub.lbFg === T.ctaFg && hub.benchBg === T.surf && hub.cardBg === T.surf, JSON.stringify([hub && hub.lbBg, hub && hub.lbFg, hub && hub.benchBg, hub && hub.cardBg]));
+      ck(P + 'game hub: default --g-acc ' + (hub && hub.gAcc) + ' = ' + (ti === 0 ? '#2563EB' : '#3B82F6') + ' · 12 game hub cards keep own signature colours (' + (hub && hub.cardIco) + ' on card 1)',
+        hub && hub.gAcc.toLowerCase() === (ti === 0 ? '#2563eb' : '#3b82f6') && hub.cardIco && hub.cardIco !== T.surf && hub.cardIco !== T.skyBg, JSON.stringify([hub && hub.gAcc, hub && hub.cardIco]));
+      C(P + 'hub ✕', W, '#gameScreen .gs-bar .x-close', null, 4.5);
+      C(P + 'hub title', W, '#gameScreen .gs-title', null, 10);
+      C(P + 'hub card name', W, '#gameScreen .hub-card .hub-name', null, 5.5);
+      C(P + 'hub card desc', W, '#gameScreen .hub-card .hub-desc', null, 4.5);
+      C(P + 'hub leaderboard btn', W, '#gameScreen .hub-lb-btn', null, 4.5);
+      scanBanned(W, 'hub', TT);
+      // 게임 진입 (기억력 = 시그니처 레드 유지)
+      W.eval("openGame('memory');"); await sleep(700);
+      var gm = J(W.eval("(function(){ var gs=document.getElementById('gameScreen'); var x=gs.querySelector('.gs-bar .x-close'); var back=gs.querySelector('.gs-back'); return JSON.stringify({ dg:gs.getAttribute('data-g'), bg:getComputedStyle(gs).backgroundColor, acc:getComputedStyle(gs).getPropertyValue('--g-acc').trim(), accText:getComputedStyle(gs).getPropertyValue('--g-acc-text').trim(), accSoft:getComputedStyle(gs).getPropertyValue('--g-acc-soft').trim(), xVis:x?x.getClientRects().length>0:false, xBg:x?getComputedStyle(x).backgroundColor:'', xFg:x?getComputedStyle(x).color:'', backBg:back?getComputedStyle(back).backgroundColor:'', barBg:getComputedStyle(gs.querySelector('.gs-bar')).backgroundColor, ov:window.__v195.pageOv() }); })()"));
+      ck(P + 'game memory: chrome bg ' + (gm && gm.bg) + ' = ' + T.bg + ' · ✕ ' + (gm && gm.xBg) + '/' + (gm && gm.xFg) + ' · signature colour kept --g-acc ' + (gm && gm.acc) + ' (=#D24242), text ' + (gm && gm.accText) + ', soft ' + (gm && gm.accSoft),
+        gm && gm.dg === 'memory' && gm.bg === T.bg && gm.xVis && gm.xBg === T.surf && gm.xFg === T.ink && gm.acc.toLowerCase() === '#d24242' && gm.accText.toLowerCase() === (ti === 0 ? '#bb3b3b' : '#df7979'), JSON.stringify(gm));
+      C(P + 'in-game ✕', W, '#gameScreen .gs-bar .x-close', null, 4.5);
+      C(P + 'in-game back', W, '#gameScreen .gs-back', null, 4.5);
+      scanBanned(W, 'game-memory', TT);
+      // 결과 카드 (트로피 포함)
+      W.eval("try{ showResult({ title:'테스트 결과', stats:[['12개','정답'],['48.5초','걸린 시간']], record:true, firstRecord:false, bench:{ pct:5, band:{ ko:'20대 초반', en:'Early 20s', zh:'20岁出头' } } }); }catch(e){}"); await sleep(700);
+      var rr = J(W.eval("(function(){ var box=document.querySelector('#gameScreen .res-card, #gameScreen .result-card, #gameScreen .res-wrap'); if(!box) return JSON.stringify({none:true, html:document.getElementById('gameScreen').innerText.slice(0,80)}); var card=box.classList.contains('res-card')?box:(box.querySelector('.res-card')||box); var html=document.getElementById('gameScreen').innerHTML; return JSON.stringify({ bg:getComputedStyle(card).backgroundColor, hasTrophyBlue: html.indexOf('#2563EB')>=0, hasBrown: /#3B2314|#E8A849/.test(html) }); })()"));
+      ck(P + 'result card: ' + (rr && rr.bg) + ' = ' + T.surf + ' · trophy SVG royal blue ' + (rr && rr.hasTrophyBlue) + ' · no brown/gold ' + (rr && !rr.hasBrown),
+        rr && rr.bg === T.surf && rr.hasTrophyBlue === true && rr.hasBrown === false, JSON.stringify(rr));
+      scanBanned(W, 'result', TT);
+      W.eval("closeGames(); showCat('home');"); await sleep(500);
+
+      // --- 내기록 ---
+      W.eval("document.querySelector('.tabs.bottombar .tab[data-tab=\"records\"]').click();"); await sleep(650);
+      var rec = J(W.eval("(function(){ var list=document.querySelector('#v191Records .v192-list'); var hero=document.querySelector('.v192-rechero'); var rows=document.querySelectorAll('#v191Records .v192-row'); var chips=document.querySelectorAll('#v191Records .v192-list:first-of-type .v192-chip'); var cells=document.querySelectorAll('#weekGrid .cell'); var colors={}; for (var i=0;i<cells.length;i++){ var c=getComputedStyle(cells[i]).backgroundColor; if(c!=='rgba(0, 0, 0, 0)'&&c!=='transparent') colors[c]=1; } return JSON.stringify({ view:document.body.dataset.view, listBg:list?getComputedStyle(list).backgroundColor:'', heroBg:hero?getComputedStyle(hero).backgroundColor:'', rows:rows.length, rowBg: rows[0]?getComputedStyle(rows[0]).backgroundColor:'', chipBgs: Array.prototype.slice.call(chips,0,4).map(function(c){return getComputedStyle(c).backgroundColor;}), weekColors:Object.keys(colors).length, weekBg: (function(){var w=document.getElementById('weekCard'); return w?getComputedStyle(w).backgroundColor:'';})(), ov:window.__v195.pageOv() }); })()"));
+      ck(P + 'records: list card ' + (rec && rec.listBg) + ' = ' + T.surf + ' · streak hero ' + (rec && rec.heroBg) + ' · chips pastel (' + (rec && rec.chipBgs.join(' | ')) + ')',
+        rec && rec.view === 'records' && rec.listBg === T.surf && rec.heroBg === T.surf && rec.rows === 8 && rec.chipBgs.join('|') === [T.butterBg, T.roseBg, T.skyBg, T.lavBg].join('|'), JSON.stringify(rec).slice(0, 300));
+      ck(P + 'records: weekly report card ' + (rec && rec.weekBg) + ' = ' + T.surf + ' · 5-colour habit grid preserved (distinct colours ' + (rec && rec.weekColors) + ')',
+        rec && rec.weekBg === T.surf && rec.weekColors >= 2, JSON.stringify(rec).slice(0, 300));
+      C(P + 'records section title', W, '#v191Records .v192-rec-h', null, 5.5);
+      C(P + 'records row name', W, '#v191Records .v192-row-name', null, 5.5);
+      C(P + 'records row value', W, '#v191Records .v192-row-val', null, 4.5);
+      C(P + 'records streak hero txt', W, '#v191Records .v192-rechero-t', null, 4.5);
+      scanBanned(W, 'records', TT);
+
+      // --- 설정 시트 ---
+      W.eval("openSettings();"); await sleep(550);
+      var stj = J(W.eval("(function(){ var sh=document.getElementById('settings'); var card=sh.querySelector('.sheet-card'); var grp=sh.querySelector('.set-group'); var tsel=sh.querySelector('.tsel'); var on=sh.querySelector('.tsel button[aria-pressed=\"true\"]'); var ver=sh.querySelector('.set-ver'); var h3=sh.querySelector('h3'); var sb=sh.querySelector('.sheet-btn'); var fb=sh.querySelector('.sheet-btn.file-btn'); return JSON.stringify({ open: sh.classList.contains('open'), cardBg:getComputedStyle(card).backgroundColor, grpBg:getComputedStyle(grp).backgroundColor, tselBg:getComputedStyle(tsel).backgroundColor, onBg:on?getComputedStyle(on).backgroundColor:'', onFg:on?getComputedStyle(on).color:'', verTxt:ver?ver.textContent:'', verColor:ver?getComputedStyle(ver).color:'', h3:getComputedStyle(h3).color, sbBg:getComputedStyle(sb).backgroundColor, sbFg:getComputedStyle(sb).color, fbBg:getComputedStyle(fb).backgroundColor, fbFg:getComputedStyle(fb).color, ov:window.__v195.pageOv() }); })()"));
+      ck(P + 'settings: card ' + (stj && stj.cardBg) + ' = ' + T.surf + ' · group ' + (stj && stj.grpBg) + ' = ' + T.surf2 + ' · tsel ' + (stj && stj.tselBg) + ' · selected ' + (stj && stj.onBg) + '/' + (stj && stj.onFg) + ' = ' + T.accent + '/' + T.ctaFg + ' · footer "' + (stj && stj.verTxt) + '"',
+        stj && stj.open && stj.cardBg === T.surf && stj.grpBg === T.surf2 && stj.tselBg === T.surf && stj.onBg === T.accent && stj.onFg === T.ctaFg && stj.verTxt === '피칸 v195', JSON.stringify(stj).slice(0, 300));
+      C(P + 'settings title', W, '#settings h3', null, 10);
+      C(P + 'settings footer', W, '#settings .set-ver', null, 4.5);
+      C(P + 'settings sheet-btn', W, '#settings .sheet-btn', null, 4.5);
+      C(P + 'settings file-btn', W, '#settings .sheet-btn.file-btn', null, 4.5);
+      scanBanned(W, 'settings', TT);
+      W.eval("closeSettings();"); await sleep(450);
+
+      // --- 달력 ---
+      W.eval("openMonth();"); await sleep(600);
+      var mo = J(W.eval("(function(){ var sh=document.getElementById('monthSheet'); var card=sh.querySelector('.sheet-card'); var h3=sh.querySelector('h3'); return JSON.stringify({ open: sh.classList.contains('open'), bg: getComputedStyle(card).backgroundColor, h3: h3?getComputedStyle(h3).color:'', ov:window.__v195.pageOv() }); })()"));
+      ck(P + 'calendar sheet: ' + (mo && mo.bg) + ' = ' + T.surf + ' · open ' + (mo && mo.open) + ' · overflow ' + (mo && mo.ov), mo && mo.open && mo.bg === T.surf && mo.ov === 0, JSON.stringify(mo));
+      C(P + 'calendar title', W, '#monthSheet h3', null, 10);
+      scanBanned(W, 'month', TT);
+      W.eval("try{ closeMonth(); }catch(e){ var m=document.getElementById('monthSheet'); if(m) m.classList.remove('open'); }"); await sleep(400);
+
+      // --- 순위표 모달 ---
+      W.eval("try { openLeaderboard(); } catch(e) {}"); await sleep(800);
+      var lb = J(W.eval("(function(){ var ov=document.getElementById('lbModal'); if(!ov) return JSON.stringify({none:true}); var sheet=ov.querySelector('.lb-sheet'); var tabOn=ov.querySelector('.lb-tab.on'); var pillOn=ov.querySelector('.lb-pill.on'); var setupIco=ov.querySelector('.lb-setup-ico'); var title=ov.querySelector('#lbTitle'); var btn=ov.querySelector('.lb-btn'); return JSON.stringify({ open: ov.classList.contains('open'), sheetBg:getComputedStyle(sheet).backgroundColor, beforeBg:getComputedStyle(sheet,'::before').backgroundImage, tabOnBg:tabOn?getComputedStyle(tabOn).backgroundColor:'', tabOnFg:tabOn?getComputedStyle(tabOn).color:'', pillOnBg:pillOn?getComputedStyle(pillOn).backgroundColor:'', icoBg:setupIco?getComputedStyle(setupIco).backgroundColor:'', icoFg:setupIco?getComputedStyle(setupIco).color:'', titleColor:title?getComputedStyle(title).color:'', ov:window.__v195.pageOv() }); })()"));
+      ck(P + 'leaderboard: sheet ' + (lb && lb.sheetBg) + ' = ' + T.surf + ' · no radial glow (' + (lb && lb.beforeBg) + ') · active tab ' + (lb && lb.tabOnBg) + '/' + (lb && lb.tabOnFg) + ' = ' + T.accent + '/' + T.ctaFg + ' · setup icon ' + (lb && lb.icoBg) + '/' + (lb && lb.icoFg),
+        lb && lb.open && lb.sheetBg === T.surf && lb.beforeBg === 'none' && (!lb.tabOnBg || (lb.tabOnBg === T.accent && lb.tabOnFg === T.ctaFg)) && (!lb.icoBg || (lb.icoBg === T.accent && lb.icoFg === T.ctaFg)), JSON.stringify(lb).slice(0, 320));
+      if (lb && lb.titleColor) C(P + 'leaderboard title', W, '#lbModal #lbTitle', null, 10);
+      scanBanned(W, 'leaderboard', TT);
+      W.eval("try{ closeLeaderboard(); }catch(e){}"); await sleep(300);
+
+      var warn2 = W.eval("(window.__qw195 || []).length");
+      ck(P + 'console errors/warnings 0 through all screens', window.__qerr.length === 0 && warn2 === 0, qerrInfo());
+    }
+
+    // ================================================================
+    //  E) 뷰포트 — 360×640(다크) · 320×568 큰글자(라이트·다크) · 1280×800(라이트·다크)
+    // ================================================================
+    var VPS = [
+      { w: 360, h: 640, theme: 'dark', os: 'light', fs: false, tag: '360×640 dark' },
+      { w: 320, h: 568, theme: 'light', os: 'dark', fs: true, tag: '320×568 light fs' },
+      { w: 320, h: 568, theme: 'dark', os: 'light', fs: true, tag: '320×568 dark fs' },
+      { w: 1280, h: 800, theme: 'light', os: 'light', fs: false, tag: '1280×800 light' },
+      { w: 1280, h: 800, theme: 'dark', os: 'dark', fs: false, tag: '1280×800 dark' }
+    ];
+    for (var vi = 0; vi < VPS.length; vi++) {
+      var V = VPS[vi], VE = V.theme === 'dark' ? DARK : LIGHT, VP = 'v195 ' + V.tag + ' · ';
+      window.__qerr.length = 0;
+      var W = await load(V.w, V.h, 'ko', { theme: V.theme, fs: V.fs }, V.os);
+      W.eval("showCat('home'); window.scrollTo(0,0);"); await sleep(450);
+      var vp = J(W.eval("(function(){ var ring=document.querySelector('#v195Ring'); var spark=document.querySelector('#v195SparkSvg'); var hero=document.querySelector('.v192-hero'); var tabs=Array.prototype.slice.call(document.querySelectorAll('.tabs.bottombar .tab')).filter(function(t){return t.getClientRects().length>0;}); var cta=document.getElementById('v192Cta'); return JSON.stringify({ ov: window.__v195.pageOv(), ring: ring?Math.round(ring.getBoundingClientRect().width):0, spark: spark?Math.round(spark.getBoundingClientRect().width):0, dots: spark?spark.querySelectorAll('circle').length:0, labels: document.querySelectorAll('.v195-spark-days span').length, hero: hero?Math.round(hero.getBoundingClientRect().height):0, heroW: hero?Math.round(hero.getBoundingClientRect().width):0, vw: document.documentElement.clientWidth, ctaW: cta?Math.round(cta.getBoundingClientRect().width):0, ctaH: cta?Math.round(cta.getBoundingClientRect().height):0, tabs: tabs.length, tabClip: tabs.some(function(t){ var s=t.querySelector('span:last-child'); return s.scrollWidth>s.clientWidth+1; }), heroBg: hero?getComputedStyle(hero).backgroundColor:'' }); })()"));
+      ck(VP + 'no horizontal overflow (' + (vp && vp.ov) + ') · ring ' + (vp && vp.ring) + 'px · spark ' + (vp && vp.spark) + 'px/' + (vp && vp.labels) + ' labels · hero ' + (vp && vp.heroW) + '×' + (vp && vp.hero) + ' · CTA ' + (vp && vp.ctaW) + '×' + (vp && vp.ctaH) + ' · ' + (vp && vp.tabs) + ' tabs no clip · hero ' + (vp && vp.heroBg),
+        vp && vp.ov === 0 && vp.ring >= 60 && vp.spark > 200 && vp.dots === 7 && vp.labels === 7 && vp.tabs === 5 && !vp.tabClip && vp.ctaH >= 44 && vp.ctaW <= vp.vw && vp.heroBg === VE.surf, JSON.stringify(vp));
+      if (V.fs) {
+        var fsj = J(W.eval("(function(){ var h=document.getElementById('v192HeroDone'); var r=h.getBoundingClientRect(); var hero=document.querySelector('.v192-hero').getBoundingClientRect(); return JSON.stringify({ txt:h.textContent, right:Math.round(r.right), heroR:Math.round(hero.right), lines: Math.round(r.height/parseFloat(getComputedStyle(h).lineHeight)) }); })()"));
+        ck(VP + 'large-text hero title "' + (fsj && fsj.txt) + '" stays inside hero (' + (fsj && fsj.right) + ' ≤ ' + (fsj && fsj.heroR) + ')', fsj && fsj.txt === '오늘 2개 완료' && fsj.right <= fsj.heroR, JSON.stringify(fsj));
+      }
+      // 게임 허브 ✕ in viewport
+      W.eval("openGames();"); await sleep(550);
+      var hx = J(W.eval("(function(){ var gs=document.getElementById('gameScreen'); var x=gs.querySelector('.x-close'); var r=x.getBoundingClientRect(); return JSON.stringify({ w:Math.round(r.width), h:Math.round(r.height), right:Math.round(r.right), vw:document.documentElement.clientWidth, ov:window.__v195.pageOv(), bg:getComputedStyle(gs).backgroundColor }); })()"));
+      ck(VP + 'hub ✕ ' + (hx && hx.w) + '×' + (hx && hx.h) + ' fits right (' + (hx && hx.right) + ' ≤ ' + (hx && hx.vw) + ') · bg ' + (hx && hx.bg) + ' = ' + VE.bg + ' · ov ' + (hx && hx.ov),
+        hx && hx.w >= 44 && hx.h >= 44 && hx.right <= hx.vw && hx.bg === VE.bg && hx.ov === 0, JSON.stringify(hx));
+      W.eval("closeGames();"); await sleep(250);
+      var warn3 = W.eval("(window.__qw195 || []).length");
+      ck(VP + 'console errors/warnings 0', window.__qerr.length === 0 && warn3 === 0, qerrInfo());
+    }
+
+    // ================================================================
+    //  F) 10개국어 — 홈 히어로(링·스파크·알약·CTA) 현지화 · 넘침 0 (390)
+    // ================================================================
+    var LANGS10 = ['en', 'zh', 'ja', 'es', 'fr', 'pt', 'de', 'ru', 'hi', 'ko'];
+    for (var li = 0; li < LANGS10.length; li++) {
+      var Lg = LANGS10[li], LP = 'v195 lang ' + Lg + ' · ';
+      window.__qerr.length = 0;
+      var W = await load(390, 844, Lg, { theme: li % 2 ? 'dark' : 'light' }, 'light');
+      W.eval("showCat('home'); window.scrollTo(0,0);"); await sleep(450);
+      var lg = J(W.eval("(function(){ var h=document.getElementById('v192HeroDone'); var sp=document.querySelector('.v195-spark-head span'); var days=document.querySelectorAll('.v195-spark-days span'); var cta=document.getElementById('v192CtaT'); var pill=document.getElementById('v195AgePill'); var sub=document.getElementById('v192AgeS'); var kick=document.querySelector('.v192-hero-kicker'); function ovf(e){ return e.scrollWidth > e.clientWidth + 1; } var hov = h?Math.max(0, Math.round(h.getBoundingClientRect().right - document.querySelector('.v192-hero').getBoundingClientRect().right)):0; return JSON.stringify({ lang: document.documentElement.lang, done: h?h.textContent:'', spark: sp?sp.textContent:'', dayVals: Array.prototype.slice.call(days).map(function(s){return s.textContent;}).join('|'), cta: cta?cta.textContent:'', pill: pill?pill.textContent:'', sub: sub?sub.textContent:'', kick: kick?kick.textContent:'', ov: window.__v195.pageOv(), hasHangul: /[가-힣]/.test((h?h.textContent:'')+(cta?cta.textContent:'')+(sp?sp.textContent:'')+(pill?pill.textContent:'')), dots: document.querySelectorAll('#v195SparkSvg circle').length, pct: document.getElementById('v195RingPct').textContent }); })()"));
+      ck(LP + 'hero localized: "' + (lg && lg.done) + '" · spark "' + (lg && lg.spark) + '" · days [' + (lg && lg.dayVals) + '] · CTA "' + (lg && lg.cta) + '" · pill "' + (lg && lg.pill) + '" · ring ' + (lg && lg.pct),
+        lg && lg.done && lg.spark && lg.dayVals.split('|').length === 7 && lg.dayVals.split('|').every(function (x) { return x && x.length <= 4; }) && lg.cta && lg.dots === 7 && lg.pct === '50%' && (Lg === 'ko' ? true : lg.hasHangul === false) && lg.ov === 0, JSON.stringify(lg).slice(0, 300));
+      if (Lg === 'ko') DAY_KO = lg;
+      var warn4 = W.eval("(window.__qw195 || []).length");
+      ck(LP + 'console errors/warnings 0', window.__qerr.length === 0 && warn4 === 0, qerrInfo());
+    }
+
+    // ================================================================
+    //  G) 옛 팔레트 잔존 0 (전 화면 스캔 합계)
+    // ================================================================
+    var uniq = {};
+    BANNED.forEach(function (b) { uniq[b.h] = 1; });
+    ck('legacy palette scan: 0 hits across screens/themes (' + BANNED.length + ' hits)', BANNED.length === 0, BANNED.slice(0, 6).map(function (b) { return b.theme + '/' + b.screen + ':' + b.h + ' on ' + b.el; }).join(' | ').slice(0, 400));
+    if (BANNED.length) log('BANNED_HITS ' + BANNED.slice(0, 40).map(function (b) { return b.theme + '/' + b.screen + ' ' + b.h + ' ' + b.p + ' <' + b.el + '>'; }).join(' ;; '));
+
+    // ================================================================
+    //  H) 대비 요약
+    // ================================================================
+    var min = 99, minT = '';
+    CONTRAST.forEach(function (x) { if (x.r < min) { min = x.r; minT = x.tag + ' "' + x.txt + '"'; } });
+    var below = CONTRAST.filter(function (x) { return x.r < 4.5 - 0.005; });
+    log('CONTRAST n=' + CONTRAST.length + ' min=' + min.toFixed(2) + ' (' + minT + ') below45=' + below.length);
+    ck('contrast: 0 items below 4.5:1 (' + CONTRAST.length + ' measured · min ' + min.toFixed(2) + ':1)', below.length === 0, below.map(function (x) { return x.tag + ' ' + x.r; }).join(' | ').slice(0, 200));
+    window.QA.contrast = { n: CONTRAST.length, min: min, minT: minT, below: below.length };
+    window.QA.banned = BANNED.length;
+  }
+
+  (async function () {
+    try {
+      if (mode === 'v195audit') { await runV195Audit(); finish('v195audit'); }
+      else { ck('unknown mode', false, mode); finish(mode); }
+    } catch (e) {
+      ck('harness exception', false, String(e && e.stack || e).slice(0, 500));
+      finish(mode);
+    }
+  })();
+})();
+</script>
+</body>
+</html>
