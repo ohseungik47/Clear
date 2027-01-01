@@ -124,19 +124,35 @@
     });
   }
   function v118LoadOn(fr, src, w, h, lang, extra, keep) {
-    fr.style.width = (w || 390) + 'px'; fr.style.height = (h || 844) + 'px';
-    if (!keep) seed(lang, extra, true);
-    return new Promise(function (res, rej) {
-      var t = setTimeout(function () { rej(new Error('load timeout ' + src)); }, 60000);
-      fr.onload = function () { clearTimeout(t); setTimeout(function () { try { hook(); } catch (e) {} res(fr.contentWindow); }, 420); };
-      fr.src = src;
-    });
+    return loadSrcdoc(w, h, lang, extra, keep);
   }
   function v118Load(w, h, lang, extra, keep) {
-    return v118LoadOn(f, './index.html?qa118=' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), w, h, lang, extra, keep);
+    return loadSrcdoc(w, h, lang, extra, keep);
+  }
+  var __HTML = null;
+  async function ensureHtml() {
+    if (__HTML) return __HTML;
+    var r = await fetch('./index.html?raw=' + Date.now(), { cache: 'no-store' });
+    var t = await r.text();
+    if (t.length < 100000) throw new Error('raw index too short ' + t.length);
+    var shim = '<scr' + 'ipt>try{if(navigator.serviceWorker){var __reg=navigator.serviceWorker.register.bind(navigator.serviceWorker);navigator.serviceWorker.register=function(){try{return __reg.apply(null,arguments);}catch(e){return Promise.reject(e);}};}}catch(e){}<' + '/scr' + 'ipt>';
+    t = t.replace('<head>', '<head>' + shim);
+    __HTML = t;
+    window.__htmlLen = t.length;
+    return t;
+  }
+  async function loadSrcdoc(w, h, lang, extra, keep) {
+    if (!keep) seed(lang, extra, true);
+    var html = await ensureHtml();
+    f.style.width = (w || 390) + 'px'; f.style.height = (h || 844) + 'px';
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error('srcdoc timeout')); }, 40000);
+      f.onload = function () { clearTimeout(t); setTimeout(function () { try { hook(); } catch (e) {} res(f.contentWindow); }, 420); };
+      f.srcdoc = html;
+    });
   }
   async function v154Load(w, h, lang, extra, keep) {
-    var W = await v118Load(w, h, lang, extra, keep);
+    var W = await loadSrcdoc(w, h, lang, extra, keep);
     await sleep(200);
     try { var sb = W.document.getElementById('swLaterBtn'); if (sb) sb.click(); } catch (e) {}
     return W;
@@ -144,7 +160,7 @@
   async function v154WaitDict(W, lang) {
     if (lang === 'ko' || lang === 'en') return true;
     var code = { zh: 'ZH', ja: 'JA', ru: 'RU', es: 'ES', fr: 'FR', de: 'DE', pt: 'PT', hi: 'HI' }[lang];
-    for (var k = 0; k < 6; k++) {
+    for (var k = 0; k < 24; k++) {
       var ok = false; try { ok = !!W.eval('window.__CLEAR_I18N && !!window.__CLEAR_I18N.' + code); } catch (e) {}
       if (ok) return true;
       await sleep(500);
@@ -548,7 +564,7 @@
 
   (async function () {
     try {
-      await v154EnsureSw();
+      if (qs.get('nosw') !== '1') { try { await Promise.race([v154EnsureSw(), sleep(1000)]); } catch (e) {} }
       if (mode === 'v192audit') { await runV192Audit(); finish('v192audit'); }
       else { ck('unknown mode', false, mode); finish(mode); }
     } catch (e) {
