@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Pecan v199 Game Simulation Harness (temporary QA)</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; }
+  iframe#f { border: 0; display: block; width: 390px; height: 844px; background: #fff; }
+  #out { font: 11px/1.35 monospace; white-space: pre-wrap; padding: 6px; margin: 0; width: 390px; box-sizing: border-box; }
+  body.clean #out { display: none; }
+  body.clean { overflow: hidden; }
+</style>
+</head>
+<body>
+<iframe id="f" title="sim frame" aria-hidden="true" tabindex="-1"></iframe>
+<pre id="out">running…</pre>
+<script>
+(function () {
+  'use strict';
+  var qs = new URLSearchParams(location.search);
+  var mode = qs.get('mode') || 'idle';
+  var gameId = qs.get('game') || '';
+  var lang = qs.get('lang') || 'ko';
+  var theme = qs.get('theme') || 'light';
+  var w0 = parseInt(qs.get('w') || '390', 10), h0 = parseInt(qs.get('h') || '844', 10);
+  var seq = qs.get('seq') || '';
+  var f = document.getElementById('f'), out = document.getElementById('out');
+  if (qs.get('clean') === '1') document.body.classList.add('clean');
+  f.style.width = w0 + 'px'; f.style.height = h0 + 'px';
+
+  var S = window.__sim = { mode: mode, game: gameId, lang: lang, theme: theme, w: w0, h: h0, ready: false, done: false, tag: '', pass: 0, fail: 0, lines: [], errs: [], warns: [], info: {} };
+  var W = null, D = null;
+  var BAD_RE = /\bNaN\b|\bundefined\b|\bInfinity\b|\[object Object\]/;
+
+  function log(s) { S.lines.push(s); out.textContent = S.lines.join('\n'); }
+  function ck(name, cond, info) {
+    if (cond) { S.pass++; log('PASS ' + name + (info !== undefined && info !== '' ? ' [' + info + ']' : '')); }
+    else { S.fail++; log('FAIL ' + name + (info !== undefined && info !== '' ? ' [' + info + ']' : '')); }
+    return !!cond;
+  }
+  function info(k, v) { S.info[k] = v; log('INFO ' + k + ' = ' + (typeof v === 'string' ? v : JSON.stringify(v))); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function until(fn, ms, step) {
+    return new Promise(function (res) {
+      var t0 = Date.now();
+      (function p() {
+        var v = false;
+        try { v = fn(); } catch (e) {}
+        if (v) return res(v);
+        if (Date.now() - t0 > (ms || 8000)) return res(false);
+        setTimeout(p, step || 30);
+      })();
+    });
+  }
+
+  function seedLS() {
+    try { localStorage.clear(); } catch (e) {}
+    try {
+      localStorage.setItem('brainfit_lang', lang); localStorage.setItem('ttoryeot_lang', lang);
+      localStorage.setItem('mindgarden_intro', '1'); localStorage.setItem('mindgarden_stats_optout', '1');
+      localStorage.setItem('mindgarden_theme', theme);
+    } catch (e) {}
+  }
+  function hook(Wd) {
+    if (Wd.__hk) return; Wd.__hk = 1;
+    Wd.addEventListener('error', function (ev) { S.errs.push('error:' + (ev.message || ev.type) + ' @' + String(ev.filename || '').split('/').pop() + ':' + ev.lineno); });
+    Wd.addEventListener('unhandledrejection', function (ev) { S.errs.push('rejection:' + ((ev.reason && ev.reason.message) || ev.reason)); });
+    var ce = Wd.console.error, cw = Wd.console.warn;
+    Wd.console.error = function () { S.errs.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 240)); ce.apply(Wd.console, arguments); };
+    Wd.console.warn = function () { S.warns.push('console.warn:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 240)); cw.apply(Wd.console, arguments); };
+  }
+  function loadApp() {
+    seedLS();
+    return new Promise(function (res, rej) {
+      var t0 = Date.now(), oldDoc = null;
+      try { oldDoc = f.contentWindow.document; } catch (e) {}
+      f.src = './index.html?sim199=' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      (function poll() {
+        if (Date.now() - t0 > 60000) { rej(new Error('app load timeout')); return; }
+        try {
+          var Wd = f.contentWindow, Dc = Wd.document;
+          if (Wd && Dc && Dc !== oldDoc && Dc.body && Dc.readyState === 'complete' && Wd.eval("typeof STATS_ARMED !== 'undefined' && STATS_ARMED === true")) {
+            hook(Wd);
+            setTimeout(function () { res(Wd); }, 600); return;
+          }
+        } catch (e) {}
+        setTimeout(poll, 80);
+      })();
+    });
+  }
+
+  function q(sel) { return D.querySelector(sel); }
+  function qa(sel) { return Array.prototype.slice.call(D.querySelectorAll(sel)); }
+  function ev(expr) { return W.eval(expr); }
+  function jget(expr) { return JSON.parse(W.eval('JSON.stringify(' + expr + ')')); }
+  function clickEl(el) {
+    if (!el) return false;
+    try {
+      var r = el.getBoundingClientRect(), Wn = el.ownerDocument.defaultView;
+      el.dispatchEvent(new Wn.MouseEvent('click', { bubbles: true, cancelable: true, view: Wn, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+      return true;
+    } catch (e) { try { el.click(); return true; } catch (e2) { return false; } }
+  }
+  function badText(root) {
+    var el = root || q('#gameScreen') || D.body;
+    var t = el.innerText || '';
+    var m = t.match(BAD_RE);
+    if (!m) return '';
+    var i = t.indexOf(m[0]);
+    return m[0] + ' :: ' + t.slice(Math.max(0, i - 40), i + 40).replace(/\s+/g, ' ');
+  }
+  function liReport(sel) {
+    var root = D.querySelector(sel) || D.body;
+    var lis = Array.prototype.slice.call(root.querySelectorAll('svg.li'));
+    var zero = 0, huge = 0, maxW = 0, minW = 999, vis = 0, samples = [];
+    lis.forEach(function (s) {
+      var r = s.getBoundingClientRect();
+      var visible = s.getClientRects().length > 0 && r.width > 0;
+      if (!visible) return;
+      vis++;
+      if (r.width < 4 || r.height < 4) { zero++; if (samples.length < 3) samples.push('zero:' + Math.round(r.width) + 'x' + Math.round(r.height)); }
+      if (r.width > 64 || r.height > 64) { huge++; if (samples.length < 3) samples.push('huge:' + Math.round(r.width) + 'x' + Math.round(r.height)); }
+      if (r.width < minW) minW = r.width; if (r.width > maxW) maxW = r.width;
+    });
+    return { n: lis.length, vis: vis, zero: zero, huge: huge, minW: vis ? Math.round(minW * 10) / 10 : 0, maxW: vis ? Math.round(maxW * 10) / 10 : 0, samples: samples.join(',') };
+  }
+  function layoutCheck(tag) {
+    var gs = q('#gameScreen'), de = D.documentElement;
+    if (!gs) { ck(tag + ' gameScreen exists', false); return; }
+    var hs = de.scrollWidth > de.clientWidth + 1;
+    var gsOverX = gs.scrollWidth > gs.clientWidth + 1;
+    ck(tag + ' no horizontal scroll', !hs && !gsOverX, 'doc ' + de.scrollWidth + '/' + de.clientWidth + ' gs ' + gs.scrollWidth + '/' + gs.clientWidth);
+    var gr = gs.getBoundingClientRect(), clip = [];
+    Array.prototype.forEach.call(gs.querySelectorAll('#gameAlt button, #gameResult button, .gs-bar button, #gameResult .res-stat, #gameResult .res-bench, #gameAlt .g-hud .g-chip, #gameAlt .alt-hint'), function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && (r.right > gr.right + 1 || r.left < gr.left - 1)) clip.push(String(el.id || el.className).slice(0, 26) + ':' + Math.round(r.left) + '..' + Math.round(r.right) + '/' + Math.round(gr.right));
+    });
+    ck(tag + ' no clipped controls', clip.length === 0, clip.slice(0, 5).join(' | '));
+    ck(tag + ' no NaN/undefined text', badText('#gameScreen') === '', badText('#gameScreen'));
+  }
+  function liCheck(tag, sel) {
+    var r = liReport(sel || '#gameScreen');
+    ck(tag + ' svg.li visible sane', r.zero === 0 && r.huge === 0, JSON.stringify(r));
+    // v186 liSweep regression guard: no lucide .li icon may appear inside game answers / digits / words / pads
+    var inAns = Array.prototype.slice.call(D.querySelectorAll('#gameAlt svg.li, #memoryGrid svg.li')).filter(function (x) {
+      return !!x.closest('.numcell, .wcell, .calc-btn, .swbtn, .pt-tile, .nb-tile, .trcell, .pad, .word-show, .digits, .stroop-word, .calc-expr, .digit-keypad, .mcard-front');
+    });
+    ck(tag + ' no .li icon inside game answers/numbers', inAns.length === 0, String(inAns.length));
+    return r;
+  }
+
+  // ---- contrast (WCAG 2.x relative luminance) ----
+  function parseCol(c) {
+    if (!c) return null;
+    c = String(c).trim();
+    var m = c.match(/^rgba?\(([^)]+)\)$/);
+    if (m) { var p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number); if (p.length >= 3) return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; }
+    m = c.match(/^color\(srgb\s+([^)]+)\)$/);
+    if (m) { var s = m[1].split(/[\s\/]+/).filter(Boolean).map(Number); if (s.length >= 3) return { r: s[0] * 255, g: s[1] * 255, b: s[2] * 255, a: s.length > 3 ? s[3] : 1 }; }
+    m = c.match(/^#([0-9a-f]{6})$/i);
+    if (m) { return { r: parseInt(m[1].slice(0, 2), 16), g: parseInt(m[1].slice(2, 4), 16), b: parseInt(m[1].slice(4, 6), 16), a: 1 }; }
+    return null;
+  }
+  function blend(fg, bg) { return { r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a), a: 1 }; }
+  function lum(c) { function ch(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); } return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b); }
+  function ratioOf(fg, bg) { var l1 = lum(fg), l2 = lum(bg); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); }
+  function effBg(el) {
+    var layers = [], e = el;
+    while (e && e.nodeType === 1) {
+      var cs = W.getComputedStyle(e), c = parseCol(cs.backgroundColor);
+      if (c && c.a > 0.02) { layers.push(c); if (c.a > 0.98) break; }
+      e = e.parentElement;
+    }
+    layers.push({ r: 255, g: 255, b: 255, a: 1 });
+    var out = layers[layers.length - 1];
+    for (var i = layers.length - 2; i >= 0; i--) out = blend(layers[i], out);
+    return out;
+  }
+  function contrastOf(fgEl, bgEl) {
+    var cs = W.getComputedStyle(fgEl), fc = parseCol(cs.color);
+    if (!fc) return null;
+    var bg = effBg(bgEl || fgEl);
+    if (fc.a < 0.99) fc = blend(fc, bg);
+    return Math.round(ratioOf(fc, bg) * 100) / 100;
+  }
+
+  // ---- common game scaffolding ----
+  async function openHub() {
+    var tab = q('.tab[data-tab="games"]');
+    ck('games tab exists', !!tab);
+    clickEl(tab);
+    await sleep(420);
+    var gs = q('#gameScreen');
+    ck('gameScreen open after tab click', !!(gs && gs.classList.contains('open')));
+    ck('games hub active', !!q('#gamesHub.active'));
+    var cards = qa('#hubGrid .hub-card');
+    ck('hub has 12 game cards', cards.length === 12, String(cards.length));
+    var names = cards.map(function (c) { var n = c.querySelector('.hub-name'); return n ? n.textContent.trim() : ''; });
+    ck('hub card names all non-empty', names.length === 12 && names.every(function (n) { return n.length > 0; }), names.join(' / '));
+    ck('hub no NaN/undefined', badText(q('#gamesHub')) === '', badText(q('#gamesHub')));
+    liCheck('hub', '#gamesHub');
+    layoutCheck('hub');
+    info('hubNames', names.join(' | '));
+  }
+  async function openGame(id) {
+    var card = q('#hubGrid .hub-card[data-game="' + id + '"]');
+    ck('hub card ' + id + ' exists', !!card);
+    clickEl(card);
+    await sleep(260);
+    ck('game view active for ' + id, !!q('#gameView.active'));
+    var lbl = q('#gameLabelText');
+    ck('game label non-empty', !!(lbl && lbl.textContent.trim().length > 0), lbl ? lbl.textContent.trim() : '');
+    info('label_' + id, lbl ? lbl.textContent.trim() : '');
+    ck('curGame===' + id, ev('curGame') === id, String(ev('curGame')));
+    ck('game open no NaN/undefined', badText('#gameScreen') === '', badText('#gameScreen'));
+    liCheck('start', '#gameView');
+  }
+  async function resultFlow(id, resetExpr, resetTag, resetWaitMs) {
+    var box = q('#gameResult');
+    await until(function () { return box && box.style.display !== 'none' && box.querySelector('.res-card'); }, 5000);
+    ck('result card visible', !!(box && box.querySelector('.res-card')));
+    if (!box || !box.querySelector('.res-card')) return;
+    await sleep(700); // let resCard63 pop finish + alignResCard run (v158)
+    ck('result no NaN/undefined', badText(box) === '', badText(box));
+    var title = (box.querySelector('.res-title') || {}).textContent || '';
+    info('resultTitle_' + id, title.trim());
+    ck('result title non-empty', title.trim().length > 0, title.trim().slice(0, 70));
+    var stats = qa('#gameResult .res-stat b').map(function (e) { return e.textContent.trim(); });
+    ck('result stats >=3', stats.length >= 3, stats.join(' / '));
+    ck('result stats numeric/no negative', stats.every(function (x) { return !/^-\d/.test(x); }), stats.join(' / '));
+    var pct = q('#gameResult .rb-pct');
+    ck('result bench pct present', !!(pct && /\d+\s*%/.test(pct.textContent)), pct ? pct.textContent.trim() : '');
+    var age = q('#gameResult .rb-age');
+    ck('result brain-age chip present', !!(age && age.textContent.trim().length > 0), age ? age.textContent.trim() : '');
+    // scrollfit: result card bottom must not be cut when scrolled into view (v158 alignment)
+    var gr = q('#gameScreen').getBoundingClientRect(), cr = box.querySelector('.res-card').getBoundingClientRect();
+    info('resCardBottomGap_' + id, Math.round(gr.bottom - cr.bottom) + 'px (card ' + Math.round(cr.height) + 'px, viewport ' + Math.round(gr.height) + 'px)');
+    liCheck('result', '#gameResult');
+    layoutCheck('result');
+    // record persisted
+    var recKey = id === 'memory' ? ('mindgarden_best_' + ev('level')) : ('mindgarden_gb_' + id);
+    var rec = ev("localStorage.getItem('" + recKey + "')");
+    ck('record saved ' + recKey, !!rec && rec !== 'null', String(rec).slice(0, 90));
+    info('record_' + id, String(rec));
+    // 1) copy result
+    var share = q('#gameResult .res-share');
+    ck('copy button present', !!share);
+    clickEl(share);
+    var tst = await until(function () { var t = q('.toast'); return t && t.textContent.trim(); }, 1600);
+    ck('copy result -> toast', !!tst, tst || 'no toast');
+    await sleep(120);
+    // 2) challenge button
+    var chb = q('#gameResult .res-ch-btn');
+    ck('challenge button present', !!chb);
+    if (chb) {
+      var prevToast = (q('.toast') || {}).textContent || '';
+      clickEl(chb);
+      var tst2 = await until(function () {
+        var t = q('.toast'); if (!t) return false; var tx = t.textContent.trim();
+        return (tx && (tx !== prevToast || /도전장|Challenge|challenge|링크|link/.test(tx))) ? tx : false;
+      }, 2500);
+      if (tst2) ck('challenge click -> toast/link', true, tst2);
+      else info('challengeToast_' + id, 'none in headless: navigator.share=' + (typeof navigator.share) + ' AbortError without user activation (silent return by design); no JS error');
+    }
+    await sleep(120);
+    // 3) leaderboard modal
+    var lbb = q('#gameResult .res-lb');
+    ck('leaderboard button present', !!lbb);
+    if (lbb) {
+      clickEl(lbb);
+      var opened = await until(function () { var m = q('#lbModal'); return m && m.classList.contains('open'); }, 1500);
+      ck('leaderboard modal opens', !!opened);
+      await sleep(900);
+      var m = q('#lbModal');
+      ck('leaderboard has content', !!(m && m.innerText.trim().length > 20), m ? m.innerText.trim().length : 0);
+      ck('leaderboard no NaN/undefined', m ? badText(m) === '' : false, m ? badText(m) : '');
+      var closeB = q('#lbClose');
+      ck('leaderboard close button exists', !!closeB);
+      clickEl(closeB); await sleep(250);
+      ck('leaderboard modal closes', !(q('#lbModal') && q('#lbModal').classList.contains('open')));
+      info('bodyOverflowAfterLbClose', D.body.style.overflow);
+    }
+    await sleep(120);
+    // 4) play again -> full reset
+    var again = q('#gameResult .res-again');
+    ck('again button present', !!again);
+    clickEl(again);
+    await sleep(resetWaitMs || 300);
+    ck('after again: result hidden', q('#gameResult').style.display === 'none' && !q('#gameResult .res-card'));
+    ck('after again: game reset ' + resetTag, !!ev('(' + resetExpr + ')'), String(ev('(' + resetExpr + ')')));
+    ck('after again: no NaN/undefined', badText('#gameScreen') === '', badText('#gameScreen'));
+    liCheck('after-again', '#gameView');
+    layoutCheck('after-again');
+  }
+  function finish(tag) {
+    ck('no JS errors', S.errs.length === 0, S.errs.slice(0, 4).join(' | '));
+    ck('no console warnings', S.warns.length === 0, S.warns.slice(0, 4).join(' | '));
+    S.tag = tag; S.done = true; S.ready = true;
+    var st = 'DONE ' + tag + ' pass=' + S.pass + ' fail=' + S.fail + ' err=' + S.errs.length + ' warn=' + S.warns.length;
+    log(st);
+    try { document.title = st; } catch (e) {}
+  }
+
+  // ============================== TESTS ==============================
+  async function tMemory() {
+    await sleep(250);
+    var pairs = ev('LEVELS[level]');
+    info('memoryPairs(' + ev('level') + ')', pairs);
+    ck('memory grid cards = pairs*2', qa('#memoryGrid .mcard').length === pairs * 2, String(qa('#memoryGrid .mcard').length));
+    ck('memory stats 0 moves', q('#gameMoves').textContent === '0' && q('#gameMatched').textContent === '0/' + pairs, q('#gameMoves').textContent + ' ' + q('#gameMatched').textContent);
+    layoutCheck('memory-start');
+    liCheck('memory-start', '#gameView');
+    // wrong pair
+    var ids = jget('gameCards.map(function(c){return c.id;})');
+    var a = -1, b = -1;
+    for (var i = 0; i < ids.length && a < 0; i++) for (var j = i + 1; j < ids.length; j++) if (ids[i] !== ids[j]) { a = i; b = j; break; }
+    clickEl(qa('#memoryGrid .mcard')[a]); await sleep(70);
+    clickEl(qa('#memoryGrid .mcard')[b]); await sleep(150);
+    ck('wrong pair -> .wrong on 2 cards', qa('#memoryGrid .mcard.wrong').length === 2, String(qa('#memoryGrid .mcard.wrong').length));
+    ck('wrong pair counted as move 1', ev('moveCount') === 1, String(ev('moveCount')));
+    ck('wrong pair flipped both', ev('gameCards[' + a + '].flipped') === true && ev('gameCards[' + b + '].flipped') === true);
+    // rapid double tap on locked card must not count
+    clickEl(qa('#memoryGrid .mcard')[a]); await sleep(30);
+    ck('tap while locked ignored (moves stay 1)', ev('moveCount') === 1, String(ev('moveCount')));
+    await sleep(950);
+    ck('wrong pair reverts', ev('gameCards[' + a + '].flipped') === false && ev('gameCards[' + b + '].flipped') === false && qa('#memoryGrid .mcard.wrong').length === 0);
+    var t1 = q('#gameTime').textContent;
+    // match all pairs
+    for (var pass = 0; pass < pairs; pass++) {
+      var st = jget('gameCards.map(function(c){return {id:c.id,m:c.matched};})');
+      var i0 = -1, i1 = -1;
+      for (var k = 0; k < st.length; k++) { if (!st[k].m) { if (i0 < 0) i0 = k; else if (st[k].id === st[i0].id) { i1 = k; break; } } }
+      if (i0 < 0 || i1 < 0) break;
+      clickEl(qa('#memoryGrid .mcard')[i0]); await sleep(70);
+      clickEl(qa('#memoryGrid .mcard')[i1]); await sleep(220);
+      if (pass === 0) {
+        ck('first pair matched (matchedCount 1)', ev('matchedCount') === 1, String(ev('matchedCount')));
+        ck('matched cards marked', qa('#memoryGrid .mcard.matched').length === 2, String(qa('#memoryGrid .mcard.matched').length));
+      }
+    }
+    await until(function () { return q('#gameResult .res-card'); }, 4000);
+    ck('memory moves = pairs (perfect run after 1 wrong = pairs+1)', ev('moveCount') === pairs + 1, String(ev('moveCount')));
+    info('memoryTimeShown', q('#gameTime') ? q('#gameTime').textContent : '');
+    await resultFlow('memory', "moveCount===0 && matchedCount===0 && gameCards.every(function(c){return !c.matched && !c.flipped;}) && document.getElementById('gameTime').textContent==='0:00' && document.getElementById('gameResult').style.display==='none'", 'memory', 400);
+  }
+
+  async function tTouch() {
+    await until(function () { return q('#schGrid .numcell'); }, 3000);
+    ck('touch stage1 12 cells', qa('#schGrid .numcell').length === 12, String(qa('#schGrid .numcell').length));
+    liCheck('touch-hud', '#gameAlt .g-hud');
+    layoutCheck('touch-start');
+    // wrong tap: number 2 before 1
+    var b2 = qa('#schGrid .numcell').filter(function (x) { return x.textContent === '2'; })[0];
+    clickEl(b2); await sleep(120);
+    ck('wrong tap -> .wrongnum', b2.classList.contains('wrongnum'));
+    ck('wrong tap does not advance next', ev('schNext') === 1, String(ev('schNext')));
+    ck('wrong tap keeps 0/12 progress', q('#touchProg').textContent === '0/12', q('#touchProg').textContent);
+    // stage 1
+    for (var v = 1; v <= 12; v++) { var b = qa('#schGrid .numcell').filter(function (x) { return x.textContent === String(v); })[0]; clickEl(b); await sleep(32); }
+    await until(function () { return ev('schStage') === 2; }, 1500, 20);
+    ck('stage1 clear -> schStage 2', ev('schStage') === 2, String(ev('schStage')));
+    ck('stage banner on clear', !!q('.stage-banner'), q('.stage-banner') ? q('.stage-banner').textContent.trim().slice(0, 40) : '');
+    ck('record saved at stage1', /"stage":1/.test(String(ev("localStorage.getItem('mindgarden_gb_touch')"))), String(ev("localStorage.getItem('mindgarden_gb_touch')")));
+    await until(function () { return qa('#schGrid .numcell').length === 16; }, 2500);
+    ck('stage2 16 cells', qa('#schGrid .numcell').length === 16, String(qa('#schGrid .numcell').length));
+    ck('combo carries over to stage2 (schCombo>=2)', ev('schCombo') >= 2, String(ev('schCombo')));
+    layoutCheck('touch-stage2');
+    for (var v = 1; v <= 16; v++) { var b = qa('#schGrid .numcell').filter(function (x) { return x.textContent === String(v); })[0]; clickEl(b); await sleep(28); }
+    await until(function () { return ev('schStage') === 3; }, 2000);
+    ck('stage2 clear -> schStage 3', ev('schStage') === 3, String(ev('schStage')));
+    var counts = [20, 25, 30];
+    for (var k = 0; k < counts.length; k++) {
+      await until(function () { return qa('#schGrid .numcell').length === counts[k]; }, 2500);
+      for (var v = 1; v <= counts[k]; v++) { var b = qa('#schGrid .numcell').filter(function (x) { return x.textContent === String(v); })[0]; clickEl(b); await sleep(20); }
+    }
+    await until(function () { return q('#gameResult .res-card'); }, 3000);
+    ck('touch all 5 stages -> result', ev('schStage') === 5, String(ev('schStage')));
+    await resultFlow('touch', "schStage===1 && schNext===1 && document.querySelectorAll('#schGrid .numcell').length===12 && document.getElementById('touchProg').textContent==='0/12'", 'touch', 500);
+  }
+
+  async function tDigits() {
+    await until(function () { return q('#digitsBig'); }, 4500);
+    var seq = q('#digitsBig').textContent.trim();
+    ck('digits study shows 3 digits', /^\d{3}$/.test(seq), seq);
+    ck('digits study hint mentions 3.0s', /2\.8|3\.|초|s\b/.test(q('.alt-hint').textContent), q('.alt-hint').textContent.trim());
+    layoutCheck('digits-study');
+    liCheck('digits-study', '#gameView');
+    await until(function () { return q('#digitIn') && q('#digitPad'); }, 7000);
+    ck('digits input phase shown', !!q('#digitIn'));
+    var pad = {}; qa('#digitPad button').forEach(function (b) { pad[b.dataset.k] = b; });
+    clickEl(pad['1']); await sleep(40); clickEl(pad['2']); await sleep(40);
+    clickEl(pad['ok']); await sleep(180);
+    ck('incomplete confirm -> hint, not fail', /모두 입력/.test(q('.alt-hint').textContent) && !q('#gameResult .res-card'), q('.alt-hint').textContent.trim().slice(0, 50));
+    clickEl(pad['del']); await sleep(30); clickEl(pad['del']); await sleep(30);
+    ck('delete key clears input', q('#digitIn').value === '', q('#digitIn').value);
+    for (var i = 0; i < seq.length; i++) { clickEl(pad[seq[i]]); await sleep(30); }
+    ck('typed value equals shown seq', q('#digitIn').value === seq, q('#digitIn').value);
+    clickEl(q('#digitOk')); await sleep(180);
+    ck('correct -> stage banner', !!q('.stage-banner'), q('.stage-banner') ? q('.stage-banner').textContent.trim().slice(0, 40) : '');
+    ck('correct -> span 4', ev('span') === 4, String(ev('span')));
+    ck('digits record span 3 saved', /"span":3/.test(String(ev("localStorage.getItem('mindgarden_gb_digits')"))), String(ev("localStorage.getItem('mindgarden_gb_digits')")));
+    await until(function () { return q('#digitsBig') && q('#digitsBig').textContent.trim().length === 4; }, 3500);
+    var seq2 = q('#digitsBig').textContent.trim();
+    ck('stage2 study shows 4 digits', /^\d{4}$/.test(seq2), seq2);
+    await until(function () { return q('#digitIn') && q('#digitPad'); }, 9000);
+    var pad2 = {}; qa('#digitPad button').forEach(function (b) { pad2[b.dataset.k] = b; });
+    var wrong = seq2.split('').map(function (d) { return String((Number(d) + 1) % 10); }).join('');
+    for (var i = 0; i < wrong.length; i++) { clickEl(pad2[wrong[i]]); await sleep(28); }
+    clickEl(q('#digitOk'));
+    await until(function () { return q('#gameResult .res-card'); }, 3000);
+    ck('wrong answer -> result card', !!q('#gameResult .res-card'));
+    await resultFlow('digits', "span===3 && !!document.getElementById('digitsBig')", 'digits', 4500);
+  }
+
+  async function tDiff() {
+    await until(function () { return q('#diffGrid .diffcell'); }, 3000);
+    function oddIdx() {
+      var cells = qa('#diffGrid .diffcell'), html = cells.map(function (c) { return c.innerHTML; }), cnt = {};
+      html.forEach(function (h) { cnt[h] = (cnt[h] || 0) + 1; });
+      for (var i = 0; i < html.length; i++) if (cnt[html[i]] === 1) return i;
+      return -1;
+    }
+    ck('diff stage1 4 cells (2x2)', qa('#diffGrid .diffcell').length === 4, String(qa('#diffGrid .diffcell').length));
+    ck('diff lives 3 hearts', qa('#gameAlt .g-heart svg').length === 3, String(qa('#gameAlt .g-heart svg').length));
+    layoutCheck('diff-start');
+    liCheck('diff-start', '#gameView');
+    var odd = oddIdx(); ck('diff odd cell identifiable (stage1 pair mode)', odd >= 0, String(odd));
+    clickEl(qa('#diffGrid .diffcell')[odd]); await sleep(160);
+    ck('diff stage1 clear -> diffStage 2', ev('diffStage') === 2, String(ev('diffStage')));
+    ck('diff banner on clear', !!q('.stage-banner'));
+    ck('diff record stage1 saved', /"stage":1/.test(String(ev("localStorage.getItem('mindgarden_gb_diff')"))), String(ev("localStorage.getItem('mindgarden_gb_diff')")));
+    await until(function () { return ev('diffLock') === false && ev('diffWrongAt') === 0 && qa('#diffGrid .diffcell').length === 4; }, 2500);
+    await sleep(60);
+    var odd2 = oddIdx(); ck('diff stage2 odd identifiable', odd2 >= 0, String(odd2));
+    clickEl(qa('#diffGrid .diffcell')[odd2]); await sleep(160);
+    ck('diff stage2 clear -> diffStage 3', ev('diffStage') === 3, String(ev('diffStage')));
+    await until(function () { return ev('diffLock') === false && ev('diffWrongAt') === 0 && qa('#diffGrid .diffcell').length === 4 && ev('diffStage') === 3; }, 2500);
+    await sleep(60);
+    // 3 wrong clicks -> 0 lives -> fail
+    var o3 = oddIdx(), cells = qa('#diffGrid .diffcell'), wrongs = [];
+    for (var i = 0; i < cells.length; i++) if (i !== o3) wrongs.push(i);
+    for (var k = 0; k < 3; k++) {
+      clickEl(qa('#diffGrid .diffcell')[wrongs[k]]); await sleep(430);
+      if (k === 0) {
+        ck('wrong click -> lives 2', ev('diffLives') === 2, String(ev('diffLives')));
+        ck('wrong cell ruled out & disabled', qa('#diffGrid .diffcell')[wrongs[0]].disabled === true && qa('#diffGrid .diffcell')[wrongs[0]].classList.contains('ruled'));
+      }
+    }
+    await until(function () { return q('#gameResult .res-card'); }, 3000);
+    ck('diff 3 wrongs -> result card', ev('diffLives') === 0, String(ev('diffLives')));
+    await resultFlow('diff', "diffStage===1 && diffLives===3 && diffWrong===0 && document.querySelectorAll('#diffGrid .diffcell').length===4", 'diff', 400);
+  }
+
+  async function tStroop() {
+    await until(function () { return q('.stroop-word'); }, 5500);
+    layoutCheck('stroop-q1');
+    liCheck('stroop-q1', '#gameView');
+    function cIdx() {
+      var wd = q('.stroop-word'); if (!wd) return -1;
+      var col = W.getComputedStyle(wd).color.replace(/\s/g, ''), btns = qa('#gameAlt .swbtn');
+      for (var i = 0; i < btns.length; i++) {
+        var dot = btns[i].querySelector('.color-dot');
+        var sw = dot ? W.getComputedStyle(dot).backgroundColor.replace(/\s/g, '') : ((btns[i].style.getPropertyValue('--swc') || '').replace(/\s/g, '').toLowerCase());
+        if (sw === col) return i;
+        // fallback: compare hex from inline style attribute
+        var m = (wd.getAttribute('style') || '').match(/color:\s*(#[0-9a-fA-F]{6})/);
+        if (m && (btns[i].style.getPropertyValue('--swc') || '').toLowerCase() === m[1].toLowerCase()) return i;
+      }
+      return -1;
+    }
+    function freshStroop() { var b = qa('#gameAlt .swbtn'); return b.length === 4 && !b.some(function (x) { return x.classList.contains('ok') || x.classList.contains('bad'); }) && !!q('.stroop-word'); }
+    // contrasts
+    var cw = contrastOf(q('.stroop-word'), q('.stroop-card'));
+    info('stroopInkContrast(' + theme + ')', cw);
+    ck('stroop ink contrast >= 4.5 (AA normal)', cw !== null && cw >= 4.5, String(cw));
+    var btnC = qa('#gameAlt .swbtn').map(function (b) { return contrastOf(b, q('#gameAlt')); });
+    info('stroopBtnTextContrast(' + theme + ')', btnC.join(','));
+    // three correct answers -> stage clear
+    for (var n = 0; n < 3; n++) {
+      if (n > 0) await until(freshStroop, 1800, 20);
+      var ci = cIdx(); if (n === 0) ck('stroop correct option found', ci >= 0, String(ci));
+      clickEl(qa('#gameAlt .swbtn')[ci]); await sleep(120);
+      if (n === 0) ck('correct answer -> stScore 1', ev('stScore') === 1, String(ev('stScore')));
+      if (n === 1) ck('streak 2 after 2 correct', ev('stStreak') === 2 && ev('gCombo') === 2, ev('stStreak') + '/' + ev('gCombo'));
+    }
+    await sleep(120);
+    ck('3 correct -> stage clear, stStage 2', ev('stStage') === 2, String(ev('stStage')));
+    ck('stroop banner on clear', !!q('.stage-banner'));
+    ck('stroop record stage 2 saved', /"stage":2/.test(String(ev("localStorage.getItem('mindgarden_gb_stroop')"))), String(ev("localStorage.getItem('mindgarden_gb_stroop')")));
+    // stage 2: wait question, let one time out
+    await until(freshStroop, 3000, 25);
+    layoutCheck('stroop-stage2');
+    var to = await until(function () { var h = q('#stHint'); return h && /시간 초과|Time is up|时间到/.test(h.textContent) && ev('stLives') === 2; }, 7000, 50);
+    ck('timeout -> hint "시간 초과" & life lost', !!to, to ? q('#stHint').textContent.trim().slice(0, 30) : 'no timeout');
+    // timeout leaves old buttons unmarked (.bad not added when btn=null) — wait for the real next question (hint cleared)
+    await until(function () { return freshStroop() && !/시간 초과|Time is up|时间到/.test((q('#stHint') || {}).textContent || ''); }, 2500, 20);
+    // two wrong answers -> 0 lives -> result
+    for (var n = 0; n < 2; n++) {
+      if (n > 0) await until(freshStroop, 2500, 20);
+      var ci2 = cIdx(); var wi = (ci2 + 1) % 4; var lv = ev('stLives');
+      clickEl(qa('#gameAlt .swbtn')[wi]);
+      await until(function () { return ev('stLives') < lv; }, 900, 20);
+    }
+    await until(function () { return q('#gameResult .res-card'); }, 3000);
+    ck('0 lives -> stroop result card', ev('stLives') === 0, String(ev('stLives')));
+    await resultFlow('stroop', "stStage===1 && stLives===3 && stScore===0 && stStreak===0", 'stroop', 4400);
+  }
+
+  async function tSeq() {
+    await until(function () { return q('#seqPads .pad'); }, 5500);
+    ck('seq 4 pads', qa('#seqPads .pad').length === 4, String(qa('#seqPads .pad').length));
+    layoutCheck('seq-play');
+    liCheck('seq-play', '#gameView');
+    await until(function () { return ev('seqLock') === false; }, 4500);
+    var arr = jget('seqArr'); info('seqLen1', arr.length);
+    ck('seq stage1 length 3', arr.length === 3, JSON.stringify(arr));
+    for (var k = 0; k < arr.length; k++) { clickEl(qa('#seqPads .pad')[arr[k]]); await sleep(95); }
+    await sleep(160);
+    ck('seq stage1 clear -> length 4', ev('seqArr.length') === 4, String(ev('seqArr.length')));
+    ck('seq banner on clear', !!q('.stage-banner'));
+    info('seqRecordAfterStage1Clear', String(ev("localStorage.getItem('mindgarden_gb_seq')")) + ' (seq saves its record at run end by design)');
+    await until(function () { return q('#seqPads .pad') && ev('seqLock') === false && ev('seqPos') === 0; }, 6000, 25);
+    var arr2 = jget('seqArr'); info('seqLen2', arr2.length);
+    for (var k = 0; k < arr2.length; k++) { clickEl(qa('#seqPads .pad')[arr2[k]]); await sleep(95); }
+    await sleep(160);
+    ck('seq stage2 clear -> length 5', ev('seqArr.length') === 5, String(ev('seqArr.length')));
+    await until(function () { return q('#seqPads .pad') && ev('seqLock') === false && ev('seqPos') === 0; }, 6000, 25);
+    var arr3 = jget('seqArr');
+    var w = (arr3[0] + 1) % 4;
+    clickEl(qa('#seqPads .pad')[w]); await sleep(200);
+    ck('seq wrong pad -> result card', !!q('#gameResult .res-card'));
+    await resultFlow('seq', "seqArr.length===3 && seqPos===0 && seqLock===true", 'seq', 600);
+  }
+
+  async function tWords() {
+    await until(function () { return q('.word-show span'); }, 5500);
+    var seen = qa('.word-show span').map(function (s) { return s.textContent.trim(); });
+    ck('words stage1 shows 4 words', seen.length === 4, seen.join(','));
+    layoutCheck('words-study');
+    liCheck('words-hud', '#gameAlt .g-hud');
+    await until(function () { return q('#wGrid .wcell'); }, 9000);
+    var cells = qa('#wGrid .wcell');
+    ck('words stage1 grid 8 cells (4 seen + 4 distractors)', cells.length === 8, String(cells.length));
+    ck('words grid contains all 4 seen', seen.every(function (w) { return cells.some(function (c) { return c.textContent.trim() === w; }); }));
+    layoutCheck('words-pick');
+    seen.forEach(function (w) { var c = cells.filter(function (x) { return x.textContent.trim() === w; })[0]; clickEl(c); });
+    await sleep(100);
+    ck('words count 4/4 after picking', q('#wCount').textContent === '4/4', q('#wCount').textContent);
+    // 5th click must be blocked (n=4)
+    var extra = cells.filter(function (c) { return seen.indexOf(c.textContent.trim()) < 0; })[0];
+    clickEl(extra); await sleep(60);
+    ck('5th pick blocked (stays 4/4)', q('#wCount').textContent === '4/4', q('#wCount').textContent);
+    clickEl(q('#wOk')); await sleep(220);
+    ck('words stage1 clear card', !!q('#gameAlt .stage-clear'), (q('.sc-title') || {}).textContent);
+    clickEl(q('#wNext'));
+    // stage 2: 6 words
+    await until(function () { return q('.word-show span') && qa('.word-show span').length === 6; }, 2500);
+    var seen2 = qa('.word-show span').map(function (s) { return s.textContent.trim(); });
+    layoutCheck('words-study2');
+    await until(function () { return q('#wGrid .wcell'); }, 11000);
+    var cells2 = qa('#wGrid .wcell');
+    ck('words stage2 grid 11 cells (6+5)', cells2.length === 11, String(cells2.length));
+    seen2.forEach(function (w) { var c = cells2.filter(function (x) { return x.textContent.trim() === w; })[0]; clickEl(c); });
+    await sleep(100);
+    clickEl(q('#wOk')); await sleep(220);
+    ck('words stage2 clear card', !!q('#gameAlt .stage-clear'), (q('.sc-title') || {}).textContent);
+    clickEl(q('#wNext'));
+    // stage 3: 8 words -> fail with wrong picks
+    await until(function () { return q('.word-show span') && qa('.word-show span').length === 8; }, 2500);
+    await until(function () { return q('#wGrid .wcell'); }, 14000);
+    var seen3 = []; // no capture needed: choose non-seen by picking distractors: we must know seen3. capture earlier:
+    info('wordsStage3', 'reached');
+    // (seen3 captured below via grid minus shown? we captured .word-show? no — read from closure not possible; re-read: choose cells whose text was not in seen/seen2 is wrong. Use internal seen via evaluated? wordsRound local. Instead pick first n cells → likely some wrong.)
+    var cells3 = qa('#wGrid .wcell');
+    ck('words stage3 grid 14 cells (8+6)', cells3.length === 14, String(cells3.length));
+    // pick all 14? blocked after 8. pick first 8 in grid order (random mix of seen/distractors)
+    for (var i = 0; i < 8; i++) { clickEl(cells3[i]); await sleep(25); }
+    ck('words stage3 8/8 picked', q('#wCount').textContent === '8/8', q('#wCount').textContent);
+    clickEl(q('#wOk'));
+    await until(function () { return q('#gameResult .res-card'); }, 3500);
+    // could be all-hit (rate 8/14 chance tiny) — if stage clear card appeared instead, report
+    ck('words stage3 wrong picks -> result card', !!q('#gameResult .res-card'), q('#gameAlt .stage-clear') ? 'stage-clear-card (lucky picks)' : '');
+    if (q('#gameResult .res-card')) await resultFlow('words', "wordsStage===1 && !!document.querySelector('#gameAlt .word-show span')", 'words', 4500);
+  }
+
+  async function tCalc() {
+    await until(function () { return q('.calc-expr'); }, 3000);
+    layoutCheck('calc-q1');
+    liCheck('calc-q1', '#gameView');
+    function solve() {
+      var t = q('.calc-expr').textContent.trim();
+      var m = t.match(/^(\d+)\s*([+\-−×÷])\s*(\d+)$/); if (!m) return null;
+      var x = +m[1], y = +m[3], op = m[2];
+      return op === '+' ? x + y : (op === '−' || op === '-') ? x - y : op === '×' ? x * y : x / y;
+    }
+    function fresh() { var b = qa('#gameAlt .calc-btn'); return b.length === 3 && !b.some(function (x) { return x.classList.contains('ok') || x.classList.contains('bad'); }) && !!q('.calc-expr'); }
+    var ans = solve(); ck('calc expr parse', ans !== null, q('.calc-expr').textContent.trim());
+    var want = qa('#gameAlt .calc-btn').filter(function (b) { return Number(b.dataset.v) === ans; })[0];
+    ck('calc correct option present', !!want, qa('#gameAlt .calc-btn').map(function (b) { return b.dataset.v; }).join(',') + ' ans=' + ans);
+    info('calcContrast(' + theme + ')', qa('#gameAlt .calc-btn').map(function (b) { return contrastOf(b, q('#gameAlt')); }).join(','));
+    clickEl(want); await sleep(130);
+    ck('calc correct -> calcOk 1', ev('calcOk') === 1, String(ev('calcOk')));
+    for (var n = 0; n < 2; n++) {
+      await until(fresh, 1800, 20);
+      var a2 = solve(), btns = qa('#gameAlt .calc-btn'), w2 = btns.filter(function (b) { return Number(b.dataset.v) === a2; })[0];
+      clickEl(w2); await sleep(130);
+    }
+    await sleep(120);
+    ck('3 correct -> stage clear, calcStage 2', ev('calcStage') === 2, String(ev('calcStage')));
+    ck('calc banner on clear', !!q('.stage-banner'));
+    ck('calc record stage 2 saved', /"stage":2/.test(String(ev("localStorage.getItem('mindgarden_gb_calc')"))), String(ev("localStorage.getItem('mindgarden_gb_calc')")));
+    // stage 2: 2 wrong answers
+    for (var n = 0; n < 2; n++) {
+      await until(fresh, 3000, 20);
+      var a3 = solve(), btns3 = qa('#gameAlt .calc-btn'), wb = btns3.filter(function (b) { return Number(b.dataset.v) !== a3; })[0];
+      clickEl(wb); await sleep(150);
+    }
+    ck('2 wrong -> calcLives 1', ev('calcLives') === 1, String(ev('calcLives')));
+    // 3rd: let it time out (~9.65s at stage 2)
+    await until(fresh, 3000, 20);
+    var to = await until(function () { return q('.calc-timeout-txt') || /시간 초과/.test((q('#calcHint') || {}).textContent || ''); }, 12000, 60);
+    ck('calc timeout -> "시간 초과" shown', !!to);
+    await until(function () { return q('#gameResult .res-card'); }, 3000);
+    ck('0 lives after timeout -> result card', ev('calcLives') === 0, String(ev('calcLives')));
+    await resultFlow('calc', "calcStage===1 && calcLives===3 && calcOk===0 && calcStreak===0 && !!document.querySelector('#gameAlt .calc-expr')", 'calc', 400);
+  }
+
+  async function tSpeed() {
+    await until(function () { return q('#spRing'); }, 5500);
+    ck('speed flash stage1 shown', q('#spRing').classList.contains('flash'));
+    var stage = ev('spStage');
+    layoutCheck('speed-flash');
+    liCheck('speed-flash', '#gameView');
+    async function answerQ(correct) {
+      await until(function () { var a = q('#spAnswer'); var b = qa('#spAnswer .sp-shape-btn'); return a && !a.hidden && b.length === 3 && ev('spShape') === -1; }, 6000, 20);
+      var tgt = jget('({t:spTarget,p:spPos,s:spStage})');
+      var s = correct ? tgt.t : (tgt.t + 1) % 3;
+      clickEl(q('#spAnswer .sp-shape-btn[data-s="' + s + '"]')); await sleep(90);
+      await until(function () { return qa('#spRing .sp-slot:not([disabled])').length === 8 || q('#spRing.reveal'); }, 800, 20);
+      var p = correct ? tgt.p : (tgt.p + 1) % 8;
+      var slot = qa('#spRing .sp-slot').filter(function (x) { return Number(x.dataset.p) === p; })[0];
+      clickEl(slot); await sleep(150);
+      return tgt;
+    }
+    var t1 = await answerQ(true);
+    ck('speed stage1 correct -> spCorrect 1', ev('spCorrect') === 1, String(ev('spCorrect')));
+    ck('speed stage1 clear -> spStage 2', ev('spStage') === 2, String(ev('spStage')));
+    ck('speed banner on clear', !!q('.stage-banner'));
+    ck('speed record stage 1 saved', /"stage":1/.test(String(ev("localStorage.getItem('mindgarden_gb_speed')"))), String(ev("localStorage.getItem('mindgarden_gb_speed')")));
+    var t2 = await answerQ(true);
+    ck('speed stage2 correct -> spStage 3', ev('spStage') === 3, String(ev('spStage')));
+    info('speedFlashMs', jget('({s1:1100,s2:spFlashFor(2),s3:spFlashFor(3)})').s2);
+    // 3 wrong answers -> fail
+    for (var n = 0; n < 3; n++) { await answerQ(false); await sleep(250); }
+    await until(function () { return q('#gameResult .res-card'); }, 3500);
+    ck('speed 3 fails -> result card', ev('spLives') === 0, String(ev('spLives')));
+    await resultFlow('speed', "spStage===1 && spLives===3 && spCorrect===0 && !!document.querySelector('#spRing')", 'speed', 4500);
+  }
+
+  async function tTrail() {
+    await until(function () { return q('#trailGrid .trcell'); }, 3000);
+    ck('trail stage1 12 cells', qa('#trailGrid .trcell').length === 12, String(qa('#trailGrid .trcell').length));
+    layoutCheck('trail-start');
+    liCheck('trail-start', '#gameView');
+    var ord = jget('trOrder.map(function(o){return o.key;})');
+    var wc = qa('#trailGrid .trcell').filter(function (c) { return c.dataset.k !== ord[0]; })[0];
+    clickEl(wc); await sleep(120);
+    ck('trail wrong tap -> trWrong 1', ev('trWrong') === 1, String(ev('trWrong')));
+    ck('trail wrong tap does not advance', ev('trStep') === 0, String(ev('trStep')));
+    for (var k = 0; k < ord.length; k++) { var c = qa('#trailGrid .trcell').filter(function (x) { return x.dataset.k === ord[k]; })[0]; clickEl(c); await sleep(35); }
+    await until(function () { return ev('trStage') === 2; }, 1800, 20);
+    ck('trail stage1 clear -> trStage 2', ev('trStage') === 2, String(ev('trStage')));
+    ck('trail banner on clear', !!q('.stage-banner'));
+    await until(function () { return qa('#trailGrid .trcell').length === 16 && ev('trLocked') === false && ev('trStep') === 0; }, 2500);
+    await sleep(60);
+    var ord2 = jget('trOrder.map(function(o){return o.key;})');
+    for (var k = 0; k < ord2.length; k++) { var c = qa('#trailGrid .trcell').filter(function (x) { return x.dataset.k === ord2[k]; })[0]; clickEl(c); await sleep(32); }
+    await until(function () { return ev('trStage') === 3; }, 1800, 20);
+    ck('trail stage2 clear -> trStage 3', ev('trStage') === 3, String(ev('trStage')));
+    await until(function () { return qa('#trailGrid .trcell').length === 20 && ev('trLocked') === false && ev('trStep') === 0; }, 2500);
+    await sleep(60);
+    layoutCheck('trail-stage3');
+    var ord3 = jget('trOrder.map(function(o){return o.key;})');
+    for (var k = 0; k < ord3.length; k++) { var c = qa('#trailGrid .trcell').filter(function (x) { return x.dataset.k === ord3[k]; })[0]; clickEl(c); await sleep(30); }
+    await until(function () { return q('#gameResult .res-card'); }, 3000);
+    ck('trail all 3 stages -> result card', ev('trStage') === 3 && ev('trStep') === 20, ev('trStage') + '/' + ev('trStep'));
+    await resultFlow('trail', "trStage===1 && trStep===0 && trWrong===0 && trTotalWrong===0 && document.querySelectorAll('#trailGrid .trcell').length===12", 'trail', 400);
+  }
+
+  async function tNBack() {
+    await until(function () { return q('#nbGrid'); }, 5500);
+    ck('nback 3x3 9 tiles', qa('#nbGrid .nb-tile').length === 9, String(qa('#nbGrid .nb-tile').length));
+    layoutCheck('nback-start');
+    liCheck('nback-start', '#gameView');
+    var answeredFor = -1;
+    async function answer(correct) {
+      var ok = await until(function () { return !!q('#nbYes') && ev('nbLock') === false && ev('nbTrial') !== answeredFor && ev('nbLives') > 0; }, 6000, 20);
+      if (!ok) return false;
+      answeredFor = ev('nbTrial');
+      var match = ev('nbCurMatch');
+      var yes = correct ? match : !match;
+      clickEl(q(yes ? '#nbYes' : '#nbNo'));
+      await sleep(30);
+      return true;
+    }
+    // stage 1: 8 trials all correct
+    for (var n = 0; n < 8; n++) {
+      var ok = await answer(true);
+      if (!ok) { ck('nback trial ' + (n + 1) + ' available', false); break; }
+      if (n === 0) ck('nback first answer correct -> hits 1', ev('nbHits') === 1, String(ev('nbHits')));
+    }
+    await until(function () { return ev('nbStage') === 2; }, 3000);
+    ck('nback stage1 clear -> nbStage 2', ev('nbStage') === 2, String(ev('nbStage')));
+    ck('nback record stage 1 saved', /"stage":1/.test(String(ev("localStorage.getItem('mindgarden_gb_nback')"))), String(ev("localStorage.getItem('mindgarden_gb_nback')")));
+    answeredFor = -1;
+    // stage 2: 10 trials all correct
+    for (var n = 0; n < 10; n++) { var ok2 = await answer(true); if (!ok2) { ck('nback stage2 trial ' + (n + 1) + ' available', false); break; } }
+    await until(function () { return ev('nbStage') === 3; }, 3000);
+    ck('nback stage2 clear -> nbStage 3', ev('nbStage') === 3, String(ev('nbStage')));
+    answeredFor = -1;
+    // stage 3: 3 wrong answers -> lives 0 -> result
+    for (var n = 0; n < 3; n++) { await answer(false); await sleep(80); }
+    await until(function () { return q('#gameResult .res-card'); }, 3000);
+    ck('nback 3 wrong -> result card', ev('nbLives') === 0, String(ev('nbLives')));
+    await resultFlow('nback', "nbStage===1 && nbLives===3 && nbHits===0 && nbTotal===0 && document.querySelectorAll('#nbGrid .nb-tile').length===9", 'nback', 4500);
+  }
+
+  async function tPattern() {
+    await until(function () { return q('#ptGrid .pt-tile'); }, 5500);
+    ck('pattern stage1 3x3 9 tiles', qa('#ptGrid .pt-tile').length === 9, String(qa('#ptGrid .pt-tile').length));
+    ck('pattern stage1 3 lit tiles', qa('#ptGrid .pt-tile.lit').length === 3, String(qa('#ptGrid .pt-tile.lit').length));
+    layoutCheck('pattern-lit');
+    liCheck('pattern-lit', '#gameView');
+    await until(function () { return ev('ptInput') === true; }, 3000);
+    ck('pattern lit tiles cleared after show', qa('#ptGrid .pt-tile.lit').length === 0, String(qa('#ptGrid .pt-tile.lit').length));
+    var tgt = jget('ptTarget');
+    for (var k = 0; k < tgt.length; k++) { clickEl(q('#ptGrid .pt-tile[data-i="' + tgt[k] + '"]')); await sleep(70); }
+    await sleep(130);
+    ck('pattern stage1 clear -> ptStage 2', ev('ptStage') === 2, String(ev('ptStage')));
+    ck('pattern banner on clear', !!q('.stage-banner'));
+    ck('pattern record stage 1 saved', /"stage":1/.test(String(ev("localStorage.getItem('mindgarden_gb_pattern')"))), String(ev("localStorage.getItem('mindgarden_gb_pattern')")));
+    await until(function () { return ev('ptStage') === 2 && ev('ptInput') === true && qa('#ptGrid .pt-tile').length === 9; }, 5000);
+    var tgt2 = jget('ptTarget');
+    layoutCheck('pattern-stage2');
+    for (var k = 0; k < tgt2.length; k++) { clickEl(q('#ptGrid .pt-tile[data-i="' + tgt2[k] + '"]')); await sleep(70); }
+    await sleep(130);
+    ck('pattern stage2 clear -> ptStage 3', ev('ptStage') === 3, String(ev('ptStage')));
+    await until(function () { return ev('ptStage') === 3 && ev('ptInput') === true && qa('#ptGrid .pt-tile').length === 16; }, 5000);
+    await sleep(40);
+    var tgt3 = jget('ptTarget'), wrongs = [];
+    for (var i = 0; i < 16 && wrongs.length < 3; i++) if (tgt3.indexOf(i) < 0) wrongs.push(i);
+    for (var k = 0; k < 3; k++) {
+      clickEl(q('#ptGrid .pt-tile[data-i="' + wrongs[k] + '"]')); await sleep(440);
+      if (k === 0) ck('pattern wrong tile -> lives 2', ev('ptLives') === 2, String(ev('ptLives')));
+    }
+    await until(function () { return q('#gameResult .res-card'); }, 3000);
+    ck('pattern 3 wrong -> result card', ev('ptLives') === 0, String(ev('ptLives')));
+    await resultFlow('pattern', "ptStage===1 && ptLives===3 && ptHits===0 && document.querySelectorAll('#ptGrid .pt-tile').length===9", 'pattern', 4500);
+  }
+
+  var TESTS = { memory: tMemory, touch: tTouch, digits: tDigits, diff: tDiff, stroop: tStroop, seq: tSeq, words: tWords, calc: tCalc, speed: tSpeed, trail: tTrail, nback: tNBack, pattern: tPattern };
+  var IDS = ['memory', 'touch', 'digits', 'diff', 'stroop', 'seq', 'words', 'calc', 'speed', 'trail', 'nback', 'pattern'];
+
+  // ============================== SMOKE (all games quick pass) ==============================
+  async function runSmoke() {
+    await openHub();
+    for (var i = 0; i < IDS.length; i++) {
+      var id = IDS[i];
+      var card = q('#hubGrid .hub-card[data-game="' + id + '"]');
+      clickEl(card); await sleep(900);
+      var lbl = q('#gameLabelText');
+      ck(id + ' label', !!(lbl && lbl.textContent.trim().length > 0), lbl ? lbl.textContent.trim() : '');
+      var altHtml = (q('#gameAlt') || {}).innerHTML || '';
+      var started = altHtml.length > 40 || qa('#memoryGrid .mcard').length > 0;
+      ck(id + ' started (board rendered)', started, id === 'memory' ? ('cards ' + qa('#memoryGrid .mcard').length) : String(altHtml.length));
+      ck(id + ' no NaN/undefined', badText('#gameScreen') === '', badText('#gameScreen'));
+      var li = liReport('#gameView');
+      ck(id + ' svg.li sane', li.zero === 0 && li.huge === 0, JSON.stringify({ vis: li.vis, zero: li.zero, huge: li.huge, minW: li.minW, maxW: li.maxW }));
+      var clip = clipReport();
+      ck(id + ' no clipped controls', clip === '', clip);
+      var gs = q('#gameScreen'), de = D.documentElement;
+      ck(id + ' no horizontal scroll', de.scrollWidth <= de.clientWidth + 1 && gs.scrollWidth <= gs.clientWidth + 1, 'gs ' + gs.scrollWidth + '/' + gs.clientWidth);
+      // back to hub
+      clickEl(q('#gameScreen .gs-back')); await sleep(250);
+      ck(id + ' back -> hub active', !!q('#gamesHub.active'));
+    }
+    layoutCheck('hub-end');
+    finish('smoke');
+  }
+  function clipReport() {
+    var gs = q('#gameScreen'); if (!gs) return 'no gs';
+    var gr = gs.getBoundingClientRect(), clip = [];
+    Array.prototype.forEach.call(gs.querySelectorAll('#gameAlt button, #gameResult button, .gs-bar button, #gameAlt .g-hud .g-chip, #gameAlt .alt-hint, #gameAlt .game-label'), function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && (r.right > gr.right + 1 || r.left < gr.left - 1)) clip.push(String(el.id || el.className).slice(0, 26) + ':' + Math.round(r.left) + '..' + Math.round(r.right) + '/' + Math.round(gr.right));
+    });
+    return clip.slice(0, 5).join(' | ');
+  }
+
+
+  // ============================== RAPID TAP GUARD PROBE ==============================
+  async function runRapid() {
+    await openHub();
+    // stroop
+    ev("openGame('stroop')");
+    await until(function () { return q('#gameAlt .stroop-word'); }, 6000);
+    {
+      var wd = q('#gameAlt .stroop-word'), col = W.getComputedStyle(wd).color, btns = qa('#gameAlt .swbtn'), ci = -1;
+      for (var i = 0; i < btns.length; i++) { var d = btns[i].querySelector('.color-dot'); if (d && W.getComputedStyle(d).backgroundColor === col) ci = i; }
+      clickEl(btns[ci]); clickEl(btns[ci]); await sleep(150);
+      ck('rapid stroop: double-fire correct -> stScore 1 only', ev('stScore') === 1 && ev('stStreak') === 1, ev('stScore') + '/' + ev('stStreak'));
+    }
+    // calc
+    ev("openGame('calc')");
+    await until(function () { return q('#gameAlt .calc-expr'); }, 3000);
+    {
+      var t = q('.calc-expr').textContent.trim(), m = t.match(/^(\d+)\s*([+\-−×÷])\s*(\d+)$/), x = +m[1], y = +m[3], op = m[2];
+      var a = op === '+' ? x + y : (op === '−' || op === '-') ? x - y : op === '×' ? x * y : x / y;
+      var b = qa('#gameAlt .calc-btn').filter(function (z) { return Number(z.dataset.v) === a; })[0];
+      clickEl(b); clickEl(b); await sleep(150);
+      ck('rapid calc: double-fire correct -> calcOk 1 only', ev('calcOk') === 1 && ev('calcStreak') === 1, ev('calcOk') + '/' + ev('calcStreak'));
+    }
+    // nback
+    ev("openGame('nback')");
+    await until(function () { return q('#nbYes') && ev('nbLock') === false; }, 7000);
+    {
+      var match = ev('nbCurMatch'); var btn = q(match ? '#nbYes' : '#nbNo'); clickEl(btn); clickEl(btn); await sleep(80);
+      ck('rapid nback: double-fire correct -> nbHits 1, nbTotal 1', ev('nbHits') === 1 && ev('nbTotal') === 1, ev('nbHits') + '/' + ev('nbTotal'));
+      await until(function () { return ev('nbLock') === false && ev('nbTrial') === 1; }, 3000, 20);
+      var match2 = ev('nbCurMatch'); var wbtn = q(match2 ? '#nbNo' : '#nbYes'); clickEl(wbtn); clickEl(wbtn); await sleep(80);
+      ck('rapid nback: double-fire wrong -> one life lost (lives 2, total 2)', ev('nbLives') === 2 && ev('nbTotal') === 2, ev('nbLives') + '/' + ev('nbTotal'));
+    }
+    // pattern
+    ev("openGame('pattern')");
+    await until(function () { return ev('ptInput') === true; }, 7000);
+    {
+      var tgt = jget('ptTarget'); var tile = q('#ptGrid .pt-tile[data-i="' + tgt[0] + '"]'); clickEl(tile); clickEl(tile); await sleep(80);
+      ck('rapid pattern: double-tap target tile -> hits 1', ev('ptHits') === 1 && ev('ptFound.length') === 1, ev('ptHits') + '/' + ev('ptFound.length'));
+      var non = -1; for (var i2 = 0; i2 < 9; i2++) if (tgt.indexOf(i2) < 0) { non = i2; break; }
+      var wt = q('#ptGrid .pt-tile[data-i="' + non + '"]'); clickEl(wt); clickEl(wt); await sleep(80);
+      ck('rapid pattern: double-tap wrong tile -> one life lost (lives 2)', ev('ptLives') === 2, String(ev('ptLives')));
+    }
+    // diff
+    ev("openGame('diff')");
+    await until(function () { return qa('#diffGrid .diffcell').length > 0; }, 3000);
+    {
+      var cells = qa('#diffGrid .diffcell'), html = cells.map(function (c) { return c.innerHTML; }), cnt = {}; html.forEach(function (h) { cnt[h] = (cnt[h] || 0) + 1; });
+      var odd = -1; for (var i3 = 0; i3 < html.length; i3++) if (cnt[html[i3]] === 1) { odd = i3; break; }
+      clickEl(cells[odd]); clickEl(cells[odd]); await sleep(120);
+      ck('rapid diff: double-tap odd -> stage 2, wrong 0', ev('diffStage') === 2 && ev('diffWrong') === 0, ev('diffStage') + '/' + ev('diffWrong'));
+      await until(function () { return ev('diffLock') === false && ev('diffWrongAt') === 0 && qa('#diffGrid .diffcell').length === 4; }, 2500);
+      await sleep(60);
+      var cells2 = qa('#diffGrid .diffcell'), html2 = cells2.map(function (c) { return c.innerHTML; }), cnt2 = {}; html2.forEach(function (h) { cnt2[h] = (cnt2[h] || 0) + 1; });
+      var o2 = -1; for (var i4 = 0; i4 < html2.length; i4++) if (cnt2[html2[i4]] === 1) { o2 = i4; break; }
+      var w1 = -1; for (var i5 = 0; i5 < 4; i5++) if (i5 !== o2) { w1 = i5; break; }
+      clickEl(cells2[w1]); clickEl(cells2[w1]); clickEl(cells2[w1]); await sleep(120);
+      ck('rapid diff: triple-tap wrong cell -> 1 life lost only', ev('diffLives') === 2 && ev('diffWrong') === 1, ev('diffLives') + '/' + ev('diffWrong'));
+    }
+    // seq
+    ev("openGame('seq')");
+    await until(function () { return q('#seqPads .pad') && ev('seqLock') === false; }, 9000);
+    {
+      var arr = jget('seqArr'), pads = qa('#seqPads .pad');
+      for (var i6 = 0; i6 < arr.length; i6++) { clickEl(pads[arr[i6]]); await sleep(70); if (i6 === arr.length - 1) clickEl(pads[arr[i6]]); }
+      await sleep(200);
+      ck('rapid seq: double-fire last pad -> seqArr length 4 (single clear)', ev('seqArr.length') === 4, String(ev('seqArr.length')));
+      ck('rapid seq: banner count single', qa('.stage-banner').length <= 1, String(qa('.stage-banner').length));
+    }
+    // trail
+    ev("openGame('trail')");
+    await until(function () { return q('#trailGrid .trcell'); }, 3000);
+    {
+      var ord = jget('trOrder.map(function(o){return o.key;})');
+      for (var k = 0; k < ord.length; k++) { var c2 = qa('#trailGrid .trcell').filter(function (x) { return x.dataset.k === ord[k]; })[0]; clickEl(c2); await sleep(30); if (k === ord.length - 1) clickEl(c2); }
+      await sleep(950);
+      ck('rapid trail: double-fire last cell -> trStage 2 once, 16 cells', ev('trStage') === 2 && qa('#trailGrid .trcell').length === 16, ev('trStage') + '/' + qa('#trailGrid .trcell').length);
+    }
+    // speed
+    ev("openGame('speed')");
+    await until(function () { var a = q('#spAnswer'); var b = qa('#spAnswer .sp-shape-btn'); return a && !a.hidden && b.length === 3 && ev('spShape') === -1; }, 7000);
+    {
+      var tg = jget('({t:spTarget,p:spPos})');
+      var sb = q('#spAnswer .sp-shape-btn[data-s="' + tg.t + '"]'); clickEl(sb); clickEl(sb); await sleep(80);
+      await until(function () { return qa('#spRing .sp-slot:not([disabled])').length === 8; }, 800);
+      var slot = qa('#spRing .sp-slot').filter(function (x) { return Number(x.dataset.p) === tg.p; })[0]; clickEl(slot); clickEl(slot); await sleep(160);
+      ck('rapid speed: double-fire shape+slot -> spCorrect 1, spStage 2', ev('spCorrect') === 1 && ev('spStage') === 2, ev('spCorrect') + '/' + ev('spStage'));
+    }
+    // memory
+    ev("openGame('memory')");
+    await sleep(350);
+    {
+      var st = jget('gameCards.map(function(c){return {id:c.id,m:c.matched};})'), i0 = -1, i1 = -1;
+      for (var k2 = 0; k2 < st.length; k2++) if (!st[k2].m) { if (i0 < 0) i0 = k2; else if (st[k2].id === st[i0].id) { i1 = k2; break; } }
+      var els = qa('#memoryGrid .mcard'); clickEl(els[i0]); clickEl(els[i0]); clickEl(els[i0]); clickEl(els[i1]); clickEl(els[i1]); await sleep(160);
+      ck('rapid memory: triple-tap first card counts once -> matchedCount 1, moves 1', ev('matchedCount') === 1 && ev('moveCount') === 1, ev('matchedCount') + '/' + ev('moveCount'));
+    }
+    // words: single pick then double-fire Check
+    ev("openGame('words')");
+    await until(function () { return q('.word-show span'); }, 6000);
+    var seen = qa('.word-show span').map(function (s) { return s.textContent.trim(); });
+    await until(function () { return q('#wGrid .wcell'); }, 9000);
+    {
+      var cc = qa('#wGrid .wcell'); seen.forEach(function (w) { var c3 = cc.filter(function (x) { return x.textContent.trim() === w; })[0]; clickEl(c3); });
+      await sleep(60);
+      clickEl(q('#wOk')); clickEl(q('#wOk')); await sleep(220);
+      ck('rapid words: double-fire Check -> single clear card, no result card', !!q('#gameAlt .stage-clear') && !q('#gameResult .res-card'), q('#gameAlt .stage-clear') ? 'clear-card' : 'none');
+    }
+    // touch: native double click on "1" (disabled after first click)
+    ev("openGame('touch')");
+    await until(function () { return q('#schGrid .numcell'); }, 3000);
+    {
+      var b1 = qa('#schGrid .numcell').filter(function (x) { return x.textContent === '1'; })[0];
+      try { b1.click(); b1.click(); } catch (e) {}
+      await sleep(80);
+      ck('rapid touch: native double click on "1" counts once -> schNext 2', ev('schNext') === 2, String(ev('schNext')));
+    }
+    finish('rapid');
+  }
+
+  // ============================== POSE (screenshots) ==============================
+  async function freezeAndFinish(tag) {
+    try { ev('clearGameTimers()'); } catch (e) {}
+    try { D.querySelectorAll('.stage-banner, .cf, .float-chip, .spark, .shock-ring, .ripple-ring').forEach(function (x) { x.remove(); }); } catch (e) {}
+    await sleep(60);
+    S.tag = tag; S.done = true; S.ready = true;
+    try { document.title = 'POSED ' + tag; } catch (e) {}
+    log('POSED ' + tag);
+  }
+  async function poseGame() {
+    await openHub();
+    await openGame(gameId);
+    var P = { memory: pMemory, touch: pTouch, digits: pDigits, diff: pDiff, stroop: pStroop, seq: pSeq, words: pWords, calc: pCalc, speed: pSpeed, trail: pTrail, nback: pNBack, pattern: pPattern };
+    await P[gameId]();
+    await freezeAndFinish('pose-' + gameId + '-' + theme);
+  }
+  async function pMemory() {
+    await sleep(300);
+    for (var pass = 0; pass < 2; pass++) {
+      var st = jget('gameCards.map(function(c){return {id:c.id,m:c.matched};})');
+      var i0 = -1, i1 = -1;
+      for (var k = 0; k < st.length; k++) { if (!st[k].m) { if (i0 < 0) i0 = k; else if (st[k].id === st[i0].id) { i1 = k; break; } } }
+      clickEl(qa('#memoryGrid .mcard')[i0]); await sleep(80); clickEl(qa('#memoryGrid .mcard')[i1]); await sleep(260);
+    }
+    var st2 = jget('gameCards.map(function(c){return {id:c.id,m:c.matched};})');
+    var j0 = st2.findIndex(function (c) { return !c.m; });
+    clickEl(qa('#memoryGrid .mcard')[j0]); await sleep(420);
+  }
+  async function pTouch() {
+    await until(function () { return q('#schGrid .numcell'); }, 3000);
+    for (var v = 1; v <= 5; v++) { var b = qa('#schGrid .numcell').filter(function (x) { return x.textContent === String(v); })[0]; clickEl(b); await sleep(140); }
+    await sleep(300);
+  }
+  async function pDigits() {
+    await until(function () { return q('#digitsBig'); }, 5000);
+    await sleep(900);
+  }
+  async function pDiff() {
+    await until(function () { return q('#diffGrid .diffcell'); }, 3000);
+    for (var pass = 0; pass < 5; pass++) {
+      var cells = qa('#diffGrid .diffcell'), html = cells.map(function (c) { return c.innerHTML; }), cnt = {};
+      html.forEach(function (h) { cnt[h] = (cnt[h] || 0) + 1; });
+      var odd = -1; for (var i = 0; i < html.length; i++) if (cnt[html[i]] === 1) { odd = i; break; }
+      clickEl(cells[odd]);
+      await until(function () { return ev('diffLock') === false && ev('diffWrongAt') === 0 && qa('#diffGrid .diffcell').length === 9; }, 2500);
+      await sleep(260);
+    }
+  }
+  async function pStroop() {
+    await until(function () { return q('.stroop-word'); }, 5500);
+    await sleep(250);
+    var tb = q('#stTimerBar'); if (tb) { tb.style.transition = 'none'; tb.style.width = '68%'; }
+  }
+  async function pSeq() {
+    await until(function () { return q('#seqPads .pad'); }, 5500);
+    await until(function () { return qa('#seqPads .pad.lit').length > 0; }, 3000, 10);
+  }
+  async function pWords() {
+    await until(function () { return q('.word-show span'); }, 5500);
+    await sleep(1200);
+  }
+  async function pCalc() {
+    await until(function () { return q('.calc-expr'); }, 3000);
+    await sleep(250);
+    var tb = q('#calcTimerBar'); if (tb) { tb.style.transition = 'none'; tb.style.width = '62%'; }
+  }
+  async function pSpeed() {
+    await until(function () { return q('#spRing'); }, 5500);
+    await sleep(120);
+  }
+  async function pTrail() {
+    await until(function () { return q('#trailGrid .trcell'); }, 3000);
+    var ord = jget('trOrder.map(function(o){return o.key;})');
+    for (var k = 0; k < 5; k++) { var c = qa('#trailGrid .trcell').filter(function (x) { return x.dataset.k === ord[k]; })[0]; clickEl(c); await sleep(90); }
+    await sleep(500);
+  }
+  async function pNBack() {
+    await until(function () { return q('#nbGrid') && qa('#nbGrid .nb-tile.on').length === 1; }, 6000, 15);
+    await sleep(200);
+    var bar = q('#nbTimerBar'); if (bar) { bar.style.transition = 'none'; bar.style.width = '55%'; }
+  }
+  async function pPattern() {
+    await until(function () { return qa('#ptGrid .pt-tile.lit').length > 0; }, 6000, 15);
+    await sleep(120);
+  }
+
+  async function runPoseResult() {
+    // plays the game quickly via the smoke test's helpers is too much; instead show result by calling showResult directly with plausible values
+    await openHub(); await openGame(gameId);
+    await sleep(1200);
+    ev("showResult({title:'모든 짝을 맞췄어요!', stats:[['12수','이동'],['0:42','시간'],['12수 · 0:42','최고 기록']], record:true, bench:benchZFor('memory',{moves:12,sec:42}), challenge:{s:12,t:42,d:'normal'}})");
+    await sleep(1200);
+    localResultReady = true;
+    try { ev('clearGameTimers()'); } catch (e) {}
+    S.tag = 'result-' + gameId; S.done = true; S.ready = true; document.title = 'POSED result-' + gameId;
+    log('POSED result-' + gameId);
+  }
+  var localResultReady = false;
+
+  // ============================== MAIN / CONTROL ==============================
+  async function runMain() {
+    try {
+      W = await loadApp(); D = W.document;
+      S.ready = true;
+      info('env', { lang: ev('lang'), theme: ev('typeof effectiveTheme==="function" ? effectiveTheme() : "n/a"'), w: W.innerWidth, h: W.innerHeight });
+      ck('app booted (no intro gate)', !D.querySelector('.intro'));
+      if (mode === 'posehub') { await openHub(); await sleep(200); await freezeAndFinish('hub-' + theme); return; }
+      if (mode === 'pose') { await poseGame(); return; }
+      if (mode === 'poseresult') { await runPoseResult(); return; }
+      if (mode === 'smoke') { await runSmoke(); return; }
+      if (mode === 'rapid') { await runRapid(); return; }
+      var list = (mode === 'testall') ? IDS : [gameId];
+      for (var i = 0; i < list.length; i++) {
+        var id = list[i];
+        if (i === 0) await openHub(); else { clickEl(q('#gameScreen .gs-back')); await sleep(300); ck('back to hub before ' + id, !!q('#gamesHub.active')); }
+        await openGame(id);
+        await TESTS[id]();
+        if (i < list.length - 1) { try { ev('closeGames()'); } catch (e) {} await sleep(250); clickEl(q('.tab[data-tab="games"]')); await sleep(400); }
+      }
+      finish(mode + ':' + list.join(','));
+    } catch (e) {
+      log('HARNESS_ERROR ' + (e && e.stack ? e.stack : e));
+      S.errs.push('harness:' + (e && e.message));
+      try { finish(mode + ':' + gameId); } catch (e2) {}
+    }
+  }
+  window.__ctrl = function (opts) {
+    opts = opts || {};
+    if (opts.mode) mode = opts.mode;
+    if (opts.game !== undefined) gameId = opts.game;
+    if (opts.lang) lang = opts.lang;
+    if (opts.theme) theme = opts.theme;
+    if (opts.w) w0 = opts.w | 0;
+    if (opts.h) h0 = opts.h | 0;
+    document.body.classList.toggle('clean', opts.clean !== false);
+    f.style.width = w0 + 'px'; f.style.height = h0 + 'px';
+    S = window.__sim = { mode: mode, game: gameId, lang: lang, theme: theme, w: w0, h: h0, ready: false, done: false, tag: '', pass: 0, fail: 0, lines: [], errs: [], warns: [], info: {} };
+    out.textContent = 'running…';
+    runMain();
+    return 'started:' + mode + ':' + gameId + ':' + lang + ':' + theme + ':' + w0 + 'x' + h0;
+  };
+  window.__status = function (brief) {
+    var s = window.__sim;
+    if (!s) return null;
+    if (brief) return { done: s.done, pass: s.pass, fail: s.fail, errs: s.errs.length, warns: s.warns.length, tag: s.tag };
+    return { done: s.done, pass: s.pass, fail: s.fail, errs: s.errs, warns: s.warns, tag: s.tag, lines: s.lines, info: s.info };
+  };
+  if (qs.has('mode') && qs.get('mode') !== 'idle') { window.__ctrl({ mode: qs.get('mode'), game: gameId, lang: lang, theme: theme, w: w0, h: h0 }); }
+})();
+</script>
+</body>
+</html>
