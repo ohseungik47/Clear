@@ -9250,6 +9250,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .gscreen details.g-note > summary { min-height: 44px; }
   .gscreen details.g-note[open] { padding-bottom: 10px; }
   .gscreen .digit-stage .digits.big { font-size: clamp(30px, 10vw, 50px); }
+  /* v200b · 가이드 통계 타일 숫자(라이트) #B45309 4.43 · #15803D 4.42 on #EDF1F7 → 5.9:1 이상으로 (다크는 :root[data-theme=dark] 규칙이 유지) */
+  :root { --p-greens: #116A33; --p-plants: #92400E; --p-senses: #92400E; }
+  .cg-go { min-height: 44px; display: flex; align-items: center; justify-content: center; }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
