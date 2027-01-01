@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="only light">
 <title>피칸 소개 — 근거 기반 뇌 건강 습관 가이드</title>
 <meta name="description" content="피칸은 운동·식단·사회활동·인지활동·건강 다섯 가지 뇌 건강 습관을 하루 5분으로 기록하는 무료 트래커예요. WHO 2020, FINGER, Lancet Commission 2024, MIND 식단, NIH ACTIVE 연구를 바탕으로 한 근거 안내와 이용 시 꼭 알아둘 점을 정리했어요.">
 <meta name="keywords" content="피칸, Pecan, 뇌 건강, 뇌 건강 습관, FINGER, Lancet Commission 2024, MIND 식단, WHO 2020, ACTIVE, 두뇌 게임, 습관 트래커">
@@ -26,38 +26,80 @@
 <meta name="twitter:description" content="WHO 2020 · FINGER · Lancet Commission 2024 · MIND · NIH ACTIVE — 피칸의 근거 안내와 꼭 알아둘 점.">
 <meta name="twitter:image" content="https://ohseungik47.github.io/Pecan/assets/og-clear.png?v=187">
 <meta name="twitter:image:alt" content="피칸 — 하루 5분 뇌 건강 습관">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#3B2314">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17100C">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#EDF1F7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#090C15">
+<script>
+  /* v201: 앱(mindgarden_theme)과 같은 화면 모드를 문서에도 첫 페인트 전에 적용해요 — 저장값 light/dark/auto · auto는 기기 설정을 따르고, only light / only dark로 강제 다크 변환을 막아요 */
+  (function(){try{
+    var t=localStorage.getItem('mindgarden_theme')||'auto';
+    if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);
+    var dk=(t==='dark')||(t!=='light'&&!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches));
+    var cv=dk?'only dark':'only light';
+    try{document.documentElement.style.colorScheme=cv;}catch(e0){}
+    var cm=document.querySelector('meta[name="color-scheme"]');if(cm)cm.setAttribute('content',cv);
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute('content',dk?'#090C15':'#EDF1F7');});
+  }catch(e){}})();
+</script>
 <link rel="icon" type="image/png" sizes="32x32" href="./icon-32.png">
 <style>
+  /* v201: 피칸 v201(Ice Slate #EDF1F7 · Royal Blue #2563EB · Midnight Navy #090C15) 팔레트로 about.html 전면 정리 — 앱과 같은 토큰·1px 헤어라인·p 모노그램 링·only light / only dark */
   :root {
-    --bg: #FBF7F2;
-    --surface: #FFFDF9;
-    --surface-2: #F4ECE1;
-    --ink: #2A1D14;
-    --muted: #6A5747;
-    --line: #E9DFD2;
-    --pine: #3B2314;
-    --pine-deep: #2A170C;
-    --mint: #7A4A10;
-    --mint-bright: #E8A849;
-    --mint-soft: #FBF0DD;
-    --gold: #7A4A10;
+    color-scheme: only light;
+      --bg: #EDF1F7;
+      --surface: #FFFFFF;
+      --surface-2: #E4EAF4;
+      --ink: #11161F;
+      --muted: #3D4655;
+      --line: #D5DEEC;
+      --line-strong: #C2CEE2;
+      --accent: #2563EB;
+      --accent-deep: #1D4ED8;
+      --accent-ink: #FFFFFF;
+      --accent-text: #1D4ED8;
+      --chip-bg: #E4EAF4;
+      --chip-ink: #1D4ED8;
+      --ring: #C2CEE2;
+      --shadow: 0 1px 2px rgba(17, 24, 39, .05), 0 16px 30px -24px rgba(17, 24, 39, .30);
+      --focus: #2563EB;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: only dark;
+      --bg: #090C15;
+      --surface: #161C30;
+      --surface-2: #222B47;
+      --ink: #F8FAFF;
+      --muted: #C3CCE0;
+      --line: rgba(180, 200, 255, .16);
+      --line-strong: rgba(180, 200, 255, .30);
+      --accent: #2563EB;
+      --accent-deep: #1D4ED8;
+      --accent-ink: #FFFFFF;
+      --accent-text: #93C5FD;
+      --chip-bg: #222B47;
+      --chip-ink: #93C5FD;
+      --ring: rgba(255, 255, 255, .20);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 16px 30px -22px rgba(0, 0, 0, .75);
+      --focus: #93C5FD;
   }
   @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #17100C;
-      --surface: #231710;
-      --surface-2: #2E1F16;
-      --ink: #F5EBDD;
-      --muted: #C9B6A2;
-      --line: #3B291E;
-      --pine: #3B2314;
-      --pine-deep: #2A170C;
-      --mint: #E8A849;
-      --mint-bright: #F2C77E;
-      --mint-soft: #2E1F16;
-      --gold: #E8A849;
+    :root:not([data-theme="light"]) {
+      color-scheme: only dark;
+        --bg: #090C15;
+        --surface: #161C30;
+        --surface-2: #222B47;
+        --ink: #F8FAFF;
+        --muted: #C3CCE0;
+        --line: rgba(180, 200, 255, .16);
+        --line-strong: rgba(180, 200, 255, .30);
+        --accent: #2563EB;
+        --accent-deep: #1D4ED8;
+        --accent-ink: #FFFFFF;
+        --accent-text: #93C5FD;
+        --chip-bg: #222B47;
+        --chip-ink: #93C5FD;
+        --ring: rgba(255, 255, 255, .20);
+        --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 16px 30px -22px rgba(0, 0, 0, .75);
+        --focus: #93C5FD;
     }
   }
   * { box-sizing: border-box; }
@@ -69,122 +111,139 @@
     background: var(--bg);
     color: var(--ink);
     font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', sans-serif;
-    line-height: 1.75;
+    line-height: 1.72;
     font-size: 17px;
     letter-spacing: -0.01em;
     -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 820px; margin: 0 auto; padding: 28px 18px 56px; }
+  /* v201: 한국어는 어절 단위 줄바꿈(keep-all) */
+  :lang(ko) { word-break: keep-all; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 22px 18px 56px; }
 
-  /* ── 언어 선택기 (privacy.html 패턴 · 터치 44px) ── */
-  .lang-sw { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; max-width: 560px; }
+  /* ── 언어 선택기 (세그먼트 타일 · 터치 44px) ── */
+  .lang-sw { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; max-width: 620px; }
   .lang-sw button {
     min-height: 44px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
-    border-radius: 14px; padding: 8px 10px; font: inherit; font-size: 13.5px; font-weight: 600;
+    border-radius: 12px; padding: 8px 10px; font: inherit; font-size: 13.5px; font-weight: 600;
     cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
   }
-  .lang-sw button[aria-pressed="true"] { background: var(--pine); color: #FFF9F0; border-color: var(--pine); font-weight: 800; }
-  @media (min-width: 600px) { .lang-sw { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 620px; } }
+  .lang-sw button:hover { border-color: var(--line-strong); }
+  .lang-sw button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 800; }
+  @media (min-width: 600px) { .lang-sw { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 660px; } }
   .lang-block[hidden], section[hidden] { display: none; }
-  a:focus-visible, button:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-  /* ── Hero ── */
+  /* ── Hero: 흰 표면 카드 + 로열 블루 CTA + p 모노그램 링 ── */
   .hero {
     position: relative;
     overflow: hidden;
-    border-radius: 28px;
-    padding: 34px 28px 30px;
-    color: #FFF9F0;
-    background: var(--pine);
-    box-shadow: none;
+    border-radius: 26px;
+    padding: 30px 24px 28px;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
   }
-  /* v163: 평평한 솔리드 히어로 — 도트 패턴·유색 그림자 제거 */
-  .hero::after { display: none; }
-  .brand { display: inline-flex; align-items: center; gap: 10px; color: #FFF9F0; text-decoration: none; font-weight: 800; font-size: 19px; }
-  .brand img { width: 44px; height: 44px; border-radius: 13px; box-shadow: none; }
+  .brand { display: inline-flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; font-weight: 800; font-size: 19px; letter-spacing: -.01em; }
+  .brand img { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--ring); background: transparent; box-shadow: none; }
   .kicker {
-    display: inline-block; margin: 20px 0 0; padding: 5px 13px; border-radius: 999px;
-    background: rgba(232,168,73, .16); border: 1px solid rgba(232,168,73, .42);
-    color: #F5E1C2; font-size: 13.5px; font-weight: 700; letter-spacing: .01em;
+    display: inline-block; margin: 20px 0 0; padding: 6px 14px; border-radius: 999px;
+    background: var(--chip-bg); border: 1px solid var(--line);
+    color: var(--chip-ink); font-size: 13.5px; font-weight: 700; letter-spacing: .01em;
   }
-  .hero h1 { position: relative; z-index: 1; margin: 12px 0 8px; font-size: clamp(28px, 5.2vw, 40px); line-height: 1.24; letter-spacing: -.03em; font-weight: 800; }
-  .hero p.lead { position: relative; z-index: 1; margin: 0; max-width: 62ch; color: #E0CBB4; font-size: 16.5px; line-height: 1.7; }
-  .cta { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero h1 { margin: 14px 0 10px; font-size: clamp(30px, 5.6vw, 46px); line-height: 1.18; letter-spacing: -.035em; font-weight: 800; }
+  .hero p.lead { margin: 0; max-width: 62ch; color: var(--muted); font-size: 17px; line-height: 1.7; }
+  .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
   .btn {
-    display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 22px;
-    border-radius: 999px; text-decoration: none; font-weight: 700; font-size: 15.5px;
-    background: rgba(255, 255, 255, .10); color: #FFF9F0; border: 1.5px solid rgba(255, 255, 255, .34);
+    display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 12px 24px;
+    border-radius: 14px; text-decoration: none; font-weight: 700; font-size: 15.5px;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong);
+    transition: background-color .15s ease, border-color .15s ease;
   }
-  .btn.primary { background: #E8A849; border-color: transparent; color: #2A170C; box-shadow: none; }
-  .btn:active { transform: scale(.98); }
+  .btn:hover { background: var(--surface-2); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.primary:hover { background: var(--accent-deep); border-color: var(--accent-deep); }
+  .btn:active { transform: scale(.985); }
 
   /* ── Sections ── */
-  main { display: flex; flex-direction: column; gap: 22px; margin-top: 24px; }
+  main { display: flex; flex-direction: column; gap: 18px; margin-top: 18px; }
   section.card {
     background: var(--surface);
     border: 1px solid var(--line);
     border-radius: 22px;
     padding: 24px 22px;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, .03), 0 16px 34px -26px rgba(42, 23, 12, .35);
+    box-shadow: var(--shadow);
   }
   section.card h2 { margin: 0 0 10px; font-size: 22px; line-height: 1.35; letter-spacing: -.025em; font-weight: 800; color: var(--ink); }
+  section.card h2::before { content: ""; display: inline-block; width: 4px; height: .92em; margin-right: 10px; border-radius: 2px; background: var(--accent); vertical-align: -.08em; }
   section.card > p { margin: 0 0 12px; color: var(--muted); font-size: 16px; }
   section.card > p:last-child { margin-bottom: 0; }
   .pillars { list-style: none; margin: 14px 0 4px; padding: 0; display: grid; grid-template-columns: 1fr; gap: 10px; }
   @media (min-width: 640px) { .pillars { grid-template-columns: 1fr 1fr; } .pillars li:last-child { grid-column: 1 / -1; } }
   .pillars li {
-    display: flex; gap: 12px; align-items: flex-start;
-    padding: 14px 14px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line);
+    display: flex; gap: 12px; align-items: flex-start; min-width: 0;
+    padding: 14px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line);
   }
-  .pillars .ic { flex: none; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: color-mix(in srgb, var(--mint) 20%, var(--surface)); font-size: 21px; line-height: 1; }
-  .pillars .ic { color: var(--mint); }
+  .pillars li > div { min-width: 0; }
+  .pillars .ic { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); color: var(--accent-text); font-size: 21px; line-height: 1; }
   .pillars .ic svg { width: 21px; height: 21px; display: block; }
-  .pillars b { display: block; font-size: 16px; margin-bottom: 2px; }
-  .pillars small { display: block; color: var(--muted); font-size: 14px; line-height: 1.55; }
+  .pillars b { display: block; font-size: 16px; margin-bottom: 2px; color: var(--ink); overflow-wrap: anywhere; }
+  .pillars small { display: block; color: var(--muted); font-size: 14px; line-height: 1.58; overflow-wrap: anywhere; }
 
   .ev { padding: 16px 0 14px; border-top: 1px solid var(--line); }
   .ev:first-of-type { border-top: 0; padding-top: 6px; }
-  .ev h3 { margin: 0 0 6px; font-size: 17.5px; line-height: 1.4; letter-spacing: -.02em; font-weight: 800; color: var(--pine); }
-  @media (prefers-color-scheme: dark) { .ev h3 { color: var(--mint-bright); } }
+  .ev h3 { margin: 0 0 6px; font-size: 17.5px; line-height: 1.4; letter-spacing: -.02em; font-weight: 800; color: var(--ink); }
   .ev p { margin: 0 0 8px; font-size: 15.8px; color: var(--ink); }
   .ev .ref { font-size: 13.8px; color: var(--muted); line-height: 1.55; margin: 0; }
-  .ev .ref a { color: var(--pine); text-decoration-color: color-mix(in srgb, var(--mint) 65%, transparent); text-underline-offset: 3px; word-break: break-word; }
-  @media (prefers-color-scheme: dark) { .ev .ref a { color: var(--mint-bright); } }
+  .ev .ref a { color: var(--accent-text); text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent); text-underline-offset: 3px; word-break: break-word; }
 
-  .notice { background: color-mix(in srgb, var(--mint) 7%, var(--surface)); border-color: color-mix(in srgb, var(--mint) 32%, var(--line)); }
-  .notice h2 { color: var(--pine); }
-  @media (prefers-color-scheme: dark) { .notice h2 { color: var(--mint-bright); } }
+  .notice { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 26%, var(--line)); }
+  .notice h2 { color: var(--ink); }
   .notice ul { margin: 8px 0 0; padding-left: 20px; color: var(--muted); font-size: 15.5px; }
   .notice li { margin: 5px 0; }
   .notice strong { color: var(--ink); }
 
-  section.card p a { color: var(--pine); text-underline-offset: 3px; }
-  @media (prefers-color-scheme: dark) { section.card p a { color: var(--mint-bright); } }
+  section.card p a { color: var(--accent-text); text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 
   footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: 14px; }
-  footer .links { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 10px; }
+  footer .links { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 12px; }
   footer a {
-    display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border-radius: 999px;
-    border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 700; font-size: 14px;
+    display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; border-radius: 14px;
+    border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 700; font-size: 14px;
+    transition: background-color .15s ease, border-color .15s ease;
   }
-  footer a.primary { background: var(--pine); border-color: var(--pine); color: #FFF9F0; }
+  footer a:hover { background: var(--surface-2); }
+  footer a.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  footer a.primary:hover { background: var(--accent-deep); border-color: var(--accent-deep); }
   footer small { display: block; opacity: 1; }
   /* v113: 인쇄(print) — 다크 모드 설정과 관계없이 흰 종이에 검은 글씨로 읽히게 해요. */
   @media print {
     html, body { background: #FFFFFF !important; color: #000000 !important; }
-    body * { color: #000000 !important; background: transparent !important; box-shadow: none !important; text-shadow: none !important; }
+    body * { color: #000000 !important; background: transparent !important; box-shadow: none !important; text-shadow: none !important; border-color: #999999 !important; }
     .wrap { max-width: none; padding: 0; }
     .lang-sw, .cta { display: none !important; }
     .hero, section.card, .notice { border: 1px solid #999999 !important; break-inside: avoid; }
-    .hero::after { display: none !important; }
+    .hero h2::before, section.card h2::before { display: none !important; }
     a { text-decoration: underline !important; }
     footer a { border: 0 !important; padding: 0 !important; min-height: 0 !important; }
   }
 
-  /* v163: 320px 좁은 화면에서도 긴 낱말(Verarbeitungsgeschwindigkeit 등)이 카드 밖으로 넘치지 않게 */
-  .pillars li { min-width: 0; }
-  .pillars li > div { min-width: 0; }
-  .pillars b, .pillars small { overflow-wrap: anywhere; }
+  /* v201: 태블릿·데스크톱 여백 확장 · 좁은 화면 압축 */
+  @media (min-width: 768px) {
+    .wrap { padding: 34px 28px 64px; }
+    .hero { padding: 40px 40px 36px; }
+    section.card { padding: 30px 32px; }
+    main { gap: 22px; margin-top: 22px; }
+    .pillars { gap: 12px; }
+  }
+  @media (max-width: 380px) {
+    .wrap { padding: 16px 14px 48px; }
+    .hero { padding: 24px 18px 22px; border-radius: 22px; }
+    section.card { padding: 20px 16px; border-radius: 18px; }
+    section.card h2 { font-size: 20px; }
+    .cta .btn { flex: 1 1 auto; }
+  }
 </style>
 </head>
 <body>
@@ -219,7 +278,7 @@
       <h2 id="en-what">How Pecan helps</h2>
       <p>So you can care for all five areas evenly, each area is divided into four small habits (pillars). Checking even one today slowly fills in the week’s balance.</p>
       <ul class="pillars"><li><span class="ic" aria-hidden="true"><svg class="li li-footprints" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/> <path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/> <path d="M16 17h4"/> <path d="M4 13h4"/></svg></span><div><b>Exercise</b><small>Aerobic, strength, balance and flexibility, and dual-task. Moves you can do at home, from walking to sit-to-stand.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-salad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 21h10"/> <path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/> <path d="M11.38 12a2.4 2.4 0 0 1-.4-4.77 2.4 2.4 0 0 1 3.2-2.77 2.4 2.4 0 0 1 3.47-.63 2.4 2.4 0 0 1 3.37 3.37 2.4 2.4 0 0 1-1.1 3.7 2.51 2.51 0 0 1 .03 1.1"/> <path d="m13 12 4-4"/> <path d="M10.9 7.25A3.99 3.99 0 0 0 4 10c0 .73.2 1.41.54 2"/></svg></span><div><b>Diet</b><small>Based on the MIND diet: 16 tiles that encourage vegetables, berries, whole grains, nuts, fish, and olive oil, and reduce fried food, sweet drinks, and processed meat.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/> <circle cx="9" cy="7" r="4"/> <path d="M22 21v-2a4 4 0 0 0-3-3.87"/> <path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><div><b>Social</b><small>Calls with family and friends, gatherings and clubs, doing things together and giving back, and emotional connection — even one check-in call is valuable social activity.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/> <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/> <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/> <path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/> <path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/> <path d="M3.477 10.896a4 4 0 0 1 .585-.396"/> <path d="M19.938 10.5a4 4 0 0 1 .585.396"/> <path d="M6 18a4 4 0 0 1-1.967-.516"/> <path d="M19.967 17.484A4 4 0 0 1 18 18"/></svg></span><div><b>Cognitive</b><small>Reading, writing, and puzzles; new learning and languages; music, art, and handwork; and 10 brain games that wake up memory, attention, and processing speed.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-stethoscope" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 2v2"/> <path d="M5 2v2"/> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/> <path d="M8 15a6 6 0 0 0 12 0v-3"/> <circle cx="20" cy="10" r="2"/></svg></span><div><b>Health</b><small>Sleep and recovery, blood pressure, blood sugar and vessels, senses and head protection, mood, and regular check-ups. Includes 1-minute breathing, a sleep diary, and check-up reminders.</small></div></li></ul>
-      <p style="margin-top:14px">You can add a daily reminder to your phone’s calendar with a <strong>daily calendar reminder (.ics file)</strong>. Changes to <strong>your custom goals</strong> (weekly exercise minutes, social days, daily targets) immediately update your home progress and each tab’s progress. No sign-up is needed, and records are stored <strong>only on this device</strong>.</p>
+      <p style="margin-top:14px">In <strong>Settings</strong> you can change the display mode (auto, light, dark), text size, easy view, and sound effects, and save or restore a <strong>backup file</strong> to keep your records yourself or move them to another device. No sign-up is needed, and records are stored <strong>only on this device</strong>.</p>
     </section>
 
     <section class="card" id="en-evidence" aria-labelledby="en-ev">
@@ -235,7 +294,7 @@
 
     <section class="card" aria-labelledby="en-privacy">
       <h2 id="en-privacy">Privacy and record storage</h2>
-      <p>Pecan has no sign-up and collects no personal information such as your name, contact details, or location. Exercise, diet, social, cognitive, and health records and individual brain health check answers are stored only on your device (browser or app storage), and the developer cannot see your records. The <code>.ics</code> calendar reminder file is also created right on your device and added only to your calendar app.</p><p>To improve Pecan and its usage benchmarks, the app may send only <strong>anonymous usage counts</strong> to Supabase — one visit per browser session (language and device type), tabs opened, games finished with numeric scores, your brain health score (0–100) and grade, and counts of calendar downloads and friend challenge links. No names, notes, record contents, individual answers, or cookies are sent, and your IP address is not included in the anonymous usage counts or stored in the statistics database. You can turn this off anytime in Settings → Anonymous usage stats, and it is also off when your browser sends Do Not Track. If you submit a score to the global leaderboard or use a friend challenge, the nickname, game, mode, score, language, and time you enter are shown publicly.</p><p>You can back up your records yourself with the export and restore features. Screen fonts are loaded from Google Fonts, and anonymous usage counts and leaderboard data are stored on Supabase. When connecting to these external services, basic connection information such as your device’s IP address may be sent to Google and Supabase. See our <a href="./privacy.html">Privacy Policy</a> for details.</p><p>Pecan displays no advertising and does not use Google AdSense.</p>
+      <p>Pecan has no sign-up and collects no personal information such as your name, contact details, or location. Exercise, diet, social, cognitive, and health records and individual brain health check answers are stored only on your device (browser or app storage), and the developer cannot see your records.</p><p>To improve Pecan and its usage benchmarks, the app may send only <strong>anonymous usage counts</strong> to Supabase — one visit per browser session (language and device type), tabs opened, games finished with numeric scores, your brain health score (0–100) and grade, and friend challenge links you create. No names, notes, record contents, individual answers, or cookies are sent, and your IP address is not included in the anonymous usage counts or stored in the statistics database. It is off automatically when your browser sends a Do Not Track or Global Privacy Control signal. If you submit a score to the global leaderboard or use a friend challenge, the nickname, game, mode, score, language, and time you enter are shown publicly.</p><p>You can back up your records yourself by saving a backup file and restoring it from that file. Screen fonts are loaded from Google Fonts, and anonymous usage counts and leaderboard data are stored on Supabase. When connecting to these external services, basic connection information such as your device’s IP address may be sent to Google and Supabase. See our <a href="./privacy.html">Privacy Policy</a> for details.</p><p>Pecan displays no advertising and does not use Google AdSense.</p>
     </section>
   </main>
 
@@ -265,7 +324,7 @@
       <h2 id="zh-what">Pecan如何帮助您</h2>
       <p>为了兼顾五个方面，我们把每个方面分成4个小习惯（支柱）。今天哪怕只勾选一项，本周的平衡也会一点点补起来。</p>
       <ul class="pillars"><li><span class="ic" aria-hidden="true"><svg class="li li-footprints" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/> <path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/> <path d="M16 17h4"/> <path d="M4 13h4"/></svg></span><div><b>运动</b><small>有氧 · 力量 · 平衡与柔韧性 · 双重任务。从散步到坐站练习，都安排在家就能做的动作。</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-salad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 21h10"/> <path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/> <path d="M11.38 12a2.4 2.4 0 0 1-.4-4.77 2.4 2.4 0 0 1 3.2-2.77 2.4 2.4 0 0 1 3.47-.63 2.4 2.4 0 0 1 3.37 3.37 2.4 2.4 0 0 1-1.1 3.7 2.51 2.51 0 0 1 .03 1.1"/> <path d="m13 12 4-4"/> <path d="M10.9 7.25A3.99 3.99 0 0 0 4 10c0 .73.2 1.41.54 2"/></svg></span><div><b>饮食</b><small>以MIND饮食为基础的16个项目：鼓励多吃蔬菜、浆果、全谷物、坚果、鱼类和橄榄油，少吃油炸食品、甜饮料和加工肉。</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/> <circle cx="9" cy="7" r="4"/> <path d="M22 21v-2a4 4 0 0 0-3-3.87"/> <path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><div><b>社交活动</b><small>与家人朋友联系、聚会与社团、一起活动与分享、情感联结——一通问候电话也是宝贵的社交活动。</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/> <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/> <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/> <path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/> <path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/> <path d="M3.477 10.896a4 4 0 0 1 .585-.396"/> <path d="M19.938 10.5a4 4 0 0 1 .585.396"/> <path d="M6 18a4 4 0 0 1-1.967-.516"/> <path d="M19.967 17.484A4 4 0 0 1 18 18"/></svg></span><div><b>认知活动</b><small>阅读、写作、益智游戏，新的学习和语言，音乐、艺术、手工，以及唤醒记忆、注意力和处理速度的10种脑力游戏。</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-stethoscope" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 2v2"/> <path d="M5 2v2"/> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/> <path d="M8 15a6 6 0 0 0 12 0v-3"/> <circle cx="20" cy="10" r="2"/></svg></span><div><b>健康</b><small>睡眠与恢复、血压·血糖·血管、感官与头部保护、心情与定期体检。还有1分钟呼吸、睡眠日记和体检时间提醒。</small></div></li></ul>
-      <p style="margin-top:14px">此外，您还可以用<strong>每日日历提醒（.ics 文件）</strong>让手机日历在设定的时间提醒您；调整<strong>我的自定义目标</strong>（每周运动时间、社交活动天数、每日目标量）后，首页达成度和各标签页的进度会立即更新。无需注册，记录<strong>只保存在这台设备上</strong>。</p>
+      <p style="margin-top:14px">在<strong>设置</strong>中可以调整屏幕模式（自动、浅色、深色）、字体大小、简易视图和音效，还可以用<strong>备份文件</strong>保存与导入，自行保管记录或换到其他设备。无需注册，记录<strong>只保存在这台设备上</strong>。</p>
     </section>
 
     <section class="card" id="zh-evidence" aria-labelledby="zh-ev">
@@ -281,7 +340,7 @@
 
     <section class="card" aria-labelledby="zh-privacy">
       <h2 id="zh-privacy">个人信息与记录保存</h2>
-      <p>Pecan无需注册，不收集姓名、联系方式、位置等个人信息。运动、饮食、社交活动、认知活动和健康记录，以及脑健康检查的单项回答，只保存在您的设备（浏览器或应用存储空间）上，开发者无法查看记录内容。日历提醒用的 <code>.ics</code> 文件也直接在设备内生成，只添加到您的日历应用。</p><p>不过，为了改进服务和基准研究，可能会向 Supabase 发送少量的<strong>匿名使用统计</strong>——每个浏览器会话一次访问（语言、设备类型）、打开的标签、完成的游戏和数字分数、脑健康评分（0～100）和等级、下载日历文件与创建好友挑战书的次数；不发送姓名、备注、记录内容、单项回答或 Cookie，IP 地址也不包含在匿名使用统计中，不保存在统计数据库里。您可以随时在 设置 → 匿名使用统计 中一键关闭，浏览器发送“请勿追踪（Do Not Track）”时也会遵守。上传到全球排行榜或使用好友挑战书时，您填写的昵称、游戏、模式、分数、语言和时间会公开显示。</p><p>记录可以通过导出和恢复功能由您自行备份。为了加载屏幕字体使用 Google Fonts，匿名使用统计和排行榜存储在 Supabase。连接这些外部服务时，设备的 IP 地址等基本连接信息可能会传送给 Google 和 Supabase。详情请查看<a href="./privacy.html">隐私政策</a>。</p><p>Pecan不显示广告，也不使用 Google AdSense。</p>
+      <p>Pecan无需注册，不收集姓名、联系方式、位置等个人信息。运动、饮食、社交活动、认知活动和健康记录，以及脑健康检查的单项回答，只保存在您的设备（浏览器或应用存储空间）上，开发者无法查看记录内容。</p><p>不过，为了改进服务和基准研究，可能会向 Supabase 发送少量的<strong>匿名使用统计</strong>——每个浏览器会话一次访问（语言、设备类型）、打开的标签、完成的游戏和数字分数、脑健康评分（0～100）和等级、创建好友挑战书的次数；不发送姓名、备注、记录内容、单项回答或 Cookie，IP 地址也不包含在匿名使用统计中，不保存在统计数据库里。当浏览器发送“请勿追踪（Do Not Track）”或“全球隐私控制（Global Privacy Control）”时，这些统计会自动关闭。上传到全球排行榜或使用好友挑战书时，您填写的昵称、游戏、模式、分数、语言和时间会公开显示。</p><p>记录可以通过保存备份文件和从备份文件恢复由您自行备份。为了加载屏幕字体使用 Google Fonts，匿名使用统计和排行榜存储在 Supabase。连接这些外部服务时，设备的 IP 地址等基本连接信息可能会传送给 Google 和 Supabase。详情请查看<a href="./privacy.html">隐私政策</a>。</p><p>Pecan不显示广告，也不使用 Google AdSense。</p>
     </section>
   </main>
 
@@ -311,7 +370,7 @@
       <h2 id="hi-what">Pecan कैसे मदद करता है</h2>
       <p>पाँचों क्षेत्रों का संतुलित ध्यान रखने के लिए हर क्षेत्र को चार छोटी आदतों (स्तंभों) में बाँटा गया है। आज एक को ही टिक करें, तो भी सप्ताह का संतुलन धीरे-धीरे पूरा होता जाएगा।</p>
       <ul class="pillars"><li><span class="ic" aria-hidden="true"><svg class="li li-footprints" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/> <path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/> <path d="M16 17h4"/> <path d="M4 13h4"/></svg></span><div><b>व्यायाम</b><small>एरोबिक, शक्ति, संतुलन व लचीलापन, दोहरा कार्य। घर पर ही करने योग्य गतियाँ — टहलने से लेकर कुर्सी से उठने तक।</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-salad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 21h10"/> <path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/> <path d="M11.38 12a2.4 2.4 0 0 1-.4-4.77 2.4 2.4 0 0 1 3.2-2.77 2.4 2.4 0 0 1 3.47-.63 2.4 2.4 0 0 1 3.37 3.37 2.4 2.4 0 0 1-1.1 3.7 2.51 2.51 0 0 1 .03 1.1"/> <path d="m13 12 4-4"/> <path d="M10.9 7.25A3.99 3.99 0 0 0 4 10c0 .73.2 1.41.54 2"/></svg></span><div><b>आहार</b><small>MIND आहार पर आधारित: सब्ज़ियाँ, बेरी, साबुत अनाज, मेवा, मछली और ज़ैतून तेल अपनाने तथा तला खाना, मीठे पेय और प्रोसेस्ड मीट घटाने वाली 16 टाइलें।</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/> <circle cx="9" cy="7" r="4"/> <path d="M22 21v-2a4 4 0 0 0-3-3.87"/> <path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><div><b>सामाजिक गतिविधि</b><small>परिवार-दोस्तों से संपर्क, मेल-जोल व क्लब, साथ मिलकर गतिविधि व साझा करना, भावनात्मक जुड़ाव — हालचाल पूछने की एक फ़ोन कॉल भी कीमती सामाजिक गतिविधि है।</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/> <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/> <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/> <path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/> <path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/> <path d="M3.477 10.896a4 4 0 0 1 .585-.396"/> <path d="M19.938 10.5a4 4 0 0 1 .585.396"/> <path d="M6 18a4 4 0 0 1-1.967-.516"/> <path d="M19.967 17.484A4 4 0 0 1 18 18"/></svg></span><div><b>संज्ञानात्मक गतिविधि</b><small>पढ़ना-लिखना, पहेलियाँ, नई सीख व भाषाएँ, संगीत-कला-हस्तकला, और याददाश्त, ध्यान व प्रसंस्करण गति को जगाने वाले 10 दिमाग़ी खेल।</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-stethoscope" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 2v2"/> <path d="M5 2v2"/> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/> <path d="M8 15a6 6 0 0 0 12 0v-3"/> <circle cx="20" cy="10" r="2"/></svg></span><div><b>स्वास्थ्य</b><small>नींद व विश्राम, रक्तचाप-शुगर-नसें, इंद्रियों व सिर की सुरक्षा, मन व नियमित जाँच। साथ ही 1 मिनट का श्वास अभ्यास, नींद की डायरी और जाँच का समय याद दिलाना।</small></div></li></ul>
-      <p style="margin-top:14px">इसके अलावा <strong>रोज़ का कैलेंडर रिमाइंडर (.ics फ़ाइल)</strong> लगाकर फ़ोन का कैलेंडर तय समय पर याद दिला सकता है, और <strong>आपके अपने लक्ष्य</strong> (साप्ताहिक व्यायाम मिनट, सामाजिक दिन, रोज़ का लक्ष्य) बदलने पर होम की प्रगति और हर टैब की प्रगति तुरंत बदल जाती है। कोई पंजीकरण नहीं — रिकॉर्ड <strong>केवल इसी डिवाइस पर</strong> सहेजे जाते हैं।</p>
+      <p style="margin-top:14px"><strong>सेटिंग्स</strong> में आप डिस्प्ले मोड (स्वचालित, हल्का, गहरा), अक्षरों का आकार, सरल दृश्य और ध्वनि प्रभाव बदल सकते हैं, और <strong>बैकअप फ़ाइल</strong> सहेजकर वापस लाकर रिकॉर्ड स्वयं सँभाल सकते हैं या दूसरे डिवाइस पर ले जा सकते हैं। कोई पंजीकरण नहीं — रिकॉर्ड <strong>केवल इसी डिवाइस पर</strong> सहेजे जाते हैं।</p>
     </section>
 
     <section class="card" id="hi-evidence" aria-labelledby="hi-ev">
@@ -327,7 +386,7 @@
 
     <section class="card" aria-labelledby="hi-privacy">
       <h2 id="hi-privacy">गोपनीयता और रिकॉर्ड का भंडारण</h2>
-      <p>Pecan में पंजीकरण नहीं है और यह नाम, संपर्क या स्थान जैसी कोई व्यक्तिगत जानकारी एकत्र नहीं करता। व्यायाम, आहार, सामाजिक गतिविधि, संज्ञानात्मक गतिविधि और स्वास्थ्य के रिकॉर्ड तथा मस्तिष्क स्वास्थ्य जाँच के व्यक्तिगत उत्तर केवल आपके डिवाइस (ब्राउज़र या ऐप स्टोरेज) पर सहेजे जाते हैं; डेवलपर उनकी सामग्री नहीं देख सकता। कैलेंडर रिमाइंडर की <code>.ics</code> फ़ाइल भी डिवाइस पर ही बनती है और केवल आपके कैलेंडर ऐप में जोड़ी जाती है।</p><p>हालाँकि सेवा सुधार और मानक शोध के लिए ऐप Supabase पर केवल छोटे <strong>अनाम उपयोग आँकड़े</strong> भेज सकता है — प्रति ब्राउज़र सत्र एक विज़िट (भाषा, डिवाइस का प्रकार), खोले गए टैब, पूरे किए खेल और संख्यात्मक स्कोर, मस्तिष्क स्वास्थ्य स्कोर (0–100) व स्तर, और कैलेंडर फ़ाइल डाउनलोड व दोस्त चुनौती लिंक बनाने की संख्या; नाम, नोट्स, रिकॉर्ड की सामग्री, व्यक्तिगत उत्तर या कुकीज़ नहीं भेजे जाते; IP पता न अनाम उपयोग आँकड़ों में शामिल होता है, न आँकड़ा डेटाबेस में सहेजा जाता है। आप इसे कभी भी सेटिंग्स → अनाम उपयोग आँकड़े में बंद कर सकते हैं; ब्राउज़र का “ट्रैक न करें” (Do Not Track) भी माना जाता है। वैश्विक लीडरबोर्ड पर स्कोर भेजने या दोस्त चुनौती का उपयोग करने पर दर्ज किया गया नाम/उपनाम, खेल, मोड, स्कोर, भाषा और समय सार्वजनिक रूप से दिखाई देते हैं।</p><p>रिकॉर्ड आप निर्यात और वापस लाने की सुविधा से स्वयं बैकअप कर सकते हैं। स्क्रीन फ़ॉन्ट Google Fonts से लोड होते हैं, और अनाम उपयोग आँकड़े व लीडरबोर्ड Supabase में संग्रहीत होते हैं। इन बाहरी सेवाओं से जुड़ते समय डिवाइस का IP पता जैसी बुनियादी कनेक्शन जानकारी Google और Supabase को भेजी जा सकती है। विवरण हमारी <a href="./privacy.html">गोपनीयता नीति</a> में देखें।</p><p>Pecan कोई विज्ञापन नहीं दिखाता और Google AdSense का उपयोग नहीं करता।</p>
+      <p>Pecan में पंजीकरण नहीं है और यह नाम, संपर्क या स्थान जैसी कोई व्यक्तिगत जानकारी एकत्र नहीं करता। व्यायाम, आहार, सामाजिक गतिविधि, संज्ञानात्मक गतिविधि और स्वास्थ्य के रिकॉर्ड तथा मस्तिष्क स्वास्थ्य जाँच के व्यक्तिगत उत्तर केवल आपके डिवाइस (ब्राउज़र या ऐप स्टोरेज) पर सहेजे जाते हैं; डेवलपर उनकी सामग्री नहीं देख सकता।</p><p>हालाँकि सेवा सुधार और मानक शोध के लिए ऐप Supabase पर केवल छोटे <strong>अनाम उपयोग आँकड़े</strong> भेज सकता है — प्रति ब्राउज़र सत्र एक विज़िट (भाषा, डिवाइस का प्रकार), खोले गए टैब, पूरे किए खेल और संख्यात्मक स्कोर, मस्तिष्क स्वास्थ्य स्कोर (0–100) व स्तर, और दोस्त चुनौती लिंक बनाने की संख्या; नाम, नोट्स, रिकॉर्ड की सामग्री, व्यक्तिगत उत्तर या कुकीज़ नहीं भेजे जाते; IP पता न अनाम उपयोग आँकड़ों में शामिल होता है, न आँकड़ा डेटाबेस में सहेजा जाता है। जब आपका ब्राउज़र “ट्रैक न करें” (Do Not Track) या “वैश्विक गोपनीयता नियंत्रण” (Global Privacy Control) भेजता है तो यह अपने आप बंद रहता है। वैश्विक लीडरबोर्ड पर स्कोर भेजने या दोस्त चुनौती का उपयोग करने पर दर्ज किया गया नाम/उपनाम, खेल, मोड, स्कोर, भाषा और समय सार्वजनिक रूप से दिखाई देते हैं।</p><p>रिकॉर्ड आप बैकअप फ़ाइल सहेजकर और उसी फ़ाइल से वापस लाकर स्वयं बैकअप कर सकते हैं। स्क्रीन फ़ॉन्ट Google Fonts से लोड होते हैं, और अनाम उपयोग आँकड़े व लीडरबोर्ड Supabase में संग्रहीत होते हैं। इन बाहरी सेवाओं से जुड़ते समय डिवाइस का IP पता जैसी बुनियादी कनेक्शन जानकारी Google और Supabase को भेजी जा सकती है। विवरण हमारी <a href="./privacy.html">गोपनीयता नीति</a> में देखें।</p><p>Pecan कोई विज्ञापन नहीं दिखाता और Google AdSense का उपयोग नहीं करता।</p>
     </section>
   </main>
 
@@ -357,7 +416,7 @@
       <h2 id="es-what">Cómo te ayuda Pecan</h2>
       <p>Para cuidar las cinco áreas de forma equilibrada, cada una se divide en cuatro pequeños hábitos (pilares). Con marcar solo uno hoy, el equilibrio de la semana se va completando poco a poco.</p>
       <ul class="pillars"><li><span class="ic" aria-hidden="true"><svg class="li li-footprints" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/> <path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/> <path d="M16 17h4"/> <path d="M4 13h4"/></svg></span><div><b>Ejercicio</b><small>Aeróbico, fuerza, equilibrio y flexibilidad, doble tarea. Movimientos que puedes hacer en casa, desde caminar hasta levantarte de la silla.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-salad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 21h10"/> <path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/> <path d="M11.38 12a2.4 2.4 0 0 1-.4-4.77 2.4 2.4 0 0 1 3.2-2.77 2.4 2.4 0 0 1 3.47-.63 2.4 2.4 0 0 1 3.37 3.37 2.4 2.4 0 0 1-1.1 3.7 2.51 2.51 0 0 1 .03 1.1"/> <path d="m13 12 4-4"/> <path d="M10.9 7.25A3.99 3.99 0 0 0 4 10c0 .73.2 1.41.54 2"/></svg></span><div><b>Dieta</b><small>Basada en la dieta MIND: 16 tarjetas que animan a incluir verduras, bayas, cereales integrales, frutos secos, pescado y aceite de oliva, y a reducir fritos, bebidas azucaradas y carnes procesadas.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/> <circle cx="9" cy="7" r="4"/> <path d="M22 21v-2a4 4 0 0 0-3-3.87"/> <path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><div><b>Actividad social</b><small>Llamar a familiares y amigos, reuniones y clubes, actividades compartidas y ayuda a los demás, conexión emocional: una simple llamada para preguntar cómo estás también es una valiosa actividad social.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/> <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/> <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/> <path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/> <path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/> <path d="M3.477 10.896a4 4 0 0 1 .585-.396"/> <path d="M19.938 10.5a4 4 0 0 1 .585.396"/> <path d="M6 18a4 4 0 0 1-1.967-.516"/> <path d="M19.967 17.484A4 4 0 0 1 18 18"/></svg></span><div><b>Actividad cognitiva</b><small>Lectura, escritura y puzles; nuevos aprendizajes e idiomas; música, arte y manualidades; y 10 juegos mentales que despiertan la memoria, la atención y la velocidad de procesamiento.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-stethoscope" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 2v2"/> <path d="M5 2v2"/> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/> <path d="M8 15a6 6 0 0 0 12 0v-3"/> <circle cx="20" cy="10" r="2"/></svg></span><div><b>Salud</b><small>Sueño y descanso, presión arterial, glucosa y vasos sanguíneos, protección de los sentidos y la cabeza, ánimo y revisiones periódicas. También incluye respiración de 1 minuto, diario de sueño y avisos de revisiones.</small></div></li></ul>
-      <p style="margin-top:14px">Además, puedes usar un <strong>recordatorio diario de calendario (archivo .ics)</strong> para que el calendario del móvil te avise a la hora que elijas, y si cambias <strong>tus objetivos personalizados</strong> (minutos de ejercicio semanales, días de actividad social, metas diarias), se reflejan al instante en el progreso de la pantalla de inicio y en el de cada pestaña. Sin registro, los registros se guardan <strong>solo en este dispositivo</strong>.</p>
+      <p style="margin-top:14px">En <strong>Ajustes</strong> puedes cambiar el modo de pantalla (automático, claro, oscuro), el tamaño de letra, la vista sencilla y los efectos de sonido, y guardar o restaurar un <strong>archivo de copia de seguridad</strong> para conservar tus registros tú mismo o pasarlos a otro dispositivo. Sin registro, los registros se guardan <strong>solo en este dispositivo</strong>.</p>
     </section>
 
     <section class="card" id="es-evidence" aria-labelledby="es-ev">
@@ -373,7 +432,7 @@
 
     <section class="card" aria-labelledby="es-privacy">
       <h2 id="es-privacy">Privacidad y almacenamiento de registros</h2>
-      <p>Pecan no requiere registro y no recopila información personal como nombre, contacto o ubicación. Los registros de ejercicio, dieta, actividad social, actividad cognitiva y salud, y las respuestas individuales de la revisión de salud cerebral se guardan solo en tu dispositivo (almacenamiento del navegador o de la app); el desarrollador no puede verlos. El archivo <code>.ics</code> para el recordatorio de calendario también se crea en tu dispositivo y solo se añade a tu app de calendario.</p><p>Sin embargo, para mejorar el servicio y la investigación de referencias, la app puede enviar solo <strong>estadísticas anónimas de uso</strong> como números pequeños a Supabase: una visita por sesión del navegador (idioma y tipo de dispositivo), pestañas abiertas, juegos terminados con puntuación numérica, tu puntuación de salud cerebral (0–100) y nivel, y cuántas veces descargas el calendario o creas un desafío para amigos. No se envían nombres, notas, contenido de los registros, respuestas individuales ni cookies, y la dirección IP no se incluye en las estadísticas anónimas ni se almacena en la base de datos de estadísticas. Puedes desactivarlo en cualquier momento en Ajustes → Estadísticas anónimas de uso; también se respeta la opción «No rastrear» (Do Not Track) del navegador. Si subes una puntuación a la tabla de clasificación global o usas un reto con amigos, el apodo, juego, modo, puntuación, idioma y hora que escribes se muestran públicamente.</p><p>Puedes hacer copias de seguridad tú mismo con las funciones de exportar y restaurar. Para cargar las fuentes de pantalla usamos Google Fonts, y las estadísticas anónimas y la tabla de clasificación se almacenan en Supabase. Al conectar con estos servicios externos, información básica de conexión como la dirección IP del dispositivo puede enviarse a Google y a Supabase. Consulta los detalles en nuestra <a href="./privacy.html">Política de privacidad</a>.</p><p>Pecan no muestra publicidad ni utiliza Google AdSense.</p>
+      <p>Pecan no requiere registro y no recopila información personal como nombre, contacto o ubicación. Los registros de ejercicio, dieta, actividad social, actividad cognitiva y salud, y las respuestas individuales de la revisión de salud cerebral se guardan solo en tu dispositivo (almacenamiento del navegador o de la app); el desarrollador no puede verlos.</p><p>Sin embargo, para mejorar el servicio y la investigación de referencias, la app puede enviar solo <strong>estadísticas anónimas de uso</strong> como números pequeños a Supabase: una visita por sesión del navegador (idioma y tipo de dispositivo), pestañas abiertas, juegos terminados con puntuación numérica, tu puntuación de salud cerebral (0–100) y nivel, y cuántas veces creas un desafío para amigos. No se envían nombres, notas, contenido de los registros, respuestas individuales ni cookies, y la dirección IP no se incluye en las estadísticas anónimas ni se almacena en la base de datos de estadísticas. Se desactiva automáticamente cuando el navegador envía «No rastrear» (Do Not Track) o «Control global de privacidad» (Global Privacy Control). Si subes una puntuación a la tabla de clasificación global o usas un reto con amigos, el apodo, juego, modo, puntuación, idioma y hora que escribes se muestran públicamente.</p><p>Puedes hacer copias de seguridad tú mismo guardando un archivo de copia y restaurándolo. Para cargar las fuentes de pantalla usamos Google Fonts, y las estadísticas anónimas y la tabla de clasificación se almacenan en Supabase. Al conectar con estos servicios externos, información básica de conexión como la dirección IP del dispositivo puede enviarse a Google y a Supabase. Consulta los detalles en nuestra <a href="./privacy.html">Política de privacidad</a>.</p><p>Pecan no muestra publicidad ni utiliza Google AdSense.</p>
     </section>
   </main>
 
@@ -403,7 +462,7 @@
       <h2 id="fr-what">Comment Pecan vous aide</h2>
       <p>Pour prendre soin des cinq domaines de façon équilibrée, chacun est divisé en quatre petites habitudes (piliers). Cocher une seule chose aujourd’hui, c’est déjà faire avancer l’équilibre de la semaine.</p>
       <ul class="pillars"><li><span class="ic" aria-hidden="true"><svg class="li li-footprints" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/> <path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/> <path d="M16 17h4"/> <path d="M4 13h4"/></svg></span><div><b>Exercice</b><small>Activité aérobie, renforcement musculaire, travail de l’équilibre et de la souplesse, exercices en double tâche. Des mouvements à faire chez soi, de la marche au fait de se lever d’une chaise.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-salad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 21h10"/> <path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/> <path d="M11.38 12a2.4 2.4 0 0 1-.4-4.77 2.4 2.4 0 0 1 3.2-2.77 2.4 2.4 0 0 1 3.47-.63 2.4 2.4 0 0 1 3.37 3.37 2.4 2.4 0 0 1-1.1 3.7 2.51 2.51 0 0 1 .03 1.1"/> <path d="m13 12 4-4"/> <path d="M10.9 7.25A3.99 3.99 0 0 0 4 10c0 .73.2 1.41.54 2"/></svg></span><div><b>Alimentation</b><small>Inspirée du régime MIND : 16 tuiles pour privilégier les légumes, les baies, les céréales complètes, les fruits à coque, le poisson et l’huile d’olive, et réduire les aliments frits, boissons sucrées et charcuterie.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/> <circle cx="9" cy="7" r="4"/> <path d="M22 21v-2a4 4 0 0 0-3-3.87"/> <path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><div><b>Activité sociale</b><small>Appeler la famille et les amis, participer à des réunions et à des clubs, partager des activités et s’entraider pour maintenir les liens affectifs : un simple appel pour prendre des nouvelles est aussi une précieuse activité sociale.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/> <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/> <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/> <path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/> <path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/> <path d="M3.477 10.896a4 4 0 0 1 .585-.396"/> <path d="M19.938 10.5a4 4 0 0 1 .585.396"/> <path d="M6 18a4 4 0 0 1-1.967-.516"/> <path d="M19.967 17.484A4 4 0 0 1 18 18"/></svg></span><div><b>Activité cognitive</b><small>Lecture, écriture, puzzles ; nouveaux apprentissages et langues ; musique, art et travaux manuels ; et 10 jeux cérébraux pour stimuler la mémoire, l’attention et la vitesse de traitement.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-stethoscope" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 2v2"/> <path d="M5 2v2"/> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/> <path d="M8 15a6 6 0 0 0 12 0v-3"/> <circle cx="20" cy="10" r="2"/></svg></span><div><b>Santé</b><small>Sommeil et récupération, tension, glycémie et vaisseaux, protection des sens et de la tête, humeur et bilans réguliers. Comprend aussi la respiration d’une minute, le journal de sommeil et les rappels de contrôle.</small></div></li></ul>
-      <p style="margin-top:14px">Vous pouvez aussi utiliser un <strong>rappel quotidien dans le calendrier (fichier .ics)</strong> pour que le calendrier du téléphone vous prévienne à l’heure choisie, et en modifiant <strong>vos objectifs personnalisés</strong> (durée d’exercice hebdomadaire, jours d’activité sociale, objectifs quotidiens), l’avancement de l’accueil et de chaque onglet se met à jour aussitôt. Sans inscription, les données sont stockées <strong>uniquement sur cet appareil</strong>.</p>
+      <p style="margin-top:14px">Dans <strong>Paramètres</strong>, vous pouvez changer le mode d’affichage (automatique, clair, sombre), la taille du texte, la vue simplifiée et les effets sonores, et enregistrer ou restaurer un <strong>fichier de sauvegarde</strong> pour conserver vous-même vos données ou les transférer sur un autre appareil. Sans inscription, les données sont stockées <strong>uniquement sur cet appareil</strong>.</p>
     </section>
 
     <section class="card" id="fr-evidence" aria-labelledby="fr-ev">
@@ -419,7 +478,7 @@
 
     <section class="card" aria-labelledby="fr-privacy">
       <h2 id="fr-privacy">Confidentialité et conservation des données</h2>
-      <p>Pecan ne demande aucune inscription et ne collecte aucune information personnelle comme le nom, les coordonnées ou la localisation. Les enregistrements d’exercice, d’alimentation, d’activité sociale, d’activité cognitive et de santé, ainsi que les réponses individuelles au bilan de santé cérébrale, sont stockés uniquement sur votre appareil (stockage du navigateur ou de l’application) ; le développeur ne peut pas voir leur contenu. Le fichier <code>.ics</code> pour le rappel de calendrier est lui aussi créé directement sur l’appareil et ajouté uniquement à votre application de calendrier.</p><p>Pour améliorer le service et la recherche de repères, l’application peut toutefois envoyer uniquement de petits <strong>compteurs d’utilisation anonymes</strong> à Supabase : une visite par session de navigateur (langue et type d’appareil), les onglets ouverts, les jeux terminés avec leur score numérique, votre score de santé cérébrale (0–100) et votre catégorie, ainsi que le nombre de téléchargements de calendrier et de liens de défi. Aucun nom, mémo, contenu de registre, réponse individuelle ou cookie n’est envoyé, et l’adresse IP n’est ni incluse dans les compteurs anonymes ni enregistrée dans la base de données statistique. Vous pouvez désactiver cela à tout moment dans Paramètres → Statistiques d’utilisation anonymes ; la demande « Ne pas suivre » (Do Not Track) du navigateur est aussi respectée. Si vous publiez un score dans le classement mondial ou utilisez un défi avec un ami, le pseudo, le jeu, le mode, le score, la langue et l’heure saisis sont affichés publiquement.</p><p>Vous pouvez sauvegarder vos données vous-même grâce aux fonctions d’export et de restauration. Les polices d’écran sont chargées depuis Google Fonts, et les compteurs anonymes ainsi que le classement sont stockés sur Supabase. Lors de ces connexions à des services externes, des informations de base comme l’adresse IP de l’appareil peuvent être transmises à Google et à Supabase. Pour plus de détails, consultez notre <a href="./privacy.html">Politique de confidentialité</a>.</p><p>Pecan n’affiche aucune publicité et n’utilise pas Google AdSense.</p>
+      <p>Pecan ne demande aucune inscription et ne collecte aucune information personnelle comme le nom, les coordonnées ou la localisation. Les enregistrements d’exercice, d’alimentation, d’activité sociale, d’activité cognitive et de santé, ainsi que les réponses individuelles au bilan de santé cérébrale, sont stockés uniquement sur votre appareil (stockage du navigateur ou de l’application) ; le développeur ne peut pas voir leur contenu.</p><p>Pour améliorer le service et la recherche de repères, l’application peut toutefois envoyer uniquement de petits <strong>compteurs d’utilisation anonymes</strong> à Supabase : une visite par session de navigateur (langue et type d’appareil), les onglets ouverts, les jeux terminés avec leur score numérique, votre score de santé cérébrale (0–100) et votre catégorie, ainsi que le nombre de liens de défi que vous créez. Aucun nom, mémo, contenu de registre, réponse individuelle ou cookie n’est envoyé, et l’adresse IP n’est ni incluse dans les compteurs anonymes ni enregistrée dans la base de données statistique. C’est automatiquement désactivé lorsque le navigateur envoie « Ne pas suivre » (Do Not Track) ou « Contrôle global de la confidentialité » (Global Privacy Control). Si vous publiez un score dans le classement mondial ou utilisez un défi avec un ami, le pseudo, le jeu, le mode, le score, la langue et l’heure saisis sont affichés publiquement.</p><p>Vous pouvez sauvegarder vos données vous-même en enregistrant un fichier de sauvegarde puis en le restaurant. Les polices d’écran sont chargées depuis Google Fonts, et les compteurs anonymes ainsi que le classement sont stockés sur Supabase. Lors de ces connexions à des services externes, des informations de base comme l’adresse IP de l’appareil peuvent être transmises à Google et à Supabase. Pour plus de détails, consultez notre <a href="./privacy.html">Politique de confidentialité</a>.</p><p>Pecan n’affiche aucune publicité et n’utilise pas Google AdSense.</p>
     </section>
   </main>
 
@@ -449,7 +508,7 @@
       <h2 id="pt-what">Como o Pecan ajuda você</h2>
       <p>Para cuidar das cinco áreas de forma equilibrada, cada área é dividida em quatro pequenos hábitos (pilares). Mesmo marcando só um hoje, o equilíbrio da semana vai se completando aos poucos.</p>
       <ul class="pillars"><li><span class="ic" aria-hidden="true"><svg class="li li-footprints" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/> <path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/> <path d="M16 17h4"/> <path d="M4 13h4"/></svg></span><div><b>Exercício</b><small>Exercícios aeróbicos, de força, de equilíbrio, de flexibilidade e de dupla tarefa. Movimentos que dá para fazer em casa, de caminhar a levantar da cadeira.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-salad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 21h10"/> <path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/> <path d="M11.38 12a2.4 2.4 0 0 1-.4-4.77 2.4 2.4 0 0 1 3.2-2.77 2.4 2.4 0 0 1 3.47-.63 2.4 2.4 0 0 1 3.37 3.37 2.4 2.4 0 0 1-1.1 3.7 2.51 2.51 0 0 1 .03 1.1"/> <path d="m13 12 4-4"/> <path d="M10.9 7.25A3.99 3.99 0 0 0 4 10c0 .73.2 1.41.54 2"/></svg></span><div><b>Dieta</b><small>Baseada na dieta MIND: 16 cartões para incluir vegetais, frutas vermelhas, grãos integrais, castanhas, peixe e azeite, e reduzir frituras, bebidas doces e carnes processadas.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/> <circle cx="9" cy="7" r="4"/> <path d="M22 21v-2a4 4 0 0 0-3-3.87"/> <path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><div><b>Atividade social</b><small>Ligações para familiares e amigos, encontros e clubes, atividades em grupo, ajuda ao próximo e vínculos afetivos — uma ligação para saber como a pessoa está também é uma valiosa atividade social.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/> <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/> <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/> <path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/> <path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/> <path d="M3.477 10.896a4 4 0 0 1 .585-.396"/> <path d="M19.938 10.5a4 4 0 0 1 .585.396"/> <path d="M6 18a4 4 0 0 1-1.967-.516"/> <path d="M19.967 17.484A4 4 0 0 1 18 18"/></svg></span><div><b>Atividade cognitiva</b><small>Leitura, escrita, quebra-cabeças; novas aprendizagens e idiomas; música, arte e trabalhos manuais; e 10 jogos mentais que despertam memória, atenção e velocidade de processamento.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-stethoscope" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 2v2"/> <path d="M5 2v2"/> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/> <path d="M8 15a6 6 0 0 0 12 0v-3"/> <circle cx="20" cy="10" r="2"/></svg></span><div><b>Saúde</b><small>Sono e recuperação, pressão, glicemia e vasos, proteção dos sentidos e da cabeça, humor e consultas periódicas. Inclui respiração de 1 minuto, diário de sono e lembretes de exames.</small></div></li></ul>
-      <p style="margin-top:14px">Além disso, você pode usar um <strong>lembrete diário no calendário (arquivo .ics)</strong> para o calendário do celular avisar no horário escolhido; e ao mudar <strong>suas metas personalizadas</strong> (minutos de exercício por semana, dias de atividade social, metas diárias), o progresso da tela inicial e de cada aba é atualizado na hora. Sem cadastro, os registros ficam salvos <strong>somente neste dispositivo</strong>.</p>
+      <p style="margin-top:14px">Em <strong>Configurações</strong> você pode mudar o modo de tela (automático, claro, escuro), o tamanho da letra, a visualização simples e os efeitos sonoros, e salvar ou restaurar um <strong>arquivo de backup</strong> para guardar seus registros ou levá-los a outro dispositivo. Sem cadastro, os registros ficam salvos <strong>somente neste dispositivo</strong>.</p>
     </section>
 
     <section class="card" id="pt-evidence" aria-labelledby="pt-ev">
@@ -465,7 +524,7 @@
 
     <section class="card" aria-labelledby="pt-privacy">
       <h2 id="pt-privacy">Privacidade e armazenamento dos registros</h2>
-      <p>O Pecan não tem cadastro e não coleta informações pessoais como nome, contato ou localização. Registros de exercício, dieta, atividade social, atividade cognitiva e saúde, além das respostas individuais da revisão de saúde cerebral, ficam armazenados só no seu dispositivo (armazenamento do navegador ou do app); o desenvolvedor não vê o conteúdo. O arquivo <code>.ics</code> do lembrete de calendário também é gerado no próprio dispositivo e adicionado apenas ao seu app de calendário.</p><p>Para melhorar o serviço e a pesquisa de referências, o app pode enviar ao Supabase apenas <strong>contagens anônimas de uso</strong>: uma visita por sessão do navegador (idioma e tipo de dispositivo), abas abertas, jogos concluídos com pontuação numérica, sua pontuação de saúde cerebral (0–100) e categoria, e quantas vezes você baixa o calendário ou cria um desafio para amigos. Não são enviados nomes, notas, conteúdo dos registros, respostas individuais nem cookies, e o endereço IP não entra nas estatísticas anônimas nem é armazenado no banco de dados de estatísticas. Você pode desligar isso a qualquer momento em Configurações → Estatísticas anônimas de uso; a opção “Não rastrear” (Do Not Track) do navegador também é respeitada. Se enviar uma pontuação para o ranking global ou usar um desafio com amigos, o apelido, jogo, modo, pontuação, idioma e horário informados aparecem publicamente.</p><p>Você pode fazer o backup dos registros com as funções de exportar e restaurar. As fontes tipográficas da interface são carregadas do Google Fonts, e as estatísticas anônimas e o ranking são armazenados no Supabase. Nessas conexões com serviços externos, informações básicas de conexão, como o endereço IP do dispositivo, podem ser enviadas ao Google e ao Supabase. Veja os detalhes na nossa <a href="./privacy.html">Política de Privacidade</a>.</p><p>O Pecan não exibe anúncios nem usa o Google AdSense.</p>
+      <p>O Pecan não tem cadastro e não coleta informações pessoais como nome, contato ou localização. Registros de exercício, dieta, atividade social, atividade cognitiva e saúde, além das respostas individuais da revisão de saúde cerebral, ficam armazenados só no seu dispositivo (armazenamento do navegador ou do app); o desenvolvedor não vê o conteúdo.</p><p>Para melhorar o serviço e a pesquisa de referências, o app pode enviar ao Supabase apenas <strong>contagens anônimas de uso</strong>: uma visita por sessão do navegador (idioma e tipo de dispositivo), abas abertas, jogos concluídos com pontuação numérica, sua pontuação de saúde cerebral (0–100) e categoria, e quantas vezes você cria um desafio para amigos. Não são enviados nomes, notas, conteúdo dos registros, respostas individuais nem cookies, e o endereço IP não entra nas estatísticas anônimas nem é armazenado no banco de dados de estatísticas. Fica desativado automaticamente quando o navegador envia “Não rastrear” (Do Not Track) ou “Controle Global de Privacidade” (Global Privacy Control). Se enviar uma pontuação para o ranking global ou usar um desafio com amigos, o apelido, jogo, modo, pontuação, idioma e horário informados aparecem publicamente.</p><p>Você pode fazer o backup dos registros salvando um arquivo de backup e restaurando-o. As fontes tipográficas da interface são carregadas do Google Fonts, e as estatísticas anônimas e o ranking são armazenados no Supabase. Nessas conexões com serviços externos, informações básicas de conexão, como o endereço IP do dispositivo, podem ser enviadas ao Google e ao Supabase. Veja os detalhes na nossa <a href="./privacy.html">Política de Privacidade</a>.</p><p>O Pecan não exibe anúncios nem usa o Google AdSense.</p>
     </section>
   </main>
 
@@ -495,7 +554,7 @@
       <h2 id="ru-what">Как помогает Pecan</h2>
       <p>Чтобы вы могли равномерно заботиться о пяти сферах, каждая разделена на четыре маленькие привычки (столпы). Даже если сегодня отметить только одну, баланс недели понемногу заполнится.</p>
       <ul class="pillars"><li><span class="ic" aria-hidden="true"><svg class="li li-footprints" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/> <path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/> <path d="M16 17h4"/> <path d="M4 13h4"/></svg></span><div><b>Движение</b><small>Кардио, силовые, баланс и гибкость, двойная задача. Упражнения, которые можно делать дома: от ходьбы до вставания со стула.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-salad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 21h10"/> <path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/> <path d="M11.38 12a2.4 2.4 0 0 1-.4-4.77 2.4 2.4 0 0 1 3.2-2.77 2.4 2.4 0 0 1 3.47-.63 2.4 2.4 0 0 1 3.37 3.37 2.4 2.4 0 0 1-1.1 3.7 2.51 2.51 0 0 1 .03 1.1"/> <path d="m13 12 4-4"/> <path d="M10.9 7.25A3.99 3.99 0 0 0 4 10c0 .73.2 1.41.54 2"/></svg></span><div><b>Питание</b><small>На основе диеты MIND: 16 плиток — овощи, ягоды, цельнозерновые, орехи, рыба и оливковое масло, а жареное, сладкие напитки и переработанное мясо — меньше.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/> <circle cx="9" cy="7" r="4"/> <path d="M22 21v-2a4 4 0 0 0-3-3.87"/> <path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><div><b>Общение</b><small>Звонки родным и друзьям, встречи и клубы, совместные дела и помощь, эмоциональная связь — даже один звонок с вопросом «как дела?» — это ценное общение.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/> <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/> <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/> <path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/> <path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/> <path d="M3.477 10.896a4 4 0 0 1 .585-.396"/> <path d="M19.938 10.5a4 4 0 0 1 .585.396"/> <path d="M6 18a4 4 0 0 1-1.967-.516"/> <path d="M19.967 17.484A4 4 0 0 1 18 18"/></svg></span><div><b>Когнитивная активность</b><small>Чтение, письмо, головоломки; новое обучение и языки; музыка, искусство и ручной труд; и 10 игр для мозга, которые будят память, внимание и скорость обработки информации.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-stethoscope" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 2v2"/> <path d="M5 2v2"/> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/> <path d="M8 15a6 6 0 0 0 12 0v-3"/> <circle cx="20" cy="10" r="2"/></svg></span><div><b>Здоровье</b><small>Сон и восстановление, давление, сахар и сосуды, защита органов чувств и головы, настроение и регулярные осмотры. А также минутное дыхание, дневник сна и напоминания об обследованиях.</small></div></li></ul>
-      <p style="margin-top:14px">Кроме того, можно настроить <strong>ежедневное напоминание в календаре (файл .ics)</strong> — календарь телефона напомнит в выбранное время, а если изменить <strong>ваши личные цели</strong> (время движения в неделю, дни общения, дневные нормы), сразу обновятся прогресс на главной и в каждой вкладке. Без регистрации — записи хранятся <strong>только на этом устройстве</strong>.</p>
+      <p style="margin-top:14px">В <strong>настройках</strong> можно выбрать режим экрана (авто, светлый, тёмный), размер текста, простой вид и звуковые эффекты, а сохранив или загрузив <strong>файл резервной копии</strong>, — самим хранить записи или перенести их на другое устройство. Без регистрации — записи хранятся <strong>только на этом устройстве</strong>.</p>
     </section>
 
     <section class="card" id="ru-evidence" aria-labelledby="ru-ev">
@@ -511,7 +570,7 @@
 
     <section class="card" aria-labelledby="ru-privacy">
       <h2 id="ru-privacy">Конфиденциальность и хранение записей</h2>
-      <p>В Pecan нет регистрации, и приложение не собирает личные данные — имя, контакты, местоположение. Записи о движении, питании, общении, когнитивной активности и здоровье, а также отдельные ответы проверки здоровья мозга хранятся только на вашем устройстве (хранилище браузера или приложения); разработчик не видит их содержание. Файл <code>.ics</code> для календарного напоминания тоже создаётся прямо на устройстве и добавляется только в ваше приложение-календарь.</p><p>Однако для улучшения сервиса и исследований ориентиров приложение может отправлять в Supabase только маленькие <strong>анонимные счётчики использования</strong>: один визит на сеанс браузера (язык и тип устройства), открытые вкладки, завершённые игры с числовым счётом, вашу оценку здоровья мозга (0–100) и уровень, а также число скачиваний календаря и созданных ссылок на игровой вызов. Имена, заметки, содержание записей, отдельные ответы и cookie не отправляются, а IP-адрес не включается в анонимную статистику и не хранится в базе статистики. Это можно выключить в любой момент в разделе «Настройки» → «Анонимная статистика использования»; также учитывается сигнал браузера «Не отслеживать» (Do Not Track). Если вы публикуете результат в глобальном рейтинге или используете игровой вызов другу, введённые ник, игра, режим, счёт, язык и время показываются публично.</p><p>Вы можете сами сделать резервную копию записей с помощью экспорта и восстановления. Шрифты загружаются из Google Fonts, а анонимная статистика и рейтинг хранятся в Supabase. При подключении к этим внешним сервисам базовая информация о соединении, например IP-адрес устройства, может передаваться Google и Supabase. Подробности — в нашей <a href="./privacy.html">Политике конфиденциальности</a>.</p><p>Pecan не показывает рекламу и не использует Google AdSense.</p>
+      <p>В Pecan нет регистрации, и приложение не собирает личные данные — имя, контакты, местоположение. Записи о движении, питании, общении, когнитивной активности и здоровье, а также отдельные ответы проверки здоровья мозга хранятся только на вашем устройстве (хранилище браузера или приложения); разработчик не видит их содержание.</p><p>Однако для улучшения сервиса и исследований ориентиров приложение может отправлять в Supabase только маленькие <strong>анонимные счётчики использования</strong>: один визит на сеанс браузера (язык и тип устройства), открытые вкладки, завершённые игры с числовым счётом, вашу оценку здоровья мозга (0–100) и уровень, а также число созданных ссылок на игровой вызов. Имена, заметки, содержание записей, отдельные ответы и cookie не отправляются, а IP-адрес не включается в анонимную статистику и не хранится в базе статистики. Это автоматически отключается, когда браузер передаёт сигнал «Не отслеживать» (Do Not Track) или «Глобальный контроль конфиденциальности» (Global Privacy Control). Если вы публикуете результат в глобальном рейтинге или используете игровой вызов другу, введённые ник, игра, режим, счёт, язык и время показываются публично.</p><p>Вы можете сами сделать резервную копию записей: сохранить файл резервной копии и при необходимости загрузить его. Шрифты загружаются из Google Fonts, а анонимная статистика и рейтинг хранятся в Supabase. При подключении к этим внешним сервисам базовая информация о соединении, например IP-адрес устройства, может передаваться Google и Supabase. Подробности — в нашей <a href="./privacy.html">Политике конфиденциальности</a>.</p><p>Pecan не показывает рекламу и не использует Google AdSense.</p>
     </section>
   </main>
 
@@ -541,7 +600,7 @@
       <h2 id="de-what">So hilft Ihnen Pecan</h2>
       <p>Damit Sie alle fünf Bereiche ausgewogen pflegen können, ist jeder Bereich in vier kleine Gewohnheiten (Säulen) gegliedert. Selbst wenn Sie heute nur eine davon abhaken, füllt sich die Balance der Woche Stück für Stück.</p>
       <ul class="pillars"><li><span class="ic" aria-hidden="true"><svg class="li li-footprints" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/> <path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/> <path d="M16 17h4"/> <path d="M4 13h4"/></svg></span><div><b>Bewegung</b><small>Ausdauer, Kraft, Gleichgewicht und Beweglichkeit, Doppelaufgabe. Übungen für zu Hause, vom Gehen bis zum Aufstehen vom Stuhl.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-salad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 21h10"/> <path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/> <path d="M11.38 12a2.4 2.4 0 0 1-.4-4.77 2.4 2.4 0 0 1 3.2-2.77 2.4 2.4 0 0 1 3.47-.63 2.4 2.4 0 0 1 3.37 3.37 2.4 2.4 0 0 1-1.1 3.7 2.51 2.51 0 0 1 .03 1.1"/> <path d="m13 12 4-4"/> <path d="M10.9 7.25A3.99 3.99 0 0 0 4 10c0 .73.2 1.41.54 2"/></svg></span><div><b>Ernährung</b><small>Nach der MIND-Ernährung: 16 Kacheln für Gemüse, Beeren, Vollkorn, Nüsse, Fisch und Olivenöl – und weniger Frittiertes, Süßgetränke und verarbeitetes Fleisch.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/> <circle cx="9" cy="7" r="4"/> <path d="M22 21v-2a4 4 0 0 0-3-3.87"/> <path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><div><b>Soziale Aktivität</b><small>Kontakt zu Familie und Freunden, Treffen und Vereine, gemeinsame Aktivitäten und Teilen, emotionale Verbindung – auch ein Anruf, um sich nach dem Befinden zu erkundigen, ist wertvolle soziale Aktivität.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/> <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/> <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/> <path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/> <path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/> <path d="M3.477 10.896a4 4 0 0 1 .585-.396"/> <path d="M19.938 10.5a4 4 0 0 1 .585.396"/> <path d="M6 18a4 4 0 0 1-1.967-.516"/> <path d="M19.967 17.484A4 4 0 0 1 18 18"/></svg></span><div><b>Kognitive Aktivität</b><small>Lesen, Schreiben, Rätsel; neues Lernen und Sprachen; Musik, Kunst und Handarbeit; und 10 Denkspiele, die Gedächtnis, Aufmerksamkeit und Verarbeitungsgeschwindigkeit wecken.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-stethoscope" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 2v2"/> <path d="M5 2v2"/> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/> <path d="M8 15a6 6 0 0 0 12 0v-3"/> <circle cx="20" cy="10" r="2"/></svg></span><div><b>Gesundheit</b><small>Schlaf und Erholung, Blutdruck, Blutzucker und Gefäße, Schutz von Sinnen und Kopf, Stimmung und regelmäßige Vorsorge. Dazu 1-Minuten-Atmung, Schlaftagebuch und Vorsorge-Erinnerungen.</small></div></li></ul>
-      <p style="margin-top:14px">Außerdem können Sie mit einer <strong>täglichen Kalendererinnerung (.ics-Datei)</strong> Ihren Handy-Kalender zur gewählten Zeit erinnern lassen, und wenn Sie <strong>Ihre eigenen Ziele</strong> (wöchentliche Bewegungszeit, Sozialtage, Tagesziele) ändern, aktualisiert sich der Fortschritt auf der Startseite und in den Tabs sofort. Ohne Registrierung – die Aufzeichnungen werden <strong>nur auf diesem Gerät</strong> gespeichert.</p>
+      <p style="margin-top:14px">Unter <strong>Einstellungen</strong> können Sie den Bildschirmmodus (Automatisch, Hell, Dunkel), die Schriftgröße, die einfache Ansicht und die Toneffekte ändern und mit einer <strong>Sicherungsdatei</strong> speichern oder wiederherstellen, um Ihre Aufzeichnungen selbst aufzubewahren oder auf ein anderes Gerät zu übertragen. Ohne Registrierung – die Aufzeichnungen werden <strong>nur auf diesem Gerät</strong> gespeichert.</p>
     </section>
 
     <section class="card" id="de-evidence" aria-labelledby="de-ev">
@@ -557,7 +616,7 @@
 
     <section class="card" aria-labelledby="de-privacy">
       <h2 id="de-privacy">Privatsphäre und Speicherung</h2>
-      <p>Pecan hat keine Registrierung und erfasst keine personenbezogenen Daten wie Name, Kontaktdaten oder Standort. Aufzeichnungen zu Bewegung, Ernährung, sozialer und kognitiver Aktivität sowie Gesundheit und die einzelnen Antworten der Gehirngesundheitsprüfung werden nur auf Ihrem Gerät (Browser- oder App-Speicher) gespeichert; der Entwickler kann die Inhalte nicht sehen. Die <code>.ics</code>-Datei für die Kalendererinnerung wird ebenfalls direkt auf dem Gerät erstellt und nur in Ihre Kalender-App eingefügt.</p><p>Zur Verbesserung des Dienstes und der Vergleichsforschung kann die App jedoch nur kleine <strong>anonyme Nutzungszähler</strong> an Supabase senden: einen Besuch pro Browser-Sitzung (Sprache und Gerätetyp), geöffnete Tabs, abgeschlossene Spiele mit numerischem Punktestand, Ihren Gehirngesundheitswert (0–100) und die Einstufung sowie die Anzahl an Kalender-Downloads und Freundes-Herausforderungslinks. Namen, Notizen, Inhalte der Aufzeichnungen, einzelne Antworten oder Cookies werden nicht gesendet, und die IP-Adresse ist weder in den anonymen Nutzungszählern enthalten noch wird sie in der Statistikdatenbank gespeichert. Sie können dies jederzeit unter Einstellungen → Anonyme Nutzungsstatistik ausschalten; auch „Nicht verfolgen“ (Do Not Track) des Browsers wird beachtet. Wenn Sie einen Wert in die globale Bestenliste eintragen oder eine Freundschafts-Herausforderung nutzen, werden der eingegebene Spitzname, das Spiel, der Modus, der Wert, die Sprache und die Zeit öffentlich angezeigt.</p><p>Sie können Ihre Daten mit Export- und Wiederherstellungsfunktionen selbst sichern. Bildschirmschriftarten werden von Google Fonts geladen; anonyme Nutzungszähler und die Bestenliste werden bei Supabase gespeichert. Bei diesen Verbindungen zu externen Diensten können grundlegende Verbindungsinformationen wie die IP-Adresse des Geräts an Google und Supabase übermittelt werden. Einzelheiten finden Sie in unserer <a href="./privacy.html">Datenschutzrichtlinie</a>.</p><p>Pecan zeigt keine Werbung an und verwendet kein Google AdSense.</p>
+      <p>Pecan hat keine Registrierung und erfasst keine personenbezogenen Daten wie Name, Kontaktdaten oder Standort. Aufzeichnungen zu Bewegung, Ernährung, sozialer und kognitiver Aktivität sowie Gesundheit und die einzelnen Antworten der Gehirngesundheitsprüfung werden nur auf Ihrem Gerät (Browser- oder App-Speicher) gespeichert; der Entwickler kann die Inhalte nicht sehen.</p><p>Zur Verbesserung des Dienstes und der Vergleichsforschung kann die App jedoch nur kleine <strong>anonyme Nutzungszähler</strong> an Supabase senden: einen Besuch pro Browser-Sitzung (Sprache und Gerätetyp), geöffnete Tabs, abgeschlossene Spiele mit numerischem Punktestand, Ihren Gehirngesundheitswert (0–100) und die Einstufung sowie die Anzahl an Freundes-Herausforderungslinks, die Sie erstellen. Namen, Notizen, Inhalte der Aufzeichnungen, einzelne Antworten oder Cookies werden nicht gesendet, und die IP-Adresse ist weder in den anonymen Nutzungszählern enthalten noch wird sie in der Statistikdatenbank gespeichert. Es ist automatisch aus, wenn Ihr Browser „Nicht verfolgen“ (Do Not Track) oder „Globale Datenschutzkontrolle“ (Global Privacy Control) sendet. Wenn Sie einen Wert in die globale Bestenliste eintragen oder eine Freundschafts-Herausforderung nutzen, werden der eingegebene Spitzname, das Spiel, der Modus, der Wert, die Sprache und die Zeit öffentlich angezeigt.</p><p>Sie können Ihre Daten selbst sichern, indem Sie eine Sicherungsdatei speichern und daraus wiederherstellen. Bildschirmschriftarten werden von Google Fonts geladen; anonyme Nutzungszähler und die Bestenliste werden bei Supabase gespeichert. Bei diesen Verbindungen zu externen Diensten können grundlegende Verbindungsinformationen wie die IP-Adresse des Geräts an Google und Supabase übermittelt werden. Einzelheiten finden Sie in unserer <a href="./privacy.html">Datenschutzrichtlinie</a>.</p><p>Pecan zeigt keine Werbung an und verwendet kein Google AdSense.</p>
     </section>
   </main>
 
@@ -587,7 +646,7 @@
       <h2 id="ja-what">Pecanのサポート内容</h2>
       <p>5つの領域をバランスよくケアできるよう、各領域を4つの小さな習慣（柱）に分けて表示します。今日1つだけチェックしても、今週のバランスが少しずつ整っていきます。</p>
       <ul class="pillars"><li><span class="ic" aria-hidden="true"><svg class="li li-footprints" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/> <path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/> <path d="M16 17h4"/> <path d="M4 13h4"/></svg></span><div><b>運動</b><small>有酸素・筋力・バランス・柔軟性・二重課題。歩くことから椅子からの立ち上がりまで、家でできる動きで構成しています。</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-salad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 21h10"/> <path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/> <path d="M11.38 12a2.4 2.4 0 0 1-.4-4.77 2.4 2.4 0 0 1 3.2-2.77 2.4 2.4 0 0 1 3.47-.63 2.4 2.4 0 0 1 3.37 3.37 2.4 2.4 0 0 1-1.1 3.7 2.51 2.51 0 0 1 .03 1.1"/> <path d="m13 12 4-4"/> <path d="M10.9 7.25A3.99 3.99 0 0 0 4 10c0 .73.2 1.41.54 2"/></svg></span><div><b>食事</b><small>MIND食をもとに、野菜・ベリー・全粒穀物・ナッツ・魚・オリーブオイルをとり、揚げ物・甘い飲み物・加工肉を減らす16枚のタイル。</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/> <circle cx="9" cy="7" r="4"/> <path d="M22 21v-2a4 4 0 0 0-3-3.87"/> <path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><div><b>社会活動</b><small>家族・友人への連絡、集まり・クラブ、共同活動・分かち合い、心のつながりまで——安否をたずねる一通の電話も大切な社会活動です。</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/> <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/> <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/> <path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/> <path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/> <path d="M3.477 10.896a4 4 0 0 1 .585-.396"/> <path d="M19.938 10.5a4 4 0 0 1 .585.396"/> <path d="M6 18a4 4 0 0 1-1.967-.516"/> <path d="M19.967 17.484A4 4 0 0 1 18 18"/></svg></span><div><b>認知活動</b><small>読書・書きもの・パズル、新しい学びと語学、音楽・芸術・手仕事、そして記憶・集中・処理速度を目覚めさせる10種類の脳トレゲーム。</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-stethoscope" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 2v2"/> <path d="M5 2v2"/> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/> <path d="M8 15a6 6 0 0 0 12 0v-3"/> <circle cx="20" cy="10" r="2"/></svg></span><div><b>健康</b><small>睡眠・回復、血圧・血糖・血管、感覚・頭の保護、こころ・定期検診。1分間の呼吸エクササイズや睡眠日記、検診時期のリマインドも一緒にケアします。</small></div></li></ul>
-      <p style="margin-top:14px">そのほか、<strong>毎日のカレンダーリマインド（.icsファイル）</strong>で決めた時間にスマホのカレンダーに知らせてもらうこともできますし、<strong>カスタム目標</strong>（週の運動時間・社会活動の日数・1日の目標量）を変えると、ホームの達成度と各タブの進み具合にすぐ反映されます。記録は会員登録なしで<strong>この端末にだけ</strong>保存されます。</p>
+      <p style="margin-top:14px"><strong>設定</strong>で画面モード（自動・ライト・ダーク）・文字サイズ・やさしい表示・効果音を変えられ、<strong>バックアップファイル</strong>の保存・読み込みで記録を自分で保管したり別の端末に移したりできます。記録は会員登録なしで<strong>この端末にだけ</strong>保存されます。</p>
     </section>
 
     <section class="card" id="ja-evidence" aria-labelledby="ja-ev">
@@ -603,7 +662,7 @@
 
     <section class="card" aria-labelledby="ja-privacy">
       <h2 id="ja-privacy">個人情報と記録の保管</h2>
-      <p>Pecanは会員登録がなく、名前・連絡先・位置などの個人情報を収集しません。運動・食事・社会活動・認知活動・健康の記録と、脳の健康チェックの個別回答は、ユーザーの端末（ブラウザまたはアプリの保存領域）にだけ保存され、開発者は記録の内容を見られません。カレンダーリマインド用の<code>.ics</code>ファイルも端末の中で作られ、端末のカレンダーアプリにだけ追加されます。</p><p>ただし、サービス改善と基準（ベンチマーク）研究のため、小さな数字の<strong>匿名使用統計</strong>だけをSupabaseに送ることがあります——ブラウザのセッションごとに1回の訪問（言語・端末の種類）、開いたタブ、終えたゲームと数値スコア、脳の健康スコア（0〜100）とグレード、カレンダーファイルのダウンロード・挑戦状作成の回数のみで、名前・メモ・記録内容・個別回答・Cookieは送らず、IPアドレスも匿名使用統計に含めず、統計データベースにも保存しません。設定 → 匿名使用統計でいつでもすぐにオフにでき、ブラウザの「追跡拒否（Do Not Track）」設定にも従います。グローバルランキングに記録を載せたり友人への挑戦状を使ったりすると、入力したニックネーム・ゲーム・モード・スコア・言語・時刻が公開されます。</p><p>記録はエクスポート・復元機能でご自身でバックアップできます。画面のフォントを読み込むためにGoogle Fontsを使用し、匿名使用統計とランキングはSupabaseに保存されます。これらの外部サービスに接続する過程で、端末のIPアドレスなど基本的な接続情報がGoogleやSupabaseに送られることがあります。くわしくは<a href="./privacy.html">プライバシーポリシー</a>をご確認ください。</p><p>Pecanは広告を表示せず、Google AdSenseも使用していません。</p>
+      <p>Pecanは会員登録がなく、名前・連絡先・位置などの個人情報を収集しません。運動・食事・社会活動・認知活動・健康の記録と、脳の健康チェックの個別回答は、ユーザーの端末（ブラウザまたはアプリの保存領域）にだけ保存され、開発者は記録の内容を見られません。</p><p>ただし、サービス改善と基準（ベンチマーク）研究のため、小さな数字の<strong>匿名使用統計</strong>だけをSupabaseに送ることがあります——ブラウザのセッションごとに1回の訪問（言語・端末の種類）、開いたタブ、終えたゲームと数値スコア、脳の健康スコア（0〜100）とグレード、挑戦状作成の回数のみで、名前・メモ・記録内容・個別回答・Cookieは送らず、IPアドレスも匿名使用統計に含めず、統計データベースにも保存しません。ブラウザが「追跡拒否（Do Not Track）」や「グローバル・プライバシー・コントロール（Global Privacy Control）」を送信しているときは自動的にオフになります。グローバルランキングに記録を載せたり友人への挑戦状を使ったりすると、入力したニックネーム・ゲーム・モード・スコア・言語・時刻が公開されます。</p><p>記録はバックアップファイルの保存・読み込みでご自身でバックアップできます。画面のフォントを読み込むためにGoogle Fontsを使用し、匿名使用統計とランキングはSupabaseに保存されます。これらの外部サービスに接続する過程で、端末のIPアドレスなど基本的な接続情報がGoogleやSupabaseに送られることがあります。くわしくは<a href="./privacy.html">プライバシーポリシー</a>をご確認ください。</p><p>Pecanは広告を表示せず、Google AdSenseも使用していません。</p>
     </section>
   </main>
 
@@ -633,7 +692,7 @@
       <h2 id="ko-what">피칸은 이렇게 도와드려요</h2>
       <p>다섯 영역을 골고루 챙기도록, 각 영역을 4가지 작은 습관(필러)으로 나누어 보여드려요. 오늘 하나만 체크해도 이번 주의 균형이 조금씩 채워져요.</p>
       <ul class="pillars"><li><span class="ic" aria-hidden="true"><svg class="li li-footprints" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/> <path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/> <path d="M16 17h4"/> <path d="M4 13h4"/></svg></span><div><b>운동</b><small>유산소 · 근력 · 균형·유연성 · 이중과제. 걷기부터 의자 일어서기까지 집에서 할 수 있는 동작으로 구성했어요.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-salad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 21h10"/> <path d="M12 21a9 9 0 0 0 9-9H3a9 9 0 0 0 9 9Z"/> <path d="M11.38 12a2.4 2.4 0 0 1-.4-4.77 2.4 2.4 0 0 1 3.2-2.77 2.4 2.4 0 0 1 3.47-.63 2.4 2.4 0 0 1 3.37 3.37 2.4 2.4 0 0 1-1.1 3.7 2.51 2.51 0 0 1 .03 1.1"/> <path d="m13 12 4-4"/> <path d="M10.9 7.25A3.99 3.99 0 0 0 4 10c0 .73.2 1.41.54 2"/></svg></span><div><b>식단</b><small>MIND 식단을 바탕으로 채소·베리·통곡·견과·생선·올리브오일을 챙기고, 튀김·단 음료·가공육을 줄이는 16가지 타일.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/> <circle cx="9" cy="7" r="4"/> <path d="M22 21v-2a4 4 0 0 0-3-3.87"/> <path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><div><b>사회활동</b><small>가족·친구 연락, 모임·동호회, 함께 활동·나눔, 정서 연결까지 — 한 통의 안부 전화도 소중한 사회활동이에요.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/> <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/> <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/> <path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/> <path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/> <path d="M3.477 10.896a4 4 0 0 1 .585-.396"/> <path d="M19.938 10.5a4 4 0 0 1 .585.396"/> <path d="M6 18a4 4 0 0 1-1.967-.516"/> <path d="M19.967 17.484A4 4 0 0 1 18 18"/></svg></span><div><b>인지활동</b><small>독서·글쓰기·퍼즐, 새로운 배움과 언어, 음악·예술·손작업, 그리고 기억·집중·처리속도를 깨우는 두뇌 게임 10종.</small></div></li><li><span class="ic" aria-hidden="true"><svg class="li li-stethoscope" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 2v2"/> <path d="M5 2v2"/> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/> <path d="M8 15a6 6 0 0 0 12 0v-3"/> <circle cx="20" cy="10" r="2"/></svg></span><div><b>건강</b><small>수면·회복, 혈압·혈당·혈관, 감각·머리 보호, 마음·정기검진. 1분 호흡과 수면 일기, 검진 시기 알림도 함께 챙겨요.</small></div></li></ul>
-      <p style="margin-top:14px">이 밖에도 <strong>매일 캘린더 알림(.ics 파일)</strong>으로 정한 시간에 휴대폰 캘린더가 알려주게 할 수 있고, <strong>내 맞춤 목표</strong>(주간 운동 시간·사회활동 일수·하루 목표량)를 바꾸면 홈 달성도와 각 탭 진행률에 바로 반영돼요. 기록은 회원가입 없이 <strong>이 기기에만</strong> 저장돼요.</p>
+      <p style="margin-top:14px"><strong>설정</strong>에서 화면 모드(자동·라이트·다크)·글자 크기·쉬운 화면·효과음을 바꿀 수 있고, <strong>백업 파일</strong>로 저장·불러오기하여 기록을 직접 보관하거나 다른 기기로 옮길 수 있어요. 기록은 회원가입 없이 <strong>이 기기에만</strong> 저장돼요.</p>
     </section>
 
     <section class="card" id="ko-evidence" aria-labelledby="ko-ev">
@@ -649,7 +708,7 @@
 
     <section class="card" aria-labelledby="ko-privacy">
       <h2 id="ko-privacy">개인정보와 기록 보관</h2>
-      <p>피칸은 회원가입이 없고, 이름·연락처·위치 같은 개인정보를 수집하지 않아요. 운동·식단·사회활동·인지활동·건강 기록과 뇌 건강 점검의 개별 응답은 사용자의 기기(브라우저 또는 앱 저장공간)에만 저장되며, 개발자는 기록 내용을 볼 수 없어요. 캘린더 알림용 <code>.ics</code> 파일도 기기 안에서 바로 만들어져 사용자의 캘린더 앱에만 추가돼요.</p><p>다만 서비스 개선과 기준(벤치마크) 연구를 위해 <strong>익명 사용 통계</strong>만 작은 숫자로 Supabase에 보낼 수 있어요 — 브라우저 세션당 1회 방문(언어·기기 종류), 연 탭, 마친 게임과 숫자 점수, 뇌 건강 점수(0~100)와 등급, 캘린더 파일 받기·친구 도전장 만들기 횟수뿐이며, 이름·메모·기록 내용·개별 응답·쿠키는 보내지 않고, IP 주소도 익명 사용 통계에 포함하거나 통계 데이터베이스에 저장하지 않아요. 설정 → 익명 사용 통계에서 언제든 한 번에 끌 수 있고, 브라우저의 ‘추적 거부(Do Not Track)’ 설정도 따릅니다. 글로벌 순위표에 기록을 올리거나 친구 도전장을 이용하면 입력한 닉네임·게임·모드·점수·언어·시간이 공개돼요.</p><p>기록은 내보내기·복원 기능으로 사용자가 직접 백업해 둘 수 있어요. 화면 글꼴을 불러오기 위해 Google Fonts를 사용하고, 익명 사용 통계와 순위표는 Supabase에 저장돼요. 이렇게 외부 서비스에 연결하는 과정에서 기기의 IP 주소 등 기본 접속 정보가 Google·Supabase에 전달될 수 있어요. 자세한 내용은 <a href="./privacy.html">개인정보처리방침</a>에서 확인해 주세요.</p><p>피칸은 광고를 표시하지 않으며 Google AdSense를 사용하지 않아요.</p>
+      <p>피칸은 회원가입이 없고, 이름·연락처·위치 같은 개인정보를 수집하지 않아요. 운동·식단·사회활동·인지활동·건강 기록과 뇌 건강 점검의 개별 응답은 사용자의 기기(브라우저 또는 앱 저장공간)에만 저장되며, 개발자는 기록 내용을 볼 수 없어요.</p><p>다만 서비스 개선과 기준(벤치마크) 연구를 위해 <strong>익명 사용 통계</strong>만 작은 숫자로 Supabase에 보낼 수 있어요 — 브라우저 세션당 1회 방문(언어·기기 종류), 연 탭, 마친 게임과 숫자 점수, 뇌 건강 점수(0~100)와 등급, 친구 도전장 만들기 횟수뿐이며, 이름·메모·기록 내용·개별 응답·쿠키는 보내지 않고, IP 주소도 익명 사용 통계에 포함하거나 통계 데이터베이스에 저장하지 않아요. 브라우저의 ‘추적 거부(Do Not Track)’나 ‘전역 개인정보 제어(Global Privacy Control)’ 설정을 보내면 자동으로 꺼져요. 글로벌 순위표에 기록을 올리거나 친구 도전장을 이용하면 입력한 닉네임·게임·모드·점수·언어·시간이 공개돼요.</p><p>기록은 백업 파일로 저장·불러오기로 사용자가 직접 백업해 둘 수 있어요. 화면 글꼴을 불러오기 위해 Google Fonts를 사용하고, 익명 사용 통계와 순위표는 Supabase에 저장돼요. 이렇게 외부 서비스에 연결하는 과정에서 기기의 IP 주소 등 기본 접속 정보가 Google·Supabase에 전달될 수 있어요. 자세한 내용은 <a href="./privacy.html">개인정보처리방침</a>에서 확인해 주세요.</p><p>피칸은 광고를 표시하지 않으며 Google AdSense를 사용하지 않아요.</p>
     </section>
   </main>
 
@@ -682,7 +741,21 @@
     document.querySelectorAll('.lang-sw button').forEach(function (b) {
       b.addEventListener('click', function () { lang = b.dataset.l; try { localStorage.setItem(KEY, lang); localStorage.setItem(LEGACY_KEY, lang); } catch (e) {} apply(lang); });
     });
+    function syncTheme() {
+      try {
+        var t = localStorage.getItem('mindgarden_theme') || 'auto';
+        if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme');
+        var dk = (t === 'dark') || (t !== 'light' && !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));
+        var cv = dk ? 'only dark' : 'only light';
+        try { document.documentElement.style.colorScheme = cv; } catch (e0) {}
+        var cm = document.querySelector('meta[name="color-scheme"]'); if (cm) cm.setAttribute('content', cv);
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.setAttribute('content', dk ? '#090C15' : '#EDF1F7'); });
+      } catch (e) {}
+    }
+    window.addEventListener('pageshow', syncTheme);
+    window.addEventListener('storage', syncTheme);
     apply(lang);
+    syncTheme();
   })();
 </script>
 </body>
