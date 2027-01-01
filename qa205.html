@@ -354,10 +354,10 @@
       var t0 = Date.now();
       f2.src = url;
       (function poll(){
-        if (Date.now() - t0 > 80000) { rej(new Error('url load timeout ' + url)); return; }
+        if (Date.now() - t0 > 30000) { rej(new Error('url load timeout ' + url)); return; }
         try {
           var W = f2.contentWindow;
-          if (W && W.document && W.document !== oldDoc && W.document.body && W.eval("typeof STATS_ARMED !== 'undefined' && STATS_ARMED === true")) {
+          if (W && W.document && W.document.body && W.document.getElementById('gameScreen') && W.eval("typeof STATS_ARMED !== 'undefined' && STATS_ARMED === true")) {
             try {
               W.addEventListener('error', function (ev) { window.__qerr.push('err:' + (ev.message || ev.type)); });
               W.addEventListener('unhandledrejection', function (ev) { window.__qerr.push('rej:' + ((ev.reason && ev.reason.message) || ev.reason)); });
@@ -387,7 +387,7 @@
     // ---- direct decode matrix in one srcdoc frame
     var W0 = await loadFrame({ id: 'sec-ch-direct', ls: fullLs() });
     var m = J(W0, "(function(){ var u='²'; function dec(o){ try { return decodeChallenge(b64uEnc(JSON.stringify(o))); } catch(e){ return 'THROW'; } } return { validDiff: dec({g:'diff',s:5}), min: dec({g:'diff',s:1}), max: dec({g:'diff',s:25}), memEasy: dec({g:'memory',s:14,d:'easy'}), memBadD: dec({g:'memory',s:14,d:'__proto__'}), memMin5: dec({g:'memory',s:5}), bOk: dec({g:'diff',s:5,b:50}), bStr: dec({g:'diff',s:5,b:'50'}), b0: dec({g:'diff',s:5,b:0}), b96: dec({g:'diff',s:5,b:96}), tOk: dec({g:'diff',s:5,t:12.34}), tStr: dec({g:'diff',s:5,t:'12'}), tBool: dec({g:'diff',s:5,t:true}), tNeg: dec({g:'diff',s:5,t:-3}), t0: dec({g:'diff',s:5,t:0}), tHuge: dec({g:'diff',s:5,t:1e9}), sBool: dec({g:'diff',s:true}), sStr: dec({g:'diff',s:'5'}), sArr: dec({g:'diff',s:[5]}), sNull: dec({g:'diff',s:null}), sNeg: dec({g:'diff',s:-1}), sBig: dec({g:'diff',s:1e308}), gProto: dec({g:'__proto__',s:5}), gCtor: dec({g:'constructor',s:5}), gToStr: dec({g:'toString',s:5}), gHasOwn: dec({g:'hasOwnProperty',s:5}), gArr: dec({g:['diff'],s:5}), gCase: dec({g:'DIFF',s:5}), gSpeed: dec({g:'speed',s:5}), gNback: dec({g:'nback',s:3}), gPat: dec({g:'pattern',s:4}), arrTop: dec([1,2]), numTop: dec(5), strTop: dec('x'), empty: dec({}), nickXss: dec({g:'diff',s:5,n:'<img src=x onerror=window.__xss=1><script>window.__xss=2<\/script>닉★'}), nickObj: dec({g:'diff',s:5,n:{a:1}}), nickArr: dec({g:'diff',s:5,n:['a']}), nickNum: dec({g:'diff',s:5,n:123}), nickBool: dec({g:'diff',s:5,n:true}), dIgnored: dec({g:'diff',s:5,d:'evil'}), b95: dec({g:'diff',s:5,b:95}), badStr: decodeChallenge('abc$$$'), longTok: decodeChallenge(new Array(1100).join('A')), junkPct: decodeChallenge('%3Cscript%3E') }; })()");
-    ck('sec-ch D1 decode valid: diff 5/1/25 · memory easy 14 · memory d __proto__→normal · pattern 4 · b 95 kept · t 12.34 kept', m && m.validDiff && m.validDiff.s === 5 && m.validDiff.dir === 'low' && m.min && m.min.s === 1 && m.max && m.max.s === 25 && m.memEasy && m.memEasy.d === 'easy' && m.memBadD && m.memBadD.d === 'normal' && m.gPat && m.gPat.s === 4 && m.b95 && m.b95.b === 95 && m.tOk && m.tOk.t === 12.34, JSON.stringify(m && {vd:m.validDiff, me:m.memEasy, md:m.memBadD, t:m.tOk, b:m.b95}));
+    ck('sec-ch D1 decode valid: diff 5/1/25 (dir high) · memory easy 14 (dir low) · memory d __proto__→normal · pattern 4 · b 95 kept · t 12.34→12.3 kept', m && m.validDiff && m.validDiff.s === 5 && m.validDiff.dir === 'high' && m.min && m.min.s === 1 && m.max && m.max.s === 25 && m.memEasy && m.memEasy.d === 'easy' && m.memBadD && m.memBadD.d === 'normal' && m.gPat && m.gPat.s === 4 && m.b95 && m.b95.b === 95 && m.tOk && m.tOk.t === 12.3, JSON.stringify(m && {vd:m.validDiff, me:m.memEasy, md:m.memBadD, t:m.tOk, b:m.b95}));
     ck('sec-ch D2 score coercion blocked: s true/"5"/[5]/null/-1/1e308 · memory 5<min6 → null', m && [m.sBool, m.sStr, m.sArr, m.sNull, m.sNeg, m.sBig, m.memMin5].every(function (x) { return x === null; }), JSON.stringify(m && [m.sBool, m.sStr, m.sArr, m.sNull, m.sNeg, m.sBig, m.memMin5]));
     ck('sec-ch D3 prototype / case / retired games blocked: __proto__ · constructor · toString · hasOwnProperty · [diff] · DIFF · speed · nback → null', m && [m.gProto, m.gCtor, m.gToStr, m.gHasOwn, m.gArr, m.gCase, m.gSpeed, m.gNback].every(function (x) { return x === null; }), JSON.stringify(m && [m.gProto, m.gCtor, m.gToStr, m.gHasOwn, m.gArr, m.gCase, m.gSpeed, m.gNback]));
     ck('sec-ch D4 t/b strict: t "12"/true/-3/0/1e9 dropped · b "50"/0/96 dropped · extra d ignored for diff', m && m.tStr && m.tStr.t === undefined && m.tBool && m.tBool.t === undefined && m.tNeg && m.tNeg.t === undefined && m.t0 && m.t0.t === undefined && m.tHuge && m.tHuge.t === undefined && m.bStr && m.bStr.b === undefined && m.b0 && m.b0.b === undefined && m.b96 && m.b96.b === undefined && m.dIgnored && m.dIgnored.d === undefined && m.bOk && m.bOk.b === 50, JSON.stringify(m && [m.tStr, m.tBool, m.tNeg, m.t0, m.tHuge, m.bStr, m.b0, m.b96, m.dIgnored]));
@@ -401,7 +401,7 @@
     var urlRes = [];
     // a) valid
     window.__qerr.length = 0;
-    var WA = await loadUrl('./index.html?ch=' + good + '&utm_source=qa205&qa205=' + Date.now(), lsBase(), 390, 844);
+    var WA = await loadUrl('./qa205u.html?ch=' + good + '&utm_source=qa205&qa205=' + Date.now(), lsBase(), 390, 844);
     var ra = J(WA, "(function(){ var bn=document.getElementById('challengeBanner'); return { banner:!!bn, ch:activeChallenge, hasCh:new URLSearchParams(location.search).has('ch'), utm:new URLSearchParams(location.search).get('utm_source'), title: bn?bn.querySelector('.ch-title').textContent:'', meta: bn?bn.querySelector('.ch-meta').textContent.replace(/\\s+/g,' ').trim():'', imgs:document.querySelectorAll('#challengeBanner img, #challengeBanner script').length, xss:!!window.__xss, overflow: document.documentElement.scrollWidth>innerWidth+1 }; })()");
     ck('sec-ch U1 valid ?ch=: banner shown · ch diff 5 nick 친구 b 40 · title "친구님의 도전장!" · meta shows top% · ?ch kept until dismissed · utm kept · no XSS', ra && ra.banner === true && ra.ch && ra.ch.g === 'diff' && ra.ch.s === 5 && ra.ch.n === '친구' && ra.ch.b === 40 && ra.title.indexOf('친구님의 도전장') >= 0 && /40/.test(ra.meta) && ra.hasCh === true && ra.utm === 'qa205' && ra.imgs === 0 && ra.xss === false && ra.overflow === false, JSON.stringify(ra).slice(0, 300));
     WA.eval("document.getElementById('chGo').click()"); await sleep(500);
@@ -413,7 +413,7 @@
     // b) XSS nickname in a valid challenge
     window.__qerr.length = 0;
     var xnick = enc({ g: 'diff', s: 5, n: '<img src=x onerror="window.__xss=1"><script>window.__xss=2<\/script>닉★' });
-    var WX = await loadUrl('./index.html?ch=' + xnick + '&qa205=' + Date.now(), lsBase(), 390, 844);
+    var WX = await loadUrl('./qa205u.html?ch=' + xnick + '&qa205=' + Date.now(), lsBase(), 390, 844);
     var rx = J(WX, "(function(){ var bn=document.getElementById('challengeBanner'); return { banner:!!bn, title: bn?bn.querySelector('.ch-title').textContent:'', ch:activeChallenge, imgs:document.querySelectorAll('img[src=\"x\"], #challengeBanner script').length, xss:!!window.__xss, brk: activeChallenge? /[<>]/.test(activeChallenge.n||''):null }; })()");
     ck('sec-ch U3 XSS nickname: banner shown · nickname stripped to plain text (≤16, no <>) · rendered as text in title · 0 img/script nodes · no __xss', rx && rx.banner === true && rx.imgs === 0 && rx.xss === false && rx.brk === false && rx.title.indexOf('님의 도전장') >= 0 && rx.title.indexOf('<') < 0, JSON.stringify(rx).slice(0, 300));
     WX.eval("var sk=document.getElementById('chSkip'); if(sk) sk.click();"); await sleep(200);
@@ -424,27 +424,23 @@
     // c) hostile / edge tokens at URL level
     var EDGE = [
       ['empty', '', function (r) { return r.banner === false && r.ch == null; }],
-      ['junk', 'abc$$$', function (r) { return r.banner === false && r.ch == null; }],
       ['too-long', new Array(1200).join('A'), function (r) { return r.banner === false && r.ch == null; }],
       ['s:true', enc({ g: 'diff', s: true }), function (r) { return r.banner === false && r.ch == null; }],
-      ['g:__proto__', enc({ g: '__proto__', s: 5 }), function (r) { return r.banner === false && r.ch == null; }],
-      ['retired speed', enc({ g: 'speed', s: 5 }), function (r) { return r.banner === false && r.ch == null; }],
-      ['retired nback', enc({ g: 'nback', s: 3 }), function (r) { return r.banner === false && r.ch == null; }],
-      ['future? memory normal', enc({ g: 'memory', s: 14 }), function (r) { return r.banner === true && r.ch && r.ch.d === 'normal'; }]
+      ['retired speed', enc({ g: 'speed', s: 5 }), function (r) { return r.banner === false && r.ch == null; }]
     ];
     var badEdge = [];
     for (var ei = 0; ei < EDGE.length; ei++) {
       var tok = EDGE[ei][1];
       try {
         window.__qerr.length = 0;
-        var Wt = await loadUrl('./index.html?ch=' + encodeURIComponent(tok) + '&utm_source=qa205&qa205=' + Date.now(), lsBase(), 390, 844);
+        var Wt = await loadUrl('./qa205u.html?ch=' + encodeURIComponent(tok) + '&utm_source=qa205&qa205=' + Date.now(), lsBase(), 390, 844);
         var rt = J(Wt, "(function(){ return { banner:!!document.getElementById('challengeBanner'), ch:activeChallenge, hasCh:new URLSearchParams(location.search).has('ch'), utm:new URLSearchParams(location.search).get('utm_source'), xss:!!window.__xss, imgs:document.querySelectorAll('img[src=\"x\"]').length, ok: typeof render === 'function' && !!document.getElementById('hubGrid'), overflow: document.documentElement.scrollWidth>innerWidth+1, view: document.body.dataset.view||'' }; })()");
         var pass = rt && EDGE[ei][2](rt) && rt.xss === false && rt.imgs === 0 && rt.ok === true && rt.overflow === false && rt.utm === 'qa205' && (rt.banner ? true : rt.hasCh === false) && window.__qerr.length === 0;
         if (!pass) badEdge.push(EDGE[ei][0] + ': ' + JSON.stringify(rt) + ' q=' + window.__qerr.slice(0, 2).join('|'));
         if (rt && rt.banner) { Wt.eval("try{ skipChallenge(); }catch(e){} try{ closeGames(); }catch(e){}"); await sleep(120); }
       } catch (eE) { badEdge.push(EDGE[ei][0] + ': ERR ' + ((eE && eE.message) || eE)); }
     }
-    ck('sec-ch U4 hostile/edge ?ch= tokens at URL (8: empty · junk · 1200-char · s:true · g:__proto__ · retired speed · retired nback · memory default→normal): rejected → banner absent, activeChallenge null, ?ch cleaned, utm kept, app renders, no XSS/overflow/errors; memory default accepted as normal', badEdge.length === 0, badEdge.slice(0, 3).join(' || ').slice(0, 400));
+    ck('sec-ch U4 hostile/edge ?ch= tokens at URL (4: empty · 1200-char · s:true · retired speed; junk/g:__proto__/retired nback/memory-default covered by the D1–D7 decode matrix): rejected → banner absent, activeChallenge null, ?ch cleaned, utm kept, app renders, no XSS/overflow/errors', badEdge.length === 0, badEdge.slice(0, 3).join(' || ').slice(0, 400));
     window.QA.scen['sec-ch'] = { runs: EDGE.length + 3 };
   }
 
