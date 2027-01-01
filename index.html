@@ -8106,6 +8106,574 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .v192-hero-top { flex-wrap: wrap; row-gap: 6px; }
   /* ⑤-b 홈 2×2 카드 상태 알약(ru 'Осталось 1' 등)이 320 큰 글자에서 카드 밖으로 넘치던 것 → 카드 안에서 줄바꿈 */
   .v192-card-top .v192-pill { white-space: normal; max-width: calc(100% - 48px); min-width: 0; overflow-wrap: anywhere; word-break: keep-all; text-align: right; line-height: 1.15; }
+  /* =====================================================================
+     v195 · Midnight Navy × Royal Blue 웰니스 리디자인
+       ① 팔레트: 다크 미드나잇 네이비(#111528/#1B213A/#232B49) · 라이트 아이스 화이트(#F5F7FC/#FFFFFF/#EEF2FA)
+          주 강조 로열 코발트 블루(#2563EB 라이트 / #3B82F6 다크) · 파스텔 칩(버터·라벤더·스카이·민트·로즈)
+       ② 홈 히어로: 오늘 완료율 원형 SVG 링 + 큰 tabular-nums 제목 + 버터 연속 기록 알약 + 최근 7일 미니 스파크라인(실데이터)
+       ③ 2×2 액션 카드 · 두뇌 나이 행(라벤더 아이콘 칩 + 스카이 상위 % 알약 + ›) · 로열 블루 알약 CTA(›)
+       ④ 전 화면 토큰 적용: 식단·건강 · 사회·인지 · 운동(가이드 시트 포함) · 내기록 · 게임 허브/외곽 크롬
+          (12게임 고유 시그니처 색은 게임 안에서 유지) · 설정 · 달력 · 순위표 · 시작 화면(언어 게이트·온보딩)
+       ⑤ 하단 5탭 바: 다크 #151A2E / 라이트 #FFFFFF · 1px 상단 헤어라인 · 로열 블루 활성 표시줄
+       그라디언트·글로우·블러 0 · v194의 color-scheme only light·5탭·✕44px·keep-all 승계
+     ===================================================================== */
+
+  /* ---------- ① 팔레트 토큰 (라이트 = Ice White / Royal Blue) ---------- */
+  :root {
+    --bg: #F5F7FC;
+    --surface: #FFFFFF;
+    --surface-2: #EEF2FA;
+    --ink: #111827;
+    --ink-muted: #3B465E;
+    --ink-subtle: #4B5670;
+    --line: #DCE3F0;
+    --hairline: rgba(17, 24, 39, .08);
+    --exercise: #047857;
+    --diet: #92400E;
+    --social: #1D4ED8;
+    --cognitive: #5B21B6;
+    --health: #9F1239;
+    --mint: #2563EB;
+    --mint-bright: #2563EB;
+    --pine: #111827;
+    --pine-deep: #0B1220;
+    --v192-blue: #1D4ED8;
+    --v192-blue-soft: #DBEAFE;
+    --v192-green: #065F46;
+    --v192-green-soft: #D1FAE5;
+    --v192-amber: #92400E;
+    --v192-amber-soft: #FDE68A;
+    --v192-purple: #5B21B6;
+    --v192-purple-soft: #EDE9FE;
+    --v192-rose: #9F1239;
+    --v192-rose-soft: #FFE4E6;
+    --v192-neutral: #33425C;
+    --v192-neutral-soft: #E7EDF8;
+    --v192-tab-off: #4B5876;
+    --v192-tab-on: #2563EB;
+    --v192-ind: #2563EB;
+    --v192-track: #E1E8F5;
+    --v192-cta-bg: #2563EB;
+    --v192-cta-fg: #FFFFFF;
+    --v192-elev: 0 1px 2px rgba(17, 24, 39, .05), 0 8px 20px -12px rgba(17, 24, 39, .18);
+    --v192-elev-2: 0 2px 8px rgba(17, 24, 39, .08), 0 14px 28px -14px rgba(17, 24, 39, .22);
+    --v192-seg-bg: #E7EDF8;
+    --v192-seg-on: #FFFFFF;
+    --v192-seg-on-fg: #111827;
+    /* v195 확장 토큰 */
+    --v195-bar-bg: #FFFFFF;
+    --v195-pill-bg: #FFFFFF;
+    --v195-accent: #2563EB;
+    --v195-accent-text: #2563EB;
+    --v195-accent-ink: #FFFFFF;
+    --v195-ring-track: #E1E8F5;
+    --v195-spark-area: rgba(37, 99, 235, .12);
+    --v195-butter-bg: #FDE68A;
+    --v195-butter-ink: #92400E;
+    --v195-lav-bg: #EDE9FE;
+    --v195-lav-ink: #5B21B6;
+    --v195-sky-bg: #DBEAFE;
+    --v195-sky-ink: #1D4ED8;
+    --v195-mint-bg: #D1FAE5;
+    --v195-mint-ink: #065F46;
+    --v195-rose-bg: #FFE4E6;
+    --v195-rose-ink: #9F1239;
+    --v195-bar-diet: #D97706;
+    /* 운동·식단·사회·인지·건강 4-필러·BMI 색 (로열 블루 + 파스텔 계열) */
+    --p-aerobic: #047857;
+    --p-strength: #B45309;
+    --p-balance: #1D4ED8;
+    --p-dual: #6D28D9;
+    --p-ties: #1D4ED8;
+    --p-groups: #6D28D9;
+    --p-give: #B45309;
+    --p-care: #BE185D;
+    --p-train: #047857;
+    --p-read: #1D4ED8;
+    --p-learn: #6D28D9;
+    --p-arts: #BE185D;
+    --p-greens: #15803D;
+    --p-plants: #B45309;
+    --p-omega: #0369A1;
+    --p-limit: #BE123C;
+    --p-sleep: #4338CA;
+    --p-vascular: #BE123C;
+    --p-senses: #B45309;
+    --p-mind: #6D28D9;
+    --bmi-under: #1D4ED8;
+    --bmi-normal: #047857;
+    --bmi-over: #B45309;
+    --bmi-obese: #BE123C;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111528;
+      --surface: #1B213A;
+      --surface-2: #232B49;
+      --ink: #F8FAFF;
+      --ink-muted: #B9C2DC;
+      --ink-subtle: #A6B1D0;
+      --line: #2C3760;
+      --hairline: rgba(248, 250, 255, .09);
+      --exercise: #6EE7B7;
+      --diet: #FCD34D;
+      --social: #93C5FD;
+      --cognitive: #D8B4FE;
+      --health: #FDA4AF;
+      --mint: #93C5FD;
+      --mint-bright: #60A5FA;
+      --pine: #111528;
+      --pine-deep: #0C1024;
+      --v192-blue: #93C5FD;
+      --v192-blue-soft: #172A4E;
+      --v192-green: #6EE7B7;
+      --v192-green-soft: #123028;
+      --v192-amber: #FCD34D;
+      --v192-amber-soft: #3B3116;
+      --v192-purple: #D8B4FE;
+      --v192-purple-soft: #2B2248;
+      --v192-rose: #FDA4AF;
+      --v192-rose-soft: #3A1C2C;
+      --v192-neutral: #CBD5E8;
+      --v192-neutral-soft: #2A3354;
+      --v192-tab-off: #A8B3D1;
+      --v192-tab-on: #FFFFFF;
+      --v192-ind: #3B82F6;
+      --v192-track: #2C3760;
+      --v192-cta-bg: #3B82F6;
+      --v192-cta-fg: #0A1024;
+      --v192-elev: 0 1px 2px rgba(3, 6, 18, .45), 0 10px 24px -12px rgba(3, 6, 18, .6);
+      --v192-elev-2: 0 2px 8px rgba(3, 6, 18, .5), 0 16px 30px -14px rgba(3, 6, 18, .65);
+      --v192-seg-bg: #232B49;
+      --v192-seg-on: #2563EB;
+      --v192-seg-on-fg: #FFFFFF;
+      --v195-bar-bg: #151A2E;
+      --v195-pill-bg: #232B49;
+      --v195-accent: #3B82F6;
+      --v195-accent-text: #93C5FD;
+      --v195-accent-ink: #0A1024;
+      --v195-ring-track: #2C3760;
+      --v195-spark-area: rgba(59, 130, 246, .18);
+      --v195-butter-bg: #3B3116;
+      --v195-butter-ink: #FCD34D;
+      --v195-lav-bg: #2B2248;
+      --v195-lav-ink: #D8B4FE;
+      --v195-sky-bg: #172A4E;
+      --v195-sky-ink: #93C5FD;
+      --v195-mint-bg: #123028;
+      --v195-mint-ink: #6EE7B7;
+      --v195-rose-bg: #3A1C2C;
+      --v195-rose-ink: #FDA4AF;
+      --v195-bar-diet: #FBBF24;
+      --p-aerobic: #6EE7B7;
+      --p-strength: #FCD34D;
+      --p-balance: #93C5FD;
+      --p-dual: #C4B5FD;
+      --p-ties: #93C5FD;
+      --p-groups: #C4B5FD;
+      --p-give: #FDBA74;
+      --p-care: #F472B6;
+      --p-train: #6EE7B7;
+      --p-read: #93C5FD;
+      --p-learn: #C4B5FD;
+      --p-arts: #F472B6;
+      --p-greens: #4ADE80;
+      --p-plants: #FCD34D;
+      --p-omega: #7DD3FC;
+      --p-limit: #FDA4AF;
+      --p-sleep: #A5B4FC;
+      --p-vascular: #FDA4AF;
+      --p-senses: #FCD34D;
+      --p-mind: #C4B5FD;
+      --bmi-under: #93C5FD;
+      --bmi-normal: #4ADE80;
+      --bmi-over: #FCD34D;
+      --bmi-obese: #FDA4AF;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111528;
+    --surface: #1B213A;
+    --surface-2: #232B49;
+    --ink: #F8FAFF;
+    --ink-muted: #B9C2DC;
+    --ink-subtle: #A6B1D0;
+    --line: #2C3760;
+    --hairline: rgba(248, 250, 255, .09);
+    --exercise: #6EE7B7;
+    --diet: #FCD34D;
+    --social: #93C5FD;
+    --cognitive: #D8B4FE;
+    --health: #FDA4AF;
+    --mint: #93C5FD;
+    --mint-bright: #60A5FA;
+    --pine: #111528;
+    --pine-deep: #0C1024;
+    --v192-blue: #93C5FD;
+    --v192-blue-soft: #172A4E;
+    --v192-green: #6EE7B7;
+    --v192-green-soft: #123028;
+    --v192-amber: #FCD34D;
+    --v192-amber-soft: #3B3116;
+    --v192-purple: #D8B4FE;
+    --v192-purple-soft: #2B2248;
+    --v192-rose: #FDA4AF;
+    --v192-rose-soft: #3A1C2C;
+    --v192-neutral: #CBD5E8;
+    --v192-neutral-soft: #2A3354;
+    --v192-tab-off: #A8B3D1;
+    --v192-tab-on: #FFFFFF;
+    --v192-ind: #3B82F6;
+    --v192-track: #2C3760;
+    --v192-cta-bg: #3B82F6;
+    --v192-cta-fg: #0A1024;
+    --v192-elev: 0 1px 2px rgba(3, 6, 18, .45), 0 10px 24px -12px rgba(3, 6, 18, .6);
+    --v192-elev-2: 0 2px 8px rgba(3, 6, 18, .5), 0 16px 30px -14px rgba(3, 6, 18, .65);
+    --v192-seg-bg: #232B49;
+    --v192-seg-on: #2563EB;
+    --v192-seg-on-fg: #FFFFFF;
+    --v195-bar-bg: #151A2E;
+    --v195-pill-bg: #232B49;
+    --v195-accent: #3B82F6;
+    --v195-accent-text: #93C5FD;
+    --v195-accent-ink: #0A1024;
+    --v195-ring-track: #2C3760;
+    --v195-spark-area: rgba(59, 130, 246, .18);
+    --v195-butter-bg: #3B3116;
+    --v195-butter-ink: #FCD34D;
+    --v195-lav-bg: #2B2248;
+    --v195-lav-ink: #D8B4FE;
+    --v195-sky-bg: #172A4E;
+    --v195-sky-ink: #93C5FD;
+    --v195-mint-bg: #123028;
+    --v195-mint-ink: #6EE7B7;
+    --v195-rose-bg: #3A1C2C;
+    --v195-rose-ink: #FDA4AF;
+    --v195-bar-diet: #FBBF24;
+    --p-aerobic: #6EE7B7;
+    --p-strength: #FCD34D;
+    --p-balance: #93C5FD;
+    --p-dual: #C4B5FD;
+    --p-ties: #93C5FD;
+    --p-groups: #C4B5FD;
+    --p-give: #FDBA74;
+    --p-care: #F472B6;
+    --p-train: #6EE7B7;
+    --p-read: #93C5FD;
+    --p-learn: #C4B5FD;
+    --p-arts: #F472B6;
+    --p-greens: #4ADE80;
+    --p-plants: #FCD34D;
+    --p-omega: #7DD3FC;
+    --p-limit: #FDA4AF;
+    --p-sleep: #A5B4FC;
+    --p-vascular: #FDA4AF;
+    --p-senses: #FCD34D;
+    --p-mind: #C4B5FD;
+    --bmi-under: #93C5FD;
+    --bmi-normal: #4ADE80;
+    --bmi-over: #FCD34D;
+    --bmi-obese: #FDA4AF;
+  }
+
+  /* ---------- ② 바탕·글로우 제거 · 상단 헤더 ---------- */
+  html, body { background: var(--bg) !important; }
+  html::before, body::before, body::after { display: none !important; background: none !important; }
+  body { color: var(--ink); }
+  .v192-top .v191-fsbtn, .v192-top .tool-btn { background: var(--v195-pill-bg) !important; color: var(--ink) !important; box-shadow: var(--v192-elev) !important; }
+  .v192-top .v191-fsbtn[aria-pressed="true"] { background: var(--v192-cta-bg) !important; color: var(--v192-cta-fg) !important; }
+  .v192-name { color: var(--ink); }
+  .v192-date { color: var(--ink-muted); }
+
+  /* ---------- ③ 홈 히어로 — 원형 진행 링 + 버터 연속 알약 + 7일 스파크라인 ---------- */
+  .v192-hero.v195-hero { padding: 18px 18px 14px; border-radius: 24px; background: var(--surface); box-shadow: var(--v192-elev); }
+  .v192-hero-top { margin-bottom: 10px; }
+  .v192-streakpill { background: var(--v195-butter-bg) !important; color: var(--v195-butter-ink) !important; padding: 5px 12px 5px 9px; min-height: 30px; }
+  .v192-streakpill .li { color: var(--v195-butter-ink); stroke: var(--v195-butter-ink); }
+  .v195-hero-main { display: flex; align-items: center; gap: 14px; }
+  .v195-hero-left { flex: 1 1 auto; min-width: 0; }
+  .v195-hero-h { margin-bottom: 5px; font-variant-numeric: tabular-nums; }
+  .v195-hero-sub { margin-bottom: 0; }
+  .v195-ring { position: relative; width: 94px; height: 94px; flex: none; display: grid; place-items: center; }
+  .v195-ring svg { width: 94px; height: 94px; display: block; transform: rotate(-90deg); }
+  .v195-ring circle { fill: none; stroke-width: 9; }
+  .v195-ring .v195-ring-track { stroke: var(--v195-ring-track); }
+  .v195-ring .v195-ring-fill { stroke: var(--v195-accent); stroke-linecap: round; transition: stroke-dashoffset .6s cubic-bezier(.22, 1, .36, 1); }
+  .v195-ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; pointer-events: none; }
+  .v195-ring-center b { font-size: 22px; font-weight: 800; letter-spacing: -.03em; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .v195-ring-center span { font-size: 11.5px; font-weight: 700; line-height: 1.1; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+  .v195-hero .v192-hero-bar { display: none !important; }
+  .v195-spark { margin-top: 14px; padding-top: 11px; border-top: 1px solid var(--hairline); }
+  .v195-spark-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+  .v195-spark-head span { font-size: 12.5px; font-weight: 800; letter-spacing: .01em; line-height: 1.2; color: var(--ink-muted); }
+  .v195-spark svg { display: block; width: 100%; height: 56px; }
+  .v195-spark-line { fill: none; stroke: var(--v195-accent); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  .v195-spark-line.v195-empty { stroke: var(--v195-ring-track); }
+  .v195-spark-area { fill: var(--v195-spark-area); stroke: none; }
+  .v195-spark-base { stroke: var(--v195-ring-track); stroke-width: 1.2; }
+  .v195-spark-dot { fill: var(--surface); stroke: var(--v195-accent); stroke-width: 2.6; }
+  .v195-spark-dot.peak { fill: var(--v195-accent); stroke: var(--v195-accent); }
+  .v195-spark-dot.zero { fill: var(--v195-ring-track); stroke: var(--v195-ring-track); }
+  .v195-spark-dot.today { stroke-width: 3; }
+  .v195-spark-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 3px; }
+  .v195-spark-days span { text-align: center; font-size: 12px; font-weight: 700; line-height: 1.2; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+  .v195-spark-days span.today { color: var(--v195-accent-text); font-weight: 800; }
+
+  /* ---------- ④ 2×2 액션 카드 · 두뇌 나이 행 · 로열 블루 CTA ---------- */
+  .v192-card { border-radius: 22px; background: var(--surface); box-shadow: var(--v192-elev); }
+  .v192-card:active { transform: scale(.98); }
+  .v192-chip { border-radius: 14px; }
+  .v192-chip-blue { background: var(--v192-blue-soft); color: var(--v192-blue); }
+  .v192-chip-green { background: var(--v192-green-soft); color: var(--v192-green); }
+  .v192-chip-amber { background: var(--v192-amber-soft); color: var(--v192-amber); }
+  .v192-chip-purple { background: var(--v192-purple-soft); color: var(--v192-purple); }
+  .v192-chip-rose { background: var(--v192-rose-soft); color: var(--v192-rose); }
+  .v192-pill-green { background: var(--v192-green-soft); color: var(--v192-green); }
+  .v192-pill-blue { background: var(--v192-blue-soft); color: var(--v192-blue); }
+  .v192-pill-amber { background: var(--v192-amber-soft); color: var(--v192-amber); }
+  .v192-pill-purple { background: var(--v192-purple-soft); color: var(--v192-purple); }
+  .v192-pill-neutral { background: var(--v192-neutral-soft); color: var(--v192-neutral); }
+  .v192-agecard.v195-agecard { padding: 13px 12px 13px 14px; gap: 12px; border-radius: 22px; background: var(--surface); box-shadow: var(--v192-elev); align-items: center; }
+  .v195-age-chip { width: 42px; height: 42px; border-radius: 14px; background: var(--v192-purple-soft); color: var(--v192-purple); }
+  .v195-age-chip .li { width: 24px; height: 24px; display: block; }
+  .v195-agecard .v192-age-body { gap: 5px; }
+  .v195-age-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; min-width: 0; }
+  .v195-age-pill { display: none; align-items: center; min-height: 24px; padding: 2px 9px; border-radius: 999px; background: var(--v195-sky-bg); color: var(--v195-sky-ink); font-size: 12.5px; font-weight: 800; line-height: 1.2; letter-spacing: -.01em; white-space: nowrap; }
+  .v195-age-pill.on { display: inline-flex; }
+  .v195-agecard .v192-age-s { color: var(--ink-muted); }
+  .v192-cta.v195-cta { border-radius: 999px; min-height: 56px; gap: 5px; background: var(--v192-cta-bg); color: var(--v192-cta-fg); box-shadow: var(--v192-elev); }
+  .v192-cta.v195-cta:active { transform: translateY(1px); opacity: .94; }
+  .v195-cta-chev { font-size: 22px; font-weight: 800; line-height: 1; margin-top: -2px; }
+
+  /* ---------- ⑤ 하단 5탭 바 ---------- */
+  .tabs.bottombar { background: var(--v195-bar-bg) !important; border-top: 1px solid var(--line) !important; }
+  .bottombar .tab { color: var(--v192-tab-off) !important; }
+  .bottombar .tab[aria-pressed="true"], :root[data-theme="dark"] .bottombar .tab[aria-pressed="true"] { color: var(--v192-tab-on) !important; }
+  .bottombar .tab[aria-pressed="true"] .tico, :root[data-theme="dark"] .bottombar .tab[aria-pressed="true"] .tico { color: var(--v192-tab-on) !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .bottombar .tab[aria-pressed="true"] { color: var(--v192-tab-on) !important; }
+    :root:not([data-theme="light"]) .bottombar .tab[aria-pressed="true"] .tico { color: var(--v192-tab-on) !important; }
+  }
+  .bottombar .tab[aria-pressed="true"]::before { background: var(--v192-ind) !important; }
+  .bottombar .tab.done::after, .bottombar .tab[aria-pressed="true"].done::after { background: var(--v192-green) !important; box-shadow: 0 0 0 2px var(--v195-bar-bg) !important; }
+
+  /* ---------- ⑥ 영역 화면 · 필터 칩 · 세그먼트 ---------- */
+  .exf > button[aria-pressed="true"] { background: var(--v192-cta-bg) !important; color: var(--v192-cta-fg) !important; }
+  .v191-seg { background: var(--v192-seg-bg) !important; }
+  .v191-seg-btn[aria-pressed="true"], :root[data-theme="dark"] .v191-seg-btn[aria-pressed="true"] { background: var(--v192-seg-on) !important; color: var(--v192-seg-on-fg) !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .v191-seg-btn[aria-pressed="true"] { background: var(--v192-seg-on) !important; color: var(--v192-seg-on-fg) !important; }
+  }
+  .v191-back { color: var(--ink) !important; }
+  .category h3 .cico { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent); }
+  .category .note { color: var(--ink-muted) !important; }
+
+  /* ---------- ⑦ 내기록 — 식단 진행 바 색을 토큰으로 ---------- */
+  .v192-row[data-go="diet"] .v192-row-bar i { background: var(--v195-bar-diet); }
+  .v192-row[data-go="health"] .v192-row-bar i { background: var(--v192-rose); }
+  .v192-row[data-go="social"] .v192-row-bar i { background: var(--v192-blue); }
+  .v192-row[data-go="cognitive"] .v192-row-bar i { background: var(--v192-purple); }
+  .v192-rechero { background: var(--surface); box-shadow: var(--v192-elev); }
+
+  /* ---------- ⑧ 설정 시트 · 달력 · 공용 시트 ---------- */
+  .tsel button[aria-pressed="true"] { background: var(--v192-cta-bg) !important; color: var(--v192-cta-fg) !important; }
+  .sheet-btn { background: var(--v192-cta-bg) !important; color: var(--v192-cta-fg) !important; }
+  .sheet-btn.file-btn { background: var(--surface-2) !important; color: var(--ink) !important; }
+  .set-group, .sheet-fold { background: var(--surface-2) !important; }
+  .tsel { background: var(--surface) !important; }
+  .set-ver { color: var(--ink-subtle) !important; }
+  .set-reset { color: var(--health) !important; }
+
+  /* ---------- ⑨ 게임 허브 · 게임 화면 외곽 크롬 (12게임 고유색은 게임 안에서 유지) ---------- */
+  .gscreen {
+    --bg: #F5F7FC;
+    --surface: #FFFFFF;
+    --surface-2: #EEF2FA;
+    --ink: #111827;
+    --ink-muted: #3B465E;
+    --ink-subtle: #4B5670;
+    --line: #DCE3F0;
+    --hairline: rgba(17, 24, 39, .08);
+    --g-track: #E1E8F5;
+    --g-key: #FFFFFF;
+    --g-key-border: #D6DEF0;
+    --g-key-edge: #BCC8E2;
+    --g-key-edge-2: #A7B4D0;
+    --g-acc: #2563EB;
+    --g-acc-dark: #1D4ED8;
+    --g-acc-ink: #FFFFFF;
+    --g-acc-text: #1D4ED8;
+    --g-acc-soft: #DBEAFE;
+  }
+  :root[data-theme="dark"] .gscreen {
+    --bg: #111528;
+    --surface: #1B213A;
+    --surface-2: #232B49;
+    --ink: #F8FAFF;
+    --ink-muted: #B9C2DC;
+    --ink-subtle: #A6B1D0;
+    --line: #2C3760;
+    --hairline: rgba(248, 250, 255, .09);
+    --g-track: #2C3760;
+    --g-key: #232B49;
+    --g-key-border: #34406A;
+    --g-key-edge: #0D1226;
+    --g-key-edge-2: #3C4A78;
+    --g-acc: #3B82F6;
+    --g-acc-dark: #2563EB;
+    --g-acc-ink: #0A1024;
+    --g-acc-text: #93C5FD;
+    --g-acc-soft: #172A4E;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .gscreen {
+      --bg: #111528;
+      --surface: #1B213A;
+      --surface-2: #232B49;
+      --ink: #F8FAFF;
+      --ink-muted: #B9C2DC;
+      --ink-subtle: #A6B1D0;
+      --line: #2C3760;
+      --hairline: rgba(248, 250, 255, .09);
+      --g-track: #2C3760;
+      --g-key: #232B49;
+      --g-key-border: #34406A;
+      --g-key-edge: #0D1226;
+      --g-key-edge-2: #3C4A78;
+      --g-acc: #3B82F6;
+      --g-acc-dark: #2563EB;
+      --g-acc-ink: #0A1024;
+      --g-acc-text: #93C5FD;
+      --g-acc-soft: #172A4E;
+    }
+  }
+  /* 다크: 12게임 시그니처 틴트를 네이비 카드 위에서 자연스럽게 섞어요 (고유 색상 유지 · 대비 AA) */
+  :root[data-theme="dark"] .gscreen[data-g], :root[data-theme="dark"] .hub-card[data-g], :root[data-theme="dark"] .hub-spot[data-g] { --g-acc-soft: color-mix(in srgb, var(--g-acc) 16%, #1B213A) !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .gscreen[data-g], :root:not([data-theme="light"]) .hub-card[data-g], :root:not([data-theme="light"]) .hub-spot[data-g] { --g-acc-soft: color-mix(in srgb, var(--g-acc) 16%, #1B213A) !important; }
+  }
+  /* 허브 순위표 버튼 = 로열 블루 알약 */
+  .gscreen .hub-lb-btn, :root[data-theme="dark"] .gscreen .hub-lb-btn, :root:not([data-theme="light"]) .gscreen .hub-lb-btn { background: var(--v192-cta-bg) !important; color: var(--v192-cta-fg) !important; border: 0 !important; box-shadow: none !important; }
+  .gscreen .hub-lb-btn .li, .gscreen .hub-lb-btn .ci g, :root[data-theme="dark"] .gscreen .hub-lb-btn .li, :root[data-theme="dark"] .gscreen .hub-lb-btn .ci g { color: var(--v192-cta-fg) !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .gscreen .hub-lb-btn { background: var(--v192-cta-bg) !important; color: var(--v192-cta-fg) !important; }
+    :root:not([data-theme="light"]) .gscreen .hub-lb-btn .li, :root:not([data-theme="light"]) .gscreen .hub-lb-btn .ci g { color: var(--v192-cta-fg) !important; }
+  }
+  .gscreen .gs-bar { background: var(--bg) !important; border-bottom: 0 !important; }
+  .gscreen .gs-back, .gscreen .gs-sfx, .gscreen .gs-bar .x-close { background: var(--surface) !important; color: var(--ink) !important; border: 0 !important; box-shadow: var(--v192-elev) !important; }
+  .gscreen .gs-title { color: var(--ink) !important; }
+  .gscreen .hub-head h2 { color: var(--ink) !important; }
+  .gscreen .hub-head p { color: var(--ink-muted) !important; }
+  .gscreen .hub-card { background: var(--surface) !important; box-shadow: var(--v192-elev) !important; }
+  .gscreen .hub-spot { background: var(--surface) !important; box-shadow: var(--v192-elev) !important; }
+  .gscreen .hub-bench, .gscreen .hub-bench.hi { background: var(--surface) !important; color: var(--ink) !important; border: 0 !important; box-shadow: var(--v192-elev) !important; }
+  .gscreen .hub-bench .hb-age { color: var(--ink) !important; }
+  .gscreen .hub-bench .hb-pct { background: var(--v195-sky-bg) !important; color: var(--v195-sky-ink) !important; border: 0 !important; }
+  .gscreen .hub-goal { background: var(--surface) !important; box-shadow: var(--v192-elev) !important; }
+  .gscreen .hub-prog-track, .gscreen .hub-goal-dots i { background: var(--v192-track) !important; }
+  .gscreen .hub-prog-track i, .gscreen .hub-goal-dots i.on, .gscreen .hub-goal.hit .hub-goal-dots i { background: var(--v192-ind) !important; }
+  .gscreen .hub-goal.hit { background: var(--v192-green-soft) !important; }
+  .gscreen .hub-goal.hit .hub-goal-txt { color: var(--v192-green) !important; }
+  .gscreen .hub-goal-txt { color: var(--ink) !important; }
+  .gscreen .hub-goal-n { color: var(--ink-muted) !important; }
+  .gscreen .hub-prog-txt, .gscreen .hub-note, .gscreen .hub-foot { color: var(--ink-muted) !important; }
+  .gscreen .hub-prog.all { color: var(--v192-green) !important; }
+  .gscreen .hub-kicker { background: var(--surface) !important; color: var(--ink-muted) !important; box-shadow: var(--v192-elev) !important; }
+  .gscreen .hub-ico, .gscreen .hub-spot .hs-ico { background: var(--g-acc-soft) !important; color: var(--g-acc-text) !important; }
+  .gscreen .hub-ico svg *, .gscreen .hub-spot .hs-ico svg * { color: var(--g-acc-text); }
+  .gscreen .hub-tag, .gscreen .hub-spot .hs-kicker { color: var(--g-acc-text) !important; }
+  .gscreen .hub-name, .gscreen .hub-spot .hs-name { color: var(--ink) !important; }
+  .gscreen .hub-desc, .gscreen .hub-spot .hs-sub { color: var(--ink-muted) !important; }
+  .gscreen .hub-no { color: var(--ink-subtle) !important; }
+  .gscreen .hub-done { background: var(--g-acc) !important; color: var(--g-acc-ink) !important; }
+  .gscreen .hub-first { color: var(--g-acc-text) !important; background: var(--g-acc-soft) !important; }
+  .gscreen .hub-best, .gscreen .hub-spot .hs-go { background: var(--g-acc) !important; color: var(--g-acc-ink) !important; }
+  .gscreen .hub-best { background: var(--surface-2) !important; color: var(--ink) !important; }
+  .gscreen .hub-card.done { background: color-mix(in srgb, var(--g-acc) 7%, var(--surface)) !important; }
+  .gscreen .res-card { background: var(--surface) !important; box-shadow: var(--v192-elev) !important; }
+  .gscreen .res-stat { background: var(--surface-2) !important; }
+  .gscreen .res-bench, .gscreen .res-bench.hi { background: var(--surface-2) !important; }
+
+  /* ---------- ⑩ 순위표 모달 ---------- */
+  .lb-sheet::before { background: none !important; }
+  .lb-sheet { background: var(--surface) !important; }
+  .lb-tab.on, .lb-pill.on { background: var(--v192-cta-bg) !important; color: var(--v192-cta-fg) !important; border-color: var(--v192-cta-bg) !important; box-shadow: none !important; }
+  .lb-nick-save, .lb-btn.primary, .lb-myrank .lb-btn.primary { background: var(--v192-cta-bg) !important; color: var(--v192-cta-fg) !important; box-shadow: none !important; }
+  .lb-setup-ico { background: var(--v192-cta-bg) !important; color: var(--v192-cta-fg) !important; box-shadow: none !important; }
+  .lb-setup-ico .li, .lb-setup-ico .ci g { color: var(--v192-cta-fg) !important; }
+  .lb-you { background: var(--v192-cta-bg) !important; color: var(--v192-cta-fg) !important; }
+  .lb-myrank-in, :root[data-theme="dark"] .lb-myrank-in { background: var(--surface-2) !important; color: var(--ink) !important; box-shadow: none !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .lb-myrank-in { background: var(--surface-2) !important; color: var(--ink) !important; }
+  }
+  .lb-myrank .lb-btn { border-color: var(--line); background: var(--surface); color: var(--ink); }
+  .lb-myrank .lb-btn.primary { border-color: transparent; background: var(--v192-cta-bg) !important; color: var(--v192-cta-fg) !important; }
+  .lb-medal-gold { background: var(--v195-butter-bg) !important; color: var(--v195-butter-ink) !important; box-shadow: none !important; }
+  .lb-medal-silver { background: var(--v192-neutral-soft) !important; color: var(--v192-neutral) !important; box-shadow: none !important; }
+  .lb-medal-bronze { background: var(--v195-rose-bg) !important; color: var(--v195-rose-ink) !important; box-shadow: none !important; }
+  .lb-hero { background: var(--surface) !important; border-color: var(--line) !important; }
+  .lb-setup { background: var(--surface) !important; }
+  .lb-myrank { background: var(--surface) !important; }
+
+  /* ---------- ⑪ 시작 화면(언어 선택 게이트 · 온보딩) ---------- */
+  .intro.lg63, :root[data-theme="dark"] .intro.lg63, :root:not([data-theme="light"]) .intro.lg63 { background: #111528 !important; }
+  .lg63 .lg-bg::before, :root[data-theme="dark"] .lg63 .lg-bg::before, :root:not([data-theme="light"]) .lg63 .lg-bg::before { background: radial-gradient(60% 44% at 18% 8%, rgba(37, 99, 235, .22), transparent 68%), radial-gradient(54% 46% at 92% 96%, rgba(59, 130, 246, .14), transparent 70%) !important; }
+  .lg63 .lg-orb, .lg63 .lg-noise { display: none !important; }
+  .lg63 .lg-emblem, .lg63 .lg-pills li, .lg63 .lg-chip { background: #1B213A !important; border: 1px solid #2C3760 !important; box-shadow: none !important; color: #F8FAFF !important; }
+  .lg63 .lg-emblem::after, .lg63 .lg-pick::before, .lg63 .lg-pick::after, .ob63 .ob-card::before { display: none !important; }
+  .lg63 .lg-title { color: #F8FAFF !important; text-shadow: none !important; }
+  .lg63 .lg-sub { color: #B9C2DC !important; }
+  .lg63 .lg-pick, .ob63 .ob-card { background: #1B213A !important; border: 1px solid #2C3760 !important; box-shadow: none !important; color: #F8FAFF !important; }
+  .lg63 .lg-pick h2, .ob63 .ob-brand, .ob63 .ob-title { color: #F8FAFF !important; text-shadow: none !important; }
+  .lg63 .lg-hint, .ob63 .ob-kicker, .ob63 .ob-lead { color: #B9C2DC !important; }
+  .lg63 .lg-foot, .ob63 .ob-feats small { color: #A6B1D0 !important; }
+  .lg63 .lang-opts button.lg-lang { background: #232B49 !important; border: 1px solid #34406A !important; box-shadow: none !important; color: #F8FAFF !important; }
+  .lg63 .lang-opts button.lg-lang:hover { background: #2A345A !important; border-color: #4A5B96 !important; }
+  .lg63 .lang-opts button.lg-lang[aria-pressed="true"] { background: #2563EB !important; border-color: #2563EB !important; color: #FFFFFF !important; box-shadow: none !important; }
+  .lg63 .lo-tag { color: #93C5FD !important; opacity: 1 !important; }
+  .lg63 button.lg-lang[aria-pressed="true"] .lo-tag { color: #FFFFFF !important; }
+  .lg63 .lg-cta { background: #3B82F6 !important; color: #0A1024 !important; box-shadow: none !important; }
+  .ob63 .ob-feats li { background: #232B49 !important; border: 1px solid #34406A !important; }
+  .ob63 .ob-i { background: #2B3760 !important; border: 1px solid #3C4A78 !important; }
+  .ob63 .ob-feats b { color: #F8FAFF !important; }
+  .ob63 .lg-emblem, .ob63 .ob-emblem { background: #1B213A !important; border: 1px solid #2C3760 !important; }
+  .intro-btn:not(.alt) { background: #3B82F6 !important; color: #0A1024 !important; box-shadow: none !important; }
+  .lang-opts .intro-btn.alt { background: #232B49 !important; color: #F8FAFF !important; border: 1px solid #34406A !important; }
+  .intro-lang button[aria-pressed="true"] { background: #2563EB !important; color: #FFFFFF !important; }
+
+  /* ---------- ⑫ 토스트·결과 배지 등 남은 강조 칩 ---------- */
+  .toast-btn { background: var(--v192-cta-bg) !important; color: var(--v192-cta-fg) !important; }
+  .stage-banner .sb-combo, :root[data-theme="dark"] .stage-banner .sb-combo { background: var(--v195-butter-bg) !important; color: var(--v195-butter-ink) !important; box-shadow: none !important; }
+  .res-pb.new { background: var(--v195-mint-bg) !important; color: var(--v195-mint-ink) !important; border: 0 !important; }
+  .res-pb.near { background: var(--surface-2) !important; color: var(--ink) !important; border: 0 !important; }
+  .res-ach-pill.goal, .res-new { background: var(--v195-butter-bg) !important; color: var(--v195-butter-ink) !important; border: 0 !important; }
+  .gd-introw em, :root[data-theme="dark"] .gd-introw em { background: var(--v195-sky-bg) !important; color: var(--v195-sky-ink) !important; }
+  .cbar i, :root[data-theme="dark"] .cbar i { background: var(--v192-ind) !important; }
+  #chalFill { background: var(--v192-ind) !important; }
+  .ch-go { background: var(--v192-cta-bg) !important; color: var(--v192-cta-fg) !important; }
+  .plg-add, .plg-kicker { background: var(--v192-cta-bg) !important; color: var(--v192-cta-fg) !important; }
+  .plg-kicker { background: transparent !important; color: var(--v195-sky-ink) !important; }
+
+  /* ---------- ⑬ 작은 화면 · 가로 넘침 보정 ---------- */
+  @media (max-width: 370px) {
+    .v195-ring { width: 84px; height: 84px; }
+    .v195-ring svg { width: 84px; height: 84px; }
+    .v195-ring-center b { font-size: 20px; }
+    .v195-hero-main { gap: 10px; }
+  }
+  @media (max-height: 700px) {
+    .v192-hero.v195-hero { padding: 14px 16px 12px; }
+    .v195-ring { width: 84px; height: 84px; }
+    .v195-ring svg { width: 84px; height: 84px; }
+    .v195-ring-center b { font-size: 20px; }
+    .v195-spark { margin-top: 10px; padding-top: 9px; }
+    .v195-spark svg { height: 46px; }
+  }
+  @media (max-height: 600px) {
+    .v195-spark { margin-top: 8px; padding-top: 7px; }
+    .v195-spark svg { height: 38px; }
+    .v195-spark-days span { font-size: 11px; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -8674,7 +9242,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     gLater(() => { confetti(false); }, 240);
   }
   // 최고 성적(상위 10%) 결과 카드용 트로피 — 메달과 같은 공용 그라디언트 스타일
-  const TROPHY_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#3B2314"/><circle cx="24" cy="24" r="18.6" fill="#E8A849"/><path d="M15.6 12.6h16.8v4.1c0 4.3-2.9 7.7-6.8 8.7v3.2h4.1c.9 0 1.5.6 1.5 1.5v1.5H16.8v-1.5c0-.9.6-1.5 1.5-1.5h4.1v-3.2c-3.9-1-6.8-4.4-6.8-8.7v-4.1z" fill="#3B2314"/><path d="M15.6 15.2h-2.3c0 3.3 1.6 5.4 4.1 5.9M32.4 15.2h2.3c0 3.3-1.6 5.4-4.1 5.9" fill="none" stroke="#3B2314" stroke-width="2.1" stroke-linecap="round"/><rect x="15.8" y="33.6" width="16.4" height="3.2" rx="1.4" fill="#3B2314"/></svg>';
+  const TROPHY_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#2563EB"/><circle cx="24" cy="24" r="18.6" fill="#DBEAFE"/><path d="M15.6 12.6h16.8v4.1c0 4.3-2.9 7.7-6.8 8.7v3.2h4.1c.9 0 1.5.6 1.5 1.5v1.5H16.8v-1.5c0-.9.6-1.5 1.5-1.5h4.1v-3.2c-3.9-1-6.8-4.4-6.8-8.7v-4.1z" fill="#1D4ED8"/><path d="M15.6 15.2h-2.3c0 3.3 1.6 5.4 4.1 5.9M32.4 15.2h2.3c0 3.3-1.6 5.4-4.1 5.9" fill="none" stroke="#1D4ED8" stroke-width="2.1" stroke-linecap="round"/><rect x="15.8" y="33.6" width="16.4" height="3.2" rx="1.4" fill="#1D4ED8"/></svg>';
 
   // v114: 월간 요약 문장에서 1일일 때 '1 dias'/'1 Tage'가 되지 않도록 단수형을 보정해요 (ES/PT/DE-02).
   function fixOneDay(html) { return String(html).replace('<b>1 dias</b>', '<b>1 dia</b>').replace('<b>1 Tage</b>', '<b>1 Tag</b>'); }
@@ -10240,7 +10808,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     d.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><defs>' + SHARED_DEFS + '</defs></svg>';
     document.body.insertBefore(d.firstChild, document.body.firstChild);
   })();
-  const MEDAL_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#3B2314"/><circle cx="24" cy="24" r="18.6" fill="#E8A849"/><path d="M24 12.6l3.3 7.2 7.9.9-5.9 5.4 1.6 7.8L24 30l-6.9 3.9 1.6-7.8-5.9-5.4 7.9-.9z" fill="#3B2314"/><circle cx="24" cy="24" r="18.6" fill="none" stroke="#F5E1C2" stroke-width="1.2" opacity=".55"/></svg>';
+  const MEDAL_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#2563EB"/><circle cx="24" cy="24" r="18.6" fill="#DBEAFE"/><path d="M24 12.6l3.3 7.2 7.9.9-5.9 5.4 1.6 7.8L24 30l-6.9 3.9 1.6-7.8-5.9-5.4 7.9-.9z" fill="#1D4ED8"/><circle cx="24" cy="24" r="18.6" fill="none" stroke="#93C5FD" stroke-width="1.2" opacity=".85"/></svg>';
 
   // 카드 뒷면 — 다크 포레스트 · 민트 리본 공식 로고 (icon-256.png)
   const CARD_BACK_ART = '<span class="cb-logo" aria-hidden="true"><img src="./icon-256.png" alt="" draggable="false" decoding="async" loading="lazy"></span>';
@@ -15022,7 +15590,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function confetti(playChime) {
     if (playChime !== false) chime();
     if (reduceMotion()) return;
-    const c = ['#E8A849', '#3B2314', '#E8A849', '#FF8F6B', '#F5E1C2', '#FFFFFF', '#E53F62'];
+    const c = ['#3B82F6', '#2563EB', '#93C5FD', '#FCD34D', '#A78BFA', '#FFFFFF', '#34D399'];
     const shapes = ['ribbon', 'dot', 'glow', 'ribbon', 'dot', 'strip'];
     const n = 58;
     for (let i = 0; i < n; i++) {
@@ -15092,7 +15660,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v194', 'Pecan v194', 'Pecan v194') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v195', 'Pecan v195', 'Pecan v195') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
@@ -16405,24 +16973,24 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     todayKey(); const _tk = dateKey(todayD); // v106: 카드의 오늘 날짜 라벨(todayD)과 같은 '오늘' 기록을 사용해요
     const g = c.getContext('2d'), e = getEntry(_tk);
     const pct = Math.round(dayScore(e) * 100), streak = computeStreak();
-    // v185: 로스티드 피칸 + 버터 골드 단색(그라디언트 없음)
-    g.fillStyle = '#3B2314'; g.fillRect(0, 0, 1080, 1350);
-    g.strokeStyle = 'rgba(245,225,194,.07)'; g.lineWidth = 3;
+    // v195: 미드나잇 네이비 + 로열 블루 (그라디언트 없음)
+    g.fillStyle = '#111528'; g.fillRect(0, 0, 1080, 1350);
+    g.strokeStyle = 'rgba(248,250,255,.06)'; g.lineWidth = 3;
     for (let r = 140; r < 1000; r += 64) { g.beginPath(); g.arc(1020, 120, r, 0, 7); g.stroke(); }
-    g.fillStyle = '#FFF9F0'; g.textAlign = 'center';
+    g.fillStyle = '#F8FAFF'; g.textAlign = 'center';
     // v148: 앱이 실제로 불러오는 웹폰트만 지정해요 (없는 Gowun/Noto Serif SC를 찾느라 첫 카드가 폴백 글꼴로 그려지지 않게)
     const CF_SERIF = lang === 'zh' ? '"Noto Sans SC", "Noto Sans KR", "Pretendard", sans-serif' : lang === 'ja' ? '"Noto Sans JP", "Noto Sans KR", "Pretendard", sans-serif' : '"Manrope", "Noto Sans KR", "Apple SD Gothic Neo", "Pretendard", sans-serif';
     const CF_SANS = CF_SERIF;
     g.font = '700 120px ' + CF_SERIF; cardFitText(g, L('피칸', 'Pecan'), 210);
-    g.font = '400 40px ' + CF_SANS; g.fillStyle = '#E0CBB4'; cardFitText(g, L('하루 한 걸음, 생각이 맑아지는 습관', 'One step a day — a habit for a clearer mind'), 280);
-    g.lineWidth = 46; g.lineCap = 'round'; g.strokeStyle = 'rgba(245,225,194,.20)';
+    g.font = '400 40px ' + CF_SANS; g.fillStyle = '#B9C2DC'; cardFitText(g, L('하루 한 걸음, 생각이 맑아지는 습관', 'One step a day — a habit for a clearer mind'), 280);
+    g.lineWidth = 46; g.lineCap = 'round'; g.strokeStyle = 'rgba(248,250,255,.16)';
     g.beginPath(); g.arc(540, 700, 250, 0, Math.PI * 2); g.stroke();
-    g.strokeStyle = '#E8A849';
+    g.strokeStyle = '#3B82F6';
     if (pct > 0) { g.beginPath(); g.arc(540, 700, 250, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct / 100); g.stroke(); }
-    g.fillStyle = '#FFF9F0'; g.font = '700 170px ' + CF_SERIF; cardFitText(g, pct + '%', 745);
-    g.font = '400 40px ' + CF_SANS; g.fillStyle = '#E0CBB4'; cardFitText(g, L('오늘의 달성도', "Today’s Progress"), 830);
-    g.fillStyle = '#E8A849'; g.font = '700 54px ' + CF_SANS; cardFitText(g, L('🔥 연속 ' + streak + '일', '🔥 ' + streak + '-day streak', '🔥 连续 ' + streak + ' 天'), 1080);
-    g.fillStyle = '#FFF9F0'; g.font = '400 42px ' + CF_SANS;
+    g.fillStyle = '#F8FAFF'; g.font = '700 170px ' + CF_SERIF; cardFitText(g, pct + '%', 745);
+    g.font = '400 40px ' + CF_SANS; g.fillStyle = '#B9C2DC'; cardFitText(g, L('오늘의 달성도', "Today’s Progress"), 830);
+    g.fillStyle = '#FCD34D'; g.font = '700 54px ' + CF_SANS; cardFitText(g, L('🔥 연속 ' + streak + '일', '🔥 ' + streak + '-day streak', '🔥 连续 ' + streak + ' 天'), 1080);
+    g.fillStyle = '#F8FAFF'; g.font = '400 42px ' + CF_SANS;
     cardFitText(g, (lang === 'en'
       ? MONTH_SHORT[todayD.getMonth()] + ' ' + todayD.getDate() + ' · Exercise ' + (e.exercise || 0) + ' min · Cognitive ' + (e.cognitive || []).length + ((e.cognitive || []).length === 1 ? ' time' : ' times')
       : lang === 'zh'
@@ -16442,7 +17010,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       : lang === 'hi'
       ? todayD.getDate() + ' ' + HI_MONTHS_SHORT[todayD.getMonth()] + ' · व्यायाम ' + (e.exercise || 0) + ' मि. · संज्ञानात्मक ' + (e.cognitive || []).length
       : (todayD.getMonth() + 1) + '월 ' + todayD.getDate() + '일 · 운동 ' + (e.exercise || 0) + '분 · 인지 ' + (e.cognitive || []).length + '회'), 1160);
-    g.fillStyle = 'rgba(245,225,194,.72)'; g.font = '400 34px ' + CF_SANS; cardFitText(g, L('#피칸 #뇌건강습관', '#Pecan #BrainHealthHabits', '#Pecan #脑健康习惯'), 1260);
+    g.fillStyle = 'rgba(185,194,220,.82)'; g.font = '400 34px ' + CF_SANS; cardFitText(g, L('#피칸 #뇌건강습관', '#Pecan #BrainHealthHabits', '#Pecan #脑健康习惯'), 1260);
     return c;
   }
   // v148: 카드 이미지를 Blob으로 — toBlob이 없거나 null을 돌려주면 toDataURL로 이어가요
@@ -19894,6 +20462,183 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       const dTab = document.querySelector('.tabs.bottombar .tab[data-tab="diet"]');
       if (dTab) dTab.setAttribute('onclick', "v191Open('diet','home')");
     } catch (e) {}
+  })();
+
+  // =====================================================================
+  //  v195 · Midnight Navy × Royal Blue 웰니스 리디자인
+  //   · 홈 히어로: 오늘 완료율 원형 링 + 버터 연속 알약 + 최근 7일 스파크라인(실데이터)
+  //   · 두뇌 나이 행: 라벤더 아이콘 칩 + 스카이 '평균 상위 N%' 알약 + ›
+  //   · 기본 CTA: 로열 블루 알약 + ›
+  //   · 색·표면은 v195 CSS 토큰이 전 화면에 적용. 저장 키·기능·12게임·16운동 일러스트는 그대로
+  // =====================================================================
+  (function v195Init() {
+    var V195_LOCALE = { ko: 'ko-KR', en: 'en-US', zh: 'zh-CN', ja: 'ja-JP', es: 'es-ES', pt: 'pt-BR', fr: 'fr-FR', de: 'de-DE', ru: 'ru-RU', hi: 'hi-IN' };
+    function v195Locale() { return V195_LOCALE[lang] || 'en-US'; }
+
+    // 하루 완료 영역 수(0~4) — v192 홈 히어로와 같은 기준
+    function v195DayDone(e) {
+      if (!e) return 0;
+      var gDone = (e.games || []).length > 0 || (e.cognitive || []).indexOf('puzzle') >= 0;
+      var exDone = (e.exercise || 0) > 0;
+      var dLeft = Math.max(0, goals.diet - (e.diet || []).length) + Math.max(0, goals.health - (e.health || []).length);
+      var sLeft = (e.social ? 0 : 1) + Math.max(0, goals.cognitive - (e.cognitive || []).length);
+      return [gDone, exDone, dLeft === 0, sLeft === 0].filter(Boolean).length;
+    }
+
+    function v195Week() {
+      try { todayKey(); } catch (e) {}
+      var out = [];
+      for (var off = 6; off >= 0; off--) {
+        var d = new Date(todayD.getFullYear(), todayD.getMonth(), todayD.getDate() - off);
+        var k = dateKey(d);
+        var e = store[k] || null;
+        out.push({ d: d, k: k, v: e ? v195DayDone(e) : 0, has: !!e });
+      }
+      return out;
+    }
+
+    function v195DayLabels(dates) {
+      var fmt = null;
+      try { fmt = new Intl.DateTimeFormat(v195Locale(), { weekday: 'narrow' }); } catch (e) { fmt = null; }
+      var fb = ['일', '월', '화', '수', '목', '금', '토'];
+      return dates.map(function (d) {
+        try { if (fmt) { var s = fmt.format(d); if (s) return s; } } catch (e) {}
+        return fb[d.getDay()];
+      });
+    }
+
+    // Catmull-Rom → cubic bezier 부드러운 곡선
+    function v195SparkPath(pts) {
+      var n = pts.length;
+      if (n < 2) return '';
+      var d = 'M' + pts[0].x.toFixed(2) + ' ' + pts[0].y.toFixed(2);
+      for (var i = 0; i < n - 1; i++) {
+        var p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+        var c1x = p1.x + (p2.x - p0.x) / 6, c1y = p1.y + (p2.y - p0.y) / 6;
+        var c2x = p2.x - (p3.x - p1.x) / 6, c2y = p2.y - (p3.y - p1.y) / 6;
+        d += ' C' + c1x.toFixed(2) + ' ' + c1y.toFixed(2) + ' ' + c2x.toFixed(2) + ' ' + c2y.toFixed(2) + ' ' + p2.x.toFixed(2) + ' ' + p2.y.toFixed(2);
+      }
+      return d;
+    }
+
+    function v195HeroDom() {
+      var hero = document.querySelector('.v192-hero');
+      if (!hero || hero.classList.contains('v195-hero')) return;
+      var h = document.getElementById('v192HeroDone'), sub = document.getElementById('v192HeroSub');
+      if (!h || !sub) return;
+      hero.classList.add('v195-hero');
+      var main = document.createElement('div'); main.className = 'v195-hero-main';
+      var left = document.createElement('div'); left.className = 'v195-hero-left';
+      left.appendChild(h); left.appendChild(sub);
+      main.appendChild(left);
+      var ring = document.createElement('div'); ring.className = 'v195-ring'; ring.id = 'v195Ring'; ring.setAttribute('role', 'img');
+      ring.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle class="v195-ring-track" cx="50" cy="50" r="42"></circle><circle class="v195-ring-fill" id="v195RingFill" cx="50" cy="50" r="42" stroke-dasharray="263.89" stroke-dashoffset="263.89"></circle></svg>' +
+        '<div class="v195-ring-center"><b id="v195RingPct">0%</b><span id="v195RingCount">0/4</span></div>';
+      main.appendChild(ring);
+      hero.appendChild(main);
+      var spark = document.createElement('div'); spark.className = 'v195-spark';
+      spark.innerHTML = '<div class="v195-spark-head"><span>' + L('최근 7일', 'Last 7 days', '最近7天') + '</span></div>' +
+        '<svg id="v195SparkSvg" class="v195-spark-svg" viewBox="0 0 320 56" preserveAspectRatio="none" role="img"></svg>' +
+        '<div class="v195-spark-days" id="v195SparkDays" aria-hidden="true"></div>';
+      hero.appendChild(spark);
+    }
+
+    function v195AgeDom() {
+      var card = document.getElementById('v192AgeCard');
+      if (!card || card.classList.contains('v195-agecard')) return;
+      card.classList.add('v195-agecard');
+      card.innerHTML =
+        '<span class="v192-chip v195-age-chip" aria-hidden="true">' + liIcon('brain') + '</span>' +
+        '<span class="v192-age-body"><span class="v192-age-t" id="v192AgeT"></span>' +
+        '<span class="v195-age-line"><span class="v195-age-pill" id="v195AgePill"></span><span class="v192-age-s" id="v192AgeS"></span></span></span>' +
+        '<span class="v192-chev" aria-hidden="true">' + liIcon('chevron-right') + '</span>';
+    }
+
+    function v195CtaDom() {
+      var btn = document.getElementById('v192Cta');
+      if (!btn || btn.classList.contains('v195-cta')) return;
+      btn.classList.add('v195-cta');
+      btn.innerHTML = '<span id="v192CtaT"></span><span class="v195-cta-chev" aria-hidden="true">›</span>';
+    }
+
+    function v195RenderRing() {
+      var fill = document.getElementById('v195RingFill');
+      if (!fill) return;
+      var st = v192State();
+      var pct = Math.round(st.doneN / 4 * 100);
+      var C = 2 * Math.PI * 42;
+      if (!fill.getAttribute('stroke-dasharray')) fill.setAttribute('stroke-dasharray', C.toFixed(2));
+      fill.setAttribute('stroke-dashoffset', (C * (1 - pct / 100)).toFixed(2));
+      setText(document.getElementById('v195RingPct'), pct + '%');
+      setText(document.getElementById('v195RingCount'), st.doneN + '/4');
+      var ring = document.getElementById('v195Ring');
+      if (ring) ring.setAttribute('aria-label', L('오늘 ' + st.doneN + '개 완료', st.doneN + ' done today', '今日完成 ' + st.doneN + ' 项') + ' · ' + pct + '%');
+    }
+
+    function v195RenderSpark() {
+      var svg = document.getElementById('v195SparkSvg');
+      if (!svg) return;
+      var days = document.getElementById('v195SparkDays');
+      var wk = v195Week();
+      var vals = wk.map(function (x) { return x.v; });
+      var maxV = Math.max.apply(null, vals);
+      var allZero = maxV === 0;
+      var W = 320, padX = 14, topY = 12, botY = 44;
+      var step = (W - padX * 2) / 6;
+      var pts = vals.map(function (v, i) { return { x: padX + step * i, y: botY - (v / 4) * (botY - topY) }; });
+      var line = v195SparkPath(pts);
+      var area = line + ' L' + pts[6].x.toFixed(2) + ' ' + (botY + 4) + ' L' + pts[0].x.toFixed(2) + ' ' + (botY + 4) + ' Z';
+      var peakI = -1;
+      if (!allZero) { for (var i = 0; i < 7; i++) { if (vals[i] === maxV) { peakI = i; break; } } }
+      var html = '';
+      html += '<line class="v195-spark-base" x1="' + padX + '" y1="' + (botY + 4) + '" x2="' + (W - padX) + '" y2="' + (botY + 4) + '"></line>';
+      if (!allZero) html += '<path class="v195-spark-area" d="' + area + '"></path>';
+      html += '<path class="v195-spark-line' + (allZero ? ' v195-empty' : '') + '" d="' + line + '"></path>';
+      for (var j = 0; j < 7; j++) {
+        var cls = 'v195-spark-dot' + (j === peakI ? ' peak' : '') + (vals[j] === 0 ? ' zero' : '') + (j === 6 ? ' today' : '');
+        html += '<circle class="' + cls + '" cx="' + pts[j].x.toFixed(2) + '" cy="' + pts[j].y.toFixed(2) + '" r="' + (j === peakI ? 4.6 : 3.6) + '"></circle>';
+      }
+      svg.innerHTML = html;
+      svg.setAttribute('data-vals', vals.join(','));
+      svg.setAttribute('data-empty', allZero ? '1' : '0');
+      var labels = v195DayLabels(wk.map(function (x) { return x.d; }));
+      if (days) days.innerHTML = wk.map(function (x, k) { return '<span' + (k === 6 ? ' class="today"' : '') + '>' + labels[k] + '</span>'; }).join('');
+      var total = vals.reduce(function (a, b) { return a + b; }, 0);
+      svg.setAttribute('aria-label', L('최근 7일 완료 추이', 'Last 7 days progress', '最近7天完成趋势') + ' · ' + total + '/28');
+    }
+
+    function v195RenderAge() {
+      var pill = document.getElementById('v195AgePill');
+      var sub = document.getElementById('v192AgeS');
+      if (!pill || !sub) return;
+      var av = null;
+      try { av = benchAvg(); } catch (e) {}
+      var viewRep = L('주간 리포트 보기', 'View weekly report', '查看周报');
+      if (av) {
+        setText(pill, pctText(av.pct, true));
+        pill.classList.add('on');
+        setText(sub, viewRep);
+      } else {
+        pill.classList.remove('on');
+        setText(pill, '');
+        setText(sub, L('게임을 한 판 하면 나와요', 'Play one game to see it', '玩一局游戏就能看到') + ' · ' + viewRep);
+      }
+    }
+
+    function v195Render() {
+      try { v195RenderRing(); } catch (e) {}
+      try { v195RenderSpark(); } catch (e) {}
+      try { v195RenderAge(); } catch (e) {}
+    }
+
+    try { v195HeroDom(); } catch (e) {}
+    try { v195AgeDom(); } catch (e) {}
+    try { v195CtaDom(); } catch (e) {}
+    try {
+      var __v195_origRender = v192Render;
+      v192Render = function () { __v195_origRender(); try { v195Render(); } catch (e) {} };
+    } catch (e) {}
+    try { v195Render(); } catch (e) {}
   })();
 </script>
 </body>
