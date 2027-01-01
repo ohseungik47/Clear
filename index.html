@@ -8751,7 +8751,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .v192-top.v192-row2 { flex-wrap: wrap; row-gap: 4px; margin-bottom: 8px; }
   .v192-top.v192-row2 .v192-datenav { order: 3; flex: 1 0 100%; justify-content: center; margin-left: 0; }
   .v192-top.v192-row2 .v192-date { font-size: 14px; }
-  .v192-dn { width: 44px; height: 44px; }
+  .v192-top { column-gap: 5px; }
+  .v192-datenav { margin-left: 0; }
+  /* 날짜 좌우 화살표: 레이아웃 폭은 28px(한 줄 헤더 유지)이지만 투명 히트 영역을 44px로 넓혀 터치 44px 확보 */
+  .v192-dn { position: relative; }
+  .v192-dn::before { content: ''; position: absolute; top: 0; bottom: 0; width: 44px; }
+  .v192-dn:first-child::before { left: 0; }
+  .v192-dn:last-child::before { right: 0; }
   @media (max-width: 340px) {
     .v192-top.v192-row2 .v192-date, html.fs-large .v192-datenav .v192-date, html.easy-mode .v192-datenav .v192-date { font-size: 12.5px; }
   }
@@ -20268,8 +20274,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (!brand || !dn || !tools || !date) return;
     let arrows = 0;
     dn.querySelectorAll('.v192-dn').forEach(b => { arrows += b.offsetWidth; });
-    // flex column-gap 6px × 2 + datenav margin-left 2px + 반올림 여유 2px (offsetWidth 기준, zoom과 무관)
-    const need = brand.offsetWidth + tools.offsetWidth + arrows + date.offsetWidth + 18;
+    // flex column-gap 5px × 2 + datenav margin-left 0 + 반올림 여유 4px (offsetWidth 기준, zoom과 무관)
+    const need = brand.offsetWidth + tools.offsetWidth + arrows + date.offsetWidth + 14;
     const tight = need > top.clientWidth;
     if (top.classList.contains('v192-row2') !== tight) top.classList.toggle('v192-row2', tight);
   }

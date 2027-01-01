@@ -125,7 +125,7 @@
     cssPart = cssPart.split('@media (prefers-color-scheme: dark)').join(os === 'dark' ? '@media all' : '@media not all');
     t = headPart + cssPart + rest;
     var hi = t.indexOf('<head>') + 6;
-    t = t.slice(0, hi) + OS_SHIM(os) + t.slice(hi);
+    t = t.slice(0, hi) + '<style>html{scrollbar-width:none}html::-webkit-scrollbar{display:none}</style>' + OS_SHIM(os) + t.slice(hi);
     // QA cache bust: WIP 빌드에서 같은 ?v=171의 사전이 바뀌어도 브라우저 HTTP 캐시를 피하도록 i18n 쿼리를 런타임에 고유하게
     t = t.replace("window.__i18nV=function(x){return '171';};", "window.__i18nV=function(x){return '171q'+Date.now();};");
     __HTMLC[os] = t;
@@ -365,6 +365,9 @@
         if (iv.el.type === 'checkbox' || iv.el.type === 'radio') return;
       }
       var w = Math.round(iv.r - iv.l), h = Math.round(iv.b - iv.t);
+      if (iv.el.tagName === 'BUTTON' && iv.el.classList && iv.el.classList.contains('v192-dn')) {
+        try { var bc = W.getComputedStyle(iv.el, '::before'); if (bc && bc.content && bc.content !== 'none' && bc.position === 'absolute') { var bw = parseFloat(bc.width) || 0; if (bw > w) w = Math.round(bw); } } catch (e) {}
+      }
       if (w < 43.5 || h < 43.5) {
         var k = v197Desc(iv.el);
         if (!smallSeen[k]) { smallSeen[k] = 1; out.small.push({ el: k, w: w, h: h }); }
@@ -411,7 +414,9 @@
       var r = rr(b);
       var w = Math.min(drt, r.r) - Math.max(dl, r.l), h = Math.min(dbt, r.b) - Math.max(dt, r.t);
       if (w > 1.5 && h > 1.5) res.bad.push('date overlaps arrow ' + v197Desc(b));
-      if (r.w < 43.5 || r.h < 43.5) res.small.push('arrow ' + Math.round(r.w) + 'x' + Math.round(r.h));
+      var ew = r.w;
+      try { var bc = W.getComputedStyle(b, '::before'); if (bc && bc.content && bc.content !== 'none' && bc.position === 'absolute') { var bw = parseFloat(bc.width) || 0; if (bw > ew) ew = bw; } } catch (e) {}
+      if (ew < 43.5 || r.h < 43.5) res.small.push('arrow ' + Math.round(ew) + 'x' + Math.round(r.h));
     });
     // date vs brand
     var bw = Math.min(drt, br.r) - Math.max(dl, br.l), bh = Math.min(dbt, br.b) - Math.max(dt, br.t);

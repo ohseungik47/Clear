@@ -58,6 +58,7 @@
       'window.matchMedia=function(q){try{var s=String(q);if(/prefers-color-scheme\\s*:\\s*dark/i.test(s))return mk(s,FAKE==="dark");if(/prefers-color-scheme\\s*:\\s*light/i.test(s))return mk(s,FAKE!=="dark");}catch(e){}return mm?mm(q):mk(q,false);};' +
       'try{if(navigator.serviceWorker){navigator.serviceWorker.register=function(){return Promise.reject(new Error("sw off"));};}}catch(e){}' +
       '})();</scr' + 'ipt>';
+    t = t.replace('<head>', '<head><style>html{scrollbar-width:none}html::-webkit-scrollbar{display:none}</style>');
     t = t.replace('<head>', '<head>' + shim);
     t = t.replace("window.__i18nV=function(x){return '171';};", "window.__i18nV=function(x){return '171q'+Date.now();};");
     f.onload = function(){
