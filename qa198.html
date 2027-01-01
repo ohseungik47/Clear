@@ -997,8 +997,8 @@
       ck('E hi exercise filter दोहरा कार्य (obj.hi #0357)', !!exf && /दोहरा कार्य/.test(exf.textContent), exf ? exf.textContent.slice(0, 120) : 'none');
       try { Wh.eval("showCat('social')"); } catch (e) {}
       await sleep(280);
-      var sof = dh.getElementById('soFilters');
-      ck('E hi social filters परिवार-दोस्तों से संपर्क / साथ मिलकर काम व सेवा (obj.hi #0397·#0401)', !!sof && /परिवार-दोस्तों से संपर्क/.test(sof.textContent) && /साथ मिलकर काम व सेवा/.test(sof.textContent), sof ? sof.textContent.slice(0, 140) : 'none');
+      var soc = dh.querySelector('[data-cat="social"]');
+      ck('E hi social pillar labels परिवार-दोस्तों से संपर्क / साथ मिलकर काम व सेवा (obj.hi #0397·#0401)', !!soc && /परिवार-दोस्तों से संपर्क/.test(soc.textContent) && /साथ मिलकर काम व सेवा/.test(soc.textContent), soc ? soc.textContent.slice(0, 140) : 'none');
       ck('E hi JS errors 0', window.__qerr.length === 0, qe());
     }
 
