@@ -8961,8 +8961,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .v198-rec-day.today em { color: var(--v195-accent-text); font-weight: 800; }
 
 
-  /* 320~355px 좁은 화면 확대 모드: 주간 통계 5열 라벨('사회활동'·'인지활동')이 낱말 중간에서 갈라지지 않게 */
+  /* 320~355px 좁은 화면 확대/쉬움 모드: 주간 통계 5열 라벨('사회활동'·'인지활동')이 낱말 중간에서 갈라지지 않게 */
   @media (max-width: 355px) {
+    html.fs-large .wstats, html.easy-mode .wstats { gap: 4px !important; }
+    html.fs-large .ws, html.easy-mode .ws { padding-left: 0 !important; padding-right: 0 !important; }
     html.fs-large .ws small, html.easy-mode .ws small { font-size: 9.5px !important; letter-spacing: -.04em !important; }
   }
 
