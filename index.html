@@ -7971,6 +7971,84 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     .v192-top, .v192-home, .v191-pairbar, .v191-records { max-width: 560px; margin-left: auto; margin-right: auto; }
     body[data-view="home"] .wrap { display: block; }
   }
+
+  /* ==========================================================================
+     v193 · 전 화면 디벨롭 · 디테일 마감
+     ① 영역 필터 칩 — 한 줄 가로 스와이프 필(고아 줄바꿈 0 · 44px 터치)
+     ② 영역 4-필러 타일 — Lucide 선형 아이콘 통일 + 정렬
+     ③ 게임 허브 — 한글 단어 중간 줄바꿈 0(keep-all) · 허브 머리글 닫기 버튼 정리
+     ④ 세부 대비·터치·스크롤 보강
+     ========================================================================== */
+
+  /* ---------- ① 영역 필터 칩: 한 줄 가로 스크롤 필 (스크롤바 숨김) ---------- */
+  .exf {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: 8px !important;
+    margin: 0 -16px 12px !important;
+    padding: 3px 16px 9px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 16px;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+  .exf::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+  .exf > button {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    min-height: 44px !important;
+    padding: 10px 15px !important;
+    border-radius: 999px !important;
+    font-size: 14px !important;
+    line-height: 1.2;
+    letter-spacing: -.01em;
+    scroll-snap-align: start;
+    scroll-margin-inline: 16px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .exf > button[aria-pressed="true"] { box-shadow: none !important; }
+  .exf > button:focus-visible { outline: 2px solid var(--v192-ind); outline-offset: 2px; }
+
+  /* ---------- ② 4-필러 타일 아이콘을 Lucide 선형(.li)으로 통일 ---------- */
+  .exp-ico { color: var(--pc) !important; }
+  .exp-ico .li { width: 15px; height: 15px; display: block; }
+  .exp-item { padding: 10px 12px 10px !important; }
+  .exp-val { letter-spacing: -.01em; }
+  .exp-val > span { margin-left: 2px; }
+
+  /* ---------- ③ 게임 허브: 한국어 단어 중간 줄바꿈 금지 ---------- */
+  html[lang="ko"] .gscreen .hub-kicker,
+  html[lang="ko"] .gscreen .hub-head h2,
+  html[lang="ko"] .gscreen .hub-head p,
+  html[lang="ko"] .gscreen .hub-prog,
+  html[lang="ko"] .gscreen .hub-prog-txt,
+  html[lang="ko"] .gscreen .hub-goal-txt,
+  html[lang="ko"] .gscreen .hub-bench,
+  html[lang="ko"] .gscreen .hub-bench .hb-age,
+  html[lang="ko"] .gscreen .hub-spot .hs-kicker,
+  html[lang="ko"] .gscreen .hub-spot .hs-name,
+  html[lang="ko"] .gscreen .hub-spot .hs-sub,
+  html[lang="ko"] .gscreen .hub-name,
+  html[lang="ko"] .gscreen .hub-desc,
+  html[lang="ko"] .gscreen .hub-tag,
+  html[lang="ko"] .gscreen .hub-best,
+  html[lang="ko"] .gscreen .hub-first,
+  html[lang="ko"] .gscreen .hub-done {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-hyphens: manual;
+    hyphens: manual;
+  }
+  html[lang="ko"] .gscreen .hub-head p { text-wrap: pretty; }
+
+  /* ---------- ③ 게임 허브 머리글: 허브에선 [← 닫기]만, 게임 중엔 [← 게임 목록] + [✕] ---------- */
+  .gscreen.v193-hub .gs-bar .x-close { display: none !important; }
+  .gscreen.v193-hub .gs-bar { padding-right: 16px; }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -14954,7 +15032,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v192', 'Pecan v192', 'Pecan v192') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v193', 'Pecan v193', 'Pecan v193') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
@@ -17725,7 +17803,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       const sh = e.sleepH || 0;
       const pill = (sh
         ? L('수면 {n}시간', 'Sleep {n} h', '睡眠 {n} 小时').replace('{n}', fmtDec(sh))
-        : L('수면 기록 없음', 'No sleep log', '未记录睡眠')) + (e.mood ? ' · ' + MOODS[e.mood - 1] : '');
+        : L('수면 기록 없음', 'No sleep log', '未记录睡眠')) + (e.mood ? ' · ' + L('기분 {n}점', 'Mood {n}/5', '心情 {n} 分').replace('{n}', e.mood) : '');
       setText(document.getElementById('hPill'), pill);
       const c = store._checkups || {};
       const due = CHECKUPS.filter(x => x[4] && c[x[0]] && monthsSince(c[x[0]]) >= x[4]);
@@ -19614,6 +19692,97 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     try { v192Render(); } catch (e4) {}
   }
   try { v192Init(); } catch (e) {}
+
+  // =====================================================================
+  //  v193 · 전 화면 디벨롭 · 디테일 마감
+  //  ① 필터 칩 한 줄 스와이프 필 — 활성 칩이 항상 보이도록 스크롤 정렬
+  //  ② 영역 4-필러 타일 20종 아이콘을 Lucide 선형(.li)으로 통일
+  //  ③ 게임 허브 머리글 — 허브에서는 [← 닫기] 하나만(중복 ✕ 숨김)
+  // =====================================================================
+  function v193RevealChip(btn, smooth) {
+    if (!btn || !btn.parentElement || !btn.parentElement.classList.contains('exf')) return;
+    const box = btn.parentElement;
+    const br = btn.getBoundingClientRect(), r = box.getBoundingClientRect();
+    if (!br.width || !r.width) return;
+    const pad = 16;
+    let dx = 0;
+    if (br.left < r.left + pad) dx = br.left - (r.left + pad);
+    else if (br.right > r.right - pad) dx = br.right - (r.right - pad);
+    if (Math.abs(dx) > 0.5) {
+      try { box.scrollBy({ left: dx, behavior: smooth ? 'smooth' : 'auto' }); }
+      catch (e) { box.scrollLeft += dx; }
+    }
+  }
+  function v193RevealActiveChips(smooth) {
+    document.querySelectorAll('.exf').forEach(box => {
+      const b = box.querySelector('button[aria-pressed="true"]');
+      if (b) v193RevealChip(b, smooth);
+    });
+  }
+  function v193InitChips() {
+    document.querySelectorAll('.exf').forEach(box => {
+      if (box.dataset.v193Chips === '1') return;
+      box.dataset.v193Chips = '1';
+      box.addEventListener('click', e => {
+        const b = e.target && e.target.closest ? e.target.closest('button') : null;
+        if (!b || b.parentElement !== box) return;
+        setTimeout(() => { try { v193RevealChip(b, true); } catch (er) {} }, 40);
+      });
+    });
+    if (!window.__v193ChipDoc) {
+      window.__v193ChipDoc = 1;
+      document.addEventListener('click', e => {
+        const t = e.target && e.target.closest ? e.target.closest('.tab, .v191-seg-btn') : null;
+        if (!t) return;
+        setTimeout(() => { try { v193InitChips(); v193RevealActiveChips(false); } catch (er) {} }, 120);
+      });
+    }
+  }
+
+  const V193_PILLAR_LI = {
+    aerobic: 'dumbbell', strength: 'hammer', balance: 'move', dual: 'swords',
+    ties: 'message-circle', groups: 'users', give: 'hand-heart', care: 'heart',
+    train: 'zap', read: 'book-open', learn: 'graduation-cap', arts: 'palette',
+    greens: 'leaf', plants: 'wheat', omega: 'fish', limit: 'candy',
+    sleep: 'moon', vascular: 'heart', senses: 'eye', mind: 'smile'
+  };
+  function v193InitPillarIcons() {
+    const all = [EX_PILLARS, SO_PILLARS, CG_PILLARS, DT_PILLARS, HL_PILLARS];
+    let changed = false;
+    all.forEach(arr => {
+      (arr || []).forEach(p => {
+        const n = V193_PILLAR_LI[p.id];
+        if (n && LI_RAW && LI_RAW[n]) { const svg = liIcon(n); if (p.ic !== svg) { p.ic = svg; changed = true; } }
+      });
+    });
+    if (!changed) return;
+    try { renderExercisePillars(); } catch (e) {}
+    try { renderSocialPillars(); } catch (e) {}
+    try { renderCognitivePillars(); } catch (e) {}
+    try { renderDietPillars(); } catch (e) {}
+    try { renderHealthPillars(); } catch (e) {}
+  }
+
+  (function v193WrapGameScreen() {
+    try {
+      if (window.__v193HubWrap) return;
+      window.__v193HubWrap = 1;
+      const _hub = showHub, _gv = showGameView;
+      showHub = function () {
+        const r = _hub.apply(this, arguments);
+        const gs = document.getElementById('gameScreen'); if (gs) gs.classList.add('v193-hub');
+        return r;
+      };
+      showGameView = function () {
+        const r = _gv.apply(this, arguments);
+        const gs = document.getElementById('gameScreen'); if (gs) gs.classList.remove('v193-hub');
+        return r;
+      };
+    } catch (e) {}
+  })();
+
+  try { v193InitPillarIcons(); } catch (e) {}
+  try { v193InitChips(); v193RevealActiveChips(false); } catch (e) {}
 </script>
 </body>
 </html>
