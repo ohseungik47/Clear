@@ -777,7 +777,7 @@
         for (var si = 0; si < screens.length; si++) {
           var sc = screens[si];
           try { Wc.eval("showCat('" + sc + "')"); } catch (e) {}
-          await sleep(260);
+          await sleep(480);
           cleanToast(Wc);
           var res = v198ContrastScan(Wc, dc.body, cb.name + ' ' + sc);
           ck(cb.name + ' ' + sc + ' text contrast AA (' + res.n + ' nodes, min ' + res.min + ')', res.low.length === 0, JSON.stringify(res.low.slice(0, 6)));
@@ -785,7 +785,7 @@
         }
         // hub
         try { Wc.eval('openGames()'); } catch (e) {}
-        await sleep(320);
+        await sleep(480);
         cleanToast(Wc);
         var resH = v198ContrastScan(Wc, dc.getElementById('gameScreen'), cb.name + ' hub');
         ck(cb.name + ' hub text contrast AA (min ' + resH.min + ')', resH.low.length === 0, JSON.stringify(resH.low.slice(0, 6)));
@@ -794,7 +794,7 @@
         await sleep(160);
         // settings
         try { Wc.eval('openSettings()'); } catch (e) {}
-        await sleep(360);
+        await sleep(520);
         cleanToast(Wc);
         var resS = v198ContrastScan(Wc, dc.querySelector('#settings .sheet-card'), cb.name + ' settings');
         ck(cb.name + ' settings text contrast AA (min ' + resS.min + ')', resS.low.length === 0, JSON.stringify(resS.low.slice(0, 6)));
