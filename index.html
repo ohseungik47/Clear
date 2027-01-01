@@ -9332,7 +9332,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '174';};
+    window.__i18nV=function(x){return '175';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -16300,7 +16300,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v203', 'Pecan v203', 'Pecan v203') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v204', 'Pecan v204', 'Pecan v204') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
@@ -16451,7 +16451,15 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function backupFileName() { return 'clear-backup-' + realTodayKey() + '.json'; }
   // v174: 설정 대청소 — 붙여넣기 칸·복원 버튼을 없애고, 백업 파일을 고르면 버튼 안 2단계 확인(한 번 더 누르면 바뀌어요)으로 복원해요.
   //       백업 파일 형식(backupJsonText)은 그대로라 예전에 받아 둔 백업 파일도 그대로 복원돼요.
-  function setSheetMsg(t) { const m = document.getElementById('sheetMsg'); if (m) m.textContent = t; }
+  // v204: 안내가 생기면 설정 시트(.sheet-card) 안에서 안내가 보이도록 최소만 스크롤해요 — 320×568 큰 글자(de·ru·en·hi)에서
+  //       긴 백업 오류 안내의 아랫줄이 시트 밖으로 잘려 보이던 문제를 고쳐요. (스크롤은 가장 가까운 스크롤 조상인 시트 안에서만 일어나요)
+  function setSheetMsg(t) {
+    const m = document.getElementById('sheetMsg');
+    if (!m) return;
+    m.textContent = t;
+    if (!t) return;
+    try { requestAnimationFrame(() => { try { m.scrollIntoView({ block: 'nearest' }); } catch (e) {} }); } catch (e) {}
+  }
   // v203: 백업 불러오기 실패 안내를 까닭별로 나눠요 — 다음에 무엇을 골라야 하는지 함께 알려줘요
   function backupMsg(kind) {
     if (kind === 'too_large') return L('파일이 너무 커요. 피칸에서 내려받은 백업 파일(.json)을 골라 주세요.', 'The file is too large. Choose a backup file (.json) downloaded from Pecan.', '文件太大。请选择从 Pecan 下载的备份文件（.json）。');
