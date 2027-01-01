@@ -832,11 +832,14 @@
             for (var w = 0; w < 3; w++) {
               if (d.querySelector('#gameResult .res-card')) break;
               var o2 = findOddCell(d);
-              var cc = d.querySelectorAll('#diffGrid .diffcell');
-              cc[(o2 + 1) % cc.length].click();
+              var cc = Array.prototype.slice.call(d.querySelectorAll('#diffGrid .diffcell'));
+              // pick a DIFFERENT, still-enabled wrong tile each time (a ruled-out tile is disabled and ignores clicks)
+              var cand = cc.filter(function (c, ix) { return ix !== o2 && !c.disabled; })[0] || cc[(o2 + 1) % cc.length];
+              cand.click();
               await sleep(450);
             }
             played = await waitFor(function () { return !!d.querySelector('#gameResult .res-card'); }, 4000, 50);
+            if (!played) gm.dbg = J(W, "(function(){ try{ return { stage: diffStage, lives: diffLives, wrong: diffWrong, lock: diffLock, alt: (document.getElementById('gameAlt').innerText||'').replace(/\\s+/g,' ').slice(0,140) }; }catch(e){ return String(e); } })()");
           } else if (gid === 'stroop') {
             var sq = async function(ok, prev){
               await waitFor(function () { var w = d.querySelector('.stroop-word'); return !!d.querySelector('#gameResult .res-card') || (!!w && w !== prev); }, 5000, 30);
@@ -899,6 +902,7 @@
             c1 = await cq(false, c1); c1 = await cq(false, c1); c1 = await cq(false, c1);
             await waitFor(function () { return !!d.querySelector('#gameResult .res-card'); }, 4000, 50);
             played = !!d.querySelector('#gameResult .res-card');
+            if (!played) gm.dbg = J(W, "(function(){ try{ return { stage: calcStage, lives: calcLives, q: calcQ, ok: calcOk, cur: curGame, alt: (document.getElementById('gameAlt').innerText||'').replace(/\\s+/g,' ').slice(0,160) }; }catch(e){ return String(e); } })()");
           } else if (gid === 'trail') {
             await waitFor(function () { return !!d.querySelector('#trailGrid .trcell'); }, 3000);
             var tcells = Array.prototype.slice.call(d.querySelectorAll('#trailGrid .trcell'));
