@@ -190,14 +190,19 @@
     var out = { label: label, ov: Math.max(0, de.scrollWidth - de.clientWidth), vw: de.clientWidth, clips: [], vclips: [], ovl: [], tovl: [], small: [], wbrk: [] };
     if (!scope) scope = d.body;
     function cs(el) { try { return W.getComputedStyle(el); } catch (e) { return null; } }
+    function zoomOf(el) {
+      var ow = el.offsetWidth; if (!ow) return 1;
+      var z = el.getBoundingClientRect().width / ow;
+      return (z > 0.2 && z < 5) ? z : 1;
+    }
     function visBox(el) {
       var r = el.getBoundingClientRect();
       var l = r.left, t = r.top, rr = r.right, b = r.bottom, a = el;
       while (a && a !== d.documentElement) {
         var s = cs(a);
         if (s) {
-          if (s.overflowX === 'hidden' || s.overflowX === 'clip') { var ax = a.getBoundingClientRect(); l = Math.max(l, ax.left + a.clientLeft); rr = Math.min(rr, ax.left + a.clientLeft + a.clientWidth); }
-          if (s.overflowY === 'hidden' || s.overflowY === 'clip') { var ay = a.getBoundingClientRect(); t = Math.max(t, ay.top + a.clientTop); b = Math.min(b, ay.top + a.clientTop + a.clientHeight); }
+          if (s.overflowX === 'hidden' || s.overflowX === 'clip') { var ax = a.getBoundingClientRect(),zx = zoomOf(a); l = Math.max(l, ax.left + a.clientLeft * zx); rr = Math.min(rr, ax.left + (a.clientLeft + a.clientWidth) * zx); }
+          if (s.overflowY === 'hidden' || s.overflowY === 'clip') { var ay = a.getBoundingClientRect(),zy = zoomOf(a); t = Math.max(t, ay.top + a.clientTop * zy); b = Math.min(b, ay.top + (a.clientTop + a.clientHeight) * zy); }
         }
         a = a.parentElement;
       }
@@ -261,8 +266,8 @@
         b = b.parentElement;
       }
       var cx = null, cy = null;
-      if (clipX) { var rx = clipX.getBoundingClientRect(); cx = { l: rx.left + clipX.clientLeft, r: rx.left + clipX.clientLeft + clipX.clientWidth, t: rx.top + clipX.clientTop, b: rx.top + clipX.clientTop + clipX.clientHeight }; }
-      if (clipY && clipY !== clipX) { var ry = clipY.getBoundingClientRect(); cy = { l: ry.left + clipY.clientLeft, r: ry.left + clipY.clientLeft + clipY.clientWidth, t: ry.top + clipY.clientTop, b: ry.top + clipY.clientTop + clipY.clientHeight }; }
+      if (clipX) { var rx = clipX.getBoundingClientRect(), zx = zoomOf(clipX); cx = { l: rx.left + clipX.clientLeft * zx, r: rx.left + (clipX.clientLeft + clipX.clientWidth) * zx, t: rx.top + clipX.clientTop * zx, b: rx.top + (clipX.clientTop + clipX.clientHeight) * zx }; }
+      if (clipY && clipY !== clipX) { var ry = clipY.getBoundingClientRect(), zy = zoomOf(clipY); cy = { l: ry.left + clipY.clientLeft * zy, r: ry.left + (clipY.clientLeft + clipY.clientWidth) * zy, t: ry.top + clipY.clientTop * zy, b: ry.top + (clipY.clientTop + clipY.clientHeight) * zy }; }
       var clippedHere = false;
       for (var ri = 0; ri < rects.length; ri++) {
         var rc = rects[ri];
@@ -283,7 +288,7 @@
           }
         }
         // skip fixed bars / offscreen horizontal scroller texts for overlap
-        if (scrollX || scrollY) continue;
+        if (scrollX || scrollY || isFixedish(pe)) continue;
         trects.push({ el: pe, l: rc.left, t: rc.top, r: rc.right, b: rc.bottom, txt: txt });
       }
       if (clippedHere) continue;
@@ -406,6 +411,21 @@
     // date vs brand
     var bw = Math.min(drt, br.r) - Math.max(dl, br.l), bh = Math.min(dbt, br.b) - Math.max(dt, br.t);
     if (bw > 1.5 && bh > 1.5) res.bad.push('date overlaps brand ' + Math.round(bw) + 'x' + Math.round(bh));
+    // arrows vs tools / brand
+    Array.prototype.forEach.call(dn.querySelectorAll('.v192-dn'), function (b) {
+      var r = rr(b);
+      Array.prototype.forEach.call(tools.querySelectorAll('button'), function (t) {
+        var q = rr(t);
+        var w = Math.min(r.r, q.r) - Math.max(r.l, q.l), h = Math.min(r.b, q.b) - Math.max(r.t, q.t);
+        if (w > 1.5 && h > 1.5) res.bad.push('arrow overlaps tool ' + v197Desc(t) + ' ' + Math.round(w) + 'x' + Math.round(h));
+      });
+      var wb = Math.min(r.r, br.r) - Math.max(r.l, br.l), hb = Math.min(r.b, br.b) - Math.max(r.t, br.t);
+      if (wb > 1.5 && hb > 1.5) res.bad.push('arrow overlaps brand');
+      if (r.r > tr.right + 1 || r.l < tr.left - 1) res.bad.push('arrow outside header');
+    });
+    // datenav within header
+    if (dr.r > tr.right + 1.5 || dr.l < tr.left - 1.5) res.bad.push('datenav outside header ' + Math.round(dr.l) + '..' + Math.round(dr.r) + ' vs ' + Math.round(tr.left) + '..' + Math.round(tr.right));
+    if (dl < dr.l - 1.5 || drt > dr.r + 1.5) res.bad.push('date outside datenav');
     // brand vs tools overlap
     var tw2 = Math.min(br.r, trr.l) - Math.max(br.l, trr.r);
     var th2 = Math.min(br.b, trr.b) - Math.max(br.t, trr.t);
@@ -508,9 +528,10 @@
       try { W.eval("try{ lbIsConfigured=function(){ return false; }; }catch(e){}"); } catch (e) {}
     }
     function qe() { return window.__qerr.slice(0, 4).join(' | '); }
-    async function load(w, h, lang, theme) {
+    async function load(w, h, lang, theme, opts) {
+      opts = opts || {};
       window.__qerr = [];
-      var extra = baseLS(lang, 'full', { theme: theme || 'light' });
+      var extra = baseLS(lang, 'full', { theme: theme || 'light', fs: !!opts.fs });
       var W = await v154LoadLocalized(w, h, lang, extra, false, 'light');
       await sleep(320);
       try { var sb = W.document.getElementById('swLaterBtn'); if (sb) sb.click(); } catch (e) {}
@@ -553,6 +574,26 @@
       }
       ck(lang + ' header fits 320/360/390/412 × normal/fs (no overlap/clip)', hdrBad.length === 0, hdrBad.slice(0, 4).join(' || '));
       if (hdrBad.length) V197_DETAIL.push({ label: lang + ' HEADER', bad: hdrBad });
+      // --- worst-case long date (2-digit day, long month, long weekday) across widths ---
+      var WDATE = { ko: '12월 31일 목', en: 'Sep 30 Wed', zh: '12月31日 周三', ja: '12月31日 水', es: '31 sept mié', pt: '31 dez qua', fr: '31 sept mer', de: '31. Dez. Mi', ru: '31 сент пт', hi: '31 दिसंबर बुध' };
+      var wdBad = [];
+      var dEl = d.getElementById('v192Date'), dOld = dEl ? dEl.textContent : '';
+      for (var ww = 0; ww < widths.length; ww++) {
+        for (var ff = 0; ff < 2; ff++) {
+          resize(widths[ww], widths[ww] === 320 ? 568 : (widths[ww] === 360 ? 640 : (widths[ww] === 390 ? 844 : 915)));
+          try { W.eval('setFs(' + ff + ')'); } catch (e) {}
+          if (dEl) dEl.textContent = WDATE[lang];
+          try { W.v197FitHeader(); } catch (e) {}
+          await sleep(230);
+          var hw = v197Header(W);
+          var tagw = lang + ' worstdate ' + widths[ww] + (ff ? ' fs' : '');
+          if (hw.bad && hw.bad.length) wdBad.push(tagw + ' d=' + hw.date + ' w=' + hw.dateW + ' rows=' + hw.rows + ' :: ' + hw.bad.join('; '));
+        }
+      }
+      ck(lang + ' header fits worst-case long date 320/360/390/412 × normal/fs', wdBad.length === 0, wdBad.slice(0, 4).join(' || '));
+      if (wdBad.length) V197_DETAIL.push({ label: lang + ' HEADER worstdate', bad: wdBad });
+      if (dEl) dEl.textContent = dOld;
+      try { W.v192SyncDate(); } catch (e) {}
 
       // back to 390 normal light
       resize(390, 844);
@@ -592,6 +633,15 @@
       summ(lang + '@390 month', sm);
       try { W.eval('closeMonth()'); } catch (e) {}
       await sleep(160);
+      // dark spot-check (home, 390 normal)
+      try { W.eval("document.getElementById('themeBtn').click()"); } catch (e) {}
+      await sleep(260);
+      try { W.eval("showCat('home')"); } catch (e) {}
+      await sleep(240);
+      var sdk = v197Scan(W, null, lang + '@390dark home', lang, { wbrk: false });
+      summ(lang + '@390dark home', sdk);
+      try { W.eval("document.getElementById('themeBtn').click()"); } catch (e) {}
+      await sleep(200);
 
       // --- plural / caps tests (v192Render with controlled states) ---
       try { W.eval("showCat('home')"); } catch (e) {}
@@ -631,10 +681,11 @@
       if (cb.length) V197_DETAIL.push({ label: lang + ' CAPS', bad: cb, texts: tC });
       ck(lang + '@390 JS errors/warnings 0 (light)', window.__qerr.length === nErr0, qe());
 
-      // ================= 320x568 large text sweep =================
-      resize(320, 568);
-      try { W.eval('setFs(1)'); } catch (e) {}
-      await sleep(240);
+      // ================= 320x568 large text sweep (fresh seeded load) =================
+      W = await load(320, 568, lang, 'light', { fs: true });
+      d = W.document;
+      await sleep(260);
+      try { var sb3 = d.getElementById('swLaterBtn'); if (sb3) sb3.click(); } catch (e) {}
       var nErr1 = window.__qerr.length;
       try { W.eval("showCat('home')"); } catch (e) {}
       await sleep(260);
@@ -665,7 +716,6 @@
       try { W.eval('closeMonth()'); } catch (e) {}
       await sleep(160);
       ck(lang + '@320fs JS errors/warnings 0', window.__qerr.length === nErr1, qe());
-      try { W.eval('setFs(0)'); } catch (e) {}
     }
     window.__v197detail = V197_DETAIL;
     window.__v197report = V197_REPORT;

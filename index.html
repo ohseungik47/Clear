@@ -8736,6 +8736,41 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     .v195-spark svg { height: 30px; }
     .v195-spark-days span { font-size: 11px; }
   }
+
+  /* ==========================================================================
+     v197 · 10개국어 UI 겹침·불편 요소 전수 보정
+     ① 헤더: 390px fr/zh/ja 등 긴 날짜가 [A] 버튼 뒤로 겹치던 것 → JS 실측(v197FitHeader)으로
+        한 줄에 안 들어가면 날짜 스테퍼를 가운데 2행으로 / 날짜 좌우 화살표 터치 44px
+     ② 2×2 카드 상태 알약: 320 큰 글자에서 낱말 중간 줄바꿈·5줄 알약 → 칩 옆에 안 들어가면
+        알약만 다음 줄로 내려가 낱말 경계에서만 줄바꿈
+     ③ 320 큰 글자 fr/es/pt 하단 탭 라벨: v192 규칙(12.5px)이 ≤380px 축소 규칙을 덮어
+        'Alimentation'·'Registros'가 낱말 중간에서 끊기던 것 → ≤380px 확대/쉬움 라벨 크기 복원
+     ④ 긴 낱말 제목: overflow-wrap anywhere → break-word(낱말이 한 줄에 안 들어갈 때만 내부 분할)
+     ⑤ 설정·월간·뒤로가기 등 44px 미만 터치 타깃 보정 · FR 주간 격자 라벨 열 너비
+     ========================================================================== */
+  .v192-top.v192-row2 { flex-wrap: wrap; row-gap: 4px; margin-bottom: 8px; }
+  .v192-top.v192-row2 .v192-datenav { order: 3; flex: 1 0 100%; justify-content: center; margin-left: 0; }
+  .v192-top.v192-row2 .v192-date { font-size: 14px; }
+  .v192-dn { width: 44px; height: 44px; }
+  @media (max-width: 340px) {
+    .v192-top.v192-row2 .v192-date, html.fs-large .v192-datenav .v192-date, html.easy-mode .v192-datenav .v192-date { font-size: 12.5px; }
+  }
+  .v192-card-top { flex-wrap: wrap; row-gap: 6px; }
+  .v192-card-top .v192-pill { flex: 0 1 auto; min-width: 0; max-width: 100%; margin-left: auto; white-space: normal; overflow-wrap: normal; word-break: keep-all; text-align: right; line-height: 1.15; }
+  .v192-card-t, .v192-row-name { overflow-wrap: break-word; }
+  .exp-name { overflow-wrap: break-word; }
+  .clean-acc .cs-txt b, .clean-acc .cs-txt small { overflow-wrap: break-word; }
+  #settings .set-links .sheet-link.doc-link { min-width: 44px; padding: 0 6px; justify-content: center; }
+  .v191-back { min-width: 44px; }
+  .dn { width: 44px; }
+  @media (max-width: 380px) {
+    html.fs-large[lang="fr"] .bottombar .tab span:last-child, html.easy-mode[lang="fr"] .bottombar .tab span:last-child,
+    html.fs-large[lang="es"] .bottombar .tab span:last-child, html.easy-mode[lang="es"] .bottombar .tab span:last-child,
+    html.fs-large[lang^="pt"] .bottombar .tab span:last-child, html.easy-mode[lang^="pt"] .bottombar .tab span:last-child { font-size: 8px; letter-spacing: -.05em; }
+  }
+  @media (max-width: 430px) {
+    html[lang="fr"] .week-grid { grid-template-columns: 74px repeat(7, minmax(0, 1fr)) !important; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -8763,7 +8798,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '170';};
+    window.__i18nV=function(x){return '171';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -9315,6 +9350,12 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const nums = ko.match(/\d+(?:\.\d+)?/g);
     if (nums) {
       const key = ko.replace(/\d+(?:\.\d+)?/g, '{n}');
+      // v197: 수가 둘 이상이고 그중 1이 있을 때, 1은 그대로 두고 나머지만 {n}으로 바꾼 단수 키를 먼저 찾아요
+      //   예) '식단·건강 1개, 사회·인지 4개 남았어요' → '식단·건강 1개, 사회·인지 {n}개 남았어요'
+      if (nums.length > 1 && nums.indexOf('1') >= 0) {
+        const sing = ko.replace(/\d+(?:\.\d+)?/g, m => m === '1' ? '1' : '{n}');
+        if (sing !== key && d[sing] !== undefined) return fillTpl(d[sing], nums.filter(m => m !== '1'));
+      }
       if (d[key] !== undefined) return fillTpl(d[key], nums);
       // v96: some keys keep literal digits (e.g. '1부터 {n}까지 …', '다음: 스테이지 {n}/5'):
       // try every subset of numbers as placeholders so those templates still match.
@@ -12234,7 +12275,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   // =====================================================================
   const CG_PILLARS = [
     { id: 'train', ic: ciIcon('bolt'), ko: '처리속도·두뇌 훈련', en: 'Speed & Brain Training', zh: '处理速度·脑力训练',
-      n: { ko: '처리속도·두뇌 훈련', en: 'Speed & Brain Training', zh: '处理速度·脑力训练', ja: '処理速度・脳トレ', ru: 'Скорость обработки информации и тренировка мозга', es: 'Velocidad y entrenamiento', fr: 'Vitesse de traitement et entraînement cérébral', de: 'Verarbeitungsgeschwindigkeit und Gehirntraining', pt: 'Velocidade e treino', hi: 'प्रसंस्करण गति और मस्तिष्क प्रशिक्षण' },
+      n: { ko: '처리속도·두뇌 훈련', en: 'Speed & Brain Training', zh: '处理速度·脑力训练', ja: '処理速度・脳トレ', ru: 'Скорость обработки информации и тренировка мозга', es: 'Velocidad y entrenamiento', fr: 'Vitesse de traitement et entraînement cérébral', de: 'Denktempo und Gehirntraining', pt: 'Velocidade e treino', hi: 'प्रसंस्करण गति और मस्तिष्क प्रशिक्षण' },
       f: { ko: '두뇌훈련', en: 'Training', zh: '脑力训练', ja: '脳トレ', ru: 'Тренировка', es: 'Entrenamiento mental', fr: 'Entraînement cérébral', de: 'Training', pt: 'Treino', hi: 'मस्तिष्क प्रशिक्षण' } },
     { id: 'read', ic: ciIcon('book'), ko: '독서·글쓰기·퍼즐', en: 'Reading, Writing & Puzzles', zh: '阅读·写作·益智游戏',
       n: { ko: '독서·글쓰기·퍼즐', en: 'Reading, Writing & Puzzles', zh: '阅读·写作·益智游戏', ja: '読書・作文・パズル', ru: 'Чтение, письмо, головоломки', es: 'Lectura, escritura y puzles', fr: 'Lecture, écriture et puzzles', de: 'Lesen, Schreiben & Rätsel', pt: 'Leitura, escrita e quebra-cabeças', hi: 'पढ़ना, लिखना और पहेलियाँ' },
@@ -12387,7 +12428,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       n: { ko: '등푸른 생선·오메가3', en: 'Oily fish & omega-3', zh: '深海鱼·Omega-3', ja: '青魚・オメガ3', ru: 'Жирная рыба и омега-3', es: 'Pescado azul y omega-3', fr: 'Poisson gras et oméga-3', de: 'Fettreicher Fisch & Omega-3', pt: 'Peixes gordurosos e ômega-3', hi: 'तैलीय मछली व ओमेगा-3' },
       f: { ko: '생선·단백', en: 'Fish & protein', zh: '鱼类·蛋白', ja: '魚・たんぱく質', ru: 'Рыба и белок', es: 'Pescado y proteínas', fr: 'Poisson et protéines', de: 'Fisch & Eiweiß', pt: 'Peixe e proteínas', hi: 'मछली व प्रोटीन' } },
     { id: 'limit', ic: ciIcon('trend'), ko: '초가공·당·튀김 줄이기', en: 'Cut back on ultra-processed food, sugar & fried food', zh: '少吃超加工·糖·油炸',
-      n: { ko: '초가공·당·튀김 줄이기', en: 'Cut back on ultra-processed food, sugar & fried food', zh: '少吃超加工·糖·油炸', ja: '超加工・糖・揚げ物を控える', ru: 'Меньше продуктов глубокой переработки, сахара и жареной пищи', es: 'Menos ultraprocesados, azúcar y fritos', fr: 'Moins d’ultra-transformés, de sucre et de friture', de: 'Weniger Starkverarbeitetes, Zucker & Frittiertes', pt: 'Menos ultraprocessados, açúcar e frituras', hi: 'अल्ट्रा-प्रोसेस्ड, चीनी व तला खाना कम' },
+      n: { ko: '초가공·당·튀김 줄이기', en: 'Cut back on ultra-processed food, sugar & fried food', zh: '少吃超加工·糖·油炸', ja: '超加工・糖・揚げ物を控える', ru: 'Меньше продуктов глубокой переработки, сахара и жареной пищи', es: 'Menos ultraprocesados, azúcar y fritos', fr: 'Moins d’ultra-transformés, de sucre et de friture', de: 'Weniger Fertigkost, Zucker & Frittiertes', pt: 'Menos processados, açúcar e frituras', hi: 'अल्ट्रा-प्रोसेस्ड, चीनी व तला खाना कम' },
       f: { ko: '줄이기', en: 'Cut back', zh: '少吃', ja: '控える', ru: 'Меньше', es: 'Menos', fr: 'Moins', de: 'Weniger', pt: 'Menos', hi: 'कम' } }
   ];
   // 타일 id는 v72 이전 기록(leafy·veg·berries·nuts·oil·grains·fish·poultry)과 100% 호환돼요.
@@ -15723,7 +15764,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v196', 'Pecan v196', 'Pecan v196') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v197', 'Pecan v197', 'Pecan v197') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
@@ -16052,6 +16093,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     renderFsButtons();
     renderEasyButtons();
     try { fitGsTitle(); } catch (e) {}
+    try { if (typeof v197FitHeader === 'function') v197FitHeader(); } catch (e) {}
   }
   // v81 · 쉬운 화면(40+ Easy View): 큰 글자·넉넉한 버튼·차분한 움직임
   function renderEasyButtons() {
@@ -20205,6 +20247,25 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (out.textContent !== txt) out.textContent = txt;
     const full = (src.textContent || '').replace(/\s+/g, ' ').trim();
     if (out.getAttribute('aria-label') !== full) out.setAttribute('aria-label', full);
+    try { v197FitHeader(); } catch (e6) {}
+  }
+
+  // v197: 헤더 한 줄 폭 실측 — [p] 피칸 + ‹ 날짜 › + [가+][테마][설정]이 한 줄에 안 들어가면
+  //       .v192-row2 를 붙여 날짜 스테퍼만 가운데 2행으로 내려요(긴 날짜 로케일도 겹침·잘림 0).
+  function v197FitHeader() {
+    const top = document.getElementById('v192Top');
+    if (!top) return;
+    const brand = top.querySelector('.v192-brand');
+    const dn = top.querySelector('.v192-datenav');
+    const tools = top.querySelector('.v192-tools');
+    const date = document.getElementById('v192Date');
+    if (!brand || !dn || !tools || !date) return;
+    let arrows = 0;
+    dn.querySelectorAll('.v192-dn').forEach(b => { arrows += b.offsetWidth; });
+    // flex column-gap 6px × 2 + datenav margin-left 2px + 반올림 여유 2px (offsetWidth 기준, zoom과 무관)
+    const need = brand.offsetWidth + tools.offsetWidth + arrows + date.offsetWidth + 18;
+    const tight = need > top.clientWidth;
+    if (top.classList.contains('v192-row2') !== tight) top.classList.toggle('v192-row2', tight);
   }
 
   function v192Render() {
@@ -20392,6 +20453,23 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     } catch (e2) {}
     try { v192SyncDate(); } catch (e3) {}
     try { v192Render(); } catch (e4) {}
+    // v197: 창 크기·회전·글꼴 로드·상단 폭 변경 때마다 헤더 한 줄/2행 실측
+    try {
+      let v197rT = null;
+      window.addEventListener('resize', function () {
+        clearTimeout(v197rT);
+        v197rT = setTimeout(function () { try { v197FitHeader(); } catch (e) {} }, 60);
+      });
+      window.addEventListener('orientationchange', function () {
+        setTimeout(function () { try { v197FitHeader(); } catch (e) {} }, 180);
+      });
+      if (window.ResizeObserver) {
+        try { new ResizeObserver(function () { try { v197FitHeader(); } catch (e) {} }).observe(top); } catch (e) {}
+      }
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () { try { v197FitHeader(); } catch (e) {} }).catch(function () {});
+      }
+    } catch (e5) {}
   }
   try { v192Init(); } catch (e) {}
 
