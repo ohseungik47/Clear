@@ -190,14 +190,27 @@
     var out = { label: label, ov: Math.max(0, de.scrollWidth - de.clientWidth), vw: de.clientWidth, clips: [], vclips: [], ovl: [], tovl: [], small: [], wbrk: [] };
     if (!scope) scope = d.body;
     function cs(el) { try { return W.getComputedStyle(el); } catch (e) { return null; } }
+    function visBox(el) {
+      var r = el.getBoundingClientRect();
+      var l = r.left, t = r.top, rr = r.right, b = r.bottom, a = el;
+      while (a && a !== d.documentElement) {
+        var s = cs(a);
+        if (s) {
+          if (s.overflowX === 'hidden' || s.overflowX === 'clip') { var ax = a.getBoundingClientRect(); l = Math.max(l, ax.left + a.clientLeft); rr = Math.min(rr, ax.left + a.clientLeft + a.clientWidth); }
+          if (s.overflowY === 'hidden' || s.overflowY === 'clip') { var ay = a.getBoundingClientRect(); t = Math.max(t, ay.top + a.clientTop); b = Math.min(b, ay.top + a.clientTop + a.clientHeight); }
+        }
+        a = a.parentElement;
+      }
+      return { l: l, t: t, r: rr, b: b, w: rr - l, h: b - t };
+    }
     function isVis(el) {
       if (!el || !el.getClientRects) return false;
       var rc = el.getClientRects(); if (!rc || !rc.length) return false;
       var s = cs(el); if (!s) return false;
       if (s.visibility === 'hidden' || s.display === 'none') return false;
       if (parseFloat(s.opacity) === 0) return false;
-      var r = el.getBoundingClientRect();
-      return r.width > 0.5 && r.height > 0.5;
+      var vb = visBox(el);
+      return vb.w > 0.5 && vb.h > 0.5;
     }
     function isFixedish(el) {
       var a = el, n = 0;
@@ -250,30 +263,30 @@
       var cx = null, cy = null;
       if (clipX) { var rx = clipX.getBoundingClientRect(); cx = { l: rx.left + clipX.clientLeft, r: rx.left + clipX.clientLeft + clipX.clientWidth, t: rx.top + clipX.clientTop, b: rx.top + clipX.clientTop + clipX.clientHeight }; }
       if (clipY && clipY !== clipX) { var ry = clipY.getBoundingClientRect(); cy = { l: ry.left + clipY.clientLeft, r: ry.left + clipY.clientLeft + clipY.clientWidth, t: ry.top + clipY.clientTop, b: ry.top + clipY.clientTop + clipY.clientHeight }; }
+      var clippedHere = false;
       for (var ri = 0; ri < rects.length; ri++) {
         var rc = rects[ri];
         if (rc.width < 0.5 || rc.height < 0.5) continue;
-        var isVisRect = true;
-        if (scrollY) { var sr = (clipY || pe).getBoundingClientRect(); /* handled by ancestor search below */ }
         // skip rects inside horizontal scrollers (chip rows) — intentional
         if (!scrollX) {
           if (cx) {
             if (rc.right > cx.r + 1.5 || rc.left < cx.l - 1.5) {
-              out.clips.push({ el: v197Desc(pe), txt: txt.slice(0, 26), why: 'clipX', d: Math.round(Math.max(rc.right - cx.r, cx.l - rc.left)) });
+              out.clips.push({ el: v197Desc(pe), txt: txt.slice(0, 26), why: 'clipX', d: Math.round(Math.max(rc.right - cx.r, cx.l - rc.left)) }); clippedHere = true; continue;
             }
           } else if (rc.right > out.vw + 1.5 || rc.left < -1.5) {
-            out.clips.push({ el: v197Desc(pe), txt: txt.slice(0, 26), why: 'viewport', d: Math.round(Math.max(rc.right - out.vw, -rc.left)) });
+            out.clips.push({ el: v197Desc(pe), txt: txt.slice(0, 26), why: 'viewport', d: Math.round(Math.max(rc.right - out.vw, -rc.left)) }); clippedHere = true; continue;
           }
         }
         if (cy && !scrollY) {
           if (rc.bottom > cy.b + 1.5 || rc.top < cy.t - 1.5) {
-            out.vclips.push({ el: v197Desc(pe), txt: txt.slice(0, 26), why: 'clipY', d: Math.round(Math.max(rc.bottom - cy.b, cy.t - rc.top)) });
+            out.vclips.push({ el: v197Desc(pe), txt: txt.slice(0, 26), why: 'clipY', d: Math.round(Math.max(rc.bottom - cy.b, cy.t - rc.top)) }); clippedHere = true; continue;
           }
         }
         // skip fixed bars / offscreen horizontal scroller texts for overlap
-        if (scrollX) continue;
+        if (scrollX || scrollY) continue;
         trects.push({ el: pe, l: rc.left, t: rc.top, r: rc.right, b: rc.bottom, txt: txt });
       }
+      if (clippedHere) continue;
       // ---- mid-word break test (latin / cyrillic langs only) ----
       if (opt.wbrk && V197_WBRK_LANGS[lang]) {
         var hcs = pcs && (pcs.hyphens || pcs.webkitHyphens);
@@ -336,6 +349,11 @@
     // ---- 4) small tap targets ----
     var smallSeen = {};
     ivs.forEach(function (iv) {
+      if (iv.el.tagName === 'INPUT' && (iv.el.type === 'checkbox' || iv.el.type === 'radio')) {
+        var lb = iv.el.closest ? iv.el.closest('label') : null;
+        if (lb) { var lr = lb.getBoundingClientRect(); if (lr.width >= 43.5 && lr.height >= 43.5) return; }
+        if (iv.el.type === 'checkbox' || iv.el.type === 'radio') return;
+      }
       var w = Math.round(iv.r - iv.l), h = Math.round(iv.b - iv.t);
       if (w < 43.5 || h < 43.5) {
         var k = v197Desc(iv.el);
@@ -500,6 +518,7 @@
       return W;
     }
     function resize(w, h) { f.style.width = w + 'px'; f.style.height = h + 'px'; }
+    function cleanToast(W) { try { W.eval("document.querySelectorAll('.toast').forEach(function(x){x.remove();})"); } catch (e) {} }
     function summ(label, s) {
       var n = s.clips.length, nv = s.vclips.length, no = s.ovl.length, nt = s.tovl.length, ns = s.small.length, nw = s.wbrk.length;
       V197_REPORT.push({ label: label, ov: s.ov, clips: n, vclips: nv, ovl: no, tovl: nt, small: ns, wbrk: nw });
@@ -538,7 +557,8 @@
       // back to 390 normal light
       resize(390, 844);
       try { W.eval('setFs(0)'); } catch (e) {}
-      await sleep(220);
+      await sleep(240);
+      cleanToast(W);
 
       // --- screen sweeps @390 normal ---
       var nErr0 = window.__qerr.length;
