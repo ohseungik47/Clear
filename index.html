@@ -9253,6 +9253,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   /* v200b · 가이드 통계 타일 숫자(라이트) #B45309 4.43 · #15803D 4.42 on #EDF1F7 → 5.9:1 이상으로 (다크는 :root[data-theme=dark] 규칙이 유지) */
   :root { --p-greens: #116A33; --p-plants: #92400E; --p-senses: #92400E; }
   .cg-go { min-height: 44px; display: flex; align-items: center; justify-content: center; }
+  /* v200c · 운동 말하기 테스트 '중강도가 목표' 칩(라이트) #047857 4.49:1 on 14% 틴트 → 잉크와 섞어 5.4:1 이상 (다크는 원래 --exercise 밝은 색 유지) */
+  .ext-head small { color: color-mix(in srgb, var(--exercise) 82%, var(--ink)); }
+  :root[data-theme="dark"] .ext-head small { color: var(--exercise); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ext-head small { color: var(--exercise); } }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
