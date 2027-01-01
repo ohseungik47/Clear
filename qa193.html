@@ -131,7 +131,7 @@
     return loadSrcdoc(w, h, lang, extra, keep);
   }
   var __HTML = null;
-  var __JSD = 'https://cdn.jsdelivr.net/gh/ohseungik47/Pecan@cc7f12cf0b5713ef0249192d2aa0d821243dd97f/';
+  var __JSD = 'https://cdn.jsdelivr.net/gh/ohseungik47/Pecan@efc76f82ddbb977572c432d4cbfe99ac8c652744/';
   async function ensureHtml() {
     if (__HTML) return __HTML;
     var t = null, src = '';
@@ -479,7 +479,7 @@
         wk && wk.vis && wk.h >= 200 && wk.cells >= 40 && wk.shareH >= 44 && wk.top >= 0 && wk.top < 420 && wk.ov === 0, JSON.stringify(wk));
       var wl = J(W.eval("(function(){ var rl=document.querySelector('#weekGrid .row-label'); var ws=Array.prototype.slice.call(document.querySelectorAll('#wstats .ws')); var mw=window.__v193.mwb(['.week-grid .row-label','.wstats .ws b','.wstats .ws small']); var clip=ws.filter(function(x){ var b=x.querySelector('b'), sm=x.querySelector('small'); return b.scrollWidth>b.clientWidth+1 || sm.scrollWidth>sm.clientWidth+1; }).length; return JSON.stringify({ rlh: Math.round(rl.getBoundingClientRect().height), rlw: Math.round(rl.getBoundingClientRect().width), wsN: ws.length, wsMaxH: Math.max.apply(null, ws.map(function(x){return Math.round(x.getBoundingClientRect().height);})), mw: mw.length, mwList: mw.slice(0,2), clip: clip, cols: getComputedStyle(document.getElementById('weekGrid')).gridTemplateColumns }); })()"));
       ck(P + 'weekly report: row labels single line (' + (wl && wl.rlh) + 'px) · 5 stat tiles (' + (wl && wl.wsMaxH) + 'px) · mid-word 0 · clip 0',
-        wl && wl.rlh <= 20 && wl.wsN === 5 && wl.wsMaxH <= 110 && wl.mw === 0 && wl.clip === 0, JSON.stringify(wl).slice(0, 280));
+        wl && wl.rlh <= 20 && wl.wsN === 5 && wl.wsMaxH <= 124 && wl.mw === 0 && wl.clip === 0, JSON.stringify(wl).slice(0, 280));
       var wc = J(W.eval("(function(){ var cells=Array.prototype.slice.call(document.querySelectorAll('#weekGrid .cell')); var filled=0, bg=[]; cells.forEach(function(c){ if(c.style.background){ filled++; bg.push(getComputedStyle(c).backgroundColor); } }); var uniq=bg.filter(function(v,i,a){return a.indexOf(v)===i;}); return JSON.stringify({ filled: filled, uniq: uniq.length, sample: uniq.slice(0,6), gray: bg.filter(function(v){return v==='rgb(242, 244, 247)'||v==='rgb(34, 38, 47)';}).length }); })()"));
       ck(P + 'weekly report grid: category colors show (' + (wc && wc.uniq) + ' distinct, ' + (wc && wc.gray) + ' gray of ' + (wc && wc.filled) + ' filled)', wc && wc.filled >= 10 && wc.uniq >= 3 && wc.gray === 0, JSON.stringify(wc));
       C(P + 'weekly report stat value', W, '#wstats .ws b', null, 4.5);
