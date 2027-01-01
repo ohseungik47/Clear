@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="robots" content="noindex, nofollow"><title>QA warm (temporary)</title></head>
+<body><pre id="o">warming…</pre>
+<script>
+(async function(){
+  var qs = new URLSearchParams(location.search);
+  var out = document.getElementById('o');
+  var log = [];
+  function say(s){ log.push(s); out.textContent = log.join(' | '); window.__warm = log.join(' | '); }
+  if (qs.get('stage') !== '2') {
+    try { var rs = await navigator.serviceWorker.getRegistrations(); for (var i=0;i<rs.length;i++) { await rs[i].unregister(); } say('unregistered ' + rs.length); } catch(e){ say('unreg err ' + e); }
+    try { var ks = await caches.keys(); for (var j=0;j<ks.length;j++) { if (ks[j].indexOf('mindgarden-') === 0) { await caches.delete(ks[j]); say('del ' + ks[j]); } } } catch(e2){ say('cache err ' + e2); }
+    setTimeout(function(){ location.replace(location.pathname + '?stage=2&t=' + Date.now()); }, 300);
+    return;
+  }
+  say('stage2 controller=' + (navigator.serviceWorker.controller ? 'yes' : 'no'));
+  try {
+    var r = await fetch('./index.html', { cache: 'reload' });
+    var t = await r.text();
+    say('fetched ' + r.status + ' len=' + t.length + ' wip4=' + (t.indexOf('--g-track: #E1E6EE; --g-acc: #F2B94B') >= 0) + ' v192=' + (t.indexOf('v192Top') >= 0));
+  } catch (e3) { say('fetch err ' + e3); }
+  try {
+    await navigator.serviceWorker.register('./sw.js');
+    say('registered');
+    await Promise.race([navigator.serviceWorker.ready, new Promise(function(res){ setTimeout(function(){ res('ready-timeout'); }, 20000); })]);
+    say('ready');
+    for (var k=0;k<80;k++) {
+      try {
+        var keys = await caches.keys();
+        var cn = keys.filter(function(x){ return x.indexOf('mindgarden-') === 0; });
+        if (cn.length) {
+          var c = await caches.open(cn[0]);
+          var m = await c.match('./index.html');
+          if (m) { var ct = await m.text(); say('cached len=' + ct.length + ' wip4=' + (ct.indexOf('--g-track: #E1E6EE; --g-acc: #F2B94B') >= 0)); break; }
+        }
+      } catch (e4) {}
+      await new Promise(function(res){ setTimeout(res, 500); });
+    }
+  } catch (e5) { say('reg err ' + e5); }
+  say('DONE');
+})();
+</script>
+</body></html>
