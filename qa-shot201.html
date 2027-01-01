@@ -216,7 +216,7 @@
   }
   window.QA.next = function () { runStep(window.QA.step + 1); return 'next:' + (window.QA.step + 1); };
   window.QA.go = function (i) { runStep(i); return 'go:' + i; };
-  runStep(0);
+  setTimeout(function () { runStep(0); }, +(qs.get('delay') || 0));
 })();
 </script>
 </body></html>

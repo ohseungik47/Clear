@@ -71,6 +71,13 @@
       "label": "건강 추세 — 수면·기분·BMI·뇌 건강 점수 7일/30일 그래프"
     },
     {
+      "src": "./assets/store/screen-mobile-games.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "두뇌 게임 — 10가지 두뇌 게임 허브와 오늘의 추천 게임"
+    },
+    {
       "src": "./assets/store/screen-desktop-home.png",
       "sizes": "1280x900",
       "type": "image/png",
