@@ -677,7 +677,7 @@
       if (disp !== 'inline') {
         var ew = r.width, eh = r.height;
         // v192-dn(날짜 스테퍼 화살표)은 ::before 히트 영역으로 44px 를 채워요 — 실효 폭을 반영
-        try { var pb = cs(el, '::before'); if (pb && pb.content && pb.content !== 'none' && pb.position === 'absolute') { var pbw = parseFloat(pb.width) || 0, pbh = parseFloat(pb.height) || 0; if (pbw > ew) ew = pbw; if (pbh > eh) eh = pbh; } } catch (e) {}
+        try { var pb = W.getComputedStyle(el, '::before'); if (pb && pb.content && pb.content !== 'none' && pb.position === 'absolute') { var pbw = parseFloat(pb.width) || 0, pbh = parseFloat(pb.height) || 0; if (pbw > ew) ew = pbw; if (pbh > eh) eh = pbh; } } catch (e) {}
         if (eh < 43.5 || ew < 43.5) out.small.push(v200Desc(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + (ew !== r.width || eh !== r.height ? ' (hit ' + Math.round(ew) + 'x' + Math.round(eh) + ')' : ''));
       }
       if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && cs.overflowX !== 'visible') out.clips.push(v200Desc(el) + ' ' + el.scrollWidth + '>' + el.clientWidth);
