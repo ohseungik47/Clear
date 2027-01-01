@@ -8068,6 +8068,36 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     .ws b { font-size: 14px !important; line-height: 1.2; word-break: keep-all; overflow-wrap: break-word; text-wrap: balance; }
     .ws small { font-size: 10.5px !important; line-height: 1.25; word-break: keep-all; overflow-wrap: break-word; text-wrap: balance; }
   }
+  /* =====================================================================
+     v194 · ① 앱 라이트 + 기기(OS) 다크 충돌 — 강제 다크 변환 차단(색 대비 붕괴 해결)
+            ② 하단 탭 5개 — 홈 · 식단 · 게임 · 운동 · 내기록
+            ③ 게임 허브·게임 화면 우측 상단 ✕ (44px)
+            ④ 말하기 테스트 '중강도' 타일 단어 중간 줄바꿈(어/려움) 해결
+     ===================================================================== */
+  /* ① 앱이 고른 테마를 color-scheme으로 브라우저에 명시해요.
+       Android Chrome의 '사이트 어둡게(auto dark)'는 라이트로 그려진 화면을 다시 어둡게 덧칠해
+       카드·버튼이 뭉개지는(흰 버튼 → 회색 덩어리) 문제를 만들었어요.
+       앱이 라이트일 때는 color-scheme: only light(강제 다크 변환 금지), 다크일 때는 dark. */
+  :root { color-scheme: light; color-scheme: only light; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; } }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  :root[data-theme="light"] { color-scheme: light; color-scheme: only light; }
+
+  /* ② 하단 탭 5개: 홈 · 식단 · 게임 · 운동 · 내기록 — v192 무테두리 플랫 바(위 1px 헤어라인·3px 표시줄) 그대로 */
+  .tabs.bottombar { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+  .bottombar .tab[data-tab="home"] { order: 1; }
+  .bottombar .tab[data-tab="diet"] { display: flex !important; order: 2; }
+  .bottombar .tab[data-tab="games"] { order: 3; }
+  .bottombar .tab[data-tab="exercise"] { order: 4; }
+  .bottombar .tab[data-tab="records"] { order: 5; }
+
+  /* ③ 게임 허브 — 왼쪽 제목 🧠 두뇌 게임 · 오른쪽 [효과음][✕] / 게임 중 — [← 게임 목록] · 오른쪽 [효과음][✕] */
+  .gscreen.v193-hub .gs-bar .gs-back { display: none !important; }
+  .gscreen.v193-hub .gs-bar .x-close { display: grid !important; place-items: center; }
+  .gs-bar .x-close { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+
+  /* ④ 말하기 테스트 강도 타일 — 낱말 경계에서만 줄바꿈(keep-all) + 두 줄 균형 */
+  .ext-pill span { word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -8075,6 +8105,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   (function(){try{
     var t=localStorage.getItem('mindgarden_theme')||'auto';
     if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);
+    /* v194: 앱이 고른 테마를 브라우저에 먼저 알려요 — 기기(OS)가 다크여도 앱이 라이트면 강제 다크 변환을 막아요(only light). */
+    var _vk=(t==='dark')||(t!=='light'&&!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches));
+    var _cm=document.querySelector('meta[name="color-scheme"]');if(_cm)_cm.setAttribute('content',_vk?'dark':'only light');
     var p={};try{p=JSON.parse(localStorage.getItem('mindgarden_prefs'))||{};}catch(e){}
     if(p&&typeof p==='object'&&p.fs===1)document.documentElement.classList.add('fs-large');
     if(p&&typeof p==='object'&&p.hc===true)document.documentElement.classList.add('hc');
@@ -14018,7 +14051,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     document.getElementById('gameScreen').classList.remove('open');
     document.body.style.overflow = '';
     const curTab = document.body.dataset.view || 'home';
-    const _cgTab = (['diet', 'health', 'social', 'cognitive'].indexOf(curTab) >= 0) ? (_v191Return || 'home') : curTab;
+    const _cgTab = (curTab === 'diet' || curTab === 'health') ? 'diet' : ((['social', 'cognitive'].indexOf(curTab) >= 0) ? (_v191Return || 'home') : curTab);
     document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === _cgTab ? 'true' : 'false'));
   }
   // v147: PWA 단축키·딥링크(#games · #braincheck · #exercise · #diet …) — 첫 로드와 앱이 이미 열린 뒤의 해시 변경(hashchange)을 모두 처리해요.
@@ -15051,7 +15084,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v193', 'Pecan v193', 'Pecan v193') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v194', 'Pecan v194', 'Pecan v194') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
@@ -15912,6 +15945,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const c = dark ? '#0B0D10' : '#EEF1F5';
     document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', c));
   }
+  // v194: 앱 테마(라이트/다크)를 브라우저 color-scheme으로 명시 — 라이트는 only light(강제 다크 변환 금지)
+  function syncColorScheme() {
+    const dark = effectiveTheme() === 'dark';
+    const v = dark ? 'dark' : 'only light';
+    try { const r = document.documentElement; r.style.colorScheme = v; if (!r.style.colorScheme) r.style.colorScheme = dark ? 'dark' : 'light'; } catch (e) {}
+    const m = document.querySelector('meta[name="color-scheme"]');
+    if (m) m.setAttribute('content', v);
+  }
   function applyTheme() {
     let t = 'auto';
     try { t = localStorage.getItem('mindgarden_theme') || 'auto'; } catch (e) {}
@@ -15921,12 +15962,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     document.querySelectorAll('[data-theme-btn]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeBtn === t)));
     renderThemeQuick();
     syncThemeColor();
+    syncColorScheme();
   }
   function setTheme(t) {
     try { localStorage.setItem('mindgarden_theme', t); } catch (e) {}
     applyTheme();
   }
-  try { const _tm = matchMedia('(prefers-color-scheme: dark)'); if (_tm.addEventListener) _tm.addEventListener('change', () => { renderThemeQuick(); syncThemeColor(); }); } catch (e) {}
+  try { const _tm = matchMedia('(prefers-color-scheme: dark)'); if (_tm.addEventListener) _tm.addEventListener('change', () => { renderThemeQuick(); syncThemeColor(); syncColorScheme(); }); } catch (e) {}
 
   function setExercise(v) {
     const e = getEntry(todayKey());
@@ -19368,7 +19410,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const isPair = V191_PAIR.indexOf(c) >= 0;
     if (isPair) {
       const parent = (_v191Return === 'records') ? 'records' : 'home';
-      document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === parent ? 'true' : 'false'));
+      /* v194: 식단·건강 화면은 하단 '식단' 탭(식단·건강 묶음 입구)을 활성으로 보여요 */
+      const pressed = (c === 'diet' || c === 'health') ? 'diet' : parent;
+      document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === pressed ? 'true' : 'false'));
     } else if (c === 'home' || c === 'records' || c === 'exercise') {
       _v191Return = c;
     }
@@ -19832,6 +19876,17 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
   try { v193InitPillarIcons(); } catch (e) {}
   try { v193InitChips(); v193RevealActiveChips(false); } catch (e) {}
+  // =====================================================================
+  //  v194 · 하단 5탭(홈 · 식단 · 게임 · 운동 · 내기록) · 게임 허브 ✕ · 테마 color-scheme 동기화
+  // =====================================================================
+  /* ① 하단 '식단' 탭 — 누르면 식단 화면을 바로 열고(상단 식단|건강 세그먼트로 건강 1탭), 뒤로가기는 홈으로.
+     탭 활성 표시는 v191OnShow에서 식단·건강 화면 모두 '식단' 탭으로 맞춰요. */
+  (function v194Init() {
+    try {
+      const dTab = document.querySelector('.tabs.bottombar .tab[data-tab="diet"]');
+      if (dTab) dTab.setAttribute('onclick', "v191Open('diet','home')");
+    } catch (e) {}
+  })();
 </script>
 </body>
 </html>
