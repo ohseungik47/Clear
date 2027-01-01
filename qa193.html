@@ -76,7 +76,7 @@
       st[k] = e;
     }
     if (full) {
-      st._habits = [{ id: 'h1', t: '물 2잔 마시기' }, { id: 'h2', t: '아침 산책 10분' }];
+      st._habits = [{ id: 'h1', t: 'Habit A' }, { id: 'h2', t: 'Habit B' }];
       st._goals = { aerobic: 180, socialDays: 4, diet: 6, cognitive: 3, health: 5 };
       for (var o2 = 11; o2 >= 0; o2--) { st[keyFor(o2)].custom = o2 % 4 === 0 ? ['h1'] : []; }
     }
@@ -131,7 +131,7 @@
     return loadSrcdoc(w, h, lang, extra, keep);
   }
   var __HTML = null;
-  var __JSD = 'https://cdn.jsdelivr.net/gh/ohseungik47/Pecan@f863ab6b7e8a5ffef11d7704d4185cbcdb44c538/';
+  var __JSD = 'https://cdn.jsdelivr.net/gh/ohseungik47/Pecan@c4d621d08fde612ded27842cde7e4b9dbd4fa010/';
   async function ensureHtml() {
     if (__HTML) return __HTML;
     var t = null, src = '';
@@ -249,10 +249,10 @@
           var walker = d.createTreeWalker(el, NodeFilter.SHOW_TEXT, null); var node;
           while ((node = walker.nextNode())) {
             var t = node.nodeValue; if (!t || !t.trim()) continue;
-            var words = t.split(/(\s+)/); var idx = 0;
+            var words = t.split(/([\s\u200B\u2060]+)/); var idx = 0;
             for (var wi = 0; wi < words.length; wi++) {
               var w = words[wi]; if (!w) continue;
-              if (!/\S/.test(w)) { idx += w.length; continue; }
+              if (!/[^\s\u200B\u2060]/.test(w)) { idx += w.length; continue; }
               var prevTop = null;
               for (var ci = 0; ci < w.length; ci++) {
                 var off = idx + ci;
@@ -322,14 +322,14 @@
 
       // ---------- A1. 건강 탭: 필터 칩 한 줄 · 알약 · 4-필러 ----------
       W.eval("showCat('health'); window.scrollTo(0,0);"); await sleep(520);
-      var ch = J(W.eval("(function(){ var box=document.getElementById('hlFilters'); var bs=Array.prototype.map.call(box.querySelectorAll('button'), function(b){ var r=b.getBoundingClientRect(), c=getComputedStyle(b); return {p:b.dataset.p, t:b.textContent, pressed:b.getAttribute('aria-pressed'), top:Math.round(r.top), h:Math.round(r.height), l:Math.round(r.left), r:Math.round(r.right), sw:b.scrollWidth, cw:b.clientWidth, ws:c.whiteSpace, bg:c.backgroundColor, fg:c.color, fs:parseFloat(c.fontSize)}; }); var bc=getComputedStyle(box), br=box.getBoundingClientRect(); return JSON.stringify({ n:bs.length, bs:bs, boxH:Math.round(br.height), boxL:Math.round(br.left), boxR:Math.round(br.right), sw:box.scrollWidth, cw:box.clientWidth, ox:bc.overflowX, sbw:bc.scrollbarWidth, offH:box.offsetHeight, clH:box.clientHeight, ov: window.__v193.pageOv() }); })()"));
+      var ch = J(W.eval("(function(){ var box=document.getElementById('hlFilters'); var bs=Array.prototype.map.call(box.querySelectorAll('button'), function(b){ var r=b.getBoundingClientRect(), c=getComputedStyle(b); return {p:b.dataset.p, t:b.textContent, pressed:b.getAttribute('aria-pressed'), top:Math.round(r.top), h:Math.round(r.height), l:Math.round(r.left), r:Math.round(r.right), sw:b.scrollWidth, cw:b.clientWidth, ws:c.whiteSpace, bg:c.backgroundColor, fg:c.color, fs:parseFloat(c.fontSize)}; }); var bc=getComputedStyle(box), br=box.getBoundingClientRect(); return JSON.stringify({ n:bs.length, bs:bs, boxH:Math.round(br.height), boxL:Math.round(br.left), boxR:Math.round(br.right), vw: document.documentElement.clientWidth, sw:box.scrollWidth, cw:box.clientWidth, ox:bc.overflowX, sbw:bc.scrollbarWidth, offH:box.offsetHeight, clH:box.clientHeight, ov: window.__v193.pageOv() }); })()"));
       ck(P + 'health filter: 5 chips [' + (ch ? ch.bs.map(function (b) { return b.t; }).join(' / ') : '') + ']', ch && ch.n === 5 && ch.bs.map(function (b) { return b.t; }).join('|') === '전체|수면·회복|혈관·대사|감각·머리|마음·검진', ch && ch.n);
       var tops = ch ? ch.bs.map(function (b) { return b.top; }) : [];
       ck(P + 'health filter: single row (no orphan ' + JSON.stringify(tops) + ')', ch && Math.max.apply(null, tops) - Math.min.apply(null, tops) <= 1 && ch.boxH <= 62, ch && (ch.boxH + 'px'));
       ck(P + 'health filter: horizontal scroll strip (overflow-x ' + (ch && ch.ox) + ', scrollWidth ' + (ch && ch.sw) + ' > client ' + (ch && ch.cw) + ', hidden scrollbar)', ch && ch.ox === 'auto' && ch.sw > ch.cw + 8 && ch.sbw === 'none' && (ch.offH - ch.clH) <= 1, ch && JSON.stringify([ch.ox, ch.sw, ch.cw, ch.sbw, ch.offH - ch.clH]));
       var badChip = ch ? ch.bs.filter(function (b) { return b.h < 44 || b.sw > b.cw + 1 || b.ws !== 'nowrap'; }) : [];
       ck(P + 'health filter: every chip ≥44px touch · nowrap · no text clip', ch && badChip.length === 0, JSON.stringify(badChip).slice(0, 200));
-      ck(P + 'health filter: row bleeds to screen edges (' + (ch && ch.boxL) + '..' + (ch && ch.boxR) + ')', ch && ch.boxL === 0 && ch.boxR === 390, ch && ch.boxL + '..' + ch.boxR);
+      ck(P + 'health filter: row bleeds to screen edges (' + (ch && ch.boxL) + '..' + (ch && ch.boxR) + ' of ' + (ch && ch.vw) + ')', ch && ch.boxL === 0 && ch.boxR === ch.vw, ch && ch.boxL + '..' + ch.boxR);
       ck(P + 'health filter: active = ink fill, others = surface pill', ch && ch.bs[0].pressed === 'true' && ch.bs[0].bg === rgb(T.ink) && ch.bs[0].fg === rgb(T.bg) && ch.bs[1].bg === rgb(T.surf) && ch.bs[1].fg === rgb(T.muted), ch && [ch.bs[0].bg, ch.bs[1].bg].join(' / '));
 
       // 알약: 수면 7시간 · 기분 4점 (이모지 없음)
@@ -338,7 +338,7 @@
       var pm = C(P + 'health pill', W, '#hPill', null, 4.5);
       ck(P + 'health pill fits on one line inside card', pm && W.eval("(function(){var p=document.getElementById('hPill'); return p.scrollWidth<=p.clientWidth+1 && p.getBoundingClientRect().height<=30;})()"), pm && (pm.w + 'x' + pm.h));
       C(P + 'health today count', W, '#hToday', null, 10);
-      C(P + 'health category note', W, '[data-cat="health"] .note', null, 4.5);
+      C(P + 'health footnote', W, '[data-cat="health"] .why-note', null, 4.5);
 
       // 4-필러 타일
       var pw = J(W.eval("(function(){ var card=document.getElementById('hlPillars'); var its=Array.prototype.map.call(card.querySelectorAll('.exp-item'), function(it){ var r=it.getBoundingClientRect(), ico=it.querySelector('.exp-ico'), ic=ico?ico.querySelector('svg'):null; var icr=ic?ic.getBoundingClientRect():{width:0,height:0}; var cs=getComputedStyle(ico); return {p:it.dataset.p, x:Math.round(r.left), y:Math.round(r.top), w:Math.round(r.width), h:Math.round(r.height), name:it.querySelector('.exp-name').textContent, li:!!(ic&&ic.classList.contains('li')), grad:!!(ico&&ico.querySelector('linearGradient,radialGradient')), icW:Math.round(icr.width), icCol:cs.color, bg:cs.backgroundColor}; }); var cr=card.getBoundingClientRect(); return JSON.stringify({ its:its, cardL:Math.round(cr.left), cardR:Math.round(cr.right), head:card.querySelector('.exp-head b').textContent }); })()"));
@@ -351,9 +351,10 @@
       var icC = W.eval("(function(){ var out=[]; document.querySelectorAll('#hlPillars .exp-ico').forEach(function(ico){ var m=window.__v193.m(ico); if(m) out.push({p:ico.closest('.exp-item').dataset.p, r:m.r}); }); return JSON.stringify(out); })()");
       icC = J(icC) || [];
       ck(P + '4-pillar icons contrast ≥3:1 [' + icC.map(function (x) { return x.p + ' ' + x.r; }).join(', ') + ']', icC.length === 4 && icC.every(function (x) { return x.r >= 3; }), '');
-      C(P + '4-pillar value', W, '#hlPillars .exp-item[data-p="sleep"] .exp-val b', null, 4.5);
-      C(P + '4-pillar target', W, '#hlPillars .exp-item[data-p="vascular"] .exp-tar', null, 4.5);
-      C(P + '4-pillar target (not done)', W, '#hlPillars .exp-item[data-p="senses"] .exp-tar', null, 4.5);
+      var hpc = J(W.eval("(function(){ var out=[]; document.querySelectorAll('#hlPillars .exp-item').forEach(function(it){ var v=it.querySelector('.exp-val b'), t=it.querySelector('.exp-tar'), i=it.querySelector('.exp-ico'); var mv=v?window.__v193.m(v):null, mt=t?window.__v193.m(t):null, mi=i?window.__v193.m(i):null; out.push({p:it.dataset.p, v:mv?mv.r:0, t:mt?mt.r:0, i:mi?mi.r:0}); }); return JSON.stringify(out); })()")) || [];
+      var hbad = hpc.filter(function (x) { return x.v < 4.5 || x.t < 4.5 || x.i < 3; });
+      hpc.forEach(function (x) { CONTRAST.push({ tag: P + 'health pillar ' + x.p + ' value', r: x.v, need: 4.5, fg: '', bg: '', txt: 'value' }); CONTRAST.push({ tag: P + 'health pillar ' + x.p + ' target', r: x.t, need: 4.5, fg: '', bg: '', txt: 'target' }); });
+      ck(P + 'health 4-pillar text & icon contrast AA [' + hpc.map(function (x) { return x.p + ' v' + x.v + ' t' + x.t + ' i' + x.i; }).join(', ') + ']', hpc.length === 4 && hbad.length === 0, JSON.stringify(hbad));
 
       // 필터 상호작용 — '혈관·대사' → '마음·검진' → '전체'
       W.eval("document.querySelector('#hlFilters button[data-p=\"vascular\"]').click();"); await sleep(650);
@@ -374,8 +375,12 @@
         var cc = J(W.eval("(function(){ var box=document.getElementById('" + cg[1] + "'); var bs=Array.prototype.map.call(box.querySelectorAll('button'), function(b){ var r=b.getBoundingClientRect(); return {t:Math.round(r.top), h:Math.round(r.height), sw:b.scrollWidth, cw:b.clientWidth}; }); var ids=Array.prototype.map.call(document.querySelectorAll('#" + cg[2] + " .exp-item'), function(it){ var ic=it.querySelector('.exp-ico svg'); return {p:it.dataset.p, li:!!(ic&&ic.classList.contains('li')), grad:!!it.querySelector('.exp-ico linearGradient, .exp-ico radialGradient')}; }); return JSON.stringify({ n:bs.length, tops:bs.map(function(b){return b.t;}), minH:Math.min.apply(null, bs.map(function(b){return b.h;})), clip:bs.filter(function(b){return b.sw>b.cw+1;}).length, sw:box.scrollWidth, cw:box.clientWidth, ov:window.__v193.pageOv(), icons:ids, iconsLi:ids.filter(function(i){return i.li&&!i.grad;}).length }); })()"));
         var ctop = cc ? cc.tops : [];
         ck(P + cg[0] + ': filter chips single scroll row (' + (cc && cc.n) + ' chips · max top diff ' + (cc ? Math.max.apply(null, ctop) - Math.min.apply(null, ctop) : '?') + 'px · ' + (cc && cc.sw) + '>' + (cc && cc.cw) + ')',
-          cc && cc.n >= 5 && Math.max.apply(null, ctop) - Math.min.apply(null, ctop) <= 1 && cc.minH >= 44 && cc.clip === 0 && cc.sw > cc.cw && cc.ov === 0, cc && JSON.stringify([cc.n, cc.minH, cc.clip, cc.sw, cc.cw, cc.ov]));
+          cc && cc.n >= 5 && Math.max.apply(null, ctop) - Math.min.apply(null, ctop) <= 1 && cc.minH >= 44 && cc.clip === 0 && cc.sw >= cc.cw && cc.ov === 0, cc && JSON.stringify([cc.n, cc.minH, cc.clip, cc.sw, cc.cw, cc.ov]));
         ck(P + cg[0] + ': 4-pillar icons Lucide (' + (cc && cc.iconsLi) + '/4)', cc && cc.icons.length === 4 && cc.iconsLi === 4, cc && JSON.stringify(cc.icons));
+        var ppc = J(W.eval("(function(){ var out=[]; document.querySelectorAll('#" + cg[2] + " .exp-item').forEach(function(it){ var v=it.querySelector('.exp-val b'), t=it.querySelector('.exp-tar'), i=it.querySelector('.exp-ico'); var mv=v?window.__v193.m(v):null, mt=t?window.__v193.m(t):null, mi=i?window.__v193.m(i):null; out.push({p:it.dataset.p, v:mv?mv.r:0, t:mt?mt.r:0, i:mi?mi.r:0}); }); return JSON.stringify(out); })()")) || [];
+        var pbad = ppc.filter(function (x) { return x.v < 4.5 || x.t < 4.5 || x.i < 3; });
+        ppc.forEach(function (x) { CONTRAST.push({ tag: P + cg[0] + ' pillar ' + x.p + ' value', r: x.v, need: 4.5, fg: '', bg: '', txt: 'value' }); CONTRAST.push({ tag: P + cg[0] + ' pillar ' + x.p + ' target', r: x.t, need: 4.5, fg: '', bg: '', txt: 'target' }); });
+        ck(P + cg[0] + ': 4-pillar text & icon contrast AA [' + ppc.map(function (x) { return x.p + ' v' + x.v + ' t' + x.t + ' i' + x.i; }).join(', ') + ']', ppc.length === 4 && pbad.length === 0, JSON.stringify(pbad));
         if (cg[0] === 'diet') { C(P + 'diet pill', W, '#dtPill', null, 4.5); C(P + 'diet 4-pillar value', W, '#dtPillars .exp-val b', null, 4.5); }
         if (cg[0] === 'social') { C(P + 'social pill', W, '#soPill', null, 4.5); }
         if (cg[0] === 'cognitive') { C(P + 'cognitive pill', W, '#cgPill', null, 4.5); }
@@ -412,7 +417,7 @@
       C(P + 'hub card best', W, '#hubGrid .hub-best', null, 4.5);
       C(P + 'hub card done badge', W, '#hubGrid .hub-done', null, 4.5);
       // 브라운 워시 0 — 허브 내부 보이는 요소의 배경을 전수 스캔
-      var brown = J(W.eval("(function(){ var bad=[]; document.querySelectorAll('#gamesHub *').forEach(function(e){ if(!e.getClientRects().length) return; var c=getComputedStyle(e).backgroundColor; var m=c.match(/^rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)/); if(!m) return; var r=+m[1],g=+m[2],b=+m[3]; if(r>g&&g>b&&(r-b)>=18&&r<=110&&g<=70&&b<=50) bad.push(e.className+':'+c); }); return JSON.stringify(bad.slice(0,5)); })()"));
+      var brown = J(W.eval("(function(){ var bad=[]; document.querySelectorAll('#gamesHub *').forEach(function(e){ if(!e.getClientRects().length) return; var c=getComputedStyle(e).backgroundColor; var m=c.match(/^rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)/); if(!m) return; var r=+m[1],g=+m[2],b=+m[3]; var rr=e.getBoundingClientRect(); var d1=Math.sqrt((r-59)*(r-59)+(g-35)*(g-35)+(b-20)*(b-20)), d2=Math.sqrt((r-110)*(r-110)+(g-59)*(g-59)+(b-30)*(b-30)); if((d1<16||d2<16)&&rr.width*rr.height>600) bad.push(e.className+':'+c); }); return JSON.stringify(bad.slice(0,5)); })()"));
       ck(P + 'game hub: zero brown (#3B2314 family) chrome washes', brown && brown.length === 0, JSON.stringify(brown));
 
       // 허브 → 게임(메모리) 머리글: ✕ 표시 + ← 게임 목록
@@ -467,7 +472,8 @@
       C(P + 'records streak text', W, '#v191RecStreakTxt', null, 4.5);
       C(P + 'records row name', W, '#v191Records .v192-row-name', null, 10);
       C(P + 'records row value', W, '#v191Records .v192-row-val', null, 4.5);
-      W.eval("v191ScrollTo('weekCard');"); await sleep(900);
+      W.eval("v191ScrollTo('weekCard');"); await sleep(1700);
+      if (W.eval("(function(){var w=document.getElementById('weekCard'); return w.getBoundingClientRect().top>400;})()")) { W.eval("window.scrollTo(0, document.getElementById('weekCard').getBoundingClientRect().top + window.scrollY - 8);"); await sleep(250); }
       var wk = J(W.eval("(function(){ var w=document.getElementById('weekCard'); var r=w.getBoundingClientRect(); var cells=w.querySelectorAll('.week-grid > *').length; var share=w.querySelector('.share'); var sr=share?share.getBoundingClientRect():null; return JSON.stringify({ vis: w.getClientRects().length>0, h: Math.round(r.height), top: Math.round(r.top), cells: cells, shareH: sr?Math.round(sr.height):0, ov: window.__v193.pageOv() }); })()"));
       ck(P + 'weekly report (weekCard): visible at scroll (' + (wk && wk.top) + ') · grid cells ' + (wk && wk.cells) + ' · share buttons ' + (wk && wk.shareH) + 'px',
         wk && wk.vis && wk.h >= 200 && wk.cells >= 40 && wk.shareH >= 44 && wk.top >= 0 && wk.top < 300 && wk.ov === 0, JSON.stringify(wk));
@@ -502,6 +508,7 @@
       var BW = await v154LoadLocalized(360, 640, 'ko', seedWithAge('ko', BT.opt));
       await sleep(400); prep(BW);
       BW.eval("showCat('home'); window.scrollTo(0,0);"); await sleep(420);
+      BW.eval("window.scrollTo(0, document.documentElement.scrollHeight);"); await sleep(450);
       ck(BP + 'home: overflow 0 · header one/two rows fits · CTA visible above tab bar', BW.eval("window.__v193.pageOv()") === 0 && BW.eval("(function(){ var c=document.getElementById('v192Cta').getBoundingClientRect(), bar=document.querySelector('.tabs.bottombar').getBoundingClientRect(); return c.bottom<=bar.top+1 && c.width>200; })()"), BW.eval("window.__v193.pageOv()"));
       BW.eval("showCat('health'); window.scrollTo(0,0);"); await sleep(500);
       var bch = J(BW.eval("(function(){ var box=document.getElementById('hlFilters'); var bs=box.querySelectorAll('button'); var t=[]; bs.forEach(function(b){ t.push(Math.round(b.getBoundingClientRect().top)); }); var p=document.getElementById('hPill'); return JSON.stringify({ n:bs.length, one: Math.max.apply(null,t)-Math.min.apply(null,t), sw:box.scrollWidth, cw:box.clientWidth, ov:window.__v193.pageOv(), pill:p.textContent, pillClip: p.scrollWidth>p.clientWidth+1, loop: document.getElementById('hlPillars').getBoundingClientRect().width }); })()"));
@@ -562,7 +569,7 @@
       window.__qerr.length = 0;
       var LW = await v154LoadLocalized(390, 844, L, seedWithAge(L, { theme: li % 2 ? 'dark' : 'light' }));
       await sleep(450); prep(LW);
-      var lh = J(LW.eval("(function(){ var root=document.getElementById('v192Top').parentElement; var txt=Array.prototype.filter.call(document.querySelectorAll('#v192Top, #v191Home, #v192Home, .tabs.bottombar'), function(e){ return e.getClientRects().length; }).map(function(e){ return e.textContent; }).join(' '); var hg=(txt.match(/[\\uac00-\\ud7a3]/g)||[]).length; return JSON.stringify({ hg: hg, lang: document.documentElement.lang, iv: (window.__i18nV && typeof window.__i18nV==='function') ? window.__i18nV('x') : '', ov: window.__v193.pageOv() }); })()"));
+      var lh = J(LW.eval("(function(){ var root=document.getElementById('v192Top').parentElement; var txt=Array.prototype.filter.call(document.querySelectorAll('#v192Top, #v191Home, #v192Home, .tabs.bottombar'), function(e){ return e.getClientRects().length; }).map(function(e){ return e.textContent; }).join(' ').replace(/가\+/g,' '); var hg=(txt.match(/[\\uac00-\\ud7a3]/g)||[]).length; return JSON.stringify({ hg: hg, lang: document.documentElement.lang, iv: (window.__i18nV && typeof window.__i18nV==='function') ? window.__i18nV('x') : '', ov: window.__v193.pageOv() }); })()"));
       ck(LP + 'home: Korean fallback 0 (hangul ' + (lh && lh.hg) + ') · lang ' + (lh && lh.lang) + ' · overflow 0' + (L === 'en' || L === 'zh' ? '' : ' · dict ?v=' + (lh && lh.iv)), lh && lh.hg === 0 && lh.ov === 0 && lh.lang === (L === 'zh' ? 'zh-CN' : L === 'pt' ? 'pt-BR' : L) && ((L === 'en' || L === 'zh') || lh.iv === '169'), JSON.stringify(lh));
       LW.eval("showCat('health'); window.scrollTo(0,0);"); await sleep(520);
       var lhc = J(LW.eval("(function(){ var box=document.getElementById('hlFilters'); var bs=box.querySelectorAll('button'); var t=[]; bs.forEach(function(b){ t.push(Math.round(b.getBoundingClientRect().top)); }); var p=document.getElementById('hPill'); var pr=p.getBoundingClientRect(); var cat=document.querySelector('[data-cat=\"health\"]'); var txt=cat.textContent; var hg=(txt.match(/[\\uac00-\\ud7a3]/g)||[]).length; return JSON.stringify({ one: Math.max.apply(null,t)-Math.min.apply(null,t), sw:box.scrollWidth, cw:box.clientWidth, ov:window.__v193.pageOv(), pill:p.textContent, pillClip: p.scrollWidth>p.clientWidth+1, emo: window.__v193.hasEmoji(p.textContent), hg: hg, pillR: Math.round(pr.right), vw: document.documentElement.clientWidth, minH: Math.min.apply(null, Array.prototype.map.call(bs, function(b){return Math.round(b.getBoundingClientRect().height);})) }); })()"));

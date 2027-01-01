@@ -8015,7 +8015,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .exf > button:focus-visible { outline: 2px solid var(--v192-ind); outline-offset: 2px; }
 
   /* ---------- ② 4-필러 타일 아이콘을 Lucide 선형(.li)으로 통일 ---------- */
-  .exp-ico { color: var(--pc) !important; }
+  /* 텍스트·아이콘 색은 --pc를 잉크와 78% 섞어 완료 타일 틴트 위에서도 AA(≥4.5:1) 보장 */
+  .exp-ico { color: color-mix(in srgb, var(--pc) 78%, var(--ink)) !important; }
+  .exp-item .exp-val b,
+  .exp-item.done .exp-tar { color: color-mix(in srgb, var(--pc) 78%, var(--ink)) !important; }
   .exp-ico .li { width: 15px; height: 15px; display: block; }
   .exp-item { padding: 10px 12px 10px !important; }
   .exp-val { letter-spacing: -.01em; }
@@ -19698,6 +19701,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   //  ① 필터 칩 한 줄 스와이프 필 — 활성 칩이 항상 보이도록 스크롤 정렬
   //  ② 영역 4-필러 타일 20종 아이콘을 Lucide 선형(.li)으로 통일
   //  ③ 게임 허브 머리글 — 허브에서는 [← 닫기] 하나만(중복 ✕ 숨김)
+  //  ④ 게임 허브 한글 — 단어 중간 줄바꿈 0(가운뎃점·괄호·화살표 줄바꿈 정리)
   // =====================================================================
   function v193RevealChip(btn, smooth) {
     if (!btn || !btn.parentElement || !btn.parentElement.classList.contains('exf')) return;
@@ -19763,14 +19767,43 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     try { renderHealthPillars(); } catch (e) {}
   }
 
+  /* 허브 한글 텍스트: 가운뎃점(·)이 줄 첫머리에 오지 않게(앞을 결합 문자로 묶고 뒤에 줄바꿈 기회),
+     여는 괄호는 앞말과 붙이고 닫는 괄호는 뒤말과 붙이며, 화살표 뒤에서만 자연스럽게 줄을 바꿔요 */
+  function v193FixHubText(root) {
+    if (!root || lang !== 'ko') return;
+    const SEL = '.hub-kicker, .hub-head h2, .hub-head p, .hub-goal-txt, .hub-prog-txt, .hub-bench .hb-age, ' +
+      '#hubSpot .hs-kicker, #hubSpot .hs-name, #hubSpot .hs-sub, ' +
+      '#hubGrid .hub-name, #hubGrid .hub-desc, #hubGrid .hub-tag, #hubGrid .hub-best, #hubGrid .hub-done, #hubGrid .hub-first';
+    root.querySelectorAll(SEL).forEach(el => {
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+      let n;
+      while ((n = w.nextNode())) {
+        const v = n.nodeValue;
+        if (!v || v.indexOf('\u2060') >= 0 || v.indexOf('\u200B') >= 0) continue;
+        const fixed = v
+          .replace(/([^\s\u2060])\u00B7(?=[^\s\u200B])/g, '$1\u2060\u00B7\u200B')
+          .replace(/\u2192(?=[^\s\u200B])/g, '\u2192\u200B')
+          .replace(/([^\s\u2060])\(/g, '$1\u2060(')
+          .replace(/\)(?=[^\s\u2060.,;:)])/g, ')\u2060');
+        if (fixed !== v) n.nodeValue = fixed;
+      }
+    });
+  }
+
   (function v193WrapGameScreen() {
     try {
       if (window.__v193HubWrap) return;
       window.__v193HubWrap = 1;
-      const _hub = showHub, _gv = showGameView;
+      const _hub = showHub, _gv = showGameView, _rh = renderHub;
+      renderHub = function () {
+        const r = _rh.apply(this, arguments);
+        try { v193FixHubText(document.getElementById('gamesHub')); } catch (e) {}
+        return r;
+      };
       showHub = function () {
         const r = _hub.apply(this, arguments);
         const gs = document.getElementById('gameScreen'); if (gs) gs.classList.add('v193-hub');
+        try { v193FixHubText(document.getElementById('gamesHub')); } catch (e) {}
         return r;
       };
       showGameView = function () {
