@@ -872,7 +872,10 @@
       ck('DOC' + T + 'no .ics / 익명 사용 통계 토글 문구', !/\.ics|Settings → Anonymous|설정 → 익명 사용 통계|设置 → 匿名使用统计/.test(txt), (txt.match(/\.ics|[^\n]{0,20}Anonymous usage stats/) || [''])[0]);
       var cs = d.querySelector('meta[name="color-scheme"]');
       ck('DOC' + T + 'color-scheme meta = ' + (theme === 'dark' ? 'only dark' : 'only light'), cs && cs.content === (theme === 'dark' ? 'only dark' : 'only light'), cs ? cs.content : 'none');
-      ck('DOC' + T + 'html colorScheme style ' + (theme === 'dark' ? 'only dark' : 'only light'), String(d.documentElement.style.colorScheme).indexOf(theme === 'dark' ? 'only dark' : 'only light') >= 0, d.documentElement.style.colorScheme);
+      var csv = String(d.documentElement.style.colorScheme);
+      var wantCv = theme === 'dark' ? 'only dark' : 'only light';
+      var csok = csv === wantCv || csv === (theme === 'dark' ? 'dark only' : 'light only');
+      ck('DOC' + T + 'html colorScheme style ' + wantCv, csok, csv);
       var tcs = d.querySelectorAll('meta[name="theme-color"]');
       var tcv = []; Array.prototype.forEach.call(tcs, function (m) { tcv.push(m.content); });
       ck('DOC' + T + 'theme-color = ' + (theme === 'dark' ? '#090C15' : '#EDF1F7'), tcv.length > 0 && tcv.every(function (v) { return v === (theme === 'dark' ? '#090C15' : '#EDF1F7'); }), tcv.join(','));
@@ -882,7 +885,8 @@
         var wbk = vis ? W.getComputedStyle(vis).wordBreak : '';
         ck('DOC' + T + 'ko keep-all', wbk === 'keep-all', wbk);
       } else {
-        var hg = v200Hangul(W, d.body).length;
+        var visHg = d.querySelector('.lang-block:not([hidden]), section[id]:not([hidden])');
+        var hg = v200Hangul(W, visHg || d.body).length;
         ck('DOC' + T + 'no Hangul fallback (' + lang + ')', hg === 0, hg);
       }
       var title = d.title || '';
@@ -912,18 +916,19 @@
           var vis = d.querySelector('.lang-block:not([hidden])');
           ck('DOC' + T + 'visible lang block = ' + c.lang, !!vis && vis.id === c.lang, vis ? vis.id : 'none');
           ck('DOC' + T + '10 lang blocks intact', d.querySelectorAll('.lang-block').length === 10, d.querySelectorAll('.lang-block').length);
-          var heroBg = W.getComputedStyle(d.querySelector('.hero')).backgroundColor;
+          var heroEl = vis.querySelector('.hero');
+          var heroBg = W.getComputedStyle(heroEl).backgroundColor;
           ck('DOC' + T + 'hero surface = ' + (c.theme === 'dark' ? 'rgb(22, 28, 48)' : 'rgb(255, 255, 255)'), heroBg === (c.theme === 'dark' ? 'rgb(22, 28, 48)' : 'rgb(255, 255, 255)'), heroBg);
-          var btnBg = W.getComputedStyle(d.querySelector('.hero .btn.primary')).backgroundColor;
+          var btnBg = W.getComputedStyle(vis.querySelector('.hero .btn.primary')).backgroundColor;
           ck('DOC' + T + 'primary CTA = royal blue rgb(37, 99, 235)', btnBg === 'rgb(37, 99, 235)', btnBg);
           var bodyBg = W.getComputedStyle(d.body).backgroundColor;
           ck('DOC' + T + 'page bg = ' + (c.theme === 'dark' ? 'rgb(9, 12, 21)' : 'rgb(237, 241, 247)'), bodyBg === (c.theme === 'dark' ? 'rgb(9, 12, 21)' : 'rgb(237, 241, 247)'), bodyBg);
-          var im = d.querySelector('.brand img');
+          var im = vis.querySelector('.brand img');
           var imgW = im ? im.getBoundingClientRect().width : 0;
           ck('DOC' + T + 'p monogram icon 44px + ring', imgW >= 43.5 && W.getComputedStyle(im).borderTopWidth === '1px', imgW + ' ' + (im ? W.getComputedStyle(im).borderTopColor : ''));
           ck('DOC' + T + '4 sections in visible block', vis.querySelectorAll('section.card').length === 4, vis.querySelectorAll('section.card').length);
           var pillarsCol = W.getComputedStyle(vis.querySelector('.pillars')).gridTemplateColumns.split(' ').length;
-          V201.layout.push({ tag: c.tag, pillarsCols: pillarsCol, heroW: Math.round(d.querySelector('.hero').getBoundingClientRect().width), wrapW: Math.round(d.querySelector('.wrap').getBoundingClientRect().width), h1: W.getComputedStyle(vis.querySelector('h1')).fontSize });
+          V201.layout.push({ tag: c.tag, pillarsCols: pillarsCol, heroW: Math.round(heroEl.getBoundingClientRect().width), langSwW: Math.round((vis.querySelector('.lang-sw') || {}).getBoundingClientRect ? vis.querySelector('.lang-sw').getBoundingClientRect().width : 0), wrapW: Math.round(d.querySelector('.wrap').getBoundingClientRect().width), h1: W.getComputedStyle(vis.querySelector('h1')).fontSize });
           if (c.w >= 700) ck('DOC' + T + 'pillars 2 columns on wide', pillarsCol === 2, pillarsCol);
           if (c.w < 500) ck('DOC' + T + 'pillars 1 column on narrow', pillarsCol === 1, pillarsCol);
           ck('DOC' + T + 'JS errors 0', window.__qerr.length === 0, qe());
