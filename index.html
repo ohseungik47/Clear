@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="only light">
 <title>피칸 - 하루 5분 뇌 건강 습관</title>
 <meta name="description" content="운동·식단·사회활동·인지활동·건강 다섯 가지 뇌 건강 습관을 하루 5분으로 기록하는 무료 뇌 건강 트래커. 12가지 두뇌 게임, 캘린더 알림(.ics), 내 맞춤 목표와 근거 기반 가이드를 함께 써보세요.">
 <meta name="keywords" content="뇌건강, 뇌건강 습관, 두뇌 게임, 인지활동, MIND 식단, FINGER, 운동 기록, 습관 트래커, 피칸, Pecan">
@@ -83,8 +83,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="피칸">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#EEF1F5">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0D10">
+<meta name="theme-color" content="#EDF1F7">
 <meta name="format-detection" content="telephone=no">
 <style>
   :root {
@@ -8783,6 +8782,262 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   @media (max-width: 380px) {
     html.fs-large .v191-seg-btn, html.easy-mode .v191-seg-btn { white-space: normal; line-height: 1.12; padding: 0 2px; }
   }
+
+  /* ==========================================================================
+     v198 · 고대비 전면 개편 · Android Chrome 강제 다크 차단 · 표면 3단 · UI 폴리시
+     ① 색 모드: 라이트 = only light(기기 다크여도 자동 다크 변환 금지) · 다크 = only dark
+     ② 다크 3단 표면: bg #090C15 / surface #161C30 / surface-2 #222B47
+        line rgba(180,200,255,.16) · ink-muted #C3CCE0 · 빈 진행 트랙 rgba(148,175,235,.24)
+     ③ 라이트: bg #EDF1F7 / surface #FFFFFF + #D5DEEC 테두리 / surface-2 #E4EAF4
+     ④ Royal Blue CTA·활성 세그·활성 칩 = #2563EB 바탕 + #FFFFFF 글자(AA 5.17:1)
+     ⑤ 한국어 keep-all · 효과음 토글 로열 블루 ON · 내기록 요약 카드 · 미세 모션
+     ========================================================================== */
+
+  /* ---------- ① 색 모드 강제 차단(라이트 = only light) ---------- */
+  :root { color-scheme: only light; }
+  :root[data-theme="dark"] { color-scheme: only dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: only dark; } }
+  html[data-theme="light"], html[data-theme="light"]:root, html[data-theme="light"] body { color-scheme: only light !important; }
+  html[data-theme="dark"], html[data-theme="dark"] body { color-scheme: only dark; }
+  html, body { background: var(--bg) !important; }
+  /* 테마 전환 프레임 동안 트랜지션·애니메이션을 멈춰 중간 회색 잔상이 남지 않게 */
+  html.v198-swap *, html.v198-swap *::before, html.v198-swap *::after { transition: none !important; animation: none !important; }
+
+  /* ---------- ② 토큰: 라이트 (Ice Slate × Royal Blue) ---------- */
+  :root {
+    --bg: #EDF1F7;
+    --surface: #FFFFFF;
+    --surface-2: #E4EAF4;
+    --ink: #111318;
+    --ink-muted: #3B465E;
+    --ink-subtle: #4B5670;
+    --line: #D5DEEC;
+    --hairline: rgba(17, 24, 39, .10);
+    --v198-track: #C9D4E6;
+    --v198-chip-bg: #E4EAF4;
+    --v198-chip-fg: #1F2937;
+    --v198-sw-off-bg: #CBD5E1;
+    --v198-sw-off-bd: #7C8BA1;
+    --v198-sw-off-knob: #FFFFFF;
+    --v192-track: #C9D4E6;
+    --v195-ring-track: #C9D4E6;
+    --v195-bar-bg: #FFFFFF;
+    --v195-pill-bg: #FFFFFF;
+    --v192-seg-bg: #E4EAF4;
+    --v192-seg-on: #2563EB;
+    --v192-seg-on-fg: #FFFFFF;
+    --v192-cta-bg: #2563EB;
+    --v192-cta-fg: #FFFFFF;
+    --v192-ind: #2563EB;
+    --v192-elev: 0 1px 2px rgba(17, 24, 39, .06), 0 10px 22px -14px rgba(17, 24, 39, .20);
+    --v192-elev-2: 0 2px 8px rgba(17, 24, 39, .08), 0 16px 30px -16px rgba(17, 24, 39, .24);
+  }
+
+  /* ---------- 토큰: 다크 (Midnight Black-Navy × Royal Blue) ---------- */
+  :root[data-theme="dark"] {
+    --bg: #090C15;
+    --surface: #161C30;
+    --surface-2: #222B47;
+    --ink: #F8FAFF;
+    --ink-muted: #C3CCE0;
+    --ink-subtle: #B4C0D8;
+    --line: rgba(180, 200, 255, 0.16);
+    --hairline: rgba(180, 200, 255, 0.12);
+    --v198-track: rgba(148, 175, 235, 0.24);
+    --v198-chip-bg: #202843;
+    --v198-chip-fg: #E2E8F0;
+    --v198-sw-off-bg: #33405F;
+    --v198-sw-off-bd: rgba(180, 200, 255, 0.38);
+    --v198-sw-off-knob: #C3CCE0;
+    --v192-track: rgba(148, 175, 235, 0.24);
+    --v195-ring-track: rgba(148, 175, 235, 0.24);
+    --v195-bar-bg: #0D1222;
+    --v195-pill-bg: #222B47;
+    --v192-seg-bg: #222B47;
+    --v192-seg-on: #2563EB;
+    --v192-seg-on-fg: #FFFFFF;
+    --v192-cta-bg: #2563EB;
+    --v192-cta-fg: #FFFFFF;
+    --v192-ind: #3B82F6;
+    --v192-elev: 0 1px 2px rgba(0, 0, 0, .45), 0 10px 24px -14px rgba(0, 0, 0, .7);
+    --v192-elev-2: 0 2px 8px rgba(0, 0, 0, .5), 0 16px 30px -16px rgba(0, 0, 0, .75);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #090C15;
+      --surface: #161C30;
+      --surface-2: #222B47;
+      --ink: #F8FAFF;
+      --ink-muted: #C3CCE0;
+      --ink-subtle: #B4C0D8;
+      --line: rgba(180, 200, 255, 0.16);
+      --hairline: rgba(180, 200, 255, 0.12);
+      --v198-track: rgba(148, 175, 235, 0.24);
+      --v198-chip-bg: #202843;
+      --v198-chip-fg: #E2E8F0;
+      --v198-sw-off-bg: #33405F;
+      --v198-sw-off-bd: rgba(180, 200, 255, 0.38);
+      --v198-sw-off-knob: #C3CCE0;
+      --v192-track: rgba(148, 175, 235, 0.24);
+      --v195-ring-track: rgba(148, 175, 235, 0.24);
+      --v195-bar-bg: #0D1222;
+      --v195-pill-bg: #222B47;
+      --v192-seg-bg: #222B47;
+      --v192-seg-on: #2563EB;
+      --v192-seg-on-fg: #FFFFFF;
+      --v192-cta-bg: #2563EB;
+      --v192-cta-fg: #FFFFFF;
+      --v192-ind: #3B82F6;
+      --v192-elev: 0 1px 2px rgba(0, 0, 0, .45), 0 10px 24px -14px rgba(0, 0, 0, .7);
+      --v192-elev-2: 0 2px 8px rgba(0, 0, 0, .5), 0 16px 30px -16px rgba(0, 0, 0, .75);
+    }
+  }
+
+  /* ---------- ③ 표면 3단 분리: 카드 · 타일 · 알약 · 헤더 버튼 1px 헤어라인 ---------- */
+  .v192-hero, .v192-card, .v192-agecard, .v192-rechero, .v192-list,
+  .exp-card, .ext-card, .exg, .ext-pill, .exp-item, .lc-card, .rk-card, .tabstat, .menu, .idea, .hcard,
+  .clean-acc, .chk, .gsteps-card, .h-acc, .trend-card, .bmi-acc, .brain-acc, .bs-item,
+  .sheet-card, .lb-sheet, .lb-hero, .lb-setup, .lb-myrank,
+  #settings .set-group, .tsel, .v191-seg { border: 1px solid var(--line) !important; }
+  .v192-card .v192-pill, .v195-age-pill, .v192-streakpill { border: 1px solid var(--line) !important; }
+  .check-item, .exg .check-item { border: 1px solid var(--line) !important; }
+  .check-item:has(input:checked), .exg .check-item:has(input:checked) { border-color: var(--accent) !important; }
+  .gscreen .hub-card, .gscreen .hub-spot, .gscreen .hub-goal, .gscreen .hub-bench, .gscreen .hub-kicker,
+  .gscreen .res-card, .gscreen .res-stat, .gscreen .res-bench { border: 1px solid var(--line) !important; }
+  .gscreen .gs-back, .gscreen .gs-sfx, .gscreen .gs-bar .x-close { border: 1px solid var(--line) !important; }
+
+  /* 헤더 도구 버튼 · 브랜드 p 모노그램 링 */
+  .v192-top .tool-btn, .v192-top .v191-fsbtn { background: var(--v195-pill-bg) !important; border: 1px solid var(--line) !important; }
+  .v192-top .v191-fsbtn[aria-pressed="true"] { background: var(--v192-cta-bg) !important; color: var(--v192-cta-fg) !important; border-color: var(--v192-cta-bg) !important; }
+  .v192-logo { border-radius: 9px; }
+  :root[data-theme="light"] .v192-logo { border: 1px solid #C2CEE2 !important; }
+  :root[data-theme="dark"] .v192-logo { border: 1px solid rgba(255, 255, 255, 0.20) !important; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .v192-logo { border: 1px solid rgba(255, 255, 255, 0.20) !important; } }
+
+  /* ---------- ④ 빈 진행 트랙 또렷하게 ---------- */
+  .v195-ring .v195-ring-track { stroke: var(--v198-track) !important; }
+  .exp-bar, .v192-row-bar, .v192-hero-bar { background: var(--v198-track) !important; }
+  .v195-spark-base { stroke: var(--v198-track) !important; }
+  .v195-spark-line.v195-empty { stroke: var(--v198-track) !important; }
+  .v195-spark-dot.zero { fill: var(--v198-track) !important; stroke: var(--v198-track) !important; }
+  .hub-prog-track, .gscreen .hub-prog-track, .gscreen .hub-goal-dots i { background: var(--v198-track) !important; }
+  .hub-goal-dots i.on, .gscreen .hub-goal-dots i.on, .gscreen .hub-goal.hit .hub-goal-dots i { background: var(--v192-ind) !important; }
+
+  /* ---------- ⑤ 필터 칩 · 세그먼트 · CTA (로열 블루 #2563EB + 흰 글자) ---------- */
+  .exf > button { background: var(--v198-chip-bg) !important; color: var(--v198-chip-fg) !important; border: 1px solid var(--line) !important; }
+  .exf > button[aria-pressed="true"] { background: #2563EB !important; color: #FFFFFF !important; border-color: #2563EB !important; }
+  .v191-seg { background: var(--v192-seg-bg) !important; border: 1px solid var(--line) !important; }
+  .v191-seg-btn { color: var(--ink-muted) !important; }
+  .v191-seg-btn[aria-pressed="true"], :root[data-theme="dark"] .v191-seg-btn[aria-pressed="true"] { background: #2563EB !important; color: #FFFFFF !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .v191-seg-btn[aria-pressed="true"] { background: #2563EB !important; color: #FFFFFF !important; }
+  }
+  .v192-cta.v195-cta { background: #2563EB !important; color: #FFFFFF !important; }
+  .v192-cta.v195-cta *, .sheet-btn, .sheet-btn .li, .sheet-btn .ci g, .tsel button[aria-pressed="true"] { color: #FFFFFF !important; }
+  .sheet-btn.file-btn, #settings .set-backup .sheet-btn.file-btn { background: var(--surface-2) !important; color: var(--ink) !important; }
+  .sheet-btn.file-btn .li, #settings .set-backup .sheet-btn.file-btn .li { color: var(--ink) !important; }
+
+  /* ---------- ⑥ 설정: 효과음 토글 — ON 로열 블루 / OFF 슬레이트 ---------- */
+  #settings .set-sw { border: 1.5px solid var(--v198-sw-off-bd) !important; background: var(--v198-sw-off-bg) !important; }
+  #settings .set-sw::after { background: var(--v198-sw-off-knob) !important; }
+  #settings #sfxBtn[aria-pressed="true"] .set-sw { border-color: #2563EB !important; background: #2563EB !important; }
+  #settings #sfxBtn[aria-pressed="true"] .set-sw::after { background: #FFFFFF !important; transform: translateX(19px); }
+
+  /* ---------- ⑦ 한국어 단어 중간 줄바꿈 금지(keep-all) ---------- */
+  html[lang="ko"] body { word-break: keep-all; overflow-wrap: break-word; }
+  html[lang="ko"] body * { overflow-wrap: break-word; }
+
+  /* ---------- ⑧ 내기록 요약 카드 — 연속 + 최근 7일 미니 완료 도트 + 누적 완료 ---------- */
+  .v192-rechero { display: block; padding: 14px 15px 13px; }
+  .v198-rec-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .v198-rec-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+  .v198-rec-total { font-size: 13.5px; font-weight: 800; letter-spacing: -.01em; line-height: 1.3; color: var(--ink-muted); font-variant-numeric: tabular-nums; word-break: keep-all; }
+  .v198-rec-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hairline); }
+  .v198-rec-day { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+  .v198-rec-dot { position: relative; display: block; width: 24px; height: 24px; border-radius: 50%; background: conic-gradient(var(--v195-accent) var(--p, 0%), var(--v198-track) 0); }
+  .v198-rec-dot::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--surface); }
+  .v198-rec-day em { font-style: normal; font-size: 11.5px; font-weight: 700; line-height: 1.2; color: var(--ink-muted); }
+  .v198-rec-day.today .v198-rec-dot { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--v195-accent); }
+  .v198-rec-day.today em { color: var(--v195-accent-text); font-weight: 800; }
+
+  /* ---------- ⑨ 미세 모션 — 탭 페이드·살짝 상승 / 링·바 채움 / 체크 팝 ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes v198TabIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @keyframes v198CheckPop { 0% { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.16); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+    .category.cat-enter { animation: v198TabIn .28s cubic-bezier(.22, 1, .36, 1) both; }
+    .v192-row-bar i, .exp-bar i, .hub-prog-track i, .gscreen .hub-prog-track i, .v192-hero-bar i { transition: width .5s cubic-bezier(.22, 1, .36, 1); }
+    .v195-ring .v195-ring-fill { transition: stroke-dashoffset .6s cubic-bezier(.22, 1, .36, 1); }
+    .check-item:has(input:checked)::after { animation: v198CheckPop .26s cubic-bezier(.34, 1.56, .64, 1) both; }
+    .exf > button, .v191-seg-btn, .tsel button, .check-item { transition: background-color .16s ease, color .16s ease, border-color .16s ease, transform .12s ease, box-shadow .16s ease; }
+  }
+
+  /* ---------- ⑩ 게임 화면(허브·12게임 외곽) 토큰도 같은 3단 표면 ---------- */
+  .gscreen {
+    --bg: #EDF1F7;
+    --surface: #FFFFFF;
+    --surface-2: #E4EAF4;
+    --ink: #111318;
+    --ink-muted: #3B465E;
+    --ink-subtle: #4B5670;
+    --line: #D5DEEC;
+    --hairline: rgba(17, 24, 39, .10);
+    --g-track: #C9D4E6;
+    --g-key: #FFFFFF;
+    --g-key-border: #C9D4E6;
+    --g-key-edge: #B4C2DC;
+    --g-key-edge-2: #9FB0CF;
+    --g-acc: #2563EB;
+    --g-acc-dark: #1D4ED8;
+    --g-acc-ink: #FFFFFF;
+    --g-acc-text: #1D4ED8;
+    --g-acc-soft: #DBEAFE;
+  }
+  :root[data-theme="dark"] .gscreen {
+    --bg: #090C15;
+    --surface: #161C30;
+    --surface-2: #222B47;
+    --ink: #F8FAFF;
+    --ink-muted: #C3CCE0;
+    --ink-subtle: #B4C0D8;
+    --line: rgba(180, 200, 255, 0.16);
+    --hairline: rgba(180, 200, 255, 0.12);
+    --g-track: rgba(148, 175, 235, 0.24);
+    --g-key: #222B47;
+    --g-key-border: rgba(180, 200, 255, 0.22);
+    --g-key-edge: #070A12;
+    --g-key-edge-2: rgba(180, 200, 255, 0.30);
+    --g-acc: #2563EB;
+    --g-acc-dark: #1D4ED8;
+    --g-acc-ink: #FFFFFF;
+    --g-acc-text: #93C5FD;
+    --g-acc-soft: #172A4E;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .gscreen {
+      --bg: #090C15;
+      --surface: #161C30;
+      --surface-2: #222B47;
+      --ink: #F8FAFF;
+      --ink-muted: #C3CCE0;
+      --ink-subtle: #B4C0D8;
+      --line: rgba(180, 200, 255, 0.16);
+      --hairline: rgba(180, 200, 255, 0.12);
+      --g-track: rgba(148, 175, 235, 0.24);
+      --g-key: #222B47;
+      --g-key-border: rgba(180, 200, 255, 0.22);
+      --g-key-edge: #070A12;
+      --g-key-edge-2: rgba(180, 200, 255, 0.30);
+      --g-acc: #2563EB;
+      --g-acc-dark: #1D4ED8;
+      --g-acc-ink: #FFFFFF;
+      --g-acc-text: #93C5FD;
+      --g-acc-soft: #172A4E;
+    }
+  }
+  :root[data-theme="dark"] .gscreen[data-g], :root[data-theme="dark"] .hub-card[data-g], :root[data-theme="dark"] .hub-spot[data-g] { --g-acc-soft: color-mix(in srgb, var(--g-acc) 16%, #161C30) !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .gscreen[data-g], :root:not([data-theme="light"]) .hub-card[data-g], :root:not([data-theme="light"]) .hub-spot[data-g] { --g-acc-soft: color-mix(in srgb, var(--g-acc) 16%, #161C30) !important; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -8792,7 +9047,11 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);
     /* v194: 앱이 고른 테마를 브라우저에 먼저 알려요 — 기기(OS)가 다크여도 앱이 라이트면 강제 다크 변환을 막아요(only light). */
     var _vk=(t==='dark')||(t!=='light'&&!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches));
-    var _cm=document.querySelector('meta[name="color-scheme"]');if(_cm)_cm.setAttribute('content',_vk?'dark':'only light');
+    /* v198: only dark / only light 로 명시하고 첫 페인트 전에 html 인라인 style에도 같은 값을 넣어요 */
+    var _cv=_vk?'only dark':'only light';
+    try{document.documentElement.style.colorScheme=_cv;}catch(e0){}
+    var _cm=document.querySelector('meta[name="color-scheme"]');if(_cm)_cm.setAttribute('content',_cv);
+    var _tc0=document.querySelector('meta[name="theme-color"]');if(_tc0)_tc0.setAttribute('content',_vk?'#090C15':'#EDF1F7');
     var p={};try{p=JSON.parse(localStorage.getItem('mindgarden_prefs'))||{};}catch(e){}
     if(p&&typeof p==='object'&&p.fs===1)document.documentElement.classList.add('fs-large');
     if(p&&typeof p==='object'&&p.hc===true)document.documentElement.classList.add('hc');
@@ -8810,7 +9069,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '171';};
+    window.__i18nV=function(x){return '172';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -10990,7 +11249,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   const MEMORY_POOL = MEMORY_ART;
   // v152 (3-2): 기억력 카드 스크린리더 상태 문구 (10개 언어) · 그림 이름은 MEMORY_ART의 n 맵
   const MEM_CARD_STATE = {
-    back: { ko: '뒷면', en: 'face down', zh: '背面', ja: '裏向き', ru: 'рубашкой вверх', es: 'boca abajo', fr: 'face cachée', de: 'Rückseite', pt: 'virada para baixo', hi: 'पीठ की ओर' },
+    back: { ko: '뒷면', en: 'face down', zh: '背面', ja: '裏向き', ru: 'рубашкой вверх', es: 'boca abajo', fr: 'face cachée', de: 'Rückseite', pt: 'virada para baixo', hi: 'बंद' },
     flipped: { ko: '뒤집힘', en: 'face up', zh: '已翻开', ja: '表向き', ru: 'открыта', es: 'boca arriba', fr: 'retournée', de: 'aufgedeckt', pt: 'virada para cima', hi: 'खुला' },
     matched: { ko: '짝 완성', en: 'matched', zh: '配对成功', ja: 'ペア完成', ru: 'пара найдена', es: 'pareja encontrada', fr: 'paire trouvée', de: 'Paar gefunden', pt: 'par encontrado', hi: 'जोड़ा मिला' }
   };
@@ -11995,7 +12254,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     { id: 'balance',  ic: ciIcon('balance'), ko: '균형·유연성', en: 'Balance', zh: '平衡·柔韧',
       n: { ko: '균형·유연성', en: 'Balance & flexibility', zh: '平衡·柔韧', ja: 'バランス・柔軟性', ru: 'Баланс и гибкость', es: 'Equilibrio', fr: 'Équilibre', de: 'Gleichgewicht', pt: 'Equilíbrio', hi: 'संतुलन' } },
     { id: 'dual',     ic: ciIcon('dual'), ko: '이중과제', en: 'Dual-Task', zh: '双重任务',
-      n: { ko: '이중과제', en: 'Dual-Task', zh: '双重任务', ja: '二重課題', ru: 'Двойная задача', es: 'Doble tarea', fr: 'Double tâche', de: 'Doppelaufgabe', pt: 'Tarefa dupla', hi: 'डुअल-टास्क' } }
+      n: { ko: '이중과제', en: 'Dual-Task', zh: '双重任务', ja: '二重課題', ru: 'Двойная задача', es: 'Doble tarea', fr: 'Double tâche', de: 'Doppelaufgabe', pt: 'Tarefa dupla', hi: 'दोहरा कार्य' } }
   ];
   // 타일 id는 v68 이전 기록(walk·run·strength·stretch·swim·bike·dance)과 100% 호환돼요.
   const EX_ITEMS = [
@@ -12146,13 +12405,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   // =====================================================================
   const SO_PILLARS = [
     { id: 'ties', ic: ciIcon('chat'), ko: '가족·친구 연락', en: 'Close Ties', zh: '亲友联络',
-      n: { ko: '가족·친구 연락', en: 'Close Ties', zh: '亲友联络', ja: '家族・友人との連絡', ru: 'Близкие связи', es: 'Lazos cercanos', fr: 'Liens proches', de: 'Enge Kontakte', pt: 'Laços próximos', hi: 'करीबी संपर्क' },
+      n: { ko: '가족·친구 연락', en: 'Close Ties', zh: '亲友联络', ja: '家族・友人との連絡', ru: 'Близкие связи', es: 'Lazos cercanos', fr: 'Liens proches', de: 'Enge Kontakte', pt: 'Laços próximos', hi: 'परिवार-दोस्तों से संपर्क' },
       f: { ko: '연락', en: 'Ties', zh: '联络', ja: '連絡', ru: 'Связи', es: 'Lazos', fr: 'Liens', de: 'Kontakt', pt: 'Laços', hi: 'संपर्क' } },
     { id: 'groups', ic: ciIcon('group'), ko: '모임·동호회', en: 'Groups & Clubs', zh: '聚会·社团',
       n: { ko: '모임·동호회', en: 'Groups & Clubs', zh: '聚会·社团', ja: '集まり・クラブ', ru: 'Группы и клубы', es: 'Grupos y clubes', fr: 'Groupes et clubs', de: 'Gruppen & Vereine', pt: 'Grupos e clubes', hi: 'समूह और क्लब' },
       f: { ko: '모임', en: 'Groups', zh: '社团', ja: '集まり', ru: 'Группы', es: 'Grupos', fr: 'Groupes', de: 'Gruppen', pt: 'Grupos', hi: 'समूह' } },
     { id: 'give', ic: ciIcon('give'), ko: '함께 활동·나눔', en: 'Sharing & Giving Back', zh: '共同活动·分享',
-      n: { ko: '함께 활동·나눔', en: 'Sharing & Giving Back', zh: '共同活动·分享', ja: '共同活動・分かち合い', ru: 'Совместные занятия и помощь другим', es: 'Actividad y ayuda', fr: 'Activité et entraide', de: 'Gemeinsame Aktivitäten & Hilfe', pt: 'Atividade e ajuda', hi: 'साथ-साथ और दान' },
+      n: { ko: '함께 활동·나눔', en: 'Sharing & Giving Back', zh: '共同活动·分享', ja: '共同活動・分かち合い', ru: 'Совместные занятия и помощь другим', es: 'Actividad y ayuda', fr: 'Activité et entraide', de: 'Gemeinsame Aktivitäten & Hilfe', pt: 'Atividade e ajuda', hi: 'साथ मिलकर काम व सेवा' },
       f: { ko: '나눔', en: 'Giving Back', zh: '分享', ja: '分かち合い', ru: 'Помощь', es: 'Ayuda', fr: 'Entraide', de: 'Helfen', pt: 'Ajuda', hi: 'मदद' } },
     { id: 'care', ic: ciIcon('heart'), ko: '정서 연결·외로움 돌봄', en: 'Emotional Care', zh: '情感联结·缓解孤独',
       n: { ko: '정서 연결·외로움 돌봄', en: 'Emotional Care', zh: '情感联结·缓解孤独', ja: '心のつながり・孤独ケア', ru: 'Эмоциональная поддержка', es: 'Cuidado emocional', fr: 'Lien émotionnel', de: 'Emotionale Nähe', pt: 'Cuidado emocional', hi: 'भावनात्मक जुड़ाव' },
@@ -15776,7 +16035,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v197', 'Pecan v197', 'Pecan v197') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v198', 'Pecan v198', 'Pecan v198') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
@@ -16635,18 +16894,20 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   // v121: 상태 표시줄(theme-color)을 실제 적용 중인 테마에 맞춰요 — 수동 다크/라이트 설정이 OS 설정과 다를 때도 일치
   function syncThemeColor() {
     const dark = effectiveTheme() === 'dark';
-    const c = dark ? '#0B0D10' : '#EEF1F5';
+    const c = dark ? '#090C15' : '#EDF1F7';
     document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', c));
   }
   // v194: 앱 테마(라이트/다크)를 브라우저 color-scheme으로 명시 — 라이트는 only light(강제 다크 변환 금지)
   function syncColorScheme() {
     const dark = effectiveTheme() === 'dark';
-    const v = dark ? 'dark' : 'only light';
-    try { const r = document.documentElement; r.style.colorScheme = v; if (!r.style.colorScheme) r.style.colorScheme = dark ? 'dark' : 'light'; } catch (e) {}
+    const v = dark ? 'only dark' : 'only light';
+    try { const r = document.documentElement; r.style.colorScheme = v; if (!r.style.colorScheme) r.style.colorScheme = dark ? 'only dark' : 'only light'; } catch (e) {}
     const m = document.querySelector('meta[name="color-scheme"]');
     if (m) m.setAttribute('content', v);
   }
   function applyTheme() {
+    // v198: 테마를 바꾸는 동안 전환 효과를 잠시 멈춰 중간 회색 상태가 남지 않게 해요
+    try { const _r198 = document.documentElement; _r198.classList.add('v198-swap'); setTimeout(function () { try { _r198.classList.remove('v198-swap'); } catch (e0) {} }, 80); } catch (e0) {}
     let t = 'auto';
     try { t = localStorage.getItem('mindgarden_theme') || 'auto'; } catch (e) {}
     // v157: 화이트리스트 — 저장된 테마 값이 dark/light/auto가 아니면(임의 문자열·프로토타입 키 등) 기본 auto로 되돌려요
@@ -20794,6 +21055,94 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       __v195_origRender();
     } catch (e) {}
     try { v195Render(); } catch (e) {}
+  })();
+</script>
+<script>
+
+  // =====================================================================
+  //  v198 · 내기록 요약 카드 — 연속 기록 + 최근 7일 미니 완료 도트 + 누적 완료 수
+  //   · v197까지의 단일 줄 '12일 연속' 막대를 #v191RecStreak 안에서 카드형으로 확장
+  //   · 값은 전부 localStorage(store) 실데이터: 연속 computeStreak(), 날짜별 완료율 dayScore(),
+  //     누적은 저장된 모든 날짜의 체크 항목 합계(운동 완료 1 + 식단 + 건강 + 사회 1 + 인지)
+  // =====================================================================
+  (function v198Init() {
+    var V198_LOCALE = { ko: 'ko-KR', en: 'en-US', zh: 'zh-CN', ja: 'ja-JP', es: 'es-ES', pt: 'pt-BR', fr: 'fr-FR', de: 'de-DE', ru: 'ru-RU', hi: 'hi-IN' };
+    function v198Weekday(d) {
+      var fmt = null;
+      try { fmt = new Intl.DateTimeFormat(V198_LOCALE[lang] || 'en-US', { weekday: 'narrow' }); } catch (e) { fmt = null; }
+      if (fmt) { try { var s = fmt.format(d); if (s) return s; } catch (e) {} }
+      return ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
+    }
+    function v198RecDom() {
+      var box = document.getElementById('v191RecStreak');
+      if (!box || box.querySelector('.v198-rec-head')) return false;
+      var chip = box.querySelector('.v192-chip');
+      var txt = document.getElementById('v191RecStreakTxt');
+      if (!chip || !txt) return false;
+      var head = document.createElement('div'); head.className = 'v198-rec-head';
+      var col = document.createElement('div'); col.className = 'v198-rec-txt';
+      var total = document.createElement('span'); total.className = 'v198-rec-total'; total.id = 'v198RecTotal';
+      col.appendChild(txt); col.appendChild(total);
+      head.appendChild(chip); head.appendChild(col);
+      var week = document.createElement('div'); week.className = 'v198-rec-week'; week.id = 'v198RecWeek';
+      week.setAttribute('role', 'img');
+      box.innerHTML = '';
+      box.appendChild(head); box.appendChild(week);
+      return true;
+    }
+    function v198TotalDone() {
+      var total = 0;
+      try {
+        var keys = Object.keys(store);
+        for (var i = 0; i < keys.length; i++) {
+          var k = keys[i];
+          if (!k || k.charAt(0) === '_') continue;
+          var x = store[k];
+          if (!x || typeof x !== 'object') continue;
+          if ((Number(x.exercise) || 0) > 0) total++;
+          if (Array.isArray(x.diet)) total += x.diet.length;
+          if (Array.isArray(x.health)) total += x.health.length;
+          if (x.social) total++;
+          if (Array.isArray(x.cognitive)) total += x.cognitive.length;
+        }
+      } catch (e) {}
+      return total;
+    }
+    function v198RenderRec() {
+      var week = document.getElementById('v198RecWeek');
+      var totalEl = document.getElementById('v198RecTotal');
+      if (!week && !totalEl) return;
+      try { todayKey(); } catch (e0) {}
+      var total = v198TotalDone();
+      if (totalEl) setText(totalEl, L('누적 ' + total + '개 완료', total + ' completed in total', '累计完成 ' + total + ' 项'));
+      if (week) {
+        var html = '';
+        for (var off = 6; off >= 0; off--) {
+          var d = new Date(todayD.getFullYear(), todayD.getMonth(), todayD.getDate() - off);
+          var key = dateKey(d);
+          var ent = store[key];
+          var pct = 0;
+          if (ent && typeof ent === 'object') { try { pct = Math.round(Math.min(1, Math.max(0, dayScore(ent))) * 100); } catch (e2) { pct = 0; } }
+          html += '<span class="v198-rec-day' + (off === 0 ? ' today' : '') + '" style="--p:' + pct + '%" aria-hidden="true"><i class="v198-rec-dot"></i><em>' + esc(v198Weekday(d)) + '</em></span>';
+        }
+        setHtml(week, html);
+        var lbl = L('최근 7일 완료 추이', 'Last 7 days progress', '最近7天完成趋势');
+        if (week.getAttribute('aria-label') !== lbl) week.setAttribute('aria-label', lbl);
+        week.setAttribute('data-total', String(total));
+      }
+    }
+    function v198Wrap() {
+      try {
+        if (typeof v192Render !== 'function' || v192Render.__v198wrap) return;
+        var orig = v192Render;
+        var wrapped = function () { orig(); try { v198RenderRec(); } catch (e) {} };
+        wrapped.__v198wrap = true;
+        v192Render = wrapped;
+      } catch (e) {}
+    }
+    try { v198RecDom(); } catch (e) {}
+    try { v198Wrap(); } catch (e) {}
+    try { v198RenderRec(); } catch (e) {}
   })();
 </script>
 </body>
