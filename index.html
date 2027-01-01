@@ -10264,7 +10264,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   }
   function sanitizeStore(d) {
     if (!d || typeof d !== 'object' || Array.isArray(d)) return {};
-    const okDate = v => { if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false; const dt = new Date(v + 'T00:00:00'); return !isNaN(dt.getTime()) && dateKey(dt) === v; };
+    // v205: 달력 검증을 숫자 파트 + 월별 일수로 직접 계산 — 'T00:00:00' 문자열 파싱·시간대·서머타임 차이 없이
+    //       2026-12-31·2027-01-01 통과, 2026-02-31·2025-02-29·2026-13-01·2026-00-10 거부
+    const okDate = v => { if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false; const y = +v.slice(0, 4), mo = +v.slice(5, 7), da = +v.slice(8, 10); if (y < 1000 || mo < 1 || mo > 12 || da < 1) return false; return da <= new Date(y, mo, 0).getDate(); };
     // v148: 미래 날짜 키는 손상·시계 오류로 간주해 버려요 — 누적 일수·배지·XP가 미래 기록으로 부풀지 않게요
     const todayS = dateKey(new Date());
     // v111: 같은 항목이 중복되면 달성도·개수 계산이 부풀려지므로 중복 제거 (C-6)
@@ -10314,7 +10316,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     }
     if (Array.isArray(d._risk)) { const r = strArr(d._risk, 64, 64); if (r.length) out._risk = r; }
     if (d._brain && typeof d._brain === 'object' && !Array.isArray(d._brain) && d._brain.a && typeof d._brain.a === 'object' && !Array.isArray(d._brain.a) && okDate(d._brain.date)) {
-      const a = {}; Object.keys(d._brain.a).slice(0, 64).forEach(id => { if (/^[A-Za-z0-9_-]{1,32}$/.test(id) && d._brain.a[id]) a[id] = 1; });
+      const a = {}; Object.keys(d._brain.a).slice(0, 64).forEach(id => { if (id !== '__proto__' && id !== 'constructor' && id !== 'prototype' && /^[A-Za-z0-9_-]{1,32}$/.test(id) && d._brain.a[id]) a[id] = 1; });
       out._brain = { date: d._brain.date, a: a };
     }
     if (Array.isArray(d._brainHist)) {
@@ -10340,8 +10342,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   //       그런 경우 원문을 손대지 않고 mindgarden_v1_corrupt_* 백업으로 남겨 설정에서 다시 내려받을 수 있게 해요.
   function _lossDateOk(v) {
     if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
-    const dt = new Date(v + 'T00:00:00');
-    return !isNaN(dt.getTime()) && dateKey(dt) === v;
+    const y = +v.slice(0, 4), mo = +v.slice(5, 7), da = +v.slice(8, 10);
+    if (y < 1000 || mo < 1 || mo > 12 || da < 1) return false;
+    return da <= new Date(y, mo, 0).getDate();
   }
   function _lossArr(pv, sv, maxLen, maxItems) {
     if (pv === undefined) return false;
@@ -11796,10 +11799,19 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function playsMapClean(raw) { const out = Object.create(null); if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out; Object.keys(raw).forEach(k => { if (k === '__proto__' || k === 'constructor' || k === 'prototype') return; const n = raw[k]; if (typeof n === 'number' && isFinite(n) && n > 0 && n < 1000000) out[k] = Math.floor(n); }); return out; }
   function getPlays() { try { return playsMapClean(JSON.parse(localStorage.getItem('mindgarden_plays') || '{}')); } catch (e) { return Object.create(null); } }
   function recordPlay(id) { if (!Object.prototype.hasOwnProperty.call(GAME_META, id)) return; const p = getPlays(); p[id] = Math.min(999999, (p[id] || 0) + 1); try { localStorage.setItem('mindgarden_plays', JSON.stringify(p)); } catch (e) {} }
-  function getBenchMap() { try { const v = JSON.parse(localStorage.getItem('mindgarden_bench') || '{}'); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; } catch (e) { return {}; } }
+  // v205: 저장된 벤치 값도 읽을 때 정리 — 게임 id 소유 키의 1~100 정수만 인정해요.
+  //       손상 값("abc"·101·0·__proto__)이 남아 있으면 그 게임의 새 기록 저장이 영영 막히던 문제를 막아요
+  function getBenchMap() {
+    let v;
+    try { v = JSON.parse(localStorage.getItem('mindgarden_bench') || '{}'); } catch (e) { return {}; }
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+    const out = {};
+    Object.keys(v).forEach(k => { if (Object.prototype.hasOwnProperty.call(GAME_META, k) && typeof v[k] === 'number' && isFinite(v[k]) && v[k] >= 1 && v[k] <= 100) out[k] = Math.round(v[k]); });
+    return out;
+  }
   function saveBench(id, pct) {
     const v = Math.round(Number(pct));
-    if (!GAME_META[id] || !isFinite(v) || v < 1 || v > 100) return;
+    if (!Object.prototype.hasOwnProperty.call(GAME_META, id) || !isFinite(v) || v < 1 || v > 100) return;
     const m = getBenchMap(); if (!m[id] || v < m[id]) { m[id] = v; try { localStorage.setItem('mindgarden_bench', JSON.stringify(m)); } catch (e) {} }
   }
   function benchAvg() {
@@ -11886,7 +11898,12 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function setBestRec(id, v) { try { localStorage.setItem('mindgarden_gb_' + id, JSON.stringify(v)); bestSaveWarned = false; return true; } catch (e) { warnBestSaveFail(); return false; } }
   function isGameDoneToday(id) {
     const e = getEntry(todayKey());
-    if (Array.isArray(e.games)) return e.games.includes(id);
+    if (Array.isArray(e.games)) {
+      if (e.games.includes(id)) return true;
+      // v205: 퇴역 게임(speed·nback)만 남은 옛 기록은 활성 게임 기록이 하나도 없을 때만 예전 기준(인지활동 'puzzle')으로 짝 맞추기 완료를 인정해요
+      if (!e.games.some(g => typeof g === 'string' && !isRetiredGame(g))) return id === 'memory' && (e.cognitive || []).includes('puzzle');
+      return false;
+    }
     return id === 'memory' && (e.cognitive || []).includes('puzzle');
   }
   function markGameDone(id) {
@@ -13257,7 +13274,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const num = id => { const el = document.getElementById(id); const v = el ? parseFloat(el.value) : NaN; return isFinite(v) ? v : NaN; };
     return { h: num('bmiH'), w: num('bmiW'), age: num('bmiA'), waist: num('bmiWaist'), sbp: num('bmiSbp') };
   }
-  function bodyHistory() { return Array.isArray(store._body) ? store._body : []; }
+  // v205: 신체 기록도 읽을 때 방어 — 키·몸무게가 유효한 숫자 범위(100~230cm·20~300kg)인 기록만 쓰고,
+  //       bmi가 없거나 손상됐으면 지금 값으로 다시 계산해요 (BMI 카드·최근 기록·추세에 NaN이 새지 않게)
+  function bodyHistory() {
+    if (!Array.isArray(store._body)) return [];
+    return store._body.filter(r => r && typeof r === 'object' && typeof r.d === 'string' && typeof r.h === 'number' && typeof r.w === 'number' && isFinite(r.h) && isFinite(r.w) && r.h >= 100 && r.h <= 230 && r.w >= 20 && r.w <= 300)
+      .map(r => (typeof r.bmi === 'number' && isFinite(r.bmi)) ? r : Object.assign({}, r, { bmi: Math.round(r.w / Math.pow(r.h / 100, 2) * 10) / 10 }));
+  }
   function buildBodyCard() {
     const card = document.getElementById('bmiCard');
     if (!card) return;
@@ -16300,7 +16323,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v204', 'Pecan v204', 'Pecan v204') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v205', 'Pecan v205', 'Pecan v205') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
@@ -16535,7 +16558,16 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       const d = sanitizeStore(raw);
       if (d._backup !== undefined) delete d._backup;
       // v111: 날짜 키가 있었는데 전부 무효(예: 2026-02-31)라 유효 날짜가 0개면 기존 기록을 비우지 않도록 거부 (C-7)
-      { const hadDates = Object.keys(raw).some(k => /^\d{4}-\d{2}-\d{2}$/.test(k)); const okDates = Object.keys(d).some(k => /^\d{4}-\d{2}-\d{2}$/.test(k)); if (hadDates && !okDates) throw new Error('bad_dates'); }
+      { const hadDates = Object.keys(raw).some(k => /^\d{4}-\d{2}-\d{2}$/.test(k)); const okDates = Object.keys(d).some(k => /^\d{4}-\d{2}-\d{2}$/.test(k)); if (hadDates && !okDates) throw new Error('bad_dates');
+        // v205: 날짜 기록이 하나도 없는 파일({"_backup":{}}·{"_habits":[]}·{"_goals":{}} 등)이 기존 기록을 통째로 비우지 않도록,
+        //       실제로 복원할 내용(습관·목표·검진·신체·뇌 점검 등 또는 유효한 _backup 항목)이 있을 때만 허용해요
+        if (!hadDates) {
+          const hasStore = Object.keys(d).some(k => k.charAt(0) === '_');
+          let hasExtra = false;
+          const ex0 = (extra && typeof extra === 'object' && !Array.isArray(extra)) ? sanitizeExtras(extra) : null;
+          if (ex0) hasExtra = !!ex0.pledge || Object.keys(ex0.best).length > 0 || Object.keys(ex0.gb).length > 0 || Object.keys(ex0.plays).length > 0 || Object.keys(ex0.bench).length > 0;
+          if (!hasStore && !hasExtra) throw new Error('bad');
+        } }
       // v153: 브라우저 확인창 대신 버튼 안 2단계 확인 — 첫 누름은 안내만, 같은 내용으로 한 번 더 누르면 적용
       if (restoreArmedText !== txt) {
         disarmRestoreBackup();
@@ -16750,10 +16782,17 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
   // ---- 월간 달력 · 기분/한 줄 일기 ----
   let monthOffset = 0;
+  // v205: 부분·손상 기록(필드 누락·문자열·NaN·Infinity·음수·배열이 아닌 값)에도 NaN/Infinity 없이 0~1을 돌려줘요 ·
+  //       옛 퇴역 게임(speed·nback)만 있는 날·빈 객체·null도 예외 없이 안전하게 계산해요
   function dayScore(x) {
-    const exDay = Math.max(10, Math.round(goals.aerobic / 5));
-    const p = [Math.min((x.exercise || 0) / exDay, 1), Math.min((x.diet || []).length / goals.diet, 1), x.social ? 1 : 0, Math.min((x.cognitive || []).length / goals.cognitive, 1), Math.min((x.health || []).length / goals.health, 1)];
-    return p.reduce((a, b) => a + b, 0) / 5;
+    if (!x || typeof x !== 'object') return 0;
+    const gN = k => { const v = Number(goals[k]); return isFinite(v) && v > 0 ? v : GOAL_DEF[k]; };
+    const exDay = Math.max(10, Math.round(gN('aerobic') / 5));
+    const exN = (typeof x.exercise === 'number' && isFinite(x.exercise) && x.exercise > 0) ? x.exercise : 0;
+    const len = a => Array.isArray(a) ? a.length : 0;
+    const p = [Math.min(exN / exDay, 1), Math.min(len(x.diet) / gN('diet'), 1), x.social === true ? 1 : 0, Math.min(len(x.cognitive) / gN('cognitive'), 1), Math.min(len(x.health) / gN('health'), 1)];
+    const sc = p.reduce((a, b) => a + b, 0) / 5;
+    return isFinite(sc) ? Math.max(0, Math.min(1, sc)) : 0;
   }
   function buildMonth() {
     const o = document.createElement('div');
@@ -19283,7 +19322,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       return id;
     } catch (e) { return 'c' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
   }
-  function lbSentMap() { try { return JSON.parse(localStorage.getItem(LB_SENT_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function lbSentMap() { try { const v = JSON.parse(localStorage.getItem(LB_SENT_KEY) || '{}'); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; } catch (e) { return {}; } }
   // v116: 닉네임별로 제출 기록을 분리 — 닉네임을 바꾸면 새 닉네임으로 같은 점수도 자동 제출돼요
   function lbSentKey(gameId, mode) { return getNickname().toLowerCase() + ':' + gameId + ':' + mode; }
   // v129: 제출에 성공한 '그때의 닉네임'으로 기록해요 — 제출 중에 닉네임을 바꿔도 엉뚱한 닉네임 키에 기록되지 않게 (who 생략 시 현재 닉네임)
@@ -21385,10 +21424,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         var keys = Object.keys(store);
         for (var i = 0; i < keys.length; i++) {
           var k = keys[i];
-          if (!k || k.charAt(0) === '_') continue;
+          if (!k || !/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
           var x = store[k];
           if (!x || typeof x !== 'object') continue;
-          if ((Number(x.exercise) || 0) > 0) total++;
+          if (typeof x.exercise === 'number' && isFinite(x.exercise) && x.exercise > 0) total++;
           if (Array.isArray(x.diet)) total += x.diet.length;
           if (Array.isArray(x.health)) total += x.health.length;
           if (x.social) total++;

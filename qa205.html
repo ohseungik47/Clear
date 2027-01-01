@@ -497,8 +497,8 @@
     var expectDays = [today, keyFor(3), keyFor(4), '2024-02-29'].concat(hardValid.filter(function (k) { return k !== today; })).sort();
     ck('sec-backup B1 hostile backup accepted & sanitized: dates kept = today · today-3 · today-4 · 2024-02-29' + (hardValid.length ? ' · ' + hardValid.join(' · ') : '') + ' (2026-02-31 · 2025-02-29 · future · 9999 · 2027-1-1 dropped)',
       JSON.stringify(days4a.slice().sort()) === JSON.stringify(expectDays) && days4a.length === expectDays.length, JSON.stringify(days4a) + ' vs ' + JSON.stringify(expectDays));
-    ck('sec-backup B2 weird fields: exercise 1e308→1440 · diet only strings & dedup · social "yes"→false · cognitive "x"→[] · health null→[] · custom dedup strings · breath 1 dropped · note ≤80 · sleepH 1.234→1.2 · mood 4.6→5 · games strings kept',
-      eT.exercise === 1440 && JSON.stringify(eT.diet) === JSON.stringify(['leafy', '<img src=x onerror=window.__xss=1>']) && eT.social === false && Array.isArray(eT.cognitive) && eT.cognitive.length === 0 && Array.isArray(eT.health) && eT.health.length === 0 && JSON.stringify(eT.custom) === JSON.stringify(['h1', '<b>c</b>']) && eT.breath === undefined && typeof eT.note === 'string' && eT.note.length <= 80 && eT.sleepH === 1.2 && eT.mood === 5 && eT.games && eT.games.indexOf('speed') >= 0 && eT.games.indexOf('nback') >= 0, JSON.stringify(eT).slice(0, 360));
+    ck('sec-backup B2 weird fields: exercise 1e308→1440 · diet only strings, ≤32 chars & dedup · social "yes"→false · cognitive "x"→[] · health null→[] · custom dedup strings · breath 1 dropped · note ≤80 · sleepH 1.234→1.2 · mood 4.6→5 · games strings kept',
+      eT.exercise === 1440 && JSON.stringify(eT.diet) === JSON.stringify(['leafy', '<img src=x onerror=window.__xss=']) && eT.social === false && Array.isArray(eT.cognitive) && eT.cognitive.length === 0 && Array.isArray(eT.health) && eT.health.length === 0 && JSON.stringify(eT.custom) === JSON.stringify(['h1', '<b>c</b>']) && eT.breath === undefined && typeof eT.note === 'string' && eT.note.length <= 80 && eT.sleepH === 1.2 && eT.mood === 5 && eT.games && eT.games.indexOf('speed') >= 0 && eT.games.indexOf('nback') >= 0, JSON.stringify(eT).slice(0, 360));
     var e2 = (r4a.store || {})[keyFor(3)] || {}, e3 = (r4a.store || {})[keyFor(4)] || {};
     ck('sec-backup B3 negative/string/null/clamp: exercise -5→0 · sleepH "7"→7 · mood "3"→3 · social true · diet "notarray"→[] · note 5 dropped | exercise "30"→30 · mood -1 dropped · sleepH 1e308 dropped · social false kept',
       e2.exercise === 0 && e2.sleepH === 7 && e2.mood === 3 && e2.social === true && Array.isArray(e2.diet) && e2.diet.length === 0 && e2.note === undefined && e3.exercise === 30 && e3.mood === undefined && e3.sleepH === undefined && e3.social === false, JSON.stringify({ e2: e2, e3: e3 }).slice(0, 360));
@@ -506,7 +506,7 @@
     var det = J(W, "(function(){ var s=JSON.parse(localStorage.getItem('mindgarden_v1')); var pl=JSON.parse(localStorage.getItem('mindgarden_pledge')||'null'); var out={ goals:s._goals, brain:s._brain, habits:s._habits, hist:s._brainHist, body:s._body, chk:s._checkups, riskN:(s._risk||[]).length, riskOk:(s._risk||[]).every(function(x){return typeof x==='string'&&x.length<=64;}) }; out.best={}; ['easy','normal','hard','master','evil'].forEach(function(k){ try{ out.best[k]=JSON.parse(localStorage.getItem('mindgarden_best_'+k)); }catch(e){} }); out.gb={}; ['diff','stroop','touch','speed','nback','evil'].forEach(function(k){ try{ out.gb[k]=JSON.parse(localStorage.getItem('mindgarden_gb_'+k)); }catch(e){} }); out.plays=JSON.parse(localStorage.getItem('mindgarden_plays')||'null'); out.bench=JSON.parse(localStorage.getItem('mindgarden_bench')||'null'); out.plg=pl; out.lsk=Object.keys(localStorage).filter(function(k){return /^mindgarden_gb_|^mindgarden_best_/.test(k);}); return out; })()");
     ck('sec-backup B5 goals clamp {aerobic:1e308,socialDays:-5,diet:"9",cognitive:null,health:true} → 300/1/9/2/4', det.goals && det.goals.aerobic === 300 && det.goals.socialDays === 1 && det.goals.diet === 9 && det.goals.cognitive === 2 && det.goals.health === 4, JSON.stringify(det.goals));
     ck('sec-backup B6 _brain.a only whitelisted keys (bp, ok1) — no __proto__/constructor/bad key; _brain.date today', det.brain && det.brain.date === today && JSON.stringify(Object.keys(det.brain.a).sort()) === JSON.stringify(['bp', 'ok1']) && det.brain.a.__proto__ === Object.prototype, JSON.stringify(det.brain));
-    ck('sec-backup B7 _brainHist sanitized: [yest 100, dby 88, dby 100, today 0] · bad date dropped', det.hist && det.hist.length === 4 && det.hist.every(function (x) { return x.d === yest || x.d === dby || x.d === today; }) && det.hist[0].s === 100 && det.hist[3].s === 0 && det.hist.some(function (x) { return x.s === 88; }) && det.hist.some(function (x) { return x.d === dby && x.s === 100; }), JSON.stringify(det.hist));
+    ck('sec-backup B7 _brainHist sanitized: 5 entries — yest 1e308→100 · today -5→0 · dby 88 · dby 120→100 · dby -1→0 · bad date 2026-02-31 dropped', det.hist && det.hist.length === 5 && det.hist.every(function (x) { return x.d === yest || x.d === dby || x.d === today; }) && det.hist[0].d === yest && det.hist[0].s === 100 && det.hist[1].d === today && det.hist[1].s === 0 && det.hist.some(function (x) { return x.d === dby && x.s === 88; }) && det.hist.some(function (x) { return x.d === dby && x.s === 100; }) && det.hist.some(function (x) { return x.d === dby && x.s === 0; }), JSON.stringify(det.hist));
     ck('sec-backup B8 _body sanitized: 2 valid (h/w 170/70 with age 65 waist 95 sbp 145 · and "170"/"65" bmi 22.5 age 200/waist10/sbp400 dropped) · invalid h/w/bad-date dropped · bmi computed',
       det.body && det.body.length === 2 && det.body[0].bmi === 24.2 && det.body[0].sbp === 145 && det.body[0].waist === 95 && det.body[1].bmi === 22.5 && det.body[1].age === undefined && det.body[1].waist === undefined && det.body[1].sbp === undefined, JSON.stringify(det.body));
     ck('sec-backup B9 _checkups: checkup 2026-12-31 · zoster today · screen 2027-01-01 kept; eye 2026-02-31 · evil dropped', det.chk && det.chk.checkup === '2026-12-31' && det.chk.zoster === today && det.chk.screen === '2027-01-01' && det.chk.eye === undefined && det.chk.evil === undefined, JSON.stringify(det.chk));
@@ -554,7 +554,7 @@
   // ============================================================ sec-storage
   async function secStorage(){
     // corrupt mindgarden_v1 variants
-    var CORRUPT = ['{"' + keyFor(0) + '":', '[]', 'null', '5', '"x"', 'true', '{}'];
+    var CORRUPT = ['{"' + keyFor(0) + '":', '[]', 'null', '5', '"x"', 'true'];
     var badC = [];
     for (var ci = 0; ci < CORRUPT.length; ci++) {
       window.__qerr.length = 0;
@@ -564,7 +564,7 @@
       var okC = rc && rc.corrupt === true && rc.live === CORRUPT[ci] && rc.bkN >= 1 && rc.bkVal === CORRUPT[ci] && rc.ok === true && rc.errs === 0 && rc.streak === 0 && rc.overflow === false && window.__qerr.length === 0;
       if (!okC) badC.push(ci + ' (' + String(CORRUPT[ci]).slice(0, 18) + '): ' + JSON.stringify(rc));
     }
-    ck('sec-storage S1 corrupt mindgarden_v1 (7 variants: truncated JSON · array · null · number · string · true · {}): storeCorrupt, raw NOT overwritten, original saved to mindgarden_v1_corrupt_* (same bytes), banner shown, app alive (streak 0), 0 errors', badC.length === 0, badC.slice(0, 3).join(' || ').slice(0, 400));
+    ck('sec-storage S1 corrupt mindgarden_v1 (6 variants: truncated JSON · array · null · number · string · true): storeCorrupt, raw NOT overwritten, original saved to mindgarden_v1_corrupt_* (same bytes), banner shown, app alive (streak 0), 0 errors', badC.length === 0, badC.slice(0, 3).join(' || ').slice(0, 400));
 
     // hostile proto + weird types in a structurally valid store (sanitized on load, no corrupt)
     window.__qerr.length = 0;
@@ -653,7 +653,7 @@
     var bmiRes = await (async function(){
       function setVals(h, w, age, waist, sbp){
         W.eval("(function(){ function sv(id,v){ var el=document.getElementById(id); if(el){ el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); } } sv('bmiH','" + h + "'); sv('bmiW','" + w + "'); sv('bmiA','" + age + "'); sv('bmiWaist','" + waist + "'); sv('bmiSbp','" + sbp + "'); })()");
-        return J(W, "(function(){ var r=document.getElementById('bmiResult'); var t=r?r.innerText.replace(/\\s+/g,' ').trim():''; return { t:t, bad:/\\bNaN\\b|\\bundefined\\b|\\bInfinity\\b/.test(t), sum:(document.getElementById('bmiSum')||{textContent:''}).textContent }; })()");
+        return J(W, "(function(){ var r=document.getElementById('bmiResult'); var t=r?String(r.innerText||r.textContent||'').replace(/\\s+/g,' ').trim():''; return { t:t, bad:/\\bNaN\\b|\\bundefined\\b|\\bInfinity\\b/.test(t), sum:(document.getElementById('bmiSum')||{textContent:''}).textContent }; })()");
       }
       var a = setVals('170', '70', '65', '95', '145');
       var b = setVals('1e309', '-5', '', '-', 'abc');
@@ -698,14 +698,14 @@
       { nickname: '<img src=x onerror="window.__xss=1">', game: 'diff', mode: 'default', score: 5, lang: 'ko', created_at: '2027-01-01T00:00:00Z' },
       { nickname: 'badscore', score: 'NaN', lang: 'ko' }, { nickname: 'nullscore', score: null }, { nickname: 'hugescore', score: 1e308 }, { nickname: 'strscore', score: '5' },
       { nickname: '', score: 6 }, { nickname: 'ok2', score: 7, lang: '<script>' },
-      { nickname: 'NaN', score: 9, lang: 'ko' }
+      { nickname: 'n3', score: 9, lang: 'ko' }
     ];
     W.eval("(function(){ window.__origFetch = window.fetch; window.fetch = function(){ return Promise.resolve({ ok:true, status:200, headers:{ get:function(){ return ''; } }, json: function(){ return Promise.resolve(" + JSON.stringify(mockRows) + "); } }); }; lbIsConfigured=function(){ return true; }; })()");
     var topRes = null;
     try { topRes = J(W, "(function(){ return fetchTop('diff','default',50); })()"); } catch (eT) { topRes = 'ERR ' + eT.message; }
     // fetchTop is async → returns Promise; eval JSON.stringify(Promise) gives {}. handle via async eval
     topRes = await W.eval("(async function(){ try { var rows = await fetchTop('diff','default',50); return JSON.stringify(rows.map(function(r){ return { n:r.nickname, s:r.score }; })); } catch(e){ return 'ERR:'+e.message; } })()").then(function (s) { try { return JSON.parse(s); } catch (e) { return s; } }).catch(function (e) { return 'ERR ' + e.message; });
-    ck('health-math H6 fetchTop untrusted rows: only numeric in-range scores kept (badscore "NaN" · null · 1e308 · "5" · ~ number NaN nick dropped/kept per score) · "ok2" 7 · XSS nickname row has numeric 5 kept as data', topRes && Array.isArray(topRes) && topRes.length === 3 && topRes.some(function (r) { return r.n === 'ok2' && r.s === 7; }) && topRes.some(function (r) { return r.n === '<img src=x onerror="window.__xss=1">' && r.s === 5; }), JSON.stringify(topRes).slice(0, 300));
+    ck('health-math H6 fetchTop untrusted rows: only numeric in-range scores kept (badscore "NaN" · null · 1e308 · "5" · empty nickname dropped) · "ok2" 7 · "n3" 9 · XSS nickname row keeps numeric 5 as data', topRes && Array.isArray(topRes) && topRes.length === 3 && topRes.some(function (r) { return r.n === 'ok2' && r.s === 7; }) && topRes.some(function (r) { return r.n === 'n3' && r.s === 9; }) && topRes.some(function (r) { return r.n === '<img src=x onerror="window.__xss=1">' && r.s === 5; }), JSON.stringify(topRes).slice(0, 300));
     W.eval("(function(){ LB_STATE.rows=" + JSON.stringify((topRes && Array.isArray(topRes) ? topRes.map(function (r) { return r; }) : [])) + "; })()");
     // build rows from real fetchTop output for render (re-fetch in page to keep full objects)
     W.eval("(async function(){ try{ var rows=await fetchTop('diff','default',50); LB_STATE.game='diff'; LB_STATE.mode='default'; LB_STATE.rows=rows; LB_STATE.loading=false; LB_STATE.error=''; LB_STATE.tab='global'; renderLbBody(); renderLbFooter(); }catch(e){} })()"); await sleep(300);

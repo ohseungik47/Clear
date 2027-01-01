@@ -1,3 +1,4 @@
+// v205: 보안·예외처리·연말날짜·10게임 회귀 — ?ch=·백업 JSON·손상 localStorage 입력 정리 강화 (빈 _backup 전용 파일이 기록을 비우지 않게 · _brain.a 프로토타입 키 제외 · getBenchMap 읽기 정리) · dayScore/isGameDoneToday 퇴역 게임·손상 기록 방어 · BMI _body 읽기 방어 · 연도 경계 날짜 검증(숫자 파트) · 사전 변경 없음(?v=175) · 캐시 v205
 // v204: PWA 캐시 경량화 · 프리캐시 29→26개(4.30MB→2.42MB, −43.7%) — 중복 루트 './'(index.html 1.88MB 두 벌) 제거 · robots.txt·sitemap.xml 제외 · 미사용 ASSETS 상수 제거
 //       · 페이지 이동 HTML 캐시 저장을 navShellFor()의 세 셸 주소(./index.html·./about.html·./privacy.html)로 정규화 — '/Pecan/'·'/Pecan/index.html'이 한 벌만 쌓이고 모르는 경로는 저장 안 함(오프라인은 navShellFor 폴백이 같은 셸 제공)
 //       · 역사 주석 56KB 정리(sw.js 74KB→약 27KB, gzip 약 24KB→약 9KB) · 사전 8개 ?v=175 이관(de 'Ersten Check starten'·hi 'पहली जाँच शुरू करें' 용어 정리, __i18nV '175')
@@ -9,11 +10,11 @@
 //
 // 동작 원칙(고정): 페이지 이동(내비게이션)은 네트워크 우선(3.5초 상한 → 실패·오프라인이면 캐시 → navShellFor() 셸 폴백)
 //   · 같은 출처 정적 자산은 캐시 우선(미스 시 네트워크 9초 상한) · 외부 웹폰트만 교차 출처 캐시(7초 상한) · sw.js는 캐시하지 않음
-// 버전 표기 분리(중요): CACHE_NAME(mindgarden-v204)은 앱 셸·서비스 워커 버전이고, 언어 사전 주소의 ?v= 값(현재 '175')은 index.html의 __i18nV()가 정해요(activate의 사전 이관 대상과 같은 값).
+// 버전 표기 분리(중요): CACHE_NAME(mindgarden-v205)은 앱 셸·서비스 워커 버전이고, 언어 사전 주소의 ?v= 값(현재 '175')은 index.html의 __i18nV()가 정해요(activate의 사전 이관 대상과 같은 값).
 //   사전 문구가 바뀐 라운드에서만 __i18nV와 이관 쿼리를 함께 올리고, 문구가 그대로인 라운드는 CACHE_NAME만 올린 채 예전 ?v= 값을 그대로 재사용해요 — 둘은 따로 움직여요.
-const CACHE_NAME = 'mindgarden-v204';
-// 버전 표기 분리(중요): CACHE_NAME(mindgarden-v183)은 앱 셸·서비스 워커의 버전이고,
-//   언어 사전 주소의 ?v= 값(현재 '170')은 index.html의 __i18nV()가 정해요(activate의 사전 이관 대상과 같은 값).
+const CACHE_NAME = 'mindgarden-v205';
+// 버전 표기 분리(중요): CACHE_NAME(mindgarden-v205)은 앱 셸·서비스 워커의 버전이고,
+//   언어 사전 주소의 ?v= 값(현재 '175')은 index.html의 __i18nV()가 정해요(activate의 사전 이관 대상과 같은 값).
 //   사전 문구가 바뀐 라운드에서만 __i18nV와 이관 쿼리를 함께 올리고, 문구가 그대로인 라운드는 CACHE_NAME만 올린 채 예전 ?v= 값을 그대로 재사용해요 — 둘은 따로 움직여요.
 // v124: 페이지 이동(navigation)은 네트워크를 3.5초까지만 기다려요 — 지하철·불안정한 모바일에서 페이지가 영영 안 열리지 않고,
 //      그 안에 응답이 없으면 캐시된 같은 페이지(없으면 경로에 맞는 about/privacy/index)로 바로 보여줘요.
@@ -521,3 +522,4 @@ self.addEventListener('fetch', (event) => {
   }
 });
 // v204 최종 배포: 캐시 mindgarden-v204(프리캐시 26개 = index·manifest·아이콘 6·about·privacy·운동 webp 16) · 사전 8개 ?v=175 · v183~v192 최종 배포 노트는 git 히스토리로 대신해요
+// v205 최종 배포: 캐시 mindgarden-v205(프리캐시 26개 그대로 — v204와 동일 목록) · 사전 8개 ?v=175 그대로 · 입력 위생·손상 저장·연도 경계 날짜·NaN 방어 · 설정 푸터 '피칸 v205'
