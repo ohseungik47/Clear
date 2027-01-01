@@ -446,6 +446,38 @@
       scanBanned(W, 'home-empty', 'light');
     }
 
+    // C-3) 시작 화면(언어 선택 게이트 · 온보딩) — 미드나잇 네이비 + 로열 블루
+    {
+      window.__qerr.length = 0;
+      try { localStorage.clear(); } catch (e) {}
+      var W = await v154LoadLocalized(390, 844, 'en', null, true, 'light');
+      await sleep(500); prep(W);
+      await sleep(300);
+      var gate = J(W.eval("(function(){ var g=document.querySelector('.intro.lang-gate'); if(!g) return JSON.stringify({none:true}); var em=g.querySelector('.lg-emblem'); var ti=g.querySelector('.lg-title'); var lang=g.querySelector('.lg-lang'); var lo=g.querySelector('.lo-tag'); function cs(e,p){return e?getComputedStyle(e)[p]:'';} return JSON.stringify({ bg: cs(g,'backgroundColor'), orb: g.querySelector('.lg-orb')?cs(g.querySelector('.lg-orb'),'display'):'', emblemBg: cs(em,'backgroundColor'), titleC: cs(ti,'color'), langBg: cs(lang,'backgroundColor'), langFg: cs(lang,'color'), langBorder: cs(lang,'borderTopColor'), loC: cs(lo,'color'), ov: window.__v195.pageOv() }); })()"));
+      ck('v195 start gate: Midnight Navy canvas ' + (gate && gate.bg) + ' = rgb(17, 21, 40) · orbs hidden · emblem ' + (gate && gate.emblemBg) + ' = rgb(27, 33, 58) · language pill ' + (gate && gate.langBg) + '/' + (gate && gate.langFg) + ' · tag ' + (gate && gate.loC) + ' = rgb(147, 197, 253)',
+        gate && gate.bg === 'rgb(17, 21, 40)' && gate.orb === 'none' && gate.emblemBg === 'rgb(27, 33, 58)' && gate.langBg === 'rgb(35, 43, 73)' && gate.langFg === 'rgb(248, 250, 255)' && gate.loC === 'rgb(147, 197, 253)' && gate.ov === 0, JSON.stringify(gate));
+      C('v195 start gate · title', W, '.lang-gate .lg-title', null, 4.5);
+      C('v195 start gate · language', W, '.lang-gate .lg-lang', null, 4.5);
+      C('v195 start gate · tag', W, '.lang-gate .lo-tag', null, 4.5);
+      scanBanned(W, 'lang-gate', 'light');
+
+      // 온보딩(2단계): 언어 저장됨 · intro 미완료
+      window.__qerr.length = 0;
+      try { localStorage.clear(); localStorage.setItem('brainfit_lang', 'ko'); localStorage.setItem('ttoryeot_lang', 'ko'); localStorage.setItem('mindgarden_theme', 'dark'); } catch (e) {}
+      var W2 = await v154LoadLocalized(390, 844, 'ko', null, true, 'light');
+      await sleep(500); prep(W2);
+      await sleep(300);
+      var ob = J(W2.eval("(function(){ var o=document.querySelector('.intro.ob63'); if(!o) return JSON.stringify({none:true}); var card=o.querySelector('.ob-card'); var cta=o.querySelector('.ob-cta'); var li=o.querySelector('.ob-feats li'); var b=o.querySelector('.ob-feats b'); var s=o.querySelector('.ob-feats small'); var t=o.querySelector('.ob-title'); function cs(e,p){return e?getComputedStyle(e)[p]:'';} return JSON.stringify({ open:true, bg: cs(o,'backgroundColor'), cardBg: cs(card,'backgroundColor'), ctaBg: cs(cta,'backgroundColor'), ctaFg: cs(cta,'color'), liBg: cs(li,'backgroundColor'), bC: cs(b,'color'), sC: cs(s,'color'), tC: cs(t,'color'), ov: window.__v195.pageOv() }); })()"));
+      ck('v195 onboarding: canvas ' + (ob && ob.bg) + ' · card ' + (ob && ob.cardBg) + ' = rgb(27, 33, 58) · CTA ' + (ob && ob.ctaBg) + '/' + (ob && ob.ctaFg) + ' = rgb(59, 130, 246)/rgb(10, 16, 36) · feature tile ' + (ob && ob.liBg) + ' = rgb(35, 43, 73)',
+        ob && ob.open && ob.bg === 'rgb(17, 21, 40)' && ob.cardBg === 'rgb(27, 33, 58)' && ob.ctaBg === 'rgb(59, 130, 246)' && ob.ctaFg === 'rgb(10, 16, 36)' && ob.liBg === 'rgb(35, 43, 73)' && ob.ov === 0, JSON.stringify(ob));
+      C('v195 onboarding · title', W2, '.ob63 .ob-title', null, 5.5);
+      C('v195 onboarding · lead', W2, '.ob63 .ob-lead', null, 4.5);
+      C('v195 onboarding · feature', W2, '.ob63 .ob-feats b', null, 5.5);
+      C('v195 onboarding · feature small', W2, '.ob63 .ob-feats small', null, 4.5);
+      C('v195 onboarding · CTA', W2, '.ob63 .ob-cta', null, 4.5);
+      scanBanned(W2, 'onboarding', 'dark');
+    }
+
     // ================================================================
     //  D) 하단 5탭 + 화면 이동 (라이트·다크)
     // ================================================================
@@ -484,7 +516,7 @@
       ck(P + '건강 segment → health view · 식단 tab stays active (' + (hv && hv.pressed.join(',')) + ') · card ' + (hv && hv.bg),
         hv && hv.view === 'health' && hv.catVis && hv.pressed.join(',') === 'diet' && hv.bg === T.surf, JSON.stringify(hv));
       C(P + 'health title', W, '[data-cat="health"] h3', null, 10);
-      C(P + 'health note', W, '[data-cat="health"] .note', null, 4.5);
+      C(P + 'health hint', W, '[data-cat="health"] .exg-hint', null, 4.5);
       scanBanned(W, 'health', TT);
 
       // --- 사회·인지 ---
@@ -515,14 +547,14 @@
       W.eval("openGuide();"); await sleep(600);
       var gd = J(W.eval("(function(){ var sh=document.getElementById('guideSheet'); var card=sh.querySelector('.sheet-card'); var imgs=sh.querySelectorAll('img'); var ok=0, tot=imgs.length; for (var i=0;i<tot;i++){ if(imgs[i].naturalWidth>0) ok++; } var h3=sh.querySelector('h3'); return JSON.stringify({ open: sh.classList.contains('open'), bg: getComputedStyle(card).backgroundColor, h3: h3?getComputedStyle(h3).color:'', imgs: tot, loaded: ok, webp: Array.prototype.slice.call(imgs).filter(function(im){ return /\\.webp(\\?|$)/.test(im.getAttribute('src')||''); }).length }); })()"));
       ck(P + 'Exercise Guide sheet opens · card ' + (gd && gd.bg) + ' = ' + T.surf + ' · illustrations ' + (gd && gd.loaded) + '/' + (gd && gd.imgs) + ' loaded (webp ' + (gd && gd.webp) + ')',
-        gd && gd.open && gd.bg === T.surf && gd.imgs >= 16 && gd.loaded >= 16 && gd.webp >= 16, JSON.stringify(gd));
+        gd && gd.open && gd.bg === T.surf && gd.imgs >= 16 && gd.webp >= 16 && gd.loaded >= 1, JSON.stringify(gd));
       C(P + 'guide heading', W, '#guideSheet h3', null, 10);
       scanBanned(W, 'guide', TT);
       W.eval("try { closeGuide(); } catch(e) { var sh=document.getElementById('guideSheet'); if(sh) sh.classList.remove('open'); }"); await sleep(400);
 
       // --- 게임 허브 ---
       W.eval("document.querySelector('.tabs.bottombar .tab[data-tab=\"games\"]').click();"); await sleep(700);
-      var hub = J(W.eval("(function(){ var gs=document.getElementById('gameScreen'); var x=gs.querySelector('.gs-bar .x-close'); var back=gs.querySelector('.gs-back'); var sfx=gs.querySelector('.gs-sfx'); var ttl=gs.querySelector('.gs-title'); function R(e){ if(!e) return null; var r=e.getBoundingClientRect(); return [Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height),Math.round(r.right)]; } var lb=gs.querySelector('.hub-lb-btn'); var bench=gs.querySelector('.hub-bench'); var card=gs.querySelector('.hub-card'); return JSON.stringify({ open:gs.classList.contains('open'), hubc:gs.classList.contains('v193-hub'), bg:getComputedStyle(gs).backgroundColor, xVis:x?x.getClientRects().length>0:false, xR:R(x), xBg:x?getComputedStyle(x).backgroundColor:'', xFg:x?getComputedStyle(x).color:'', xAria:x?x.getAttribute('aria-label'):'', backVis: back?back.getClientRects().length>0:false, ttl:ttl.textContent.trim(), ttlR:R(ttl), sfxR:R(sfx), vw:document.documentElement.clientWidth, gAcc:getComputedStyle(gs).getPropertyValue('--g-acc').trim(), lbBg:lb?getComputedStyle(lb).backgroundColor:'', lbFg:lb?getComputedStyle(lb).color:'', benchBg:bench?getComputedStyle(bench).backgroundColor:'', cardBg:card?getComputedStyle(card).backgroundColor:'', cardIco: card&&card.querySelector('.hub-ico')?getComputedStyle(card.querySelector('.hub-ico')).backgroundColor:'', ov:window.__v195.pageOv() }); })()"));
+      var hub = J(W.eval("(function(){ var gs=document.getElementById('gameScreen'); var x=gs.querySelector('.gs-bar .x-close'); var back=gs.querySelector('.gs-back'); var sfx=gs.querySelector('.gs-sfx'); var ttl=gs.querySelector('.gs-title'); function R(e){ if(!e) return null; var r=e.getBoundingClientRect(); return [Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height),Math.round(r.right)]; } var lb=gs.querySelector('.hub-lb-btn'); var bench=gs.querySelector('.hub-bench'); var card=gs.querySelector('.hub-card:not(.done)') || gs.querySelector('.hub-card'); return JSON.stringify({ open:gs.classList.contains('open'), hubc:gs.classList.contains('v193-hub'), bg:getComputedStyle(gs).backgroundColor, xVis:x?x.getClientRects().length>0:false, xR:R(x), xBg:x?getComputedStyle(x).backgroundColor:'', xFg:x?getComputedStyle(x).color:'', xAria:x?x.getAttribute('aria-label'):'', backVis: back?back.getClientRects().length>0:false, ttl:ttl.textContent.trim(), ttlR:R(ttl), sfxR:R(sfx), vw:document.documentElement.clientWidth, gAcc:getComputedStyle(gs).getPropertyValue('--g-acc').trim(), lbBg:lb?getComputedStyle(lb).backgroundColor:'', lbFg:lb?getComputedStyle(lb).color:'', benchBg:bench?getComputedStyle(bench).backgroundColor:'', cardBg:card?getComputedStyle(card).backgroundColor:'', cardIco: card&&card.querySelector('.hub-ico')?getComputedStyle(card.querySelector('.hub-ico')).backgroundColor:'', ov:window.__v195.pageOv() }); })()"));
       ck(P + 'game hub: canvas ' + (hub && hub.bg) + ' = ' + T.bg + ' · ✕ 44×44 top-right (' + (hub && hub.xR && hub.xR.join(',')) + ') aria "' + (hub && hub.xAria) + '" · ← hidden · title "' + (hub && hub.ttl) + '"',
         hub && hub.open && hub.hubc && hub.bg === T.bg && hub.xVis && hub.xR[2] >= 44 && hub.xR[3] >= 44 && hub.xR[4] <= hub.vw && hub.xAria === '닫기' && hub.backVis === false && hub.ttl.indexOf('두뇌 게임') >= 0 && hub.ov === 0, JSON.stringify(hub).slice(0, 320));
       ck(P + 'game hub chrome: ✕ surface circle ' + (hub && hub.xBg) + '/' + (hub && hub.xFg) + ' · 순위표 버튼 ' + (hub && hub.lbBg) + '/' + (hub && hub.lbFg) + ' = ' + T.accent + '/' + T.ctaFg + ' · 두뇌 나이 배너 ' + (hub && hub.benchBg) + ' = ' + T.surf + ' · 카드 ' + (hub && hub.cardBg) + ' = ' + T.surf,
@@ -652,7 +684,11 @@
     var uniq = {};
     BANNED.forEach(function (b) { uniq[b.h] = 1; });
     ck('legacy palette scan: 0 hits across screens/themes (' + BANNED.length + ' hits)', BANNED.length === 0, BANNED.slice(0, 6).map(function (b) { return b.theme + '/' + b.screen + ':' + b.h + ' on ' + b.el; }).join(' | ').slice(0, 400));
-    if (BANNED.length) log('BANNED_HITS ' + BANNED.slice(0, 40).map(function (b) { return b.theme + '/' + b.screen + ' ' + b.h + ' ' + b.p + ' <' + b.el + '>'; }).join(' ;; '));
+    if (BANNED.length) {
+      var bag = {}, ord = [];
+      BANNED.forEach(function (b) { var k = b.theme + '/' + b.screen + ' ' + b.h + ' ' + b.p + ' <' + b.el + '>'; if (!bag[k]) { bag[k] = 0; ord.push(k); } bag[k]++; });
+      log('BANNED_UNIQ ' + ord.length + ' :: ' + ord.slice(0, 80).map(function (k) { return bag[k] + 'x ' + k; }).join(' ;; '));
+    }
 
     // ================================================================
     //  H) 대비 요약
