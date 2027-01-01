@@ -51,7 +51,7 @@
     // OS 색 모드 시뮬레이션 — <style> 안의 prefers-color-scheme: dark 블록을 강제로 켜거나 끈다
     var si = t.indexOf('<style'), se = t.indexOf('</style>', si);
     var headPart = t.slice(0, si), cssPart = t.slice(si, se), rest = t.slice(se);
-    cssPart = cssPart.split('prefers-color-scheme: dark').join(os === 'dark' ? 'all' : 'not all');
+    cssPart = cssPart.split('@media (prefers-color-scheme: dark)').join(os === 'dark' ? '@media all' : '@media not all');
     t = headPart + cssPart + rest;
     var shim = '<scr' + 'ipt>(function(){var FAKE="' + os + '";var mm=window.matchMedia?window.matchMedia.bind(window):null;' +
       'function mk(q,m){return {matches:m,media:q,onchange:null,addEventListener:function(){},removeEventListener:function(){},addListener:function(){},removeListener:function(){},dispatchEvent:function(){return false;}};}' +
