@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pecan v201 shots (temporary)</title>
+<style>html,body{margin:0;padding:0;background:#888} iframe#f{border:0;display:block;width:390px;height:844px;background:#fff} body.clean #out{display:none} #out{font:11px monospace;white-space:pre-wrap;padding:4px;margin:0}</style>
+</head><body>
+<iframe id="f" title="shot frame" aria-hidden="true" tabindex="-1"></iframe>
+<pre id="out"></pre>
+<script>
+(function(){
+  var qs = new URLSearchParams(location.search);
+  var f = document.getElementById('f'), out = document.getElementById('out');
+  if (qs.get('clean') === '1') document.body.classList.add('clean');
+  window.QA = { ready: false, status: '', step: -1, total: 0, next: null };
+
+  function mk(id, go, extra) { var o = { id: id, go: go, theme: 'light', lang: 'ko', w: 390, h: 844, state: 'full' }; if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; }); return o; }
+
+  var BATCHES = {
+    docs: [
+      mk('about-light', 'doc', { doc: 'about', theme: 'light', w: 1280, h: 900 }),
+      mk('about-dark', 'doc', { doc: 'about', theme: 'dark', w: 1280, h: 900 }),
+      mk('about-dark-b', 'doc', { doc: 'about', theme: 'dark', w: 1280, h: 900, scroll: 780 }),
+      mk('about-m-light', 'doc', { doc: 'about', theme: 'light', w: 390, h: 844 }),
+      mk('about-m-dark', 'doc', { doc: 'about', theme: 'dark', w: 390, h: 844 }),
+      mk('about-m-en', 'doc', { doc: 'about', lang: 'en', theme: 'light', w: 390, h: 844 }),
+      mk('about-t-768', 'doc', { doc: 'about', theme: 'light', w: 768, h: 1024 }),
+      mk('privacy-light', 'doc', { doc: 'privacy', theme: 'light', w: 1280, h: 900 }),
+      mk('privacy-dark', 'doc', { doc: 'privacy', theme: 'dark', w: 1280, h: 900 }),
+      mk('privacy-m-light', 'doc', { doc: 'privacy', theme: 'light', w: 390, h: 844 })
+    ],
+    res: [
+      mk('t768-home', 'home', { w: 768, h: 1024 }),
+      mk('t768-diet', 'diet', { w: 768, h: 1024 }),
+      mk('t768-hub', 'hub', { w: 768, h: 1024 }),
+      mk('t768-exercise', 'exercise', { w: 768, h: 1024 }),
+      mk('t768-records', 'records', { w: 768, h: 1024 }),
+      mk('t768-week', 'records', { w: 768, h: 1024, open: "v191ScrollTo('weekCard')", wait: 1900 }),
+      mk('t768-settings', 'records', { w: 768, h: 1024, open: 'openSettings()' }),
+      mk('d1280-home', 'home', { w: 1280, h: 800 }),
+      mk('d1280-diet', 'diet', { w: 1280, h: 800 }),
+      mk('d1280-hub', 'hub', { w: 1280, h: 800 }),
+      mk('d1280-exercise', 'exercise', { w: 1280, h: 800 }),
+      mk('d1280-records', 'records', { w: 1280, h: 800 }),
+      mk('l667-home', 'home', { w: 667, h: 375 }),
+      mk('l667-exercise', 'exercise', { w: 667, h: 375 }),
+      mk('l667-hub', 'hub', { w: 667, h: 375 }),
+      mk('l667-records', 'records', { w: 667, h: 375 }),
+      mk('l667-diet', 'diet', { w: 667, h: 375 })
+    ],
+    dark: [
+      mk('t768-home-d', 'home', { w: 768, h: 1024, theme: 'dark' }),
+      mk('t768-diet-d', 'diet', { w: 768, h: 1024, theme: 'dark' }),
+      mk('t768-hub-d', 'hub', { w: 768, h: 1024, theme: 'dark' }),
+      mk('t768-exercise-d', 'exercise', { w: 768, h: 1024, theme: 'dark' }),
+      mk('t768-records-d', 'records', { w: 768, h: 1024, theme: 'dark' }),
+      mk('d1280-home-d', 'home', { w: 1280, h: 800, theme: 'dark' }),
+      mk('d1280-hub-d', 'hub', { w: 1280, h: 800, theme: 'dark' }),
+      mk('l667-home-d', 'home', { w: 667, h: 375, theme: 'dark' }),
+      mk('l667-exercise-d', 'exercise', { w: 667, h: 375, theme: 'dark' }),
+      mk('l667-hub-d', 'hub', { w: 667, h: 375, theme: 'dark' })
+    ],
+    games: [
+      mk('t768-digits', 'game', { game: 'digits', w: 768, h: 1024 }),
+      mk('t768-stroop', 'game', { game: 'stroop', w: 768, h: 1024 }),
+      mk('t768-trail', 'game', { game: 'trail', w: 768, h: 1024 }),
+      mk('d1280-digits', 'game', { game: 'digits', w: 1280, h: 800 }),
+      mk('d1280-stroop', 'game', { game: 'stroop', w: 1280, h: 800 }),
+      mk('l667-digits', 'game', { game: 'digits', w: 667, h: 375 }),
+      mk('l667-stroop', 'game', { game: 'stroop', w: 667, h: 375 }),
+      mk('l667-trail', 'game', { game: 'trail', w: 667, h: 375 })
+    ],
+    store: [
+      mk('store-mobile-games', 'hub', { w: 390, h: 844, theme: 'light' })
+    ],
+    mobile: [
+      mk('m390-home-d', 'home', { w: 390, h: 844, theme: 'dark' }),
+      mk('m390-exercise', 'exercise', { w: 390, h: 844 }),
+      mk('m390-records', 'records', { w: 390, h: 844 }),
+      mk('m390-diet', 'diet', { w: 390, h: 844 }),
+      mk('m390-hub', 'hub', { w: 390, h: 844 })
+    ]
+  };
+
+  var steps = BATCHES[qs.get('batch') || 'store'];
+  if (qs.get('only')) { var only = qs.get('only').split(','); steps = steps.filter(function (s) { return only.indexOf(s.id) >= 0; }); }
+  window.QA.total = steps.length;
+  var htmlCache = null, docCache = {};
+
+  function pad2(n){ return String(n).padStart(2,'0'); }
+  function keyFor(off){ var d=new Date(); d.setDate(d.getDate()-off); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+  function seedStore(mode){
+    var st={}; var SLEEP=[7.0,7.9,7.3,6.8,null,7.6,7.4,8.0,null,6.5,7.8,7.5]; var MOOD=[4,5,3,4,4,0,3,5,4,2,4,3];
+    var DIET=[['leafy','berries','tea','grains','fish'],['leafy','veg','grains','oil','fish'],['leafy','tea','grains'],['veg','berries','nuts','seafood'],['leafy','beans','poultry'],['grains','fish'],['berries','nuts','egg']];
+    var N = mode === 'empty' ? 0 : (mode === 'sparse' ? 3 : 12);
+    for (var off=N-1; off>=0; off--){ var k=keyFor(off); var e={ exercise:[20,15,0,25,10,0,0][off%7], exerciseTypes: off%2?['walk']:['strength'], diet: DIET[off%DIET.length], social: off%3===0, socialTypes: off%3===0?['family']:[], cognitive:['reading','puzzle'], health:['sleep','bp','mood','breath'], games: off%4===0?['memory']:[] };
+      if (SLEEP[off]!=null) e.sleepH=SLEEP[off]; if (MOOD[off]) e.mood=MOOD[off]; st[k]=e; }
+    if (mode !== 'empty'){ st._habits=[{id:'h1',t:'Habit A'},{id:'h2',t:'Habit B'}]; st._goals={aerobic:180,socialDays:4,diet:6,cognitive:3,health:5}; for (var o2=N-1;o2>=0;o2--) st[keyFor(o2)].custom=o2%4===0?['h1']:[]; }
+    return JSON.stringify(st);
+  }
+  function seedLS(st) {
+    var lang = st.lang || 'ko', theme = st.theme || 'light';
+    try { localStorage.clear(); } catch(e){}
+    var ls = { brainfit_lang: lang, ttoryeot_lang: lang, mindgarden_stats_optout: '1', mindgarden_theme: theme };
+    if (st.intro !== '0') ls.mindgarden_intro = '1';
+    if (st.fs) ls.mindgarden_prefs = JSON.stringify({ fs: 1, hc: false });
+    if (st.easy) ls.mindgarden_easy_mode = '1';
+    var data = JSON.parse(seedStore(st.state || 'full'));
+    if (st.state !== 'empty') {
+      data._brain = { date: keyFor(0), a: { bp: 1, smoke: 1, sleep: 1 } };
+      data._brainHist = [{ d: keyFor(2), s: 82 }, { d: keyFor(1), s: 86 }, { d: keyFor(0), s: 79 }];
+      data._body = [{ d: keyFor(3), h: 170, w: 76.2, bmi: 26.4, std: 'kr' }, { d: keyFor(0), h: 170, w: 71.6, bmi: 24.8, sbp: 128, dbp: 82, std: 'kr' }];
+      data._checkups = { checkup: keyFor(40), eye: keyFor(18) };
+      ls.mindgarden_gb_stroop = JSON.stringify({ stage: 12, score: 36, sec: 48.5 });
+      ls.mindgarden_bench = JSON.stringify({ stroop: 1 });
+      ls.mindgarden_plays = JSON.stringify({ stroop: 3 });
+      ls.mindgarden_gb_memory = JSON.stringify({ stage: 2, moves: 14, sec: 31.2 });
+      ls.mindgarden_gb_touch = JSON.stringify({ stage: 3, score: 21, sec: 22.4 });
+    }
+    ls.mindgarden_v1 = JSON.stringify(data);
+    Object.keys(ls).forEach(function(k){ try { localStorage.setItem(k, ls[k]); } catch(e){} });
+  }
+
+  var SHIM_HEAD = '<scr' + 'ipt>(function(){var mm=window.matchMedia?window.matchMedia.bind(window):null;' +
+    'function mk(q,m){return {matches:m,media:q,onchange:null,addEventListener:function(){},removeEventListener:function(){},addListener:function(){},removeListener:function(){},dispatchEvent:function(){return false;}};}' +
+    'window.matchMedia=function(q){try{var s=String(q);if(/prefers-color-scheme\\s*:\\s*dark/i.test(s))return mk(s,FAKE_OS==="dark");if(/prefers-color-scheme\\s*:\\s*light/i.test(s))return mk(s,FAKE_OS!=="dark");}catch(e){}return mm?mm(q):mk(q,false);};' +
+    'try{if(navigator.serviceWorker){navigator.serviceWorker.register=function(){return Promise.reject(new Error("sw off"));};}}catch(e){}' +
+    '})();</scr' + 'ipt>';
+
+  function transform(t, os) {
+    var si = t.indexOf('<style'), se = t.indexOf('</style>', si);
+    var headPart = t.slice(0, si), cssPart = t.slice(si, se), rest = t.slice(se);
+    cssPart = cssPart.split('@media (prefers-color-scheme: dark)').join(os === 'dark' ? '@media all' : '@media not all');
+    t = headPart + cssPart + rest;
+    var shim = SHIM_HEAD.replace('FAKE_OS', '"' + os + '"');
+    t = t.replace('<head>', '<head><style>html{scrollbar-width:none}html::-webkit-scrollbar{display:none}</style>');
+    t = t.replace('<head>', '<head>' + shim);
+    t = t.replace("window.__i18nV=function(x){return '173';};", "window.__i18nV=function(x){return '173q'+Date.now();};");
+    return t;
+  }
+
+  function log(s){ out.textContent = s + '\n'; }
+  var busy = false;
+  function runStep(i) {
+    if (i >= steps.length) { window.QA.step = i; window.QA.ready = true; window.QA.status = 'END'; log('END'); return; }
+    if (busy) return; busy = true;
+    var st = steps[i];
+    window.QA.step = i; window.QA.ready = false; window.QA.status = 'loading ' + st.id;
+    seedLS(st);
+    var os = st.theme === 'dark' ? 'dark' : 'light';
+    var w = st.w || 390, h = st.h || 844;
+    f.style.width = w + 'px'; f.style.height = h + 'px';
+    var done = false;
+    f.onload = function () {
+      if (done) return; done = true;
+      setTimeout(function () {
+        var w2 = f.contentWindow, d = f.contentDocument;
+        if (st.go === 'doc') {
+          try { if (st.scroll) w2.scrollTo(0, +st.scroll); } catch (e) {}
+          var ov = 0; try { ov = Math.max(0, d.documentElement.scrollWidth - d.documentElement.clientWidth); } catch (e) {}
+          var sh = 0; try { sh = d.documentElement.scrollHeight; } catch (e) {}
+          window.QA.ready = true; busy = false;
+          window.QA.status = 'SHOT ' + i + ' ' + st.id + ' ' + w + 'x' + h + ' ov=' + ov + ' sh=' + sh;
+          log(window.QA.status);
+          return;
+        }
+        try { w2.showSwUpdate = function(){}; var _su = d.getElementById('swUpdate'); if (_su) _su.remove(); } catch(e){}
+        try { w2.lbIsConfigured = function(){ return false; }; } catch(e){}
+        try {
+          var go = st.go;
+          if (go === 'home') w2.showCat('home');
+          else if (go === 'records') w2.showCat('records');
+          else if (go === 'health') w2.v191Open('health', 'records');
+          else if (go === 'diet') w2.v191Open('diet', 'records');
+          else if (go === 'social') w2.v191Open('social', 'records');
+          else if (go === 'cognitive') w2.v191Open('cognitive', 'records');
+          else if (go === 'exercise') w2.v191GoTab('exercise');
+          else if (go === 'hub') w2.openGames();
+          else if (go === 'game') { w2.openGames(); }
+          else w2.showCat(go);
+        } catch (e) { log('ERR nav ' + e); }
+        setTimeout(function () {
+          if (st.go === 'game') { try { w2.eval('openGame("' + st.game + '")'); } catch (e) { log('ERR game ' + e); } }
+          if (st.open) { try { w2.eval(st.open); } catch (e) { log('ERR open ' + e); } }
+          if (st.expand) { try { Array.prototype.forEach.call(d.querySelectorAll(st.expand), function (el) { if (el.tagName === 'DETAILS') el.open = true; else { var dt = el.closest ? el.closest('details') : null; if (dt) dt.open = true; } }); } catch (e) { log('ERR expand ' + e); } }
+          setTimeout(function () {
+            try { if (st.scroll) w2.scrollTo(0, +st.scroll); } catch (e) {}
+            try { if (st.sel) { var el = d.querySelector(st.sel); if (el) w2.scrollTo(0, Math.max(0, Math.round(el.getBoundingClientRect().top + w2.scrollY - (+st.off || 8)))); } } catch (e) { log('ERR sel ' + e); }
+            try { var _su2 = d.getElementById('swUpdate'); if (_su2) _su2.remove(); } catch (e) {}
+            var ov = 0; try { ov = Math.max(0, d.documentElement.scrollWidth - d.documentElement.clientWidth); } catch (e) {}
+            var sy = 0; try { sy = Math.round(w2.scrollY); } catch (e) {}
+            var dh = 0; try { dh = d.documentElement.scrollHeight; } catch (e) {}
+            window.QA.ready = true; busy = false;
+            window.QA.status = 'SHOT ' + i + ' ' + st.id + ' ' + w + 'x' + h + ' ov=' + ov + ' sy=' + sy + ' dh=' + dh;
+            log(window.QA.status);
+          }, +(st.wait || 900));
+        }, 340);
+      }, 560);
+    };
+    try {
+      if (st.go === 'doc') {
+        var file = st.doc + '.html';
+        (docCache[file] ? Promise.resolve(docCache[file]) : fetch('./' + file + '?raw=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.text(); }).then(function (t) { docCache[file] = t; return t; }))
+          .then(function (t) { f.srcdoc = transform(t, os); })
+          .catch(function (e) { log('ERR doc fetch ' + e); busy = false; });
+        return;
+      }
+      (htmlCache ? Promise.resolve(htmlCache) : fetch('./index.html?raw=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.text(); }).then(function (t) { if (t.length < 100000) throw new Error('short'); htmlCache = t; return t; }))
+        .then(function (t) { f.srcdoc = transform(t, os); })
+        .catch(function (e) { log('ERR fetch ' + e); busy = false; });
+    } catch (e) { log('ERR ' + e); busy = false; }
+  }
+  window.QA.next = function () { runStep(window.QA.step + 1); return 'next:' + (window.QA.step + 1); };
+  window.QA.go = function (i) { runStep(i); return 'go:' + i; };
+  runStep(0);
+})();
+</script>
+</body></html>
