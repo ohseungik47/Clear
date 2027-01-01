@@ -383,7 +383,7 @@
       ck(HP + 'streak pill Butter: ' + (hr && hr.streakBg) + ' / ' + (hr && hr.streakFg) + ' = ' + HZ.butterBg + ' / ' + HZ.butterInk + ' · flame icon ' + (hr && hr.flame),
         hr && hr.streakBg === HZ.butterBg && hr.streakFg === HZ.butterInk && hr.flame, hr && JSON.stringify([hr.streakBg, hr.streakFg, hr.flame]));
       // 기대 7일 값: 씨앗 데이터에서 독립 계산 (오늘=off0 … 6일 전)
-      var expVals = W.eval("(function(){ var out=[]; for(var off=6; off>=0; off--){ var d=new Date(todayD.getFullYear(),todayD.getMonth(),todayD.getDate()-off); var k=dateKey(d); var e=store[k]||null; if(!e){ out.push(0); continue; } var g=(e.games||[]).length>0||(e.cognitive||[]).indexOf('puzzle')>=0; var ex=(e.exercise||0)>0; var dL=Math.max(0,goals.diet-(e.diet||[]).length)+Math.max(0,goals.health-(e.health||[]).length); var sL=(e.social?0:1)+Math.max(0,goals.cognitive-(e.cognitive||[]).length); out.push([g,ex,dL===0,sL===0].filter(Boolean).length); } return out.join(','); })()"));
+      var expVals = W.eval("(function(){ var out=[]; for(var off=6; off>=0; off--){ var d=new Date(todayD.getFullYear(),todayD.getMonth(),todayD.getDate()-off); var k=dateKey(d); var e=store[k]||null; if(!e){ out.push(0); continue; } var g=(e.games||[]).length>0||(e.cognitive||[]).indexOf('puzzle')>=0; var ex=(e.exercise||0)>0; var dL=Math.max(0,goals.diet-(e.diet||[]).length)+Math.max(0,goals.health-(e.health||[]).length); var sL=(e.social?0:1)+Math.max(0,goals.cognitive-(e.cognitive||[]).length); out.push([g,ex,dL===0,sL===0].filter(Boolean).length); } return out.join(','); })()");
       ck(HP + 'sparkline data = real last-7-days habit completion [' + expVals + '] (shown "' + (hr && hr.vals) + '")',
         hr && hr.vals === expVals && hr.sparkEmpty === '0', hr && hr.vals);
       var expPeak = 0, exArr = (expVals || '').split(',').map(Number), mx = Math.max.apply(null, exArr);
@@ -391,7 +391,7 @@
       var expZeros = exArr.filter(function (v) { return v === 0; }).length;
       ck(HP + 'sparkline SVG: ' + (hr && hr.dots) + ' dots · peak ' + (hr && hr.peaks) + ' (expected 1) · zero dots ' + (hr && hr.zeros) + ' (expected ' + expZeros + ') · today dot ' + (hr && hr.todayDot) + ' · area+line paths ' + (hr && hr.paths),
         hr && hr.dots === 7 && hr.peaks === (mx > 0 ? 1 : 0) && hr.zeros === expZeros && hr.todayDot === 1 && hr.paths === 2, hr && JSON.stringify([hr.dots, hr.peaks, hr.zeros, hr.todayDot, hr.paths]));
-      var expDays = W.eval("(function(){ var f=new Intl.DateTimeFormat('ko-KR',{weekday:'narrow'}); var a=[]; for(var off=6; off>=0; off--){ a.push(f.format(new Date(todayD.getFullYear(),todayD.getMonth(),todayD.getDate()-off))); } return a.join(','); })()"));
+      var expDays = W.eval("(function(){ var f=new Intl.DateTimeFormat('ko-KR',{weekday:'narrow'}); var a=[]; for(var off=6; off>=0; off--){ a.push(f.format(new Date(todayD.getFullYear(),todayD.getMonth(),todayD.getDate()-off))); } return a.join(','); })()");
       ck(HP + 'sparkline day labels [' + (hr && hr.labels.join(' ')) + '] = last 7 weekdays [' + expDays.split(',').join(' ') + '] · today highlighted (' + (hr && hr.todayColor) + ')',
         hr && hr.labels.join(',') === expDays && hr.todayCls === 'today' && hr.todayColor === HZ.accentText, hr && JSON.stringify([hr.labels, hr.todayCls, hr.todayColor]));
       ck(HP + 'CTA Royal Blue pill: ' + (hr && hr.ctaBg) + ' / ' + (hr && hr.ctaFg) + ' = ' + HZ.accent + ' / ' + HZ.ctaFg + ' · radius ' + (hr && hr.ctaRadius) + ' · ' + (hr && hr.ctaH) + 'px · label "' + (hr && hr.ctaTxt) + '" + chevron "' + (hr && hr.chev) + '"',
