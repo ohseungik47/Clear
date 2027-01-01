@@ -9230,6 +9230,26 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .gscreen .res-bench .rb-chip.rb-pct b { color: var(--g-acc-text) !important; }
   .gscreen .res-bench .rb-div { background: var(--ink-muted) !important; opacity: .5 !important; }
   @media (min-width: 760px) { .gscreen .hub-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } }
+
+  /* ==========================================================================
+     v200 · 마일스톤 전 화면 폴리시 — 라이트 대비 복구 · 터치 타깃 44px · 게임 디테일
+     · 라이트 BMI 분류 칩 대비: v195 팔레트가 v198 대비 보정 토큰(--bmi-*)을 덮어써
+       과체중 3.66 · 정상 3.95:1 이던 것을 v198 값(#1D4ED8/#116A33/#92400E/#A8123A)으로 되돌림 (4.78:1 이상 · 다크는 기존 규칙 유지)
+     · 라이트 뇌 건강 점수 '주의' 등급(.rx-grade.g-caution) #854D0E 4.07:1 → #6B3D0A 5.44:1
+     · BMI 기준 선택 버튼 161×32 → 최소 44px · 도전장 '나중에 할게요' 42 → 44px
+     · 가이드 출처 링크 17px → 44px 터치 행 · 게임 '왜 이 게임이 도움이 되나요?' summary 24 → 44px(상자 높이 유지)
+     · 숫자 기억 3~4자리 clamp(30px,10vw,50px) · 5~6자리 clamp(28px,9vw,44px) — 링 안 여백 활용해 숫자를 더 크게
+     · 달력 '최근 4주 달성도' 0% 막대 스텁 제거(JS) · sw 캐시 mindgarden-v200 · 설정 푸터 '피칸 v200' / 'Pecan v200'
+     ========================================================================== */
+  :root { --bmi-under: #1D4ED8; --bmi-normal: #116A33; --bmi-over: #92400E; --bmi-obese: #A8123A; }
+  .rx-grade.g-caution { color: #6B3D0A !important; }
+  #bmiCard .bmi-std button { min-height: 44px; display: flex; align-items: center; justify-content: center; }
+  .ch-skip { min-height: 44px; }
+  .gd-src a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; }
+  .gscreen details.g-note { padding-top: 0; padding-bottom: 0; }
+  .gscreen details.g-note > summary { min-height: 44px; }
+  .gscreen details.g-note[open] { padding-bottom: 10px; }
+  .gscreen .digit-stage .digits.big { font-size: clamp(30px, 10vw, 50px); }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -13865,7 +13885,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const touchUi = digitsTouchUi(); // v113: 터치 기기는 OS 키보드 없이 인앱 키패드만
     const prevBest = recPos0((getBestRec('digits') || {}).span);
     const CIRC = 339.3;
-    const fs = len > 14 ? 'clamp(14px, 4.4vw, 22px)' : len > 9 ? 'clamp(17px, 5.4vw, 28px)' : len > 6 ? 'clamp(20px, 6.2vw, 34px)' : '';
+    const fs = len > 14 ? 'clamp(14px, 4.4vw, 22px)' : len > 9 ? 'clamp(17px, 5.4vw, 28px)' : len > 6 ? 'clamp(20px, 6.2vw, 34px)' : len > 4 ? 'clamp(28px, 9vw, 44px)' : '';
     box.innerHTML =
       '<div class="g-hud">' +
         '<span class="g-chip g-stage">' + ciIcon('flag') + '' + L('스테이지', 'Stage', '关卡') + ' <b>' + stage + '</b></span>' +
@@ -16229,7 +16249,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v199', 'Pecan v199', 'Pecan v199') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v200', 'Pecan v200', 'Pecan v200') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
@@ -17064,7 +17084,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       }
       rows.push(Math.round(s / 7 * 100));
     }
-    return '<p class="sheet-p"><b>' + L('최근 4주 달성도', 'Last 4 weeks') + '</b></p>' + rows.map((v, i) => '<div class="tr"><span>' + (i === 3 ? L('이번 주', 'This week') : L((3 - i) + '주 전', (3 - i) + ' wk ago', (3 - i) + ' 周前')) + '</span><i style="width:' + Math.max(v, 3) + '%"></i><em>' + v + '%</em></div>').join('');
+    return '<p class="sheet-p"><b>' + L('최근 4주 달성도', 'Last 4 weeks') + '</b></p>' + rows.map((v, i) => '<div class="tr"><span>' + (i === 3 ? L('이번 주', 'This week') : L((3 - i) + '주 전', (3 - i) + ' wk ago', (3 - i) + ' 周前')) + '</span><i style="width:' + (v > 0 ? Math.max(v, 4) : 0) + '%"></i><em>' + v + '%</em></div>').join('');
   }
   function effectiveTheme() {
     const t = document.documentElement.getAttribute('data-theme');

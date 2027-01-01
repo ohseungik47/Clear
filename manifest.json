@@ -6,13 +6,17 @@
   "scope": "/Pecan/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FBF7F2",
-  "theme_color": "#3B2314",
-  "description": "하루 5분, 운동·식단(MIND)·사회활동·인지활동·건강 다섯 가지 뇌 건강 습관을 기록하는 트래커",
+  "background_color": "#EDF1F7",
+  "theme_color": "#EDF1F7",
+  "description": "하루 5분, 운동·식단(MIND)·사회활동·인지활동·건강 다섯 가지 뇌 건강 습관을 기록하고 10가지 두뇌 게임으로 기억력을 즐기는 트래커",
   "lang": "ko",
   "dir": "ltr",
   "prefer_related_applications": false,
-  "categories": ["health", "lifestyle", "medical"],
+  "categories": [
+    "health",
+    "lifestyle",
+    "medical"
+  ],
   "icons": [
     {
       "src": "./icon-180.png",

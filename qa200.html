@@ -1163,6 +1163,50 @@
       ck('F JS errors 0', window.__qerr.length === 0, qe());
     }
 
+
+    // =========================== H) 보조 시트·가이드 (건강·식단·사회·인지 가이드 · 위험요인 · 뇌 점검) ===========================
+    if (has('sheets')) {
+      for (var si2 = 0; si2 < 2; si2++) {
+        var th5 = si2 === 0 ? 'light' : 'dark';
+        var Ws2 = await load(390, 844, 'ko', th5);
+        var dsh = Ws2.document;
+        try {
+          var seqSheets = [
+            ['hlGuideSheet', "v191Open('health','records')", 'openHealthGuide()'],
+            ['dtGuideSheet', "v191Open('diet','records')", 'openDietGuide()'],
+            ['soGuideSheet', "v191Open('social','records')", 'openSocialGuide()'],
+            ['cgGuideSheet', "v191Open('cognitive','records')", 'openCognitiveGuide()']
+          ];
+          for (var q1 = 0; q1 < seqSheets.length; q1++) {
+            var sn = seqSheets[q1];
+            Ws2.eval(sn[1]); await sleep(700);
+            try { Ws2.eval(sn[2]); } catch (e) { ck('S[' + th5 + '] ' + sn[0] + ' open threw', false, String(e).slice(0, 100)); }
+            await sleep(450);
+            var shEl = dsh.getElementById(sn[0]);
+            var imgs = Array.prototype.slice.call(shEl.querySelectorAll('img'));
+            imgs.forEach(function (im) { im.loading = 'eager'; });
+            await sleep(600);
+            rep(Ws2, shEl, sn[0] + '-' + th5);
+            ck('S[' + th5 + '] ' + sn[0] + ' x button present (44px)', (function () { var x = shEl.querySelector('.x-btn, .sheet-x, button[aria-label]'); var r = x ? x.getBoundingClientRect() : null; return !!x && r && r.width >= 44 && r.height >= 44; })(), '');
+            Ws2.eval("closeSheet('" + sn[0] + "')"); await sleep(350);
+          }
+          // 위험요인 시트
+          Ws2.eval("v191Open('health','records')"); await sleep(650);
+          var ar = dsh.getElementById('accHealthRisk'); if (ar && ar.tagName === 'DETAILS') ar.open = true; await sleep(350);
+          Ws2.eval('openRisk()'); await sleep(500);
+          rep(Ws2, dsh.getElementById('riskSheet'), 'riskSheet-' + th5);
+          Ws2.eval('closeRisk()'); await sleep(300);
+          // 1분 뇌 건강 점검 시트
+          Ws2.eval('openBrainCheck()'); await sleep(500);
+          rep(Ws2, dsh.getElementById('brainSheet'), 'brainSheet-' + th5);
+          Ws2.eval('closeBrainCheck()'); await sleep(300);
+        } catch (e) {
+          ck('S[' + th5 + '] exception: ' + String(e && e.message || e).slice(0, 120), false, String(e && e.stack || e).slice(0, 260));
+        }
+        ck('S[' + th5 + '] JS errors 0', window.__qerr.length === 0, qe());
+      }
+    }
+
     V200.summary = { pass: passes, fail: fails, qerr: window.__qerr.length, contrastMin: Math.min.apply(null, V200.contrast.map(function (c) { return c.min; }).concat([99])), contrasts: V200.contrast };
   }
 
