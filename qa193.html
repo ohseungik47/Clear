@@ -131,7 +131,7 @@
     return loadSrcdoc(w, h, lang, extra, keep);
   }
   var __HTML = null;
-  var __JSD = 'https://cdn.jsdelivr.net/gh/ohseungik47/Pecan@6a78b166c6715ba54decaeb807f7d2d3a5fb7f40/';
+  var __JSD = 'https://cdn.jsdelivr.net/gh/ohseungik47/Pecan@f863ab6b7e8a5ffef11d7704d4185cbcdb44c538/';
   async function ensureHtml() {
     if (__HTML) return __HTML;
     var t = null, src = '';
@@ -283,7 +283,7 @@
     function J(x) { try { return JSON.parse(x); } catch (e) { return null; } }
     function rgb(hex) { var n = parseInt(hex.slice(1), 16); return 'rgb(' + ((n >> 16) & 255) + ', ' + ((n >> 8) & 255) + ', ' + (n & 255) + ')'; }
     function prep(W) {
-      W.eval('(' + v193HelperFactory.toString() + ')(window)');
+      W.eval('window.__v193 = (' + v193HelperFactory.toString() + ')(window)');
       try { W.eval("(function(){ if(window.__qw193) return; window.__qw193=[]; var o=console.warn; console.warn=function(){ window.__qw193.push(Array.prototype.map.call(arguments,String).join(' ').slice(0,200)); o.apply(console, arguments); }; })()"); } catch (e) {}
       try { W.eval("lbIsConfigured = function(){ return false; }; readyCountdown = function (box, hint, done) { if (typeof done === 'function') done(); }; wordsStudyMs = function () { return 40; }; digitsStudyMs = function () { return 40; };"); } catch (e) {}
       try { W.eval("showSwUpdate = function(){}; var su=document.getElementById('swUpdate'); if(su) su.remove();"); } catch (e) {}
