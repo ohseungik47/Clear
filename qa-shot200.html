@@ -72,6 +72,12 @@
       mk('settings', 'records', { w: 320, h: 568, fs: '1', open: 'openSettings()' }),
       mk('intro', 'intro', { w: 320, h: 568, fs: '1', intro: '0' })
     ],
+    st: [
+      mk('m-home', 'home', { w: 390, h: 844, theme: 'light' }),
+      mk('d-home', 'home', { w: 1280, h: 900, theme: 'light' }),
+      mk('m-trends', 'health', { w: 390, h: 844, theme: 'light', expand: '#trendCard', sel: '#trendCard', off: 10, wait: 1700 }),
+      mk('m-trends-b', 'health', { w: 390, h: 844, theme: 'light', expand: '#trendCard', sel: '#trendCard', off: 150, wait: 1700 })
+    ],
     e: [
       mk('records-empty', 'records', { state: 'empty' }),
       mk('week-empty', 'records', { state: 'empty', open: "v191ScrollTo('weekCard')", wait: 1700 }),
