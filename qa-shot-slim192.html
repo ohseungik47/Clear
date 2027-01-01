@@ -38,7 +38,7 @@
   }
   Object.keys(ls).forEach(function(k){ try { localStorage.setItem(k, ls[k]); } catch(e){} });
 
-  var SRC = 'https://cdn.jsdelivr.net/gh/ohseungik47/Pecan@787ccc9cf27bf2e257219ce7a99b754662ebda56/';
+  var SRC = 'https://cdn.jsdelivr.net/gh/ohseungik47/Pecan@61cb4b3ad5bb286afb7630c4bdddc08e61b3ae78/';
   fetch(SRC + 'index.html', { cache: 'no-store' }).then(function(r){ return r.text(); }).then(function(t){
     if (t.length < 100000) throw new Error('short');
     var shim = '<base href="' + SRC + '"><scr' + 'ipt>try{if(navigator.serviceWorker){var __reg=navigator.serviceWorker.register.bind(navigator.serviceWorker);navigator.serviceWorker.register=function(){try{return __reg.apply(null,arguments);}catch(e){return Promise.reject(e);}};}}catch(e){}<' + '/scr' + 'ipt>';
@@ -53,7 +53,7 @@
           else if (go === 'settings') { w.openSettings(); }
           else if (go === 'guide') { w.showCat('exercise'); setTimeout(function(){ try { w.openGuide(); } catch(e){} }, 200); }
           else if (go === 'trend') {
-            w.showCat('records');
+            w.showCat('health');
             setTimeout(function(){
               try {
                 var hm = d.getElementById('homeMore'); if (hm) hm.open = true;
