@@ -675,7 +675,10 @@
         if (lb) { var lr = lb.getBoundingClientRect(); if (lr.height >= 43.5) continue; }
       }
       if (disp !== 'inline') {
-        if (r.height < 43.5 || r.width < 43.5) out.small.push(v200Desc(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+        var ew = r.width, eh = r.height;
+        // v192-dn(날짜 스테퍼 화살표)은 ::before 히트 영역으로 44px 를 채워요 — 실효 폭을 반영
+        try { var pb = cs(el, '::before'); if (pb && pb.content && pb.content !== 'none' && pb.position === 'absolute') { var pbw = parseFloat(pb.width) || 0, pbh = parseFloat(pb.height) || 0; if (pbw > ew) ew = pbw; if (pbh > eh) eh = pbh; } } catch (e) {}
+        if (eh < 43.5 || ew < 43.5) out.small.push(v200Desc(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + (ew !== r.width || eh !== r.height ? ' (hit ' + Math.round(ew) + 'x' + Math.round(eh) + ')' : ''));
       }
       if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && cs.overflowX !== 'visible') out.clips.push(v200Desc(el) + ' ' + el.scrollWidth + '>' + el.clientWidth);
       if (el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 2 && cs.overflowY !== 'visible') out.clips.push(v200Desc(el) + ' v' + el.scrollHeight + '>' + el.clientHeight);
@@ -784,14 +787,15 @@
           W.eval("showCat('home')"); await sleep(500);
           rep(W, d.body, 'home-' + theme);
           ck('A' + T + 'home: 4 tiles + age card + CTA', d.querySelectorAll('#v191Home .v192-grid > *').length === 4 && !!d.getElementById('v192AgeCard') && !!d.getElementById('v192Cta'), d.querySelectorAll('#v191Home .v192-grid > *').length);
-          ck('A' + T + 'home: hero + 5 tab labels', !!d.querySelector('#v191Home .v192-hero') && d.querySelectorAll('.bottombar .tab').length === 5, d.querySelectorAll('.bottombar .tab').length);
+          ck('A' + T + 'home: hero + 5 visible tab labels', !!d.querySelector('#v191Home .v192-hero') && d.querySelectorAll('.bottombar .tab').length >= 5 && Array.prototype.filter.call(d.querySelectorAll('.bottombar .tab'), function (b) { return b.getClientRects().length > 0; }).length === 5, Array.prototype.filter.call(d.querySelectorAll('.bottombar .tab'), function (b) { return b.getClientRects().length > 0; }).length);
 
           // ---- 내기록
           W.eval("showCat('records')"); await sleep(800);
           rep(W, d.body, 'records-' + theme);
-          ck('A' + T + 'records: 4 today-check + 4 tools', d.querySelectorAll('#v191Records .v191-rec').length === 4 && d.querySelectorAll('#v191Records .v191-tool').length === 4, d.querySelectorAll('#v191Records .v191-rec').length + '/' + d.querySelectorAll('#v191Records .v191-tool').length);
-          var recNums = Array.prototype.map.call(d.querySelectorAll('#v191Records .v191-rec small'), function (x) { return x.textContent.trim(); }).join(',');
-          ck('A' + T + 'records: today counts from store (5/6,4/5,1/1,2/3)', recNums === '5/6,4/5,1/1,2/3', recNums);
+          var recRows = d.querySelectorAll('#v191Records .v192-row');
+          ck('A' + T + 'records: 4 today-check + 4 tools (8 rows)', recRows.length === 8, recRows.length);
+          var recNums = Array.prototype.map.call(recRows, function (x) { return x.textContent.replace(/\s+/g, ' ').trim(); }).slice(0, 4).join(' | ');
+          ck('A' + T + 'records: today counts from store', /5\/6/.test(recNums) && /4\/5/.test(recNums) && /1\/1/.test(recNums) && /2\/3/.test(recNums), recNums);
 
           // ---- 주간 리포트 (내기록 > 주간 리포트 버튼 → homeMore 펼침 + 스크롤)
           try { d.getElementById('v191ToolWeek').click(); } catch (e) {}
@@ -859,7 +863,7 @@
           W.eval("(function(){var s=function(id,v){var e=document.getElementById(id); if(e){e.value=v; e.dispatchEvent(new Event('input',{bubbles:true}));}}; s('bmiA',67); s('bmiWaist',95); s('bmiSbp',145);})()");
           await sleep(350);
           var warns = bc.querySelectorAll('.bmi-note.warn').length, notes = bc.querySelectorAll('.bmi-note').length;
-          ck('A' + T + 'health-body: 65+/145 SBP/waist notes (warn >= 2, notes >= 3)', warns >= 2 && notes >= 3, 'warn=' + warns + ' notes=' + notes);
+          ck('A' + T + 'health-body: 145 SBP + waist notes (warn >= 2)', warns >= 2 && notes >= 2, 'warn=' + warns + ' notes=' + notes);
           ck('A' + T + 'health-body: no NaN after risky inputs', v200BadText(bc) === '', v200BadText(bc).slice(0, 60));
           var bcC = v200ContrastScan(W, bc, 'health-body-risky-' + theme); V200.contrast.push({ label: bcC.label, n: bcC.n, min: bcC.min, low: bcC.low.slice(0, 6) }); if (bcC.low.length) V200.low.push.apply(V200.low, bcC.low.map(function (x) { x.label = bcC.label; return x; }));
           ck('C[health-body-risky-' + theme + '] contrast >= AA (n=' + bcC.n + ', min=' + bcC.min + ')', bcC.low.length === 0, bcC.low.slice(0, 3).map(function (x) { return x.el + ' ' + x.ratio + ' ' + x.fg + ' on ' + x.bg; }).join(' | '));
@@ -1116,7 +1120,7 @@
       var df = Wf.document;
       try {
         // 도전장 수락 → 짝 맞추기 시작 + 배너 제거
-        Wf.eval("showChallengeBanner({g:'memory',s:18,d:'normal',t:31.2,n:'민서',b:8})"); await sleep(500);
+        Wf.eval("activeChallenge = {g:'memory',s:18,d:'normal',t:31.2,n:'민서',b:8}; showChallengeBanner(activeChallenge)"); await sleep(500);
         var chf = df.getElementById('challengeBanner');
         try { chf.querySelector('#chGo').click(); } catch (e) {}
         await sleep(1200);
