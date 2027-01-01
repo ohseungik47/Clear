@@ -68,7 +68,7 @@
     var shim = SHIM.replace('FAKE_OS', '"' + os + '"');
     t = t.replace('<head>', '<head>' + shim);
     t = t.replace('<head>', '<head><style>html,body,.gscreen,.sheet-card,.sheet-card *,.lb-sheet,.lb-sheet *{scrollbar-width:none!important}html::-webkit-scrollbar,body::-webkit-scrollbar,.gscreen::-webkit-scrollbar,.sheet-card::-webkit-scrollbar,.sheet-card *::-webkit-scrollbar,.lb-sheet::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}</style>');
-    t = t.replace("window.__i18nV=function(x){return '173';};", "window.__i18nV=function(x){return '173q'+Date.now();};");
+    t = t.replace("window.__i18nV=function(x){return '174';};", "window.__i18nV=function(x){return '174q'+Date.now();};");
     return t;
   }
 
@@ -296,6 +296,9 @@
     'home-dark': { w:390, h:844, state:'full', theme:'dark', go:"showCat('home')", wait:1200 },
     'empty-home-dark': { w:390, h:844, state:'empty', theme:'dark', go:"showCat('home')", wait:1200 },
     'empty-records-dark': { w:390, h:844, state:'empty', theme:'dark', go:"showCat('records')", wait:1200 },
+    'settings-msg': { w:390, h:844, state:'full', go:"showCat('home'); openSettings(); setTimeout(function(){ setSheetMsg('피칸 백업 파일이 아니에요. 피칸에서 내려받은 .json 파일을 골라 주세요.'); }, 400)", wait:1400 },
+    'settings-msg-320': { w:320, h:568, state:'full', fs:'1', go:"showCat('home'); openSettings(); setTimeout(function(){ setSheetMsg('백업 파일에 읽을 수 있는 날짜가 없어요. 다른 백업 파일을 골라 주세요.'); }, 400)", wait:1400 },
+    'settings-armed': { w:390, h:844, state:'full', go:"showCat('home'); openSettings(); setTimeout(function(){ try { restoreBackup('{\"2026-12-31\":{\"exercise\":20}}'); } catch(e){} }, 400)", wait:1400 },
     'onboarding-320': { w:320, h:568, state:'empty', intro:'0', fs:'1', wait:1100 },
     'empty-home-320': { w:320, h:568, state:'empty', fs:'1', go:"showCat('home')", wait:1000 }
   };

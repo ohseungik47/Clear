@@ -68,7 +68,7 @@
     var shim = SHIM.replace('FAKE_OS', '"' + os + '"');
     t = t.replace('<head>', '<head>' + shim);
     t = t.replace('<head>', '<head><style>html,body,.gscreen,.sheet-card,.sheet-card *,.lb-sheet,.lb-sheet *{scrollbar-width:none!important}html::-webkit-scrollbar,body::-webkit-scrollbar,.gscreen::-webkit-scrollbar,.sheet-card::-webkit-scrollbar,.sheet-card *::-webkit-scrollbar,.lb-sheet::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}</style>');
-    t = t.replace("window.__i18nV=function(x){return '173';};", "window.__i18nV=function(x){return '173q'+Date.now();};");
+    t = t.replace("window.__i18nV=function(x){return '174';};", "window.__i18nV=function(x){return '174q'+Date.now();};");
     return t;
   }
 
@@ -315,8 +315,9 @@
     'empty-lb-mine': { state:'empty', eval:"lbIsConfigured=function(){return true;}; openLeaderboard('memory'); LB_STATE.loading=false; LB_STATE.rows=[]; LB_STATE.error=''; lbSwitchTab('mine');", wait: 700 },
     'onboarding': { state:'empty', intro:'0' },
     'lang-gate': { state:'empty', lang:'' },
-    'settings': { state:'full', eval:"showCat('home'); var _sb=document.getElementById('v192SetBtn'); if(_sb) _sb.focus(); openSettings()", wait: 900 },
-    'settings-empty': { state:'empty', eval:"showCat('home'); var _sb=document.getElementById('v192SetBtn'); if(_sb) _sb.focus(); openSettings()", wait: 900 },
+    'settings': { state:'full', eval:"showCat('home'); var _sb=document.getElementById('v191SetBtn'); if(_sb) _sb.focus(); openSettings()", wait: 900 },
+    'settings-dark': { state:'full', theme:'dark', eval:"showCat('home'); var _sb=document.getElementById('v191SetBtn'); if(_sb) _sb.focus(); openSettings()", wait: 900 },
+    'settings-empty': { state:'empty', eval:"showCat('home'); var _sb=document.getElementById('v191SetBtn'); if(_sb) _sb.focus(); openSettings()", wait: 900 },
     'guide': { state:'full', eval:"v191GoTab('exercise'); openGuide()", wait: 900 },
     'exercise': { state:'full', eval:"v191GoTab('exercise')", wait: 800 },
     'lb-open': { state:'full', eval:"openLeaderboard('memory')", wait: 700 },
@@ -330,7 +331,7 @@
     'empty-home-320': { state:'empty', w:320, h:568, fs:'1', eval:"showCat('home')" },
     'onboarding-320': { state:'empty', intro:'0', w:320, h:568, fs:'1' },
     'onboarding-dark': { state:'empty', intro:'0', theme:'dark' },
-    'settings-320': { state:'full', w:320, h:568, fs:'1', eval:"showCat('home'); var _sb=document.getElementById('v192SetBtn'); if(_sb) _sb.focus(); openSettings()", wait: 900 },
+    'settings-320': { state:'full', w:320, h:568, fs:'1', eval:"showCat('home'); var _sb=document.getElementById('v191SetBtn'); if(_sb) _sb.focus(); openSettings()", wait: 900 },
     'diet': { state:'full', eval:"v191Open('diet','records')", wait: 800 },
     'social': { state:'full', eval:"v191Open('social','records')", wait: 800 },
     'cognitive': { state:'full', eval:"v191Open('cognitive','records')", wait: 800 },
@@ -410,17 +411,18 @@
       ck('[' + id + '] lang gate present with 10 buttons', !!lg && W.document.querySelectorAll('.lg-lang').length === 10, W.document.querySelectorAll('.lg-lang').length);
       ck('[' + id + '] lang gate focus on dialog', d.activeElement === lg, d.activeElement && d.activeElement.className);
     }
-    if (id === 'settings' || id === 'settings-empty' || id === 'settings-320') {
+    if (id === 'settings' || id === 'settings-empty' || id === 'settings-320' || id === 'settings-dark') {
       var sm = txtOf(W, '#settings');
       ck('[' + id + '] settings has backup save/load', !!d.getElementById('backupDlBtn') && !!d.getElementById('backupLoadBtn'), '');
       ck('[' + id + '] settings footer v203', /피칸 v203/.test(sm), (sm.match(/피칸 v\d+/) || [''])[0]);
+      var expectedMin = id === 'settings-dark' ? 4.8 : 4.8;
       a = a11yScan(W, d.getElementById('settings'), id + ' settings');
       c = v200ContrastScan(W, d.getElementById('settings'), id + ' settings');
       window.QA.audit.push({ sc:id, label:'settings', n:a.n, unnamed:a.unnamed.slice(0,16), small:a.small.slice(0,20), nonfocus:a.nonfocus.slice(0,10), negTab:a.negTab.slice(0,8), clips:a.clips.slice(0,8), ov:v200Overflow(W), bad:v200BadText(d.body), low:c.low.slice(0,12), min:c.min, cn:c.n });
       // Escape closes + focus returns
       K(W, 'Escape'); await sleep(650);
       ck('[' + id + '] Escape closes settings', !d.getElementById('settings').classList.contains('open'), d.getElementById('settings').className);
-      var ae = d.activeElement; ck('[' + id + '] focus returns to settings button after Escape', ae && (ae.id === 'v192SetBtn' || ae.closest && ae.closest('.tool-btn, .v191-setbtn')), ae && (ae.id || ae.className));
+      var ae = d.activeElement; ck('[' + id + '] focus returns to settings button after Escape', ae && (ae.id === 'v191SetBtn' || (ae.closest && ae.closest('.v191-setbtn'))), ae && (ae.id || ae.className));
       // reopen & check close button name
       try { W.eval('openSettings()'); } catch(e){}
       await sleep(500);
@@ -444,8 +446,8 @@
       ck('[' + id + '] msg array = not-a-backup', msgs.arr === msgs.nonjson, msgs.arr);
       ck('[' + id + '] msg bad dates specific', msgs.baddate === '백업 파일에 읽을 수 있는 날짜가 없어요. 다른 백업 파일을 골라 주세요.', msgs.baddate);
       ck('[' + id + '] msg too large specific', msgs.toolarge === '파일이 너무 커요. 피칸에서 내려받은 백업 파일(.json)을 골라 주세요.', msgs.toolarge);
-      // contrast of message while shown (light)
-      try { W.eval("setSheetMsg('피칸 백업 파일이 아니에요. 피칸에서 내려받은 .json 파일을 골라 주세요.')"); } catch (e) {}
+      // contrast of message while shown (sheet reopened so the message is visible)
+      try { W.eval("openSettings(); setSheetMsg('피칸 백업 파일이 아니에요. 피칸에서 내려받은 .json 파일을 골라 주세요.')"); } catch (e) {}
       await sleep(120);
       var cm = v200ContrastScan(W, d.getElementById('settings'), id + ' msg');
       window.QA.scen[id + ':msgContrast'] = { min: cm.min, low: cm.low.slice(0, 4), n: cm.n };
