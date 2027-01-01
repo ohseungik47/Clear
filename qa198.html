@@ -552,11 +552,26 @@
   }
   function v198ParseColor(str) {
     if (!str) return null;
-    var m = String(str).match(/rgba?\(([^)]+)\)/);
-    if (!m) return null;
-    var p = m[1].split(',').map(function (x) { return parseFloat(x); });
-    if (p.length < 3) return null;
-    return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+    var s0 = String(str);
+    var m = s0.match(/rgba?\(([^)]+)\)/);
+    if (m) {
+      var p = m[1].split(',').map(function (x) { return parseFloat(x); });
+      if (p.length < 3) return null;
+      return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+    }
+    // Chrome serializes color-mix() results as color(srgb r g b / a) with 0..1 channels
+    var c = s0.match(/color\(\s*srgb\s+([^)]+)\)/);
+    if (c) {
+      var q = c[1].split(/[\s\/]+/).filter(Boolean).map(Number);
+      if (q.length >= 3 && !isNaN(q[0])) return { r: q[0] * 255, g: q[1] * 255, b: q[2] * 255, a: q.length > 3 ? q[3] : 1 };
+    }
+    return null;
+  }
+  function v198Only(v) {
+    v = String(v || '');
+    if (v === 'only light' || v === 'light only') return 'light';
+    if (v === 'only dark' || v === 'dark only') return 'dark';
+    return v;
   }
   function v198Blend(top, bot) {
     var a = top.a;
@@ -703,9 +718,9 @@
       // A1) OS dark × App light (실기기 라이트 + 기기 다크 = Android Chrome 자동 다크가 들어오던 상황)
       var W = await load(390, 844, 'ko', 'light', { os: 'dark' });
       var d = W.document, de = d.documentElement;
-      ck('A1 OSdark×AppLight computed color-scheme = only light', csf(W, de).colorScheme === 'only light', csf(W, de).colorScheme);
+      ck('A1 OSdark×AppLight computed color-scheme = only light', v198Only(csf(W, de).colorScheme) === 'light', csf(W, de).colorScheme);
       ck('A1 OSdark×AppLight meta color-scheme = only light', (d.querySelector('meta[name="color-scheme"]') || {}).content === 'only light', (d.querySelector('meta[name="color-scheme"]') || {}).content);
-      ck('A1 OSdark×AppLight body color-scheme = only light', csf(W, d.body).colorScheme === 'only light', csf(W, d.body).colorScheme);
+      ck('A1 OSdark×AppLight body color-scheme = only light', v198Only(csf(W, d.body).colorScheme) === 'light', csf(W, d.body).colorScheme);
       ck('A1 OSdark×AppLight theme-color = #EDF1F7', (d.querySelector('meta[name="theme-color"]') || {}).content === '#EDF1F7', (d.querySelector('meta[name="theme-color"]') || {}).content);
       ck('A1 OSdark×AppLight body bg rgb(237,241,247)', bgOf(W, d.body) === 'rgb(237, 241, 247)', bgOf(W, d.body));
       ck('A1 OSdark×AppLight light tokens', tok(W, '--bg') === '#EDF1F7' && tok(W, '--surface') === '#FFFFFF' && tok(W, '--surface-2') === '#E4EAF4' && tok(W, '--line') === '#D5DEEC', [tok(W, '--bg'), tok(W, '--surface'), tok(W, '--surface-2'), tok(W, '--line')].join(' / '));
@@ -714,7 +729,7 @@
       // toggle to dark while OS still dark → only dark, dark tokens
       try { W.eval("document.getElementById('themeBtn').click()"); } catch (e) {}
       await sleep(240);
-      ck('A2 OSdark×AppDark html color-scheme = only dark', csf(W, de).colorScheme === 'only dark', csf(W, de).colorScheme);
+      ck('A2 OSdark×AppDark html color-scheme = only dark', v198Only(csf(W, de).colorScheme) === 'dark', csf(W, de).colorScheme);
       ck('A2 OSdark×AppDark meta = only dark', (d.querySelector('meta[name="color-scheme"]') || {}).content === 'only dark', (d.querySelector('meta[name="color-scheme"]') || {}).content);
       ck('A2 OSdark×AppDark theme-color = #090C15', (d.querySelector('meta[name="theme-color"]') || {}).content === '#090C15', (d.querySelector('meta[name="theme-color"]') || {}).content);
       ck('A2 OSdark×AppDark body bg rgb(9,12,21)', bgOf(W, d.body) === 'rgb(9, 12, 21)', bgOf(W, d.body));
@@ -732,7 +747,7 @@
       ck('A2 dark surface/bg separation >= 1.12', rSB >= 1.12, rSB);
       try { W.eval("document.getElementById('themeBtn').click()"); } catch (e) {}
       await sleep(220);
-      ck('A3 toggle back → only light + #EDF1F7', csf(W, de).colorScheme === 'only light' && (d.querySelector('meta[name="theme-color"]') || {}).content === '#EDF1F7' && bgOf(W, d.body) === 'rgb(237, 241, 247)', csf(W, de).colorScheme + ' / ' + bgOf(W, d.body));
+      ck('A3 toggle back → only light + #EDF1F7', v198Only(csf(W, de).colorScheme) === 'light' && (d.querySelector('meta[name="theme-color"]') || {}).content === '#EDF1F7' && bgOf(W, d.body) === 'rgb(237, 241, 247)', csf(W, de).colorScheme + ' / ' + bgOf(W, d.body));
       // swap guard class removed after toggle
       ck('A3 swap guard cleared', !de.classList.contains('v198-swap'), de.className);
       ck('A1 OSdark×AppLight JS errors 0', window.__qerr.length === 0, qe());
@@ -740,7 +755,7 @@
       // A4) OS light × App dark (fresh load, stored theme=dark)
       var W4 = await load(390, 844, 'ko', 'dark', { os: 'light' });
       var d4 = W4.document;
-      ck('A4 OSlight×AppDark only dark + bg rgb(9,12,21)', csf(W4, d4.documentElement).colorScheme === 'only dark' && bgOf(W4, d4.body) === 'rgb(9, 12, 21)' && (d4.querySelector('meta[name="color-scheme"]') || {}).content === 'only dark', csf(W4, d4.documentElement).colorScheme + ' / ' + bgOf(W4, d4.body));
+      ck('A4 OSlight×AppDark only dark + bg rgb(9,12,21)', v198Only(csf(W4, d4.documentElement).colorScheme) === 'dark' && bgOf(W4, d4.body) === 'rgb(9, 12, 21)' && (d4.querySelector('meta[name="color-scheme"]') || {}).content === 'only dark', csf(W4, d4.documentElement).colorScheme + ' / ' + bgOf(W4, d4.body));
       ck('A4 OSlight×AppDark theme-color #090C15', (d4.querySelector('meta[name="theme-color"]') || {}).content === '#090C15', (d4.querySelector('meta[name="theme-color"]') || {}).content);
       ck('A4 OSlight×AppDark JS errors 0', window.__qerr.length === 0, qe());
     }
@@ -849,13 +864,17 @@
       var sfx = du.getElementById('sfxBtn');
       var sw = du.querySelector('#sfxBtn .set-sw');
       var onBg = sw ? css(sw).backgroundColor : 'none';
-      ck('C dark sound toggle ON = #2563EB', !!sw && sfx.getAttribute('aria-pressed') === 'true' && onBg === 'rgb(37, 99, 235)', sfx ? sfx.getAttribute('aria-pressed') + ' / ' + onBg : 'none');
+      var onKnob = sw ? csf(Wu, sw, '::after').backgroundColor : 'none';
+      ck('C dark sound toggle ON = #2563EB track + white knob', !!sw && sfx.getAttribute('aria-pressed') === 'true' && onBg === 'rgb(37, 99, 235)' && onKnob === 'rgb(255, 255, 255)', sfx ? sfx.getAttribute('aria-pressed') + ' / ' + onBg + ' / ' + onKnob : 'none');
       try { sfx.click(); } catch (e) {}
       await sleep(140);
-      var offBg = sw ? css(sw).backgroundColor : 'none';
-      ck('C dark sound toggle OFF = slate (not white/blue)', offBg === 'rgb(51, 64, 95)' && offBg !== onBg, offBg);
-      try { sfx.click(); } catch (e) {}
+      var swOff = du.querySelector('#sfxBtn .set-sw');
+      var offBg = swOff ? css(swOff).backgroundColor : 'none';
+      ck('C dark sound toggle OFF = slate #33405F (not white/blue)', offBg === 'rgb(51, 64, 95)' && offBg !== onBg, offBg);
+      ck('C dark sound toggle OFF aria-pressed false', du.getElementById('sfxBtn').getAttribute('aria-pressed') === 'false', du.getElementById('sfxBtn').getAttribute('aria-pressed'));
+      try { du.getElementById('sfxBtn').click(); } catch (e) {}
       await sleep(140);
+      ck('C dark sound toggle back ON = #2563EB', du.getElementById('sfxBtn').getAttribute('aria-pressed') === 'true' && css(du.querySelector('#sfxBtn .set-sw')).backgroundColor === 'rgb(37, 99, 235)', css(du.querySelector('#sfxBtn .set-sw')).backgroundColor);
       var lede = du.querySelector('#settings .set-lede');
       ck('C ko settings helper keep-all + text intact', !!lede && css(lede).wordBreak === 'keep-all' && /백업해두세요/.test(lede.textContent), lede ? css(lede).wordBreak : 'none');
       var kbS = v198KoBreaks(Wu, du.querySelector('#settings .sheet-card'), 'settings');
