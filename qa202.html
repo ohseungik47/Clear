@@ -139,13 +139,16 @@
       try {
         var ld = JSON.parse(d.querySelector('script[type="application/ld+json"]').textContent);
         var fl = (ld.featureList || []).join(' | ');
-        ldOk = ld.image.slice(-9) === '?v=202' && (ld.featureList || []).length === 5 && fl.indexOf('10가지 두뇌 게임') >= 0 && fl.indexOf('설정(화면 모드·글자 크기·쉬운 화면·효과음)') >= 0 && fl.indexOf('백업 파일') >= 0 && !STALE.test(fl) && !STALE.test(ld.description || '');
+        ldOk = /\?v=202$/.test(ld.image) && (ld.featureList || []).length === 5 && fl.indexOf('10가지 두뇌 게임') >= 0 && fl.indexOf('설정(화면 모드·글자 크기·쉬운 화면·효과음)') >= 0 && fl.indexOf('백업 파일') >= 0 && !STALE.test(fl) && !STALE.test(ld.description || '');
         ldInfo = fl.slice(0, 160);
       } catch (e) { ldInfo = 'ERR ' + e; }
       ck('[' + name + '] JSON-LD parses + featureList/image current', ldOk, ldInfo);
       var foot = sc.lang === 'ko' ? '피칸 v202' : 'Pecan v202';
-      ck('[' + name + '] app booted + footer ' + foot, !!d.getElementById('v191Home') && txt.indexOf(foot) >= 0 && txt.indexOf('v201') < 0, (txt.indexOf(foot) >= 0));
-      ck('[' + name + '] 5 bottom tabs present', d.querySelectorAll('.bottombar .tab').length === 5, d.querySelectorAll('.bottombar .tab').length);
+      var sv = '';
+      try { W.openSettings(); await sleep(380); var sve = d.querySelector('.set-ver'); sv = sve ? sve.textContent : '(no .set-ver)'; W.closeSheet('settings'); await sleep(150); } catch (e) { sv = 'ERR ' + e; }
+      ck('[' + name + '] app booted + settings footer = ' + foot, !!d.getElementById('v191Home') && sv === foot, sv + ' | home=' + !!d.getElementById('v191Home'));
+      var visTabs = [].filter.call(d.querySelectorAll('.bottombar .tab'), function(b){ return b.offsetParent !== null; });
+      ck('[' + name + '] 5 visible bottom tabs', visTabs.length === 5, visTabs.length + ' / total ' + d.querySelectorAll('.bottombar .tab').length);
       ck('[' + name + '] 10-game hub title copy in document', (d.body.textContent || '').indexOf('10가지 두뇌 게임') >= 0, '');
       ck('[' + name + '] no NaN/undefined in visible text', !/\bNaN\b|\bundefined\b/.test(txt), (/\bNaN\b|\bundefined\b/.exec(txt) || [''])[0]);
     } else {
