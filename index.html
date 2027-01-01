@@ -8094,6 +8094,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   /* ③ 게임 허브 — 왼쪽 제목 🧠 두뇌 게임 · 오른쪽 [효과음][✕] / 게임 중 — [← 게임 목록] · 오른쪽 [효과음][✕] */
   .gscreen.v193-hub .gs-bar .gs-back { display: none !important; }
   .gscreen.v193-hub .gs-bar .x-close { display: grid !important; place-items: center; }
+  /* v188 촉각 키(#222734 g-key) 규칙이 ✕에만 남아 있어 옆 효과음 버튼과 달랐어요 → 효과음과 같은 표면 원형 + v192 그림자로 통일 */
+  .gscreen .gs-bar .x-close { background: var(--surface) !important; border: 0 !important; box-shadow: var(--v192-elev) !important; }
   .gs-bar .x-close { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
 
   /* ④ 말하기 테스트 강도 타일 — 낱말 경계에서만 줄바꿈(keep-all) + 두 줄 균형 */
