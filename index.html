@@ -8104,6 +8104,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   /* ⑤ 320×568 큰 글자 + 긴 문구(de·ru·es) — 히어로 상단(오늘의 두뇌 습관 + 연속 배지)이 한 줄에 안 들어가면
         배지를 다음 줄로 내려 가로 넘침(12~19px)을 없앱니다. 한 줄에 들어가면 그대로 한 줄(영향 0). */
   .v192-hero-top { flex-wrap: wrap; row-gap: 6px; }
+  /* ⑤-b 홈 2×2 카드 상태 알약(ru 'Осталось 1' 등)이 320 큰 글자에서 카드 밖으로 넘치던 것 → 카드 안에서 줄바꿈 */
+  .v192-card-top .v192-pill { white-space: normal; max-width: calc(100% - 48px); min-width: 0; overflow-wrap: anywhere; word-break: keep-all; text-align: right; line-height: 1.15; }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
