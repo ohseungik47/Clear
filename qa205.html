@@ -891,7 +891,7 @@
               var ex = d.querySelector('.calc-expr');
               var expr = ex.textContent;
               var pp = expr.replace('−', '-').replace('×', '*').replace('÷', '/').split(' ');
-              var right = Function('return ' + pp[2] + pp[1] + pp[0])();
+              var right = Function('return ' + pp[0] + pp[1] + pp[2])();
               var btns = Array.prototype.slice.call(d.querySelectorAll('#gameAlt .calc-btn'));
               var pick = ok ? btns.filter(function (b) { return Number(b.dataset.v) === right; })[0] : btns.filter(function (b) { return Number(b.dataset.v) !== right; })[0];
               if (!pick) return null;
