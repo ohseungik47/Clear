@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pecan v202 QA (temporary)</title>
+<style>html,body{margin:0;padding:0;background:#fff} iframe#f{border:0;display:block;width:390px;height:844px;background:#fff} #out{font:12px/1.4 monospace;white-space:pre-wrap;padding:8px}</style>
+</head><body>
+<iframe id="f" title="qa frame" aria-hidden="true"></iframe>
+<pre id="out">running…</pre>
+<script>
+(function(){
+  var qs = new URLSearchParams(location.search);
+  var f = document.getElementById('f'), out = document.getElementById('out');
+  window.QA = { ready:false, status:'', pass:0, fail:0, fails:[], notes:[], done:0, total:0 };
+  function log(s){ out.textContent = s; }
+
+  function pad2(n){ return String(n).padStart(2,'0'); }
+  function keyFor(off){ var d=new Date(); d.setDate(d.getDate()-off); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+  function seedStore(mode){
+    var st={}; var SLEEP=[7.0,7.9,7.3,6.8,null,7.6,7.4,8.0,null,6.5,7.8,7.5]; var MOOD=[4,5,3,4,4,0,3,5,4,2,4,3];
+    var DIET=[['leafy','berries','tea','grains','fish'],['leafy','veg','grains','oil','fish'],['leafy','tea','grains'],['veg','berries','nuts','seafood'],['leafy','beans','poultry'],['grains','fish'],['berries','nuts','egg']];
+    var N = mode === 'empty' ? 0 : (mode === 'sparse' ? 3 : 12);
+    for (var off=N-1; off>=0; off--){ var k=keyFor(off); var e={ exercise:[20,15,0,25,10,0,0][off%7], exerciseTypes: off%2?['walk']:['strength'], diet: DIET[off%DIET.length], social: off%3===0, socialTypes: off%3===0?['family']:[], cognitive:['reading','puzzle'], health:['sleep','bp','mood','breath'], games: off%4===0?['memory']:[] };
+      if (SLEEP[off]!=null) e.sleepH=SLEEP[off]; if (MOOD[off]) e.mood=MOOD[off]; st[k]=e; }
+    if (mode !== 'empty'){ st._habits=[{id:'h1',t:'Habit A'},{id:'h2',t:'Habit B'}]; st._goals={aerobic:180,socialDays:4,diet:6,cognitive:3,health:5}; for (var o2=N-1;o2>=0;o2--) st[keyFor(o2)].custom=o2%4===0?['h1']:[]; }
+    return JSON.stringify(st);
+  }
+  function seedLS(st) {
+    var lang = st.lang || 'ko', theme = st.theme || 'light';
+    try { localStorage.clear(); } catch(e){}
+    var ls = { brainfit_lang: lang, ttoryeot_lang: lang, mindgarden_theme: theme, mindgarden_intro: '1' };
+    var data = JSON.parse(seedStore(st.state || 'full'));
+    data._brain = { date: keyFor(0), a: { bp: 1, smoke: 1, sleep: 1 } };
+    data._brainHist = [{ d: keyFor(2), s: 82 }, { d: keyFor(1), s: 86 }, { d: keyFor(0), s: 79 }];
+    data._body = [{ d: keyFor(3), h: 170, w: 76.2, bmi: 26.4, std: 'kr' }, { d: keyFor(0), h: 170, w: 71.6, bmi: 24.8, sbp: 128, dbp: 82, std: 'kr' }];
+    data._checkups = { checkup: keyFor(40), eye: keyFor(18) };
+    ls.mindgarden_gb_stroop = JSON.stringify({ stage: 12, score: 36, sec: 48.5 });
+    ls.mindgarden_bench = JSON.stringify({ stroop: 1 });
+    ls.mindgarden_plays = JSON.stringify({ stroop: 3 });
+    ls.mindgarden_gb_memory = JSON.stringify({ stage: 2, moves: 14, sec: 31.2 });
+    ls.mindgarden_gb_touch = JSON.stringify({ stage: 3, score: 21, sec: 22.4 });
+    ls.mindgarden_v1 = JSON.stringify(data);
+    Object.keys(ls).forEach(function(k){ try { localStorage.setItem(k, ls[k]); } catch(e){} });
+  }
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+  var SHIM = '<scr' + 'ipt>(function(){' +
+    'window.__errs=[];' +
+    'window.addEventListener("error",function(e){try{if(e&&e.message)window.__errs.push(String(e.message)+" @"+(e.filename||"")+":"+e.lineno);}catch(x){}},true);' +
+    'window.addEventListener("unhandledrejection",function(e){try{window.__errs.push("rej:"+String(e.reason&&e.reason.message||e.reason).slice(0,160));}catch(x){}});' +
+    'var mm=window.matchMedia?window.matchMedia.bind(window):null;' +
+    'function mk(q,m){return {matches:m,media:q,onchange:null,addEventListener:function(){},removeEventListener:function(){},addListener:function(){},removeListener:function(){},dispatchEvent:function(){return false;}};}' +
+    'window.matchMedia=function(q){try{var s=String(q);if(/prefers-color-scheme\\s*:\\s*dark/i.test(s))return mk(s,FAKE_OS==="dark");if(/prefers-color-scheme\\s*:\\s*light/i.test(s))return mk(s,FAKE_OS!=="dark");}catch(e){}return mm?mm(q):mk(q,false);};' +
+    'try{if(navigator.serviceWorker){navigator.serviceWorker.register=function(){return Promise.reject(new Error("sw off"));};}}catch(e){}' +
+    '})();</scr' + 'ipt>';
+
+  function transform(t, os, isIndex) {
+    var si = t.indexOf('<style'), se = t.indexOf('</style>', si);
+    var headPart = t.slice(0, si), cssPart = t.slice(si, se), rest = t.slice(se);
+    cssPart = cssPart.split('@media (prefers-color-scheme: dark)').join(os === 'dark' ? '@media all' : '@media not all');
+    t = headPart + cssPart + rest;
+    var shim = SHIM.replace('FAKE_OS', '"' + os + '"');
+    t = t.replace('<head>', '<head>' + shim);
+    t = t.replace('<head>', '<head><style>html,body,.gscreen,.sheet-card,.sheet-card *{scrollbar-width:none!important}html::-webkit-scrollbar,body::-webkit-scrollbar,.gscreen::-webkit-scrollbar,.sheet-card::-webkit-scrollbar,.sheet-card *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}</style>');
+    if (isIndex) t = t.replace("window.__i18nV=function(x){return '173';};", "window.__i18nV=function(x){return '173q'+Date.now();};");
+    return t;
+  }
+
+  function parseColor(s){ var m=/rgba?\(([^)]+)\)/.exec(s||''); if(!m) return null; var p=m[1].split(',').map(function(x){return parseFloat(x);}); return {r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1}; }
+  function lum(c){ function f(v){ v/=255; return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4); } return 0.2126*f(c.r)+0.7152*f(c.g)+0.0722*f(c.b); }
+  function ratio(a,b){ var l1=lum(a), l2=lum(b); if(l1<l2){var t=l1;l1=l2;l2=t;} return (l1+0.05)/(l2+0.05); }
+  function effBg(W, el){ var d=W.document, c=null, n=el; while(n && n.nodeType===1){ var s=W.getComputedStyle(n).backgroundColor; var pc=parseColor(s); if(pc && pc.a>0.999){ c=pc; break; } n=n.parentElement; } if(!c) c={r:255,g:255,b:255,a:1}; return c; }
+
+  var NEW_HEALTH = {
+    ko: '검진 기록과 시기 안내도 함께 챙겨요.',
+    en: 'a checkup log with a due-time notice.',
+  };
+  var OLD_HEALTH = { ko: '검진 시기 알림', en: 'check-up reminders' };
+  var EXP_TITLE = {
+    about: { ko: '피칸 소개 — 근거 기반 뇌 건강 습관 가이드', en: 'About Pecan — Evidence-Based Brain Health Guide' },
+    privacy: { ko: '피칸 개인정보처리방침', en: 'Pecan Privacy Policy' }
+  };
+  var STALE = /\.ics|맞춤\s*목표|12가지|캘린더 알림|check-up reminders|검진 시기 알림/;
+  var TEXTS = {};
+  async function text(file){
+    if (TEXTS[file]) return TEXTS[file];
+    var r = await fetch('./' + file + '?raw=' + Date.now(), { cache:'no-store' });
+    if (!r.ok) throw new Error('fetch ' + file + ' ' + r.status);
+    TEXTS[file] = await r.text(); return TEXTS[file];
+  }
+  function ck(name, cond, info){
+    if (cond) window.QA.pass++; else { window.QA.fail++; window.QA.fails.push(name + ' :: ' + (info===undefined?'':String(info)).slice(0,300)); }
+  }
+  async function loadFrame(sc){
+    seedLS(sc);
+    var os = sc.theme === 'dark' ? 'dark' : 'light';
+    f.style.width = sc.w + 'px'; f.style.height = sc.h + 'px';
+    var t = await text(sc.page + '.html');
+    var p = new Promise(function(res){ f.onload = function(){ res(); }; });
+    f.srcdoc = transform(t, os, sc.page === 'index');
+    await p;
+    await sleep(sc.page === 'index' ? 1700 : 650);
+    var W = f.contentWindow;
+    if (sc.page === 'index') {
+      try { W.eval("try{ showSwUpdate=function(){}; var _su=document.getElementById('swUpdate'); if(_su) _su.remove(); }catch(e){}"); } catch(e){}
+      try { W.eval("try{ lbIsConfigured=function(){ return false; }; }catch(e){}"); } catch(e){}
+    }
+    return W;
+  }
+  async function runSc(sc){
+    var name = [sc.page, sc.lang, sc.theme, sc.w + 'x' + sc.h].join(' ');
+    var W = await loadFrame(sc);
+    var d = W.document;
+    var errs = (W.__errs || []).slice();
+    ck('[' + name + '] 0 JS errors', errs.length === 0, errs.slice(0,3).join(' | '));
+    var ov = Math.max(0, d.documentElement.scrollWidth - d.documentElement.clientWidth);
+    ck('[' + name + '] horizontal overflow 0', ov === 0, 'ov=' + ov);
+    var txt = (d.body.innerText || '').replace(/\s+/g, ' ');
+    ck('[' + name + '] visible text: no stale .ics/맞춤 목표/12가지/캘린더 알림/reminders', !STALE.test(txt), (STALE.exec(txt) || [''])[0]);
+    var bg = parseColor(W.getComputedStyle(d.body).backgroundColor);
+    var expBg = sc.theme === 'dark' ? 'rgb(9, 12, 21)' : 'rgb(237, 241, 247)';
+    ck('[' + name + '] body background ' + expBg, W.getComputedStyle(d.body).backgroundColor === expBg, W.getComputedStyle(d.body).backgroundColor);
+    ck('[' + name + '] html data-theme=' + sc.theme, d.documentElement.getAttribute('data-theme') === sc.theme, d.documentElement.getAttribute('data-theme'));
+    var cs = (d.querySelector('meta[name="color-scheme"]') || {}).content;
+    ck('[' + name + '] meta color-scheme = ' + (sc.theme === 'dark' ? 'only dark' : 'only light'), cs === (sc.theme === 'dark' ? 'only dark' : 'only light'), cs);
+    var tcs = [].map.call(d.querySelectorAll('meta[name="theme-color"]'), function(m){ return m.content; });
+    var expTc = sc.theme === 'dark' ? '#090C15' : '#EDF1F7';
+    ck('[' + name + '] theme-color meta ' + expTc + ' (x' + tcs.length + ')', tcs.length >= 1 && tcs.every(function(x){ return x === expTc; }), tcs.join(','));
+    if (sc.page === 'index') {
+      var md = (d.querySelector('meta[name="description"]') || {}).content || '';
+      ck('[' + name + '] meta description current (10가지 두뇌 게임·설정·기기 저장·백업 파일)', ['10가지 두뇌 게임', '설정(화면 모드·글자 크기·쉬운 화면·효과음)', '기기 저장·백업 파일'].every(function(x){ return md.indexOf(x) >= 0; }) && !STALE.test(md), md.slice(0,120));
+      var ogd = (d.querySelector('meta[property="og:description"]') || {}).content || '';
+      ck('[' + name + '] og:description current', ['10가지 두뇌 게임', '설정(화면 모드·글자 크기·쉬운 화면·효과음)', '기기 저장·백업 파일'].every(function(x){ return ogd.indexOf(x) >= 0; }) && !STALE.test(ogd), ogd.slice(0,120));
+      var twd = (d.querySelector('meta[name="twitter:description"]') || {}).content || '';
+      ck('[' + name + '] twitter:description current', ['10가지 두뇌 게임', '기기 저장·백업 파일'].every(function(x){ return twd.indexOf(x) >= 0; }) && !STALE.test(twd), twd.slice(0,120));
+      var ogi = (d.querySelector('meta[property="og:image"]') || {}).content || '';
+      var twi = (d.querySelector('meta[name="twitter:image"]') || {}).content || '';
+      ck('[' + name + '] og:image & twitter:image ?v=202', /og-clear\.png\?v=202$/.test(ogi) && /og-clear\.png\?v=202$/.test(twi), ogi + ' | ' + twi);
+      var ldOk = false, ldInfo = '';
+      try {
+        var ld = JSON.parse(d.querySelector('script[type="application/ld+json"]').textContent);
+        var fl = (ld.featureList || []).join(' | ');
+        ldOk = ld.image.slice(-9) === '?v=202' && (ld.featureList || []).length === 5 && fl.indexOf('10가지 두뇌 게임') >= 0 && fl.indexOf('설정(화면 모드·글자 크기·쉬운 화면·효과음)') >= 0 && fl.indexOf('백업 파일') >= 0 && !STALE.test(fl) && !STALE.test(ld.description || '');
+        ldInfo = fl.slice(0, 160);
+      } catch (e) { ldInfo = 'ERR ' + e; }
+      ck('[' + name + '] JSON-LD parses + featureList/image current', ldOk, ldInfo);
+      var foot = sc.lang === 'ko' ? '피칸 v202' : 'Pecan v202';
+      ck('[' + name + '] app booted + footer ' + foot, !!d.getElementById('v191Home') && txt.indexOf(foot) >= 0 && txt.indexOf('v201') < 0, (txt.indexOf(foot) >= 0));
+      ck('[' + name + '] 5 bottom tabs present', d.querySelectorAll('.bottombar .tab').length === 5, d.querySelectorAll('.bottombar .tab').length);
+      ck('[' + name + '] 10-game hub title copy in document', (d.body.textContent || '').indexOf('10가지 두뇌 게임') >= 0, '');
+      ck('[' + name + '] no NaN/undefined in visible text', !/\bNaN\b|\bundefined\b/.test(txt), (/\bNaN\b|\bundefined\b/.exec(txt) || [''])[0]);
+    } else {
+      var expT = (EXP_TITLE[sc.page] || {})[sc.lang];
+      ck('[' + name + '] title = ' + expT, d.title === expT, d.title);
+      var vis = [].filter.call(d.querySelectorAll(sc.page === 'about' ? '.lang-block' : 'section[id]'), function(el){ return !el.hidden; });
+      ck('[' + name + '] exactly 1 visible ' + (sc.page === 'about' ? 'lang-block' : 'section') + ' = ' + sc.lang, vis.length === 1 && vis[0].id === sc.lang, vis.map(function(v){ return v.id; }).join(','));
+      if (sc.page === 'about') {
+        var hp = d.querySelector('#' + sc.lang + ' ul.pillars li:last-child small');
+        var htxt = hp ? hp.textContent : '';
+        ck('[' + name + '] health pillar new wording', htxt.indexOf(NEW_HEALTH[sc.lang]) >= 0 && htxt.indexOf(OLD_HEALTH[sc.lang]) < 0, htxt.slice(-90));
+        if (hp) {
+          var fg = parseColor(W.getComputedStyle(hp).color), bgc = effBg(W, hp);
+          var r = ratio(fg, bgc);
+          ck('[' + name + '] health pillar text contrast >= 4.5 (r=' + r.toFixed(2) + ')', r >= 4.5, fg.r + ',' + fg.g + ',' + fg.b + ' on ' + bgc.r + ',' + bgc.g + ',' + bgc.b);
+        } else ck('[' + name + '] health pillar element found', false, 'missing');
+      }
+    }
+    window.QA.done++;
+    window.QA.status = name + ' done (' + window.QA.pass + ' pass / ' + window.QA.fail + ' fail)';
+    log(window.QA.status);
+  }
+  (async function(){
+    try {
+      var pages = (qs.get('pages') || 'index,about,privacy').split(',');
+      var scs = [];
+      pages.forEach(function(pg){
+        ['ko', 'en'].forEach(function(lg){
+          ['light', 'dark'].forEach(function(TH){
+            var dim = pg === 'index' ? (qs.get('w') ? [+qs.get('w'), +qs.get('h')] : [390, 844]) : [1280, 900];
+            scs.push({ page: pg, lang: lg, theme: TH, w: dim[0], h: dim[1] });
+          });
+        });
+        if (pg === 'index' && qs.get('tablet') === '1') {
+          ['light', 'dark'].forEach(function(TH){ scs.push({ page: 'index', lang: 'ko', theme: TH, w: 768, h: 1024 }); });
+        }
+      });
+      if (qs.get('only')) { var o = qs.get('only').split('|'); scs = scs.filter(function(x){ return o.indexOf([x.page, x.lang, x.theme, x.w + 'x' + x.h].join(' ')) >= 0; }); }
+      window.QA.total = scs.length;
+      for (var i = 0; i < scs.length; i++) { await runSc(scs[i]); }
+    } catch (e) {
+      window.QA.fail++; window.QA.fails.push('harness exception: ' + String(e && e.stack || e).slice(0, 400));
+    }
+    window.QA.ready = true; window.QA.status = 'END ' + window.QA.pass + ' pass / ' + window.QA.fail + ' fail';
+    log(window.QA.status);
+  })();
+})();
+</script>
+</body></html>
