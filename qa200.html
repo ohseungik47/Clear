@@ -1207,6 +1207,37 @@
       }
     }
 
+
+    // =========================== I) 근접 대비 프로브 (AA 4.5 문턱 근처 항목을 찾는다) ===========================
+    if (has('probe')) {
+      var Wpb = await load(390, 844, 'ko', 'light');
+      Wpb.eval("v191GoTab('exercise')"); await sleep(800);
+      var dbp = Wpb.document;
+      var res = [];
+      var twp = dbp.createTreeWalker(dbp.body, 4, null, false), tnp;
+      while ((tnp = twp.nextNode())) {
+        var txp = (tnp.nodeValue || '').replace(/\s+/g, ' ').trim();
+        if (!txp) continue;
+        var pep = tnp.parentElement; if (!pep || /^(SCRIPT|STYLE|NOSCRIPT|OPTION|TITLE)$/.test(pep.tagName)) continue;
+        if (pep.closest && pep.closest('.sr-only, [aria-hidden="true"]')) continue;
+        var csp = Wpb.getComputedStyle(pep);
+        if (csp.visibility === 'hidden' || csp.display === 'none' || parseFloat(csp.opacity) === 0) continue;
+        var rcp = pep.getClientRects(); if (!rcp || !rcp.length) continue;
+        var fgp = v200ParseColor(csp.color); if (!fgp) continue;
+        var bgp = v200EffBg(Wpb, pep);
+        if (fgp.a < 1) fgp = v200Blend(fgp, bgp);
+        var ratp = v200Ratio(fgp, bgp);
+        var szp = parseFloat(csp.fontSize) || 14, wtp = parseInt(csp.fontWeight, 10) || 400;
+        var lg = szp >= 24 || (szp >= 18.66 && wtp >= 700);
+        var nd = lg ? 3.0 : 4.5;
+        if (ratp < nd + 0.35) res.push({ el: v200Desc(pep), txt: txp.slice(0, 20), r: Math.round(ratp * 100) / 100, fg: csp.color, bg: v200RGB(bgp), sz: szp, w: wtp });
+      }
+      res.sort(function (a, b) { return a.r - b.r; });
+      V200.probe = res.slice(0, 14);
+      ck('PROBE exercise-light near-AA count ' + res.length + ' lowest=' + (res[0] ? res[0].el + ' ' + res[0].r + ' ' + res[0].fg + ' on ' + res[0].bg + ' ' + res[0].sz + 'px/' + res[0].w : ''), true, '');
+      ck('PROBE details ' + res.slice(0, 6).map(function (x) { return x.el + ' [' + x.txt + '] ' + x.r + ' ' + x.fg + '/' + x.bg + ' ' + x.sz + '/' + x.w; }).join(' || '), true, '');
+    }
+
     V200.summary = { pass: passes, fail: fails, qerr: window.__qerr.length, contrastMin: Math.min.apply(null, V200.contrast.map(function (c) { return c.min; }).concat([99])), contrasts: V200.contrast };
   }
 
