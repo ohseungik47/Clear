@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="only light">
 <title>피칸 - 하루 5분 뇌 건강 습관</title>
-<meta name="description" content="운동·식단·사회활동·인지활동·건강 다섯 가지 뇌 건강 습관을 하루 5분으로 기록하는 무료 뇌 건강 트래커. 12가지 두뇌 게임, 캘린더 알림(.ics), 내 맞춤 목표와 근거 기반 가이드를 함께 써보세요.">
+<meta name="description" content="운동·식단·사회활동·인지활동·건강 다섯 가지 뇌 건강 습관을 하루 5분으로 기록하는 무료 뇌 건강 트래커. 10가지 두뇌 게임, 캘린더 알림(.ics), 내 맞춤 목표와 근거 기반 가이드를 함께 써보세요.">
 <meta name="keywords" content="뇌건강, 뇌건강 습관, 두뇌 게임, 인지활동, MIND 식단, FINGER, 운동 기록, 습관 트래커, 피칸, Pecan">
 <meta name="author" content="Pecan">
 <meta name="robots" content="index, follow">
@@ -16,7 +16,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta property="og:url" content="https://ohseungik47.github.io/Pecan/">
 <meta property="og:title" content="피칸 — 하루 5분 뇌 건강 습관">
-<meta property="og:description" content="운동·식단·사회활동·인지활동·건강을 하루 5분으로 챙기는 무료 뇌 건강 습관 트래커. 12가지 두뇌 게임과 캘린더 알림까지.">
+<meta property="og:description" content="운동·식단·사회활동·인지활동·건강을 하루 5분으로 챙기는 무료 뇌 건강 습관 트래커. 10가지 두뇌 게임과 캘린더 알림까지.">
 <meta property="og:image" content="https://ohseungik47.github.io/Pecan/assets/og-clear.png?v=187">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -34,7 +34,7 @@
   "name": "피칸 — 하루 5분 뇌 건강 습관",
   "alternateName": "Pecan",
   "url": "https://ohseungik47.github.io/Pecan/",
-  "description": "운동·식단·사회활동·인지활동·건강 다섯 가지 뇌 건강 습관을 하루 5분으로 기록하는 무료 트래커. 12가지 두뇌 게임, 캘린더 알림(.ics), 내 맞춤 목표, 근거 기반 가이드 포함.",
+  "description": "운동·식단·사회활동·인지활동·건강 다섯 가지 뇌 건강 습관을 하루 5분으로 기록하는 무료 트래커. 10가지 두뇌 게임, 캘린더 알림(.ics), 내 맞춤 목표, 근거 기반 가이드 포함.",
   "applicationCategory": "HealthApplication",
   "operatingSystem": "All",
   "inLanguage": ["ko", "en", "zh", "hi", "es", "fr", "pt", "ru", "de", "ja"],
@@ -56,7 +56,7 @@
   "screenshot": "https://ohseungik47.github.io/Pecan/icon-512.png",
   "featureList": [
     "운동·식단·사회활동·인지활동·건강 5대 영역 기록",
-    "두뇌 게임 12종",
+    "두뇌 게임 10종",
     "매일 캘린더 알림(.ics) 내보내기",
     "내 맞춤 목표 설정",
     "기기 내 저장 · 로그인 없음"
@@ -9219,6 +9219,17 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     .gscreen .hub-card .hub-crown { top: -4px !important; right: -4px !important; width: 18px !important; height: 18px !important; }
     .gscreen .hub-card .hub-crown .ci { width: 12px !important; height: 12px !important; }
   }
+
+  /* ==========================================================================
+     v199b · 12→10 게임 정리 보완
+     · 결과 카드 벤치 줄: 배경이 중립 표면(v195)으로 바뀐 뒤에도 color:--g-acc-ink가 남아
+       라이트에서 흰 글자가 밝은 표면 위에 놓이던 대비 결함 수정 → 글씨 = --ink, 강조 숫자·아이콘 = --g-acc-text
+     · 허브 그리드: 10게임(짝수) → ≥760px 5열 × 2행
+     ========================================================================== */
+  .gscreen .res-bench, .gscreen .res-bench .rb-chip.rb-pct { color: var(--ink) !important; }
+  .gscreen .res-bench .rb-chip.rb-pct b { color: var(--g-acc-text) !important; }
+  .gscreen .res-bench .rb-div { background: var(--ink-muted) !important; opacity: .5 !important; }
+  @media (min-width: 760px) { .gscreen .hub-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -9250,7 +9261,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '172';};
+    window.__i18nV=function(x){return '173';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -9372,9 +9383,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
             <button type="button" class="gpick" data-game="seq" aria-pressed="false" onclick="setGame('seq')" data-en="Sequence" data-zh="顺序记忆">순서 기억</button>
             <button type="button" class="gpick" data-game="words" aria-pressed="false" onclick="setGame('words')" data-en="Word Memory" data-zh="单词记忆">단어 기억</button>
             <button type="button" class="gpick" data-game="calc" aria-pressed="false" onclick="setGame('calc')" data-en="Quick Math" data-zh="快速心算">빠른 암산</button>
-            <button type="button" class="gpick" data-game="speed" aria-pressed="false" onclick="setGame('speed')" data-en="Speed Spot" data-zh="周边视野·处理速度">주변 시야·처리속도</button>
             <button type="button" class="gpick" data-game="trail" aria-pressed="false" onclick="setGame('trail')" data-en="Trail Switch" data-zh="交替连线">번갈아 잇기</button>
-            <button type="button" class="gpick" data-game="nback" aria-pressed="false" onclick="setGame('nback')" data-en="N-Back" data-zh="N-back记忆">N-백 기억</button>
             <button type="button" class="gpick" data-game="pattern" aria-pressed="false" onclick="setGame('pattern')" data-en="Pattern Memory" data-zh="图案记忆">패턴 기억</button>
           </div>
           <p class="alt-hint" id="gameFocus" style="margin:0 0 10px" data-en="🎯 Training Areas: Visual Memory &amp; Focus" data-zh="🎯 训练领域：视觉记忆·专注">🎯 훈련 영역: 시각 기억·집중</p>
@@ -11457,7 +11466,11 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   ];
 
   const LEVELS = { easy: 6, normal: 8, hard: 10, master: 12 };
-  const HUB_ORDER = ['memory', 'touch', 'digits', 'diff', 'stroop', 'seq', 'words', 'calc', 'speed', 'trail', 'nback', 'pattern'];
+  /* v199: 12→10 게임 — 사용 빈도가 낮은 '주변 시야·처리속도'(speed) · 'N-백 기억'(nback)을 허브·추천·미니 목표·순위표·도전장에서 제외.
+     구현(GAME_META·GAME_ICON·게임 코드)과 기존 localStorage 기록은 그대로 두고 집계에서만 무시해요(전체 초기화 없음). */
+  const HUB_ORDER = ['memory', 'touch', 'digits', 'diff', 'stroop', 'seq', 'words', 'calc', 'trail', 'pattern'];
+  const RETIRED_GAMES = ['speed', 'nback'];
+  function isRetiredGame(id) { return RETIRED_GAMES.indexOf(id) >= 0; }
   const HUB_GOAL = 3; // v133: 오늘의 미니 목표 — 하루 3게임 도전
   // v133: 게임별 '마스터' 판정 — 추정 상위 10% 안에 들었거나, 최고 스테이지까지 모두 클리어했을 때 (허브 카드에 왕관)
   function gameMasterPct(id) {
@@ -11722,7 +11735,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const m = getBenchMap();
     // v109: 손상된 저장값(문자열·NaN·범위 밖)은 평균에서 빼요.
     // v154: 순위표와 같은 기준 — 유효한 최고 기록이 있는 게임의 벤치만 평균에 넣어요 (기록 없는 벤치 값으로 허브 두뇌 나이·평균 상위 %가 붙지 않게)
-    const ids = Object.keys(m).filter(k => GAME_META[k] && recHasGame(k) && typeof m[k] === 'number' && isFinite(m[k]) && m[k] >= 1 && m[k] <= 100);
+    const ids = Object.keys(m).filter(k => GAME_META[k] && HUB_ORDER.indexOf(k) >= 0 && !isRetiredGame(k) && recHasGame(k) && typeof m[k] === 'number' && isFinite(m[k]) && m[k] >= 1 && m[k] <= 100);
     if (!ids.length) return null;
     const avg = Math.max(1, Math.min(100, Math.round(ids.reduce((s2, k) => s2 + m[k], 0) / ids.length)));
     return { pct: avg, band: benchBand(avg), n: ids.length };
@@ -12744,7 +12757,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   const CG_ITEMS = [
     { id: 'puzzle', p: 'train', ko: '두뇌 게임 한 판', en: 'Brain game round', zh: '玩一局脑力游戏' },
     { id: 'quickcalc', p: 'train', ko: '빠른 암산·계산', en: 'Quick mental math', zh: '快速心算' },
-    { id: 'spot', p: 'train', ko: '빠른 찾기·다른 그림', en: 'Speed Spot & Odd One Out', zh: '快速寻找·找不同' },
+    { id: 'spot', p: 'train', ko: '빠른 찾기·다른 그림', en: 'Quick spotting & Odd One Out', zh: '快速寻找·找不同' },
     { id: 'recall', p: 'train', ko: '숫자·단어 기억', en: 'Number & word recall', zh: '数字·单词记忆' },
     { id: 'reading', p: 'read', ko: '독서', en: 'Reading', zh: '阅读' },
     { id: 'writing', p: 'read', ko: '글쓰기', en: 'Writing', zh: '写作' },
@@ -13691,7 +13704,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
   // ---- 게임 전환 ----
   function setGame(g) {
-    if (!Object.prototype.hasOwnProperty.call(GAME_META, g)) g = 'memory';
+    if (!Object.prototype.hasOwnProperty.call(GAME_META, g) || isRetiredGame(g)) g = 'memory';
     clearGameTimers(); comboReset(); clearSrFeedback();
     { const gsS = document.getElementById('gameScreen'); if (gsS && gsS.classList.contains('open')) gsS.scrollTop = 0; }
     curGame = g;
@@ -15101,7 +15114,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', L('두뇌 게임', 'Brain Games'));
     ov.innerHTML = '<div class="gs-bar"><button type="button" class="gs-back" onclick="gsBack()">' + L('← 닫기', '← Close') + '</button><span class="gs-title">' + icoEmoji(L('🧠 두뇌 게임', '🧠 Brain Games')) + '</span><button type="button" class="gs-sfx" id="gsSfxBtn" aria-label="' + L('효과음 켜짐 (누르면 끄기)', 'Sound on (tap to turn off)', '音效开启（点击关闭）') + '" onclick="toggleSfx()">' + ciIcon('sound') + '</button></div>' +
       '<div class="gs-body">' +
-        '<div id="gamesHub" class="active" role="region" aria-labelledby="hubTitle"><div class="hub-head"><span class="hub-kicker"><span class="hk-dot" aria-hidden="true"></span>' + L('피칸 플레이룸', 'Pecan Playroom', 'Pecan游戏室') + '</span><h2 id="hubTitle">' + L('12가지 두뇌 게임', '12 Brain Games', '12种脑力游戏') + '</h2><p>' + L('매일 몇 분씩 즐기며 기억력·집중력·처리 속도를 깨워보세요. 게임을 끝내면 오늘의 인지활동에 자동으로 기록돼요.', 'Spend a few minutes a day to wake up your memory, focus, and processing speed. Finishing any game logs it in today’s cognitive activity.') + '</p><div class="hub-actions"><button type="button" class="hub-lb-btn" onclick="openLeaderboard()" data-en="🏆 Leaderboard" data-zh="🏆 排行榜">' + icoEmoji(L('🏆 순위표', '🏆 Leaderboard', '🏆 排行榜')) + '</button></div><div class="hub-prog" id="hubProg"></div><div class="hub-bench" id="hubBench" hidden></div></div><button type="button" class="hub-spot" id="hubSpot" hidden></button><div class="hub-grid" id="hubGrid"></div></div>' +
+        '<div id="gamesHub" class="active" role="region" aria-labelledby="hubTitle"><div class="hub-head"><span class="hub-kicker"><span class="hk-dot" aria-hidden="true"></span>' + L('피칸 플레이룸', 'Pecan Playroom', 'Pecan游戏室') + '</span><h2 id="hubTitle">' + L('10가지 두뇌 게임', '10 Brain Games', '10种脑力游戏') + '</h2><p>' + L('매일 몇 분씩 즐기며 기억력·집중력·처리 속도를 깨워보세요. 게임을 끝내면 오늘의 인지활동에 자동으로 기록돼요.', 'Spend a few minutes a day to wake up your memory, focus, and processing speed. Finishing any game logs it in today’s cognitive activity.') + '</p><div class="hub-actions"><button type="button" class="hub-lb-btn" onclick="openLeaderboard()" data-en="🏆 Leaderboard" data-zh="🏆 排行榜">' + icoEmoji(L('🏆 순위표', '🏆 Leaderboard', '🏆 排行榜')) + '</button></div><div class="hub-prog" id="hubProg"></div><div class="hub-bench" id="hubBench" hidden></div></div><button type="button" class="hub-spot" id="hubSpot" hidden></button><div class="hub-grid" id="hubGrid"></div></div>' +
         '<div id="gameView" role="region" aria-labelledby="gameLabelText"></div>' +
         '<div id="gameSrFb" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>' +
       '</div>';
@@ -15874,7 +15887,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     q('.ob-lead').textContent = L('하루 5분이면 충분해요. 뇌 건강 습관 다섯 가지를 가볍게 기록해요.', 'Five minutes a day is enough. Easily log your five brain-healthy habits.');
     const feats = [
       [L('다섯 가지를 챙겨요', 'Five areas to care for'), L('운동 · 식단 · 사회활동 · 인지활동 · 건강. 아래 메뉴에서 골라 기록하세요.', 'Exercise · Diet · Social Activity · Cognitive Activity · Health. Pick one from the menu below and log it.')],
-      [L('12개 두뇌 게임', '12 brain games'), L('1분 인지 점검', '1-min brain check') + ' · ' + L('10개 국어', '10 languages')],
+      [L('10개 두뇌 게임', '10 brain games'), L('1분 인지 점검', '1-min brain check') + ' · ' + L('10개 국어', '10 languages')],
       [L('기록은 내 기기에만', 'Your records stay on this device'), L('개인정보를 수집하지 않고, 기록은 이 기기에만 저장돼요.', 'No personal data is collected, and everything is stored only on this device.')]
     ];
     ov.querySelectorAll('.ob-feats li').forEach((li, i) => {
@@ -17191,7 +17204,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function renderQuick() {
     document.querySelectorAll('[data-q]').forEach(s => {
       const c = document.querySelector('[data-cat="' + s.dataset.q + '"] .cat-count');
-      setText(s, c ? c.textContent : (s.dataset.q === 'games' ? L('12종', '12 games', '12种') : ''));
+      setText(s, c ? c.textContent : (s.dataset.q === 'games' ? L('10종', '10 games', '10种') : ''));
     });
   }
   // v157: 실제 유한한 양수 시각(타임스탬프 범위)만 인정 — "Infinity"·NaN·음수·초대형 값은 타이머 없음(0)으로
@@ -17927,14 +17940,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     // ---- ⚡ 처리속도·두뇌 훈련 ----
     ['train', '⚡', L('두뇌 게임으로 처리속도 깨우기', 'Exercise your processing speed with brain games', '通过脑力游戏锻炼处理速度'),
       L('주 3일 이상 · 3~5분', '3+ days a week · 3–5 min', '每周3天以上 · 3~5分钟'),
-      [L('Pecan 게임 중 주변 시야·처리속도·빠른 암산·색깔 맞추기 한 판', 'Try one round of a Pecan game involving peripheral vision, processing speed, quick mental math, or color matching.', '在Pecan玩一局周边视野·处理速度、快速心算或颜色配对游戏'),
+      [L('Pecan 게임 중 빠른 암산·색깔 맞추기·번갈아 잇기 한 판', 'Try one round of a Pecan game — Quick Math, Color Match, or Trail Switch.', '在Pecan玩一局快速心算、颜色配对或交替连线游戏'),
        L('게임을 끝내면 ‘두뇌 게임 한 판’ 타일이 자동으로 체크돼요', 'When you finish a game, the ‘Brain game round’ tile is checked automatically', '完成游戏后“玩一局脑力游戏”会自动勾选'),
        L('장보기 합계 암산이나 표지판 빠르게 읽기도 좋은 훈련이에요', 'Adding up your shopping total in your head or reading signs quickly counts too', '心算购物总价或快速读路牌也是很好的训练')],
       L('짧게 자주가 핵심이에요. 주 3일, 하루 3~5분이면 충분해요.', 'The key is short, frequent sessions — 3 days a week, 3–5 minutes a day is enough.', '关键是短时间、多次练习。每周3天，每天3~5分钟即可。')],
     ['train', '🔁', L('부스터 · 한 번 더', 'Booster · One More Round', '强化训练 · 再进行一次'),
       L('꾸준히 한 판 더', 'Keep it up — one more round, consistently', '坚持再来一局'),
       [L('어제 기록을 보고 주 1~2번은 게임을 한 판 더 해보세요', 'Look at yesterday’s log and play one extra round once or twice a week', '查看昨天的记录，建议每周额外多玩1~2局游戏。'),
-       L('숫자·단어 기억, 번갈아 잇기, N-백처럼 다른 영역도 섞어보세요', 'Mix in other areas like number & word memory, Trail Switch, or N-Back', '也混合数字·单词记忆、交替连线、N-back等不同领域'),
+       L('숫자·단어 기억, 번갈아 잇기, 패턴 기억처럼 다른 영역도 섞어보세요', 'Mix in other areas like number & word memory, Trail Switch, or Pattern Memory', '也混合数字·单词记忆、交替连线、图案记忆等不同领域'),
        L('점수가 낮아도 괜찮아요. 다시 하는 것 자체가 훈련이에요', 'A low score is fine — coming back and trying again is training in itself.', '分数低也没关系，重新尝试本身就是一种训练。')],
       L('ACTIVE 20년 추적에서도 부스터를 꾸준히 받은 사람에게서만 효과가 유지됐어요.', 'In the 20-year ACTIVE follow-up, the benefit held only for those who kept up booster sessions.', 'ACTIVE研究的20年随访也显示，只有持续参加强化训练的人，效果才能得以维持。')],
     // ---- 📖 독서·글쓰기·퍼즐 ----
@@ -18040,11 +18053,11 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '<p>' + L('ACTIVE 연구 10년 추적(N=2,832)에서 기억·추론·처리속도 세 훈련 모두 일상 기능(IADL) 보존이 더 좋았어요(약 60% vs 약 50%). 두뇌 훈련이 ‘생활 속에서 스스로 하던 일’을 지키는 것과 이어졌어요.',
           'In the 10-year ACTIVE follow-up (N=2,832), all three training groups — memory, reasoning, and speed — better maintained participants’ ability to manage everyday tasks independently (~60% vs ~50%). Brain training was linked to keeping independence in daily life.',
           'ACTIVE研究10年随访（N=2,832）显示，记忆、推理、处理速度三组训练的日常功能（IADL）保持都更好（约60% vs 约50%）。脑力训练与保住“生活中自己能做的事”相关。') + '</p></div>' +
-      '<div class="rk-card"><h4><span>🎮 ' + L('Pecan 두뇌 게임 12종으로 바로 시작', 'Jump Right In with Pecan’s 12 Brain Games', '从Pecan的12种脑力游戏直接开始') + '</span></h4>' +
-        '<p>' + L('주변 시야·처리속도(Speed Spot)·빠른 암산·색깔 맞추기처럼 처리속도를 쓰는 게임이 들어 있어요. 한 판을 끝내면 오늘의 ‘두뇌 게임 한 판’ 타일이 자동으로 체크돼요.',
-          'Games that train peripheral vision and processing speed, such as Speed Spot, Quick Math, and Color Match, are included. Finishing one round checks off today’s ‘Brain game round’ tile automatically.',
-          '里面有周边视野·处理速度（Speed Spot）、快速心算、颜色配对等锻炼处理速度的游戏。完成一局后，今天的“玩一局脑力游戏”会自动勾选。') + '</p>' +
-        '<button type="button" class="cg-go" onclick="closeSheet(\'cgGuideSheet\');openGames()">' + icoEmoji(L('🎮 두뇌 게임 12종 열기', '🎮 Open All 12 Brain Games', '🎮 打开12种脑力游戏')) + '</button></div>' +
+      '<div class="rk-card"><h4><span>🎮 ' + L('Pecan 두뇌 게임 10종으로 바로 시작', 'Jump Right In with Pecan’s 10 Brain Games', '从Pecan的10种脑力游戏直接开始') + '</span></h4>' +
+        '<p>' + L('빠른 암산·색깔 맞추기·번갈아 잇기처럼 처리속도와 판단력을 쓰는 게임이 들어 있어요. 한 판을 끝내면 오늘의 ‘두뇌 게임 한 판’ 타일이 자동으로 체크돼요.',
+          'Games that train processing speed and quick judgment, such as Quick Math, Color Match, and Trail Switch, are included. Finishing one round checks off today’s ‘Brain game round’ tile automatically.',
+          '里面有快速心算、颜色配对、交替连线等锻炼处理速度与判断力的游戏。完成一局后，今天的“玩一局脑力游戏”会自动勾选。') + '</p>' +
+        '<button type="button" class="cg-go" onclick="closeSheet(\'cgGuideSheet\');openGames()">' + icoEmoji(L('🎮 두뇌 게임 10종 열기', '🎮 Open All 10 Brain Games', '🎮 打开10种脑力游戏')) + '</button></div>' +
       '<div class="gpicks" id="cgGuideChips"></div><div id="cgGuideList"></div>' +
       '<div class="gd-sec">' + L('근거 · 출처', 'Evidence & Sources', '依据 · 来源') + '</div><ul class="gd-src" id="cgGuideSrc"></ul>' +
       '<p class="why-note">' + L('※ 인지 자극·예방 보조 정보예요. 의학적 진단·치료가 아니며, 기억·언어 문제나 걱정되는 증상이 있으면 의사·치매안심센터와 상의하세요.', '※ Supportive information on cognitive stimulation and prevention. This is not a medical diagnosis or treatment; if you notice memory or language problems or other worrying symptoms, talk with a doctor or a Dementia Care Center.', '※ 这是认知刺激与预防的辅助信息，不是医学诊断或治疗；如出现记忆·语言问题或其他担心的症状，请咨询医生或痴呆安心中心。') + '</p></div>';
@@ -18975,7 +18988,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         if (!x) return;
         ((x.games || []).length ? x.games : ((x.cognitive || []).indexOf('puzzle') >= 0 ? ['memory'] : [])).forEach(id => {
           const meta = GAME_META[id];
-          if (meta) { const tg = L(meta.tagKo, meta.tagEn, meta.tagZh); if (doms.indexOf(tg) < 0) doms.push(tg); }
+          if (meta && !isRetiredGame(id)) { const tg = L(meta.tagKo, meta.tagEn, meta.tagZh); if (doms.indexOf(tg) < 0) doms.push(tg); }
         });
       });
       if (gamesToday === 0) {
@@ -18986,7 +18999,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         setText(msg, L('오늘 인지활동을 잘 챙겼어요.', "Nice — today’s cognitive activity is covered.", '今天的认知活动已经记好了。'));
       }
       const cta = document.getElementById('cgCta');
-      if (cta) setText(cta, L('🎮 두뇌 게임 12종 보기 ›', '🎮 See all 12 brain games ›', '🎮 查看12种脑力游戏 ›'));
+      if (cta) setText(cta, L('🎮 두뇌 게임 10종 보기 ›', '🎮 See all 10 brain games ›', '🎮 查看10种脑力游戏 ›'));
     }
 
     // ---- 건강 ----
@@ -19224,7 +19237,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       // v111: __proto__·constructor 같은 상속 프로토타입 키가 화이트리스트를 통과하지 않도록 own-property만 허용
       const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
       const meta = own(CH_META, g) ? CH_META[g] : null;
-      if (!meta || !own(GAME_META, g)) return null;
+      if (!meta || !own(GAME_META, g) || isRetiredGame(g)) return null;
       // v157: 점수·시간·상위%는 실제 숫자만 — true/[5]/"14" 같은 강제변환(true→1, [5]→5)으로 도전장 점수를 위조하지 못하게
       if (typeof obj.s !== 'number' || !isFinite(obj.s) || obj.s < meta.min || obj.s > meta.max) return null;
       const s = obj.s;
@@ -19879,7 +19892,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function openLeaderboard(gameId, tab) {
     clearGameTimers();
     buildLeaderboard();
-    if (gameId && GAME_META[gameId]) {
+    if (gameId && GAME_META[gameId] && !isRetiredGame(gameId)) {
       LB_STATE.game = gameId;
       LB_STATE.mode = CH_META[gameId].level ? (CH_LEVELS.indexOf(level) >= 0 ? level : 'normal') : 'default';
     } else {
@@ -19913,7 +19926,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (fromFoot) { try { const tb = document.getElementById(tab === 'mine' ? 'lbTabMine' : 'lbTabGlobal'); if (tb) tb.focus({ preventScroll: true }); } catch (e) {} }
   }
   function lbSelectGame(id) {
-    if (!Object.prototype.hasOwnProperty.call(GAME_META, id) || !Object.prototype.hasOwnProperty.call(CH_META, id)) return;
+    if (!Object.prototype.hasOwnProperty.call(GAME_META, id) || !Object.prototype.hasOwnProperty.call(CH_META, id) || isRetiredGame(id)) return;
     LB_STATE.game = id;
     LB_STATE.mode = CH_META[id].level ? (CH_LEVELS.indexOf(LB_STATE.mode) >= 0 ? LB_STATE.mode : 'normal') : 'default';
     if (id === 'memory') LB_STATE.mode = lbMemModeFor(LB_STATE.mode);
@@ -20207,7 +20220,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (a.rec !== b.rec) return a.rec ? -1 : 1;
       return HUB_ORDER.indexOf(a.id) - HUB_ORDER.indexOf(b.id);
     });
-    html += '<div class="lb-listhead"><b>' + esc(L('내 최고 기록 순위', 'My best records ranking', '我的最高纪录排名')) + '</b><small>' + esc(L('12개 게임 · 추정 상위 % 순', '12 games · ranked by estimated top %', '12款游戏 · 按预估排名百分位排序')) + '</small></div>';
+    html += '<div class="lb-listhead"><b>' + esc(L('내 최고 기록 순위', 'My best records ranking', '我的最高纪录排名')) + '</b><small>' + esc(L('10개 게임 · 추정 상위 % 순', '10 games · ranked by estimated top %', '10款游戏 · 按预估排名百分位排序')) + '</small></div>';
     let mineMedalRank = 0;
     html += '<div class="lb-list" role="list">' + rows.map((r) => {
       const rm = GAME_META[r.id];
@@ -20520,7 +20533,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const DONE = L('완료', 'Done', '完成');
     // 1) 두뇌 게임 — 12종 / 완료
     const gDone = (e.games || []).length > 0 || (e.cognitive || []).indexOf('puzzle') >= 0;
-    setText(document.getElementById('v191PillGame'), gDone ? DONE : L('12종', '12 games', '12种'));
+    setText(document.getElementById('v191PillGame'), gDone ? DONE : L('10종', '10 games', '10种'));
     // 2) 쉬운 운동 — 완료 / N분 (하루 권장 = 주간 목표의 1/5)
     const exDay = Math.max(10, Math.round(goals.aerobic / 5));
     const ex = e.exercise || 0;
@@ -20589,7 +20602,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     home.innerHTML =
       '<div class="v191-streak" id="v191Streak" role="status" aria-live="polite">' + liIcon('flame') + '<span id="v191StreakTxt"></span></div>' +
       '<div class="v191-grid">' +
-        '<button type="button" class="v191-tile v191-t-game" id="v191GoGame" onclick="openGames()"><span class="v191-pill" id="v191PillGame">' + L('12종', '12 games', '12种') + '</span><span class="v191-tile-main">' + L('두뇌 게임', 'Brain Games', '脑力游戏') + '</span><span class="v191-tile-sub">' + L('재미있게 1분', 'Fun in 1 minute', '趣味1分钟') + '</span></button>' +
+        '<button type="button" class="v191-tile v191-t-game" id="v191GoGame" onclick="openGames()"><span class="v191-pill" id="v191PillGame">' + L('10종', '10 games', '10种') + '</span><span class="v191-tile-main">' + L('두뇌 게임', 'Brain Games', '脑力游戏') + '</span><span class="v191-tile-sub">' + L('재미있게 1분', 'Fun in 1 minute', '趣味1分钟') + '</span></button>' +
         '<button type="button" class="v191-tile v191-t-exercise" id="v191GoExercise" onclick="v191GoTab(\'exercise\')"><span class="v191-pill" id="v191PillExercise"></span><span class="v191-tile-main">' + L('쉬운 운동', 'Easy Exercise', '轻松运动') + '</span><span class="v191-tile-sub">' + L('집에서 5분', '5 min at home', '在家5分钟') + '</span></button>' +
         '<button type="button" class="v191-tile v191-t-dh" id="v191GoDH" onclick="v191Open(\'diet\',\'home\')"><span class="v191-pill" id="v191PillDH"></span><span class="v191-tile-main">' + L('식단·건강', 'Diet & Health', '饮食·健康') + '</span><span class="v191-tile-sub">' + L('오늘 체크', 'Check today', '今日打卡') + '</span></button>' +
         '<button type="button" class="v191-tile v191-t-sc" id="v191GoSC" onclick="v191Open(\'social\',\'home\')"><span class="v191-pill" id="v191PillSC"></span><span class="v191-tile-main">' + L('사회·인지', 'Social & Mind', '社交·认知') + '</span><span class="v191-tile-sub">' + L('대화 · 두뇌 활동', 'Talk · Brain activity', '交流 · 脑力活动') + '</span></button>' +
@@ -20753,7 +20766,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         const want = 'v192-pill ' + cls;
         if (p.className !== want) p.className = want;
       };
-      setPill('v192PillGame', st.gDone ? DONE : L('12종', '12 games', '12种'), st.gDone ? 'v192-pill-green' : 'v192-pill-blue');
+      setPill('v192PillGame', st.gDone ? DONE : L('10종', '10 games', '10种'), st.gDone ? 'v192-pill-green' : 'v192-pill-blue');
       setPill('v192PillExercise', st.exDone ? DONE : L(st.exDay + '분', st.exDay + ' min', st.exDay + '分钟'), st.exDone ? 'v192-pill-green' : 'v192-pill-neutral');
       setPill('v192PillDH', st.dLeft === 0 ? DONE : L(st.dLeft + '개 남음', st.dLeft + ' left', '剩 ' + st.dLeft + ' 项'), st.dLeft === 0 ? 'v192-pill-green' : 'v192-pill-amber');
       setPill('v192PillSC', st.sLeft === 0 ? DONE : L(st.sLeft + '개 남음', st.sLeft + ' left', '剩 ' + st.sLeft + ' 项'), st.sLeft === 0 ? 'v192-pill-green' : 'v192-pill-purple');

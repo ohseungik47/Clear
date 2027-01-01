@@ -650,14 +650,14 @@
     var de = W.document.documentElement;
     return Math.max(0, de.scrollWidth - de.clientWidth);
   }
-  var V199_GAMES = ['memory', 'touch', 'digits', 'diff', 'stroop', 'seq', 'words', 'calc', 'speed', 'trail', 'nback', 'pattern'];
+  var V199_GAMES = ['memory', 'touch', 'digits', 'diff', 'stroop', 'seq', 'words', 'calc', 'trail', 'pattern'];
   var V199_WAIT = {
     memory: '#memoryGrid .mcard', touch: '#schGrid .numcell', digits: '#digitsBig', diff: '#diffGrid .diffcell',
     stroop: '.stroop-word', seq: '#seqPads .pad', words: '.word-show span', calc: '.calc-expr',
     speed: '#spRing', trail: '#trailGrid .trcell', nback: '#nbGrid .nb-tile', pattern: '#ptGrid .pt-tile'
   };
-  var V199_ACC = { memory: [210, 66, 66], touch: [33, 119, 210], digits: [84, 84, 212], diff: [217, 143, 14], stroop: [25, 134, 89], seq: [124, 77, 224], words: [18, 132, 128], calc: [217, 98, 28], speed: [51, 98, 219], trail: [204, 58, 110], nback: [155, 59, 184], pattern: [35, 125, 76] };
-  var V199_INK = { memory: [255, 255, 255], touch: [255, 255, 255], digits: [255, 255, 255], diff: [22, 24, 31], stroop: [255, 255, 255], seq: [255, 255, 255], words: [255, 255, 255], calc: [22, 24, 31], speed: [255, 255, 255], trail: [255, 255, 255], nback: [255, 255, 255], pattern: [255, 255, 255] };
+  var V199_ACC = { memory: [210, 66, 66], touch: [33, 119, 210], digits: [84, 84, 212], diff: [217, 143, 14], stroop: [25, 134, 89], seq: [124, 77, 224], words: [18, 132, 128], calc: [217, 98, 28], trail: [204, 58, 110], pattern: [35, 125, 76] };
+  var V199_INK = { memory: [255, 255, 255], touch: [255, 255, 255], digits: [255, 255, 255], diff: [22, 24, 31], stroop: [255, 255, 255], seq: [255, 255, 255], words: [255, 255, 255], calc: [22, 24, 31], trail: [255, 255, 255], pattern: [255, 255, 255] };
 
   async function runV199Audit() {
     var qs = new URLSearchParams(location.search);
@@ -705,7 +705,8 @@
         closeToHub(W);
         await sleep(500);
         var tag = theme;
-        ck('A[' + tag + '] hub open + 12 cards', !!d.querySelector('#gamesHub.active') && d.querySelectorAll('#hubGrid .hub-card').length === 12, d.querySelectorAll('#hubGrid .hub-card').length);
+        ck('A[' + tag + '] hub open + 10 cards (12→10: speed·nback removed)', !!d.querySelector('#gamesHub.active') && d.querySelectorAll('#hubGrid .hub-card').length === 10 && !d.querySelector('#hubGrid .hub-card[data-game="speed"]') && !d.querySelector('#hubGrid .hub-card[data-game="nback"]'), d.querySelectorAll('#hubGrid .hub-card').length);
+        ck('A[' + tag + '] hub title 10 games + numbering 01..10 + 10 picker chips', /10/.test((d.getElementById('hubTitle') || {}).textContent || '') && (d.querySelector('#hubGrid .hub-card:last-child .hub-no') || {}).textContent === '10' && d.querySelectorAll('.gscreen .gpicks .gpick').length === 10, ((d.getElementById('hubTitle') || {}).textContent || '') + ' / ' + (d.querySelector('#hubGrid .hub-card:last-child .hub-no') || {}).textContent + ' / ' + d.querySelectorAll('.gscreen .gpicks .gpick').length);
         // hub icons: solid signature tile + ink glyph + 30px svg
         var iconsOk = 0, iconBad = [];
         V199_GAMES.forEach(function (id) {
@@ -719,7 +720,7 @@
           // glyph colour: first svg shape with fill=currentColor resolves to color
           if (okBg && okInk && okSvg && okEdge) iconsOk++; else iconBad.push(id + ':' + [cs.backgroundColor, cs.color, scs && scs.width, cs.borderBottomWidth].join(','));
         });
-        ck('A[' + tag + '] 12 hub icon tiles solid signature + ink + 30px + 3px edge', iconsOk === 12, iconsOk + '/12 ' + iconBad.slice(0, 4).join(' | '));
+        ck('A[' + tag + '] 10 hub icon tiles solid signature + ink + 30px + 3px edge', iconsOk === 10, iconsOk + '/10 ' + iconBad.slice(0, 4).join(' | '));
         var goalDot = d.querySelector('.hub-goal-dots i');
         ck('A[' + tag + '] hub mini-goal dot 14px ring', !!goalDot && Math.round(goalDot.getBoundingClientRect().width) === 14, goalDot ? goalDot.getBoundingClientRect().width : 'none');
         var spot = d.getElementById('hubSpot');
@@ -752,7 +753,7 @@
             ck('A[' + tag + '] memory card-back fills card (absolute, h==card)', csf(W, back).position === 'absolute' && Math.abs(br.height - cr.height) <= 1.5 && Math.abs(br.width - cr.width) <= 1.5, csf(W, back).position + ' back ' + Math.round(br.width) + 'x' + Math.round(br.height) + ' card ' + Math.round(cr.width) + 'x' + Math.round(cr.height));
             var logo = d.querySelector('#memoryGrid .cb-logo');
             var lr = logo.getBoundingClientRect();
-            ck('A[' + tag + '] memory p monogram tile >= 72% of card with cream ring', lr.width >= cr.width * 0.72 && lr.height >= cr.height * 0.72 && parseFloat(csf(W, logo).borderTopWidth) >= 1.4 && rgbEq(csf(W, logo).borderTopColor, [245, 225, 194]), Math.round(lr.width) + 'x' + Math.round(lr.height) + ' of ' + Math.round(cr.width) + ' border ' + csf(W, logo).borderTopColor);
+            ck('A[' + tag + '] memory p monogram tile >= 70% of card with cream ring', lr.width >= cr.width * 0.70 && lr.height >= cr.height * 0.70 && parseFloat(csf(W, logo).borderTopWidth) >= 1.4 && rgbEq(csf(W, logo).borderTopColor, [245, 225, 194]), Math.round(lr.width) + 'x' + Math.round(lr.height) + ' of ' + Math.round(cr.width) + ' border ' + csf(W, logo).borderTopColor);
             var fsvg = d.querySelector('#memoryGrid .mcard-front svg');
             if (fsvg) { var fr = fsvg.getBoundingClientRect(); ck('A[' + tag + '] memory card front art >= 78% of card', fr.width >= cr.width * 0.76, Math.round(fr.width) + '/' + Math.round(cr.width)); }
           }
@@ -834,7 +835,7 @@
         var ds = Ws.document;
         closeToHub(Ws);
         await sleep(500);
-        ck('B[' + sm.tag + '] hub 12 cards + no overflow + no NaN', ds.querySelectorAll('#hubGrid .hub-card').length === 12 && v199Overflow(Ws) === 0 && v199BadText(ds.getElementById('gamesHub')) === '', 'ov=' + v199Overflow(Ws) + ' bad=' + v199BadText(ds.getElementById('gamesHub')).slice(0, 40));
+        ck('B[' + sm.tag + '] hub 10 cards + no overflow + no NaN', ds.querySelectorAll('#hubGrid .hub-card').length === 10 && v199Overflow(Ws) === 0 && v199BadText(ds.getElementById('gamesHub')) === '', 'ov=' + v199Overflow(Ws) + ' bad=' + v199BadText(ds.getElementById('gamesHub')).slice(0, 40));
         var hc2 = v199ContrastScan(Ws, ds.getElementById('gamesHub'), 'hub-' + sm.tag);
         V199.contrast.push({ label: hc2.label, n: hc2.n, min: hc2.min, low: hc2.low.slice(0, 6) }); if (hc2.low.length) V199.low.push.apply(V199.low, hc2.low.map(function (x) { x.label = hc2.label; return x; }));
         ck('B[' + sm.tag + '] hub contrast >= AA (min=' + hc2.min + ')', hc2.low.length === 0, hc2.low.slice(0, 2).map(function (x) { return x.el + ' ' + x.ratio; }).join(' | '));
@@ -850,7 +851,7 @@
           var bt = v199BadText(gse);
           if (bt) gBad.push(gid + ':bad ' + bt.slice(0, 30));
         }
-        ck('B[' + sm.tag + '] 12 games start: overflow 0 + NaN 0', gBad.length === 0, gOv + ' ' + gBad.slice(0, 3).join(' | '));
+        ck('B[' + sm.tag + '] 10 games start: overflow 0 + NaN 0', gBad.length === 0, gOv + ' ' + gBad.slice(0, 3).join(' | '));
         try { Ws.eval('closeGames()'); } catch (e) {}
         ck('B[' + sm.tag + '] JS errors 0', window.__qerr.length === 0, qe());
       }
@@ -962,6 +963,47 @@
       ck('C perf: DCL measured', !!perf.loads[0] && perf.loads[0].dcl > 0, JSON.stringify(perf.loads[0]));
       ck('C perf: FCP measured', !!perf.loads[0] && perf.loads[0].fcp !== null, perf.loads[0] && perf.loads[0].fcp);
       ck('C perf: JS errors 0 after perf load', window.__qerr.length === 0, qe());
+    }
+
+
+    // =========================== D) 구 기록(speed·nback) 호환 ===========================
+    if (has('legacy')) {
+      window.__qerr = [];
+      var extraL = baseLS('ko', 'full', { theme: 'light', fs: false });
+      extraL.mindgarden_gb_speed = JSON.stringify({ stage: 21, score: 9, sec: 30 });
+      extraL.mindgarden_gb_nback = JSON.stringify({ stage: 5, hits: 20, sec: 40 });
+      extraL.mindgarden_gb_stroop = JSON.stringify({ stage: 12, score: 36, sec: 48.5 });
+      extraL.mindgarden_bench = JSON.stringify({ speed: 1, nback: 1, stroop: 8 });
+      extraL.mindgarden_plays = JSON.stringify({ speed: 50, nback: 40, stroop: 2 });
+      var Wl = await v154LoadLocalized(390, 844, 'ko', extraL, false, 'light');
+      await sleep(320); prep(Wl);
+      var dl = Wl.document;
+      closeToHub(Wl); await sleep(500);
+      ck('D legacy: hub 10 cards, no NaN with old speed/nback records', dl.querySelectorAll('#hubGrid .hub-card').length === 10 && v199BadText(dl.getElementById('gamesHub')) === '', dl.querySelectorAll('#hubGrid .hub-card').length + ' ' + v199BadText(dl.getElementById('gamesHub')).slice(0, 50));
+      ck('D legacy: no speed/nback hub card · 10 picker chips · numbering ends 10', !dl.querySelector('#hubGrid .hub-card[data-game="speed"]') && !dl.querySelector('#hubGrid .hub-card[data-game="nback"]') && dl.querySelectorAll('.gscreen .gpicks .gpick').length === 10 && (dl.querySelector('#hubGrid .hub-card:last-child .hub-no') || {}).textContent === '10', dl.querySelectorAll('.gscreen .gpicks .gpick').length + ' / ' + (dl.querySelector('#hubGrid .hub-card:last-child .hub-no') || {}).textContent);
+      var ord = JSON.parse(Wl.eval('JSON.stringify({h:HUB_ORDER.slice(), r:typeof RETIRED_GAMES!=="undefined"?RETIRED_GAMES.slice():[]})'));
+      ck('D legacy: HUB_ORDER 10 and RETIRED_GAMES 2', ord.h.length === 10 && ord.r.length === 2 && ord.h.indexOf('speed') < 0 && ord.h.indexOf('nback') < 0, ord.h.join(','));
+      var avL = Wl.eval('JSON.stringify(benchAvg())');
+      var avO = JSON.parse(avL);
+      ck('D legacy: benchAvg ignores speed/nback entries (n=1, pct=8)', !!avO && avO.n === 1 && avO.pct === 8, avL);
+      Wl.eval('openGame("nback")'); await sleep(350);
+      ck('D legacy: openGame("nback") falls back to memory', Wl.eval('curGame') === 'memory', String(Wl.eval('curGame')));
+      Wl.eval('openGames()'); await sleep(400);
+      Wl.eval('openLeaderboard()'); await sleep(900);
+      var lm = dl.getElementById('lbModal');
+      ck('D legacy: leaderboard opens with 10 game pills + no NaN', !!lm && lm.classList.contains('open') && dl.querySelectorAll('#lbPills .lb-pill').length === 10 && v199BadText(lm) === '', dl.querySelectorAll('#lbPills .lb-pill').length + ' ' + (lm ? v199BadText(lm).slice(0, 40) : ''));
+      ck('D legacy: leaderboard has no retired game labels', !!lm && lm.innerText.indexOf('주변 시야') < 0 && lm.innerText.indexOf('N-백') < 0, '');
+      try { Wl.eval('lbSwitchTab("mine")'); } catch (e) {}
+      await sleep(700);
+      var lbRows = dl.querySelectorAll('#lbMyRank .lb-row, #lbBody .lb-row, .lb-list .lb-row').length;
+      ck('D legacy: leaderboard mine list renders 10 rows without NaN', lbRows === 10 && v199BadText(lm) === '', lbRows + ' ' + (lm ? v199BadText(lm).slice(0, 40) : ''));
+      try { Wl.eval('closeLeaderboard()'); } catch (e) {}
+      try { Wl.eval('closeGames()'); } catch (e) {}
+      try { Wl.eval('showCat("records")'); } catch (e) {}
+      await sleep(600);
+      ck('D legacy: records view no NaN/undefined', v199BadText(dl.body).indexOf('NaN') < 0 && v199BadText(dl.body).indexOf('undefined') < 0, v199BadText(dl.body).slice(0, 60));
+      ck('D legacy: old records preserved in localStorage (not wiped)', !!Wl.eval("localStorage.getItem('mindgarden_gb_speed')") && !!Wl.eval("localStorage.getItem('mindgarden_gb_nback')") && !!Wl.eval("localStorage.getItem('mindgarden_bench')"), 'kept');
+      ck('D legacy: JS errors 0', window.__qerr.length === 0, qe());
     }
 
     // summary

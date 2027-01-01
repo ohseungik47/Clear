@@ -198,9 +198,9 @@
     ck('gameScreen open after tab click', !!(gs && gs.classList.contains('open')));
     ck('games hub active', !!q('#gamesHub.active'));
     var cards = qa('#hubGrid .hub-card');
-    ck('hub has 12 game cards', cards.length === 12, String(cards.length));
+    ck('hub has 10 game cards (v199: speed·nback removed)', cards.length === 10, String(cards.length));
     var names = cards.map(function (c) { var n = c.querySelector('.hub-name'); return n ? n.textContent.trim() : ''; });
-    ck('hub card names all non-empty', names.length === 12 && names.every(function (n) { return n.length > 0; }), names.join(' / '));
+    ck('hub card names all non-empty', names.length === 10 && names.every(function (n) { return n.length > 0; }), names.join(' / '));
     ck('hub no NaN/undefined', badText(q('#gamesHub')) === '', badText(q('#gamesHub')));
     liCheck('hub', '#gamesHub');
     layoutCheck('hub');
@@ -762,8 +762,8 @@
     await resultFlow('pattern', "ptStage===1 && ptLives===3 && ptHits===0 && document.querySelectorAll('#ptGrid .pt-tile').length===9", 'pattern', 4500);
   }
 
-  var TESTS = { memory: tMemory, touch: tTouch, digits: tDigits, diff: tDiff, stroop: tStroop, seq: tSeq, words: tWords, calc: tCalc, speed: tSpeed, trail: tTrail, nback: tNBack, pattern: tPattern };
-  var IDS = ['memory', 'touch', 'digits', 'diff', 'stroop', 'seq', 'words', 'calc', 'speed', 'trail', 'nback', 'pattern'];
+  var TESTS = { memory: tMemory, touch: tTouch, digits: tDigits, diff: tDiff, stroop: tStroop, seq: tSeq, words: tWords, calc: tCalc, trail: tTrail, pattern: tPattern };
+  var IDS = ['memory', 'touch', 'digits', 'diff', 'stroop', 'seq', 'words', 'calc', 'trail', 'pattern'];
 
   // ============================== SMOKE (all games quick pass) ==============================
   async function runSmoke() {
@@ -824,16 +824,6 @@
       clickEl(b); clickEl(b); await sleep(150);
       ck('rapid calc: double-fire correct -> calcOk 1 only', ev('calcOk') === 1 && ev('calcStreak') === 1, ev('calcOk') + '/' + ev('calcStreak'));
     }
-    // nback
-    ev("openGame('nback')");
-    await until(function () { return q('#nbYes') && ev('nbLock') === false; }, 7000);
-    {
-      var match = ev('nbCurMatch'); var btn = q(match ? '#nbYes' : '#nbNo'); clickEl(btn); clickEl(btn); await sleep(80);
-      ck('rapid nback: double-fire correct -> nbHits 1, nbTotal 1', ev('nbHits') === 1 && ev('nbTotal') === 1, ev('nbHits') + '/' + ev('nbTotal'));
-      await until(function () { return ev('nbLock') === false && ev('nbTrial') === 1; }, 3000, 20);
-      var match2 = ev('nbCurMatch'); var wbtn = q(match2 ? '#nbNo' : '#nbYes'); clickEl(wbtn); clickEl(wbtn); await sleep(80);
-      ck('rapid nback: double-fire wrong -> one life lost (lives 2, total 2)', ev('nbLives') === 2 && ev('nbTotal') === 2, ev('nbLives') + '/' + ev('nbTotal'));
-    }
     // pattern
     ev("openGame('pattern')");
     await until(function () { return ev('ptInput') === true; }, 7000);
@@ -878,16 +868,6 @@
       for (var k = 0; k < ord.length; k++) { var c2 = qa('#trailGrid .trcell').filter(function (x) { return x.dataset.k === ord[k]; })[0]; clickEl(c2); await sleep(30); if (k === ord.length - 1) clickEl(c2); }
       await sleep(950);
       ck('rapid trail: double-fire last cell -> trStage 2 once, 16 cells', ev('trStage') === 2 && qa('#trailGrid .trcell').length === 16, ev('trStage') + '/' + qa('#trailGrid .trcell').length);
-    }
-    // speed
-    ev("openGame('speed')");
-    await until(function () { var a = q('#spAnswer'); var b = qa('#spAnswer .sp-shape-btn'); return a && !a.hidden && b.length === 3 && ev('spShape') === -1; }, 7000);
-    {
-      var tg = jget('({t:spTarget,p:spPos})');
-      var sb = q('#spAnswer .sp-shape-btn[data-s="' + tg.t + '"]'); clickEl(sb); clickEl(sb); await sleep(80);
-      await until(function () { return qa('#spRing .sp-slot:not([disabled])').length === 8; }, 800);
-      var slot = qa('#spRing .sp-slot').filter(function (x) { return Number(x.dataset.p) === tg.p; })[0]; clickEl(slot); clickEl(slot); await sleep(160);
-      ck('rapid speed: double-fire shape+slot -> spCorrect 1, spStage 2', ev('spCorrect') === 1 && ev('spStage') === 2, ev('spCorrect') + '/' + ev('spStage'));
     }
     // memory
     ev("openGame('memory')");
