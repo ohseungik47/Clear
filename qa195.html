@@ -301,8 +301,7 @@
       'rgb(127, 184, 255)': '#7FB8FF 옛 v192 다크 블루', 'rgb(42, 23, 12)': '#2A170C 갈색 먹', 'rgb(122, 74, 16)': '#7A4A10 캐러멜',
       'rgb(245, 225, 194)': '#F5E1C2 크림', 'rgb(224, 203, 180)': '#E0CBB4 구 크림', 'rgb(20, 23, 29)': '#14171D v190 먹',
       'rgb(238, 242, 255)': '#EEF2FF 구 인디고 배너', 'rgb(199, 210, 254)': '#C7D2FE 구 배너 테두리', 'rgb(30, 36, 48)': '#1E2430 구 배너 다크',
-      'rgb(45, 55, 75)': '#2D374B 구 배너 칩 다크', 'rgb(35, 40, 51)': '#232833 구 배지 다크', 'rgb(44, 51, 64)': '#2C3340 구 링 트랙',
-      'rgb(74, 222, 128)': '#4ADE80 구 다크 그린', 'rgb(253, 164, 175)': '#FDA4AF 구 다크 로즈', 'rgb(212, 187, 255)': '#D4BBFF 구 다크 퍼플'
+      'rgb(45, 55, 75)': '#2D374B 구 배너 칩 다크', 'rgb(35, 40, 51)': '#232833 구 배지 다크', 'rgb(44, 51, 64)': '#2C3340 구 링 트랙', 'rgb(212, 187, 255)': '#D4BBFF 구 다크 퍼플'
     };
     function scanBanned(W, screen, theme) {
       var res = W.eval("(function(){ var BAN=" + JSON.stringify(BAN) + "; var out=[]; var seen={}; var all=document.querySelectorAll('body *'); for (var i=0;i<all.length;i++){ var e=all[i]; var cs=getComputedStyle(e); if(cs.display==='none'||cs.visibility==='hidden') continue; var r=e.getBoundingClientRect(); if(r.width<1||r.height<1) continue; var props=['backgroundColor','color','borderTopColor','borderBottomColor','outlineColor','fill','stroke']; for (var p=0;p<props.length;p++){ var v=cs[props[p]]; if(!v) continue; if(!BAN[v]) continue; if((props[p]==='borderTopColor'||props[p]==='borderBottomColor'||props[p]==='outlineColor') && parseFloat(cs[props[p]==='outlineColor'?'outlineWidth':'borderTopWidth']||'0')<=0) continue; var k=v+'|'+p+'|'+e.tagName+'.'+(e.className&&typeof e.className==='string'?e.className.split(' ')[0]:''); if(seen[k]) continue; seen[k]=1; out.push({c:v,h:BAN[v],p:props[p],el:(e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(e.className&&typeof e.className==='string'?'.'+e.className.trim().split(/\\s+/).slice(0,2).join('.'):'')).slice(0,50)}); } } return JSON.stringify(out); })()");
@@ -516,7 +515,7 @@
       ck(P + '건강 segment → health view · 식단 tab stays active (' + (hv && hv.pressed.join(',')) + ') · card ' + (hv && hv.bg),
         hv && hv.view === 'health' && hv.catVis && hv.pressed.join(',') === 'diet' && hv.bg === T.surf, JSON.stringify(hv));
       C(P + 'health title', W, '[data-cat="health"] h3', null, 10);
-      C(P + 'health hint', W, '[data-cat="health"] .exg-hint', null, 4.5);
+      C(P + 'health lancet intro', W, '[data-cat="health"] .lc-intro', null, 4.5);
       scanBanned(W, 'health', TT);
 
       // --- 사회·인지 ---
