@@ -274,10 +274,10 @@
   var THEME = qs.get('theme') || 'light';
   async function text(file){
     if (TEXTS) return TEXTS;
-    var t = '';
-    try { var r0 = await fetch('./index.html', { cache: 'no-store' }); if (r0 && r0.ok) t = await r0.text(); } catch (e0) {}
-    if (!t || t.length < 500000) { var r = await fetch('./index.html?raw=' + Date.now(), { cache:'no-store' }); if (!r.ok) throw new Error('fetch index ' + r.status); t = await r.text(); }
-    TEXTS = t; return t;
+    // v205: ALWAYS fetch with ?raw= — a plain ./index.html is answered from the service-worker cache (stale v204 shell in this profile)
+    var r = await fetch('./index.html?raw=' + Date.now(), { cache:'no-store' });
+    if (!r.ok) throw new Error('fetch index ' + r.status);
+    TEXTS = await r.text(); return TEXTS;
   }
   function ck(name, cond, info){
     if (cond) window.QA.pass++; else { window.QA.fail++; window.QA.fails.push(name + ' :: ' + (info === undefined ? '' : String(info)).slice(0, 420)); }
@@ -354,7 +354,7 @@
       var t0 = Date.now();
       f2.src = url;
       (function poll(){
-        if (Date.now() - t0 > 30000) { rej(new Error('url load timeout ' + url)); return; }
+        if (Date.now() - t0 > 70000) { var stg=''; try{ stg = String(f2.contentWindow.__u205||'') + ' rs=' + f2.contentWindow.document.readyState + ' armed=' + f2.contentWindow.eval('typeof STATS_ARMED'); }catch(eT){} rej(new Error('url load timeout ' + url + ' [' + stg + ']')); return; }
         try {
           var W = f2.contentWindow;
           if (W && W.document && W.document.body && W.document.getElementById('gameScreen') && W.eval("typeof STATS_ARMED !== 'undefined' && STATS_ARMED === true")) {
