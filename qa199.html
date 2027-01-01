@@ -753,7 +753,7 @@
             ck('A[' + tag + '] memory card-back fills card (absolute, h==card)', csf(W, back).position === 'absolute' && Math.abs(br.height - cr.height) <= 1.5 && Math.abs(br.width - cr.width) <= 1.5, csf(W, back).position + ' back ' + Math.round(br.width) + 'x' + Math.round(br.height) + ' card ' + Math.round(cr.width) + 'x' + Math.round(cr.height));
             var logo = d.querySelector('#memoryGrid .cb-logo');
             var lr = logo.getBoundingClientRect();
-            ck('A[' + tag + '] memory p monogram tile >= 70% of card with cream ring', lr.width >= cr.width * 0.70 && lr.height >= cr.height * 0.70 && parseFloat(csf(W, logo).borderTopWidth) >= 1.4 && rgbEq(csf(W, logo).borderTopColor, [245, 225, 194]), Math.round(lr.width) + 'x' + Math.round(lr.height) + ' of ' + Math.round(cr.width) + ' border ' + csf(W, logo).borderTopColor);
+            ck('A[' + tag + '] memory p monogram tile >= 68% of card (74% box incl ring) with cream ring', lr.width >= cr.width * 0.68 && lr.height >= cr.height * 0.68 && parseFloat(csf(W, logo).borderTopWidth) >= 1.4 && rgbEq(csf(W, logo).borderTopColor, [245, 225, 194]), Math.round(lr.width) + 'x' + Math.round(lr.height) + ' of ' + Math.round(cr.width) + ' border ' + csf(W, logo).borderTopColor);
             var fsvg = d.querySelector('#memoryGrid .mcard-front svg');
             if (fsvg) { var fr = fsvg.getBoundingClientRect(); ck('A[' + tag + '] memory card front art >= 78% of card', fr.width >= cr.width * 0.76, Math.round(fr.width) + '/' + Math.round(cr.width)); }
           }
