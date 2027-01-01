@@ -131,7 +131,7 @@
     return loadSrcdoc(w, h, lang, extra, keep);
   }
   var __HTML = null;
-  var __JSD = 'https://cdn.jsdelivr.net/gh/ohseungik47/Pecan@9433a85279aebabc3337e766a9d64a883b9dd607/';
+  var __JSD = 'https://cdn.jsdelivr.net/gh/ohseungik47/Pecan@f5bf747dbe81f90773583e58a4395867d5c1e17f/';
   async function ensureHtml() {
     if (__HTML) return __HTML;
     var t = null, src = '';
@@ -477,6 +477,11 @@
       var wk = J(W.eval("(function(){ var w=document.getElementById('weekCard'); var r=w.getBoundingClientRect(); var cells=w.querySelectorAll('.week-grid > *').length; var share=w.querySelector('.share'); var sr=share?share.getBoundingClientRect():null; return JSON.stringify({ vis: w.getClientRects().length>0, h: Math.round(r.height), top: Math.round(r.top), cells: cells, shareH: sr?Math.round(sr.height):0, ov: window.__v193.pageOv() }); })()"));
       ck(P + 'weekly report (weekCard): visible at scroll (' + (wk && wk.top) + ') · grid cells ' + (wk && wk.cells) + ' · share buttons ' + (wk && wk.shareH) + 'px',
         wk && wk.vis && wk.h >= 200 && wk.cells >= 40 && wk.shareH >= 44 && wk.top >= 0 && wk.top < 420 && wk.ov === 0, JSON.stringify(wk));
+      var wl = J(W.eval("(function(){ var rl=document.querySelector('#weekGrid .row-label'); var ws=Array.prototype.slice.call(document.querySelectorAll('#wstats .ws')); var mw=window.__v193.mwb(['.week-grid .row-label','.wstats .ws b','.wstats .ws small']); var clip=ws.filter(function(x){ var b=x.querySelector('b'), sm=x.querySelector('small'); return b.scrollWidth>b.clientWidth+1 || sm.scrollWidth>sm.clientWidth+1; }).length; return JSON.stringify({ rlh: Math.round(rl.getBoundingClientRect().height), rlw: Math.round(rl.getBoundingClientRect().width), wsN: ws.length, wsMaxH: Math.max.apply(null, ws.map(function(x){return Math.round(x.getBoundingClientRect().height);})), mw: mw.length, mwList: mw.slice(0,2), clip: clip, cols: getComputedStyle(document.getElementById('weekGrid')).gridTemplateColumns }); })()"));
+      ck(P + 'weekly report: row labels single line (' + (wl && wl.rlh) + 'px) · 5 stat tiles (' + (wl && wl.wsMaxH) + 'px) · mid-word 0 · clip 0',
+        wl && wl.rlh <= 20 && wl.wsN === 5 && wl.wsMaxH <= 110 && wl.mw === 0 && wl.clip === 0, JSON.stringify(wl).slice(0, 280));
+      C(P + 'weekly report stat value', W, '#wstats .ws b', null, 4.5);
+      C(P + 'weekly report stat label', W, '#wstats .ws small', null, 4.5);
       C(P + 'weekly report title', W, '#weekCard h2', null, 10);
       W.eval("window.scrollTo(0,0);"); await sleep(300);
 

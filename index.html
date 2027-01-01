@@ -8056,6 +8056,19 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   /* ---------- ⑤ 짝 맞추기 카드 뒷면: 남아 있던 #3B2314 갈색 워시 제거 → v192 뉴트럴 표면 + 브랜드 p 타일 ---------- */
   .gscreen .mcard-back { background: var(--surface-2) !important; }
   .gscreen .mcard-back .cb-logo { width: 62%; height: 62%; }
+
+  /* ---------- ⑥ 주간 리포트(내기록 하단 weekCard) 모바일 정리: 행 라벨 한 줄·요약 타일 균형 줄바꿈 ---------- */
+  @media (max-width: 430px) {
+    .week-grid { grid-template-columns: 58px repeat(7, minmax(0, 1fr)) !important; gap: 4px !important; }
+    .week-grid .row-label { font-size: 11px !important; line-height: 1.2; word-break: keep-all; overflow-wrap: break-word; }
+    html[lang="ko"] .week-grid .row-label { white-space: nowrap; }
+    .week-grid .day-label { font-size: 11px !important; }
+    .wstats { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 5px !important; }
+    .ws { padding: 9px 3px !important; }
+    .ws span { font-size: 17px !important; }
+    .ws b { font-size: 14px !important; line-height: 1.2; word-break: keep-all; overflow-wrap: break-word; text-wrap: balance; }
+    .ws small { font-size: 10.5px !important; line-height: 1.25; word-break: keep-all; overflow-wrap: break-word; text-wrap: balance; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
