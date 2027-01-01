@@ -9046,6 +9046,178 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .gscreen[data-g], :root:not([data-theme="light"]) .hub-card[data-g], :root:not([data-theme="light"]) .hub-spot[data-g] { --g-acc-soft: color-mix(in srgb, var(--g-acc) 16%, #161C30) !important; }
   }
+
+  /* ==========================================================================
+     v199 · 12게임 UI·대비·아이콘 업그레이드 + 허브/결과 카드 폴리시
+     ① 허브·추천 아이콘 타일: 시그니처 컬러 솔리드 타일 + 잉크 글리프(양 테마) · 30px 글리프 · 3px 하단 엣지 · 왕관 배지 골드 원형
+     ② 짝 맞추기 카드 뒷면: position:absolute(펼침) 복구 + 크림 링 p 모노그램 타일(74%·글리프 134% 확대) + 게임색 내부 링
+        카드 앞면 그림 80% 확대·다크 틴트 표면을 v198 3단 토큰(#161C30) 기준으로
+     ③ 순서 기억 패드: 양 테마 선명한 단색 + 촉각 하단 엣지 + 글리프 대비(노랑 패드 = 먹색 글리프) · 점등 = 밝은 면 + 흰 링
+     ④ 결과 카드: 메달·트로피 = 게임 고유색(--g-acc/soft/text) · 상위% 숫자·두뇌 아이콘 게임색 · 다시 하기/다음 추천 촉각 키 마감
+     ⑤ 게임 내부 디테일: 숫자 기억 다크 숫자 흰색 · 패턴/N-백 점등 타일 밝게 + 흰 내부 링 · 스트룹 색 점 크리스프 링
+     ⑥ 허브: 오늘의 추천 카드 게임색 테두리·하단 엣지 복원 · 미니 목표 점 14px 크리스프 링 · 진행 트랙/필
+     ⑦ 레이아웃 크기 변화 0(아이콘 타일·카드·패드 크기 유지) · i18n/키 무변경
+     ========================================================================== */
+
+  /* ---------- ① 허브·추천 아이콘 타일 (솔리드 시그니처 컬러 + 잉크 글리프) ---------- */
+  .gscreen .hub-card .hub-ico,
+  .gscreen .hub-spot .hs-ico {
+    background: var(--g-acc) !important;
+    color: var(--g-acc-ink) !important;
+    border: 1px solid var(--g-acc) !important;
+    border-bottom: 3px solid var(--g-acc-dark) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+    transition: transform .16s cubic-bezier(.34, 1.56, .64, 1), box-shadow .18s !important;
+  }
+  .gscreen .hub-card .hub-ico { border-radius: 15px !important; }
+  .gscreen .hub-spot .hs-ico { border-radius: 17px !important; }
+  .gscreen .hub-card .hub-ico svg { width: 30px !important; height: 30px !important; filter: none !important; }
+  .gscreen .hub-card .hub-ico svg *,
+  .gscreen .hub-spot .hs-ico svg * { color: var(--g-acc-ink) !important; }
+  .gscreen .hub-card:hover .hub-ico { transform: translateY(-2px) scale(1.04) !important; }
+  .gscreen .hub-card:active .hub-ico { transform: translateY(1px) scale(.96) !important; }
+  .gscreen .hub-card .hub-crown {
+    width: 20px !important; height: 20px !important;
+    top: -6px !important; right: -6px !important;
+    border-radius: 50% !important;
+    background: #F2B94B !important;
+    box-shadow: 0 0 0 2px var(--surface) !important;
+    filter: none !important;
+  }
+  .gscreen .hub-card .hub-crown .ci { width: 14px !important; height: 14px !important; }
+  .gscreen .hub-card .hub-crown .ci > rect { display: none !important; }
+  .gscreen .hub-card .hub-crown .ci g { color: #1B1404 !important; }
+
+  /* ---------- ② 짝 맞추기 카드 뒷면(펼침 복구 + p 모노그램 크림 링) · 앞면 그림 확대 ---------- */
+  .gscreen .mcard-face.mcard-back { position: absolute !important; inset: 0 !important; }
+  .gscreen .mcard-back { background: var(--surface-2) !important; }
+  .gscreen .mcard-back::after { inset: 7% !important; border: 1px solid color-mix(in srgb, var(--g-acc-text) 55%, transparent) !important; border-radius: 16% !important; }
+  .gscreen .mcard-back .cb-logo {
+    width: 74% !important; height: 74% !important;
+    border-radius: 26% !important;
+    background: #3B2314 !important;
+    border: 1.5px solid #F5E1C2 !important;
+    box-shadow: 0 3px 8px -3px rgba(0, 0, 0, .5), 0 0 0 2px rgba(59, 35, 20, .35) !important;
+  }
+  .gscreen .mcard-back .cb-logo img { width: 134% !important; height: 134% !important; max-width: none !important; flex: none; object-fit: cover; }
+  .gscreen .mcard-front svg { width: 80% !important; height: 80% !important; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .18)) !important; }
+  :root[data-theme="dark"] .gscreen .mcard-front { background: color-mix(in srgb, var(--tint, var(--g-acc)) 16%, var(--surface)) !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .gscreen .mcard-front { background: color-mix(in srgb, var(--tint, var(--g-acc)) 16%, var(--surface)) !important; }
+  }
+  :root[data-theme="dark"] .gscreen .mcard.matched .mcard-front { background: color-mix(in srgb, var(--g-acc) 24%, var(--surface)) !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .gscreen .mcard.matched .mcard-front { background: color-mix(in srgb, var(--g-acc) 24%, var(--surface)) !important; }
+  }
+  .gscreen .mcard.matched .mcard-front { box-shadow: inset 0 0 0 2px var(--g-acc) !important; }
+  .gscreen .mcard.wrong .mcard-front { box-shadow: inset 0 0 0 2px #C2412D !important; border-color: #C2412D !important; border-bottom-color: #C2412D !important; }
+  .gscreen .mcard.matched .mcard-front::before { top: 4px !important; right: 4px !important; width: 20px !important; height: 20px !important; font-size: 12px !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .35) !important; }
+
+  /* ---------- ③ 순서 기억 패드: 선명한 단색 · 촉각 엣지 · 글리프 대비 ---------- */
+  .gscreen .pad {
+    background: color-mix(in srgb, var(--c1) 76%, var(--c2)) !important;
+    border: 1px solid color-mix(in srgb, var(--c1) 70%, #000) !important;
+    border-bottom: 4px solid var(--c2) !important;
+    opacity: 1 !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28) !important;
+  }
+  .gscreen .pad svg { color: #FFFFFF !important; opacity: 1 !important; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35)) !important; }
+  .gscreen .seq-grid .pad:nth-child(4) svg { color: #1B1305 !important; filter: none !important; }
+  .gscreen .seq-grid .pad:nth-child(4) { background: #E2AE35 !important; border-color: #C08C16 !important; border-bottom-color: #8F6410 !important; }
+  .gscreen .pad:not(.lit):active { transform: translateY(2px) scale(.99) !important; border-bottom-width: 2px !important; }
+  .gscreen .pad.lit {
+    background: var(--c1) !important;
+    border-color: #FFFFFF !important;
+    border-bottom-color: var(--c2) !important;
+    box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 5px var(--c2), inset 0 2px 0 rgba(255, 255, 255, .4) !important;
+    transform: scale(1.03) !important;
+  }
+  .gscreen .seq-grid .pad.lit:nth-child(4) { background: #F6C445 !important; }
+  .gscreen .pad.lit svg { transform: scale(1.1) !important; }
+  :root[data-theme="dark"] .gscreen .pad:not(.lit) { filter: brightness(.94) saturate(1.05); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .gscreen .pad:not(.lit) { filter: brightness(.94) saturate(1.05); }
+  }
+
+  /* ---------- ④ 결과 카드: 게임 고유색 메달/벤치 + 촉각 주 버튼 ---------- */
+  .gscreen .res-bench .rb-chip.rb-pct b { color: var(--g-acc-text) !important; }
+  .gscreen .res-bench .ci g { color: var(--g-acc-text) !important; }
+  .gscreen .res-bench .rb-chip.rb-age { color: var(--ink) !important; }
+  .gscreen .res-bench .rb-age-txt { color: var(--ink) !important; }
+  .gscreen .game-btn.primary.res-again, .gscreen .game-btn.primary.res-next {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .26), 0 2px 0 var(--g-acc-dark) !important;
+    letter-spacing: -.01em;
+  }
+  .gscreen .game-btn.primary.res-again:active, .gscreen .game-btn.primary.res-next:active { transform: translateY(2px) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 0 0 var(--g-acc-dark) !important; }
+  .gscreen .res-new { border-bottom: 2px solid var(--g-acc-dark) !important; }
+
+  /* ---------- ⑤ 게임 내부 디테일 ---------- */
+  /* 숫자 기억: 다크에서 숫자를 흰색으로 — 어두운 원판 위 가독 최대 */
+  :root[data-theme="dark"] .gscreen .digits, :root[data-theme="dark"] .gscreen .digits span { color: #FFFFFF !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .gscreen .digits, :root:not([data-theme="light"]) .gscreen .digits span { color: #FFFFFF !important; }
+  }
+  .gscreen .digit-stage::before { border-width: 1.5px !important; }
+  .gscreen .digit-keypad button.dk-ok { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25) !important; }
+  .gscreen .digit-input { font-weight: 800; font-variant-numeric: tabular-nums; }
+  /* 패턴 기억·N-백 점등 타일: 밝은 면 + 흰 내부 링으로 점등 상태가 한눈에 */
+  .gscreen .pt-tile.lit, .gscreen .pt-tile.hit, .gscreen .nb-tile.on {
+    background: color-mix(in srgb, var(--g-acc) 86%, #FFFFFF) !important;
+    border-color: color-mix(in srgb, var(--g-acc) 72%, #FFFFFF) !important;
+    border-bottom-color: var(--g-acc-dark) !important;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .85) !important;
+  }
+  .gscreen .pt-tile.reveal { box-shadow: inset 0 0 0 2px var(--g-acc) !important; }
+  /* 스트룹: 색 점 크리스프 링 + 카드 테두리 */
+  .swbtn .color-dot { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px color-mix(in srgb, var(--swc) 65%, transparent) !important; }
+  .gscreen .stroop-card { border-width: 1.5px !important; }
+  .gscreen .stroop-word { font-weight: 900; }
+  /* 숫자 터치·단어·번갈아 잇기 선택/완료 칸: 흰 내부 링으로 선명하게 */
+  .gscreen .wcell.sel { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .7) !important; }
+  .gscreen .trcell.done { box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 30%, transparent) !important; }
+  /* 처리속도: 중앙 원판 테두리 크리스프 */
+  .gscreen .sp-center { border-width: 1.5px !important; }
+  .gscreen .sp-shape-btn { color: var(--g-acc-text) !important; }
+  /* 다른 하나 찾기: 정답 칸 흰 내부 링 */
+  .gscreen .diffcell.correct { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .75) !important; }
+
+  /* ---------- ⑥ 허브: 추천 카드 테두리 복원 · 미니 목표/진행 바 ---------- */
+  .gscreen .hub-spot {
+    border: 1px solid var(--g-acc) !important;
+    border-bottom: 3px solid var(--g-acc-dark) !important;
+    box-shadow: none !important;
+  }
+  .gscreen .hub-spot .hs-go {
+    background: var(--g-acc) !important;
+    color: var(--g-acc-ink) !important;
+    border-bottom: 2px solid var(--g-acc-dark) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25) !important;
+    font-weight: 800;
+  }
+  .gscreen .hub-spot .hs-kicker { color: var(--g-acc-text) !important; }
+  .gscreen .hub-goal {
+    border: 1px solid var(--line) !important;
+    box-shadow: 0 1px 0 var(--g-key-edge) !important;
+  }
+  .gscreen .hub-goal-dots i {
+    width: 14px !important; height: 14px !important;
+    background: transparent !important;
+    box-shadow: inset 0 0 0 2px var(--ink-muted) !important;
+  }
+  .gscreen .hub-goal-dots i.on, .gscreen .hub-goal.hit .hub-goal-dots i {
+    background: var(--g-acc) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 0 0 2px color-mix(in srgb, var(--g-acc) 28%, transparent) !important;
+  }
+  .gscreen .hub-goal-n { color: var(--ink) !important; font-weight: 800; }
+  .gscreen .hub-prog-track { height: 8px !important; }
+  .gscreen .hub-best { font-variant-numeric: tabular-nums; }
+  .gscreen .hub-no { font-variant-numeric: tabular-nums; }
+
+  /* ---------- ⑦ 320×568 큰 글자: 허브 아이콘/카드 크기 유지 확인용 미세 보정 ---------- */
+  @media (max-width: 360px) {
+    .gscreen .hub-card .hub-crown { top: -4px !important; right: -4px !important; width: 18px !important; height: 18px !important; }
+    .gscreen .hub-card .hub-crown .ci { width: 12px !important; height: 12px !important; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -9618,7 +9790,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     gLater(() => { confetti(false); }, 240);
   }
   // 최고 성적(상위 10%) 결과 카드용 트로피 — 메달과 같은 공용 그라디언트 스타일
-  const TROPHY_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#2563EB"/><circle cx="24" cy="24" r="18.6" fill="#DBEAFE"/><path d="M15.6 12.6h16.8v4.1c0 4.3-2.9 7.7-6.8 8.7v3.2h4.1c.9 0 1.5.6 1.5 1.5v1.5H16.8v-1.5c0-.9.6-1.5 1.5-1.5h4.1v-3.2c-3.9-1-6.8-4.4-6.8-8.7v-4.1z" fill="#1D4ED8"/><path d="M15.6 15.2h-2.3c0 3.3 1.6 5.4 4.1 5.9M32.4 15.2h2.3c0 3.3-1.6 5.4-4.1 5.9" fill="none" stroke="#1D4ED8" stroke-width="2.1" stroke-linecap="round"/><rect x="15.8" y="33.6" width="16.4" height="3.2" rx="1.4" fill="#1D4ED8"/></svg>';
+  const TROPHY_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="var(--g-acc, #2563EB)"/><circle cx="24" cy="24" r="18.6" fill="var(--g-acc-soft, #DBEAFE)"/><path d="M15.6 12.6h16.8v4.1c0 4.3-2.9 7.7-6.8 8.7v3.2h4.1c.9 0 1.5.6 1.5 1.5v1.5H16.8v-1.5c0-.9.6-1.5 1.5-1.5h4.1v-3.2c-3.9-1-6.8-4.4-6.8-8.7v-4.1z" fill="var(--g-acc-text, #1D4ED8)"/><path d="M15.6 15.2h-2.3c0 3.3 1.6 5.4 4.1 5.9M32.4 15.2h2.3c0 3.3-1.6 5.4-4.1 5.9" fill="none" stroke="var(--g-acc-text, #1D4ED8)" stroke-width="2.1" stroke-linecap="round"/><rect x="15.8" y="33.6" width="16.4" height="3.2" rx="1.4" fill="var(--g-acc-text, #1D4ED8)"/></svg>';
 
   // v114: 월간 요약 문장에서 1일일 때 '1 dias'/'1 Tage'가 되지 않도록 단수형을 보정해요 (ES/PT/DE-02).
   function fixOneDay(html) { return String(html).replace('<b>1 dias</b>', '<b>1 dia</b>').replace('<b>1 Tage</b>', '<b>1 Tag</b>'); }
@@ -11104,18 +11276,18 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   //  두뇌 게임 (허브 + 12종 게임) — 커스텀 인라인 SVG · 3D 카드 · 바이링궐
   // =====================================================================
   const GAME_ICON = {
-    memory: '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="3.6" y="5.6" width="13" height="19" rx="3.8" fill="currentColor" opacity=".28"/><rect x="13.6" y="7.4" width="14.8" height="20.2" rx="4.2" fill="currentColor"/><path d="M13.6 11.6a4.2 4.2 0 0 1 4.2-4.2h6.4a4.2 4.2 0 0 1 4.2 4.2v1.2H13.6z" fill="#fff" opacity=".28"/><path d="M20.8 12.2l1.4 3.1 3.1 1.4-3.1 1.4-1.4 3.1-1.4-3.1-3.1-1.4 3.1-1.4z" fill="#fff" opacity=".95"/><circle cx="17.4" cy="24.2" r="1" fill="#fff" opacity=".55"/><circle cx="20.8" cy="24.2" r="1" fill="#fff" opacity=".55"/><circle cx="24.2" cy="24.2" r="1" fill="#fff" opacity=".55"/></svg>',
+    memory: '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="3.6" y="5.6" width="13" height="19" rx="3.8" fill="currentColor" opacity=".4"/><rect x="13.6" y="7.4" width="14.8" height="20.2" rx="4.2" fill="currentColor"/><path d="M13.6 11.6a4.2 4.2 0 0 1 4.2-4.2h6.4a4.2 4.2 0 0 1 4.2 4.2v1.2H13.6z" fill="#fff" opacity=".4"/><path d="M20.8 12.2l1.4 3.1 3.1 1.4-3.1 1.4-1.4 3.1-1.4-3.1-3.1-1.4 3.1-1.4z" fill="#fff" opacity=".95"/><circle cx="17.4" cy="24.2" r="1" fill="#fff" opacity=".55"/><circle cx="20.8" cy="24.2" r="1" fill="#fff" opacity=".55"/><circle cx="24.2" cy="24.2" r="1" fill="#fff" opacity=".55"/></svg>',
     touch: '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="13.4" fill="currentColor" opacity=".13"/><circle cx="16" cy="16" r="10.8" stroke="currentColor" stroke-width="1.2" stroke-dasharray="1.6 3.2" opacity=".5"/><circle cx="16" cy="16" r="8" stroke="currentColor" stroke-width="2.4"/><circle cx="16" cy="16" r="4.2" fill="currentColor"/><circle cx="16" cy="16" r="1.6" fill="#fff" opacity=".9"/><path d="M16 1.6v3M16 27.4v3M1.6 16h3M27.4 16h3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".75"/><path d="M9.6 13.4a6.8 6.8 0 0 1 4-4.4" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".6"/></svg>',
-    digits: '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="3.6" y="4.6" width="11.4" height="10.4" rx="3.4" fill="currentColor" opacity=".24"/><path d="M6.2 8h5.2M6.2 11.4h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".8"/><rect x="17" y="4.6" width="11.4" height="10.4" rx="3.4" fill="currentColor"/><path d="M20.2 9.8h5" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/><rect x="3.6" y="17" width="11.4" height="10.4" rx="3.4" fill="currentColor"/><path d="M6.4 22.2h5.8M9.3 19.4v5.6" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/><rect x="17" y="17" width="11.4" height="10.4" rx="3.4" fill="currentColor" opacity=".24"/><path d="M20.2 20.4l5 5M25.2 20.4l-5 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" opacity=".8"/></svg>',
+    digits: '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="3.6" y="4.6" width="11.4" height="10.4" rx="3.4" fill="currentColor" opacity=".4"/><path d="M6.2 8h5.2M6.2 11.4h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".8"/><rect x="17" y="4.6" width="11.4" height="10.4" rx="3.4" fill="currentColor"/><path d="M20.2 9.8h5" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/><rect x="3.6" y="17" width="11.4" height="10.4" rx="3.4" fill="currentColor"/><path d="M6.4 22.2h5.8M9.3 19.4v5.6" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/><rect x="17" y="17" width="11.4" height="10.4" rx="3.4" fill="currentColor" opacity=".4"/><path d="M20.2 20.4l5 5M25.2 20.4l-5 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" opacity=".8"/></svg>',
     diff: '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="13.6" cy="13.6" r="9.4" fill="currentColor" opacity=".14"/><circle cx="13.6" cy="13.6" r="8.6" stroke="currentColor" stroke-width="2.6"/><path d="M8.6 12a5.6 5.6 0 0 1 3.8-4.2" stroke="#fff" stroke-width="1.9" stroke-linecap="round" opacity=".65"/><circle cx="13.6" cy="13.6" r="3" fill="currentColor"/><path d="M20.2 20.2l6.6 6.6" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path d="M25.4 4.6l1 2.3 2.3 1-2.3 1-1 2.3-1-2.3-2.3-1 2.3-1z" fill="currentColor" opacity=".92"/><path d="M5.2 24.6l.7 1.7 1.7.7-1.7.7-.7 1.7-.7-1.7-1.7-.7 1.7-.7z" fill="currentColor" opacity=".7"/></svg>',
-    stroop: '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 4.2c6.5 0 11.8 4.7 11.8 10.6 0 3.9-3 6.4-6.4 6.4h-3.2c-1.7 0-2.9 1.2-2.9 2.8 0 1.7 1 2.4 1 3.6 0 1-.8 1.8-2.1 1.8C8.4 29.4 4 23.9 4 16.6 4 9.9 9.3 4.2 16 4.2z" fill="currentColor" opacity=".22"/><path d="M16 4.2c6.5 0 11.8 4.7 11.8 10.6 0 3.9-3 6.4-6.4 6.4h-3.2c-1.7 0-2.9 1.2-2.9 2.8 0 1.7 1 2.4 1 3.6 0 1-.8 1.8-2.1 1.8C8.4 29.4 4 23.9 4 16.6 4 9.9 9.3 4.2 16 4.2z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="10.4" cy="14.6" r="2.4" fill="currentColor"/><circle cx="15.8" cy="9.8" r="2.4" fill="currentColor" opacity=".8"/><circle cx="21.4" cy="12" r="2.4" fill="currentColor" opacity=".6"/><circle cx="9.6" cy="13.9" r=".9" fill="#fff" opacity=".6"/><circle cx="15" cy="9.1" r=".9" fill="#fff" opacity=".55"/><circle cx="20.6" cy="11.3" r=".9" fill="#fff" opacity=".5"/></svg>',
-    seq: '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="3.6" y="3.6" width="11.2" height="11.2" rx="3.6" fill="currentColor" opacity=".26"/><rect x="17.2" y="3.6" width="11.2" height="11.2" rx="3.6" fill="currentColor"/><rect x="3.6" y="17.2" width="11.2" height="11.2" rx="3.6" fill="currentColor" opacity=".26"/><rect x="17.2" y="17.2" width="11.2" height="11.2" rx="3.6" fill="currentColor" opacity=".55"/><path d="M17.2 7.2a3.6 3.6 0 0 1 3.6-3.6h4A3.6 3.6 0 0 1 28.4 7.2v1.4H17.2z" fill="#fff" opacity=".28"/><path d="M22.8 5.8l1.4 3 3 1.4-3 1.4-1.4 3-1.4-3-3-1.4 3-1.4z" fill="#fff" opacity=".95"/><circle cx="9.2" cy="9.2" r="2.4" fill="currentColor"/><circle cx="9.2" cy="22.8" r="2.4" fill="currentColor" opacity=".8"/><circle cx="22.8" cy="22.8" r="2.4" fill="currentColor" opacity=".62"/></svg>',
-    words: '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4.6 6.8c4.2-1.8 9.4-1.2 11.4 1.6v17.4c-2-2.8-7.2-3.4-11.4-1.6z" fill="currentColor" opacity=".3"/><path d="M27.4 6.8c-4.2-1.8-9.4-1.2-11.4 1.6v17.4c2-2.8 7.2-3.4 11.4-1.6z" fill="currentColor"/><path d="M16 8.6v17.2" stroke="#fff" stroke-width="1.4" opacity=".5"/><path d="M8 10.6h4.4M8 14.4h4.4M19.6 10.6H24M19.6 14.4H24" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/><path d="M18.6 8.6c2.2-1.4 5-1.8 7.4-1.1" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".42"/></svg>',
+    stroop: '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 4.2c6.5 0 11.8 4.7 11.8 10.6 0 3.9-3 6.4-6.4 6.4h-3.2c-1.7 0-2.9 1.2-2.9 2.8 0 1.7 1 2.4 1 3.6 0 1-.8 1.8-2.1 1.8C8.4 29.4 4 23.9 4 16.6 4 9.9 9.3 4.2 16 4.2z" fill="currentColor" opacity=".3"/><path d="M16 4.2c6.5 0 11.8 4.7 11.8 10.6 0 3.9-3 6.4-6.4 6.4h-3.2c-1.7 0-2.9 1.2-2.9 2.8 0 1.7 1 2.4 1 3.6 0 1-.8 1.8-2.1 1.8C8.4 29.4 4 23.9 4 16.6 4 9.9 9.3 4.2 16 4.2z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="10.4" cy="14.6" r="2.4" fill="currentColor"/><circle cx="15.8" cy="9.8" r="2.4" fill="currentColor" opacity=".95"/><circle cx="21.4" cy="12" r="2.4" fill="currentColor" opacity=".8"/><circle cx="9.6" cy="13.9" r=".9" fill="#fff" opacity=".8"/><circle cx="15" cy="9.1" r=".9" fill="#fff" opacity=".72"/><circle cx="20.6" cy="11.3" r=".9" fill="#fff" opacity=".66"/></svg>',
+    seq: '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="3.6" y="3.6" width="11.2" height="11.2" rx="3.6" fill="currentColor" opacity=".4"/><rect x="17.2" y="3.6" width="11.2" height="11.2" rx="3.6" fill="currentColor"/><rect x="3.6" y="17.2" width="11.2" height="11.2" rx="3.6" fill="currentColor" opacity=".4"/><rect x="17.2" y="17.2" width="11.2" height="11.2" rx="3.6" fill="currentColor" opacity=".72"/><path d="M17.2 7.2a3.6 3.6 0 0 1 3.6-3.6h4A3.6 3.6 0 0 1 28.4 7.2v1.4H17.2z" fill="#fff" opacity=".28"/><path d="M22.8 5.8l1.4 3 3 1.4-3 1.4-1.4 3-1.4-3-3-1.4 3-1.4z" fill="#fff" opacity=".95"/><circle cx="9.2" cy="9.2" r="2.4" fill="currentColor"/><circle cx="9.2" cy="22.8" r="2.4" fill="currentColor" opacity=".8"/><circle cx="22.8" cy="22.8" r="2.4" fill="currentColor" opacity=".82"/></svg>',
+    words: '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4.6 6.8c4.2-1.8 9.4-1.2 11.4 1.6v17.4c-2-2.8-7.2-3.4-11.4-1.6z" fill="currentColor" opacity=".45"/><path d="M27.4 6.8c-4.2-1.8-9.4-1.2-11.4 1.6v17.4c2-2.8 7.2-3.4 11.4-1.6z" fill="currentColor"/><path d="M16 8.6v17.2" stroke="#fff" stroke-width="1.4" opacity=".5"/><path d="M8 10.6h4.4M8 14.4h4.4M19.6 10.6H24M19.6 14.4H24" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/><path d="M18.6 8.6c2.2-1.4 5-1.8 7.4-1.1" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".42"/></svg>',
     calc: '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="5" y="3.6" width="22" height="24.8" rx="5.6" fill="currentColor"/><rect x="8.2" y="6.8" width="15.6" height="6.2" rx="2.4" fill="#fff" opacity=".85"/><path d="M11 9.9h5.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".8"/><circle cx="10.6" cy="17.4" r="1.6" fill="#fff" opacity=".8"/><circle cx="16" cy="17.4" r="1.6" fill="#fff" opacity=".8"/><circle cx="21.4" cy="17.4" r="1.6" fill="#fff" opacity=".8"/><circle cx="10.6" cy="22.6" r="1.6" fill="#fff" opacity=".8"/><circle cx="16" cy="22.6" r="1.6" fill="#fff" opacity=".8"/><circle cx="21.4" cy="22.6" r="1.6" fill="#fff" opacity=".55"/><path d="M7.4 6.2c1.2-1.6 3-2.4 5-2.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".42"/></svg>',
     speed: '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="13.2" fill="currentColor" opacity=".13"/><circle cx="16" cy="16" r="11.6" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 3.4" opacity=".55"/><circle cx="16" cy="16" r="4.4" fill="currentColor"/><circle cx="16" cy="16" r="1.6" fill="#fff" opacity=".88"/><path d="M16 8.4v2.4M16 21.2v2.4M8.4 16h2.4M21.2 16h2.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" opacity=".72"/><circle cx="25.6" cy="8.2" r="3.6" fill="currentColor"/><circle cx="24.8" cy="7.4" r="1" fill="#fff" opacity=".7"/></svg>',
     trail: '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M7 25l6-7 7 3 5-9" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.2 2.8" opacity=".72"/><circle cx="7" cy="25" r="3.6" fill="currentColor"/><circle cx="13" cy="18" r="2.8" fill="currentColor" opacity=".5"/><circle cx="20" cy="21" r="2.8" fill="currentColor" opacity=".72"/><circle cx="25" cy="12" r="3.8" fill="currentColor"/><circle cx="23.8" cy="10.8" r="1.1" fill="#fff" opacity=".7"/><path d="M26 11l4-2.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".6"/></svg>',
-    nback: '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="3.4" y="3.4" width="25.2" height="25.2" rx="6.6" fill="currentColor" opacity=".12"/><rect x="6.8" y="6.8" width="5.8" height="5.8" rx="1.9" fill="currentColor" opacity=".34"/><rect x="13.1" y="6.8" width="5.8" height="5.8" rx="1.9" fill="currentColor"/><rect x="19.4" y="6.8" width="5.8" height="5.8" rx="1.9" fill="currentColor" opacity=".34"/><rect x="6.8" y="13.1" width="5.8" height="5.8" rx="1.9" fill="currentColor" opacity=".34"/><rect x="13.1" y="13.1" width="5.8" height="5.8" rx="1.9" fill="currentColor" opacity=".2"/><rect x="19.4" y="13.1" width="5.8" height="5.8" rx="1.9" fill="currentColor" opacity=".34"/><rect x="6.8" y="19.4" width="5.8" height="5.8" rx="1.9" fill="currentColor" opacity=".34"/><rect x="13.1" y="19.4" width="5.8" height="5.8" rx="1.9" fill="currentColor" opacity=".34"/><rect x="19.4" y="19.4" width="5.8" height="5.8" rx="1.9" fill="currentColor"/><circle cx="16" cy="9.7" r="1.15" fill="#fff" opacity=".95"/><circle cx="22.3" cy="22.3" r="1.15" fill="#fff" opacity=".95"/><path d="M9.8 16.9a6.4 6.4 0 0 1 10.6-4.9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".8"/><path d="M20.6 10.4l.2 2.6-2.6-.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/></svg>',
-    pattern: '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="3.2" y="3.2" width="25.6" height="25.6" rx="6.6" fill="currentColor" opacity=".12"/><rect x="6.4" y="6.4" width="5.4" height="5.4" rx="1.8" fill="currentColor"/><rect x="13.3" y="6.4" width="5.4" height="5.4" rx="1.8" fill="currentColor" opacity=".24"/><rect x="20.2" y="6.4" width="5.4" height="5.4" rx="1.8" fill="currentColor" opacity=".24"/><rect x="6.4" y="13.3" width="5.4" height="5.4" rx="1.8" fill="currentColor" opacity=".24"/><rect x="13.3" y="13.3" width="5.4" height="5.4" rx="1.8" fill="currentColor"/><rect x="20.2" y="13.3" width="5.4" height="5.4" rx="1.8" fill="currentColor" opacity=".24"/><rect x="6.4" y="20.2" width="5.4" height="5.4" rx="1.8" fill="currentColor" opacity=".24"/><rect x="13.3" y="20.2" width="5.4" height="5.4" rx="1.8" fill="currentColor" opacity=".24"/><rect x="20.2" y="20.2" width="5.4" height="5.4" rx="1.8" fill="currentColor"/><circle cx="9.1" cy="9.1" r="1" fill="#fff" opacity=".92"/><circle cx="16" cy="16" r="1.15" fill="#fff" opacity=".92"/><circle cx="22.9" cy="22.9" r="1" fill="#fff" opacity=".92"/></svg>',
+    nback: '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="3.4" y="3.4" width="25.2" height="25.2" rx="6.6" fill="currentColor" opacity=".34"/><rect x="6.8" y="6.8" width="5.8" height="5.8" rx="1.9" fill="currentColor" opacity=".52"/><rect x="13.1" y="6.8" width="5.8" height="5.8" rx="1.9" fill="currentColor"/><rect x="19.4" y="6.8" width="5.8" height="5.8" rx="1.9" fill="currentColor" opacity=".52"/><rect x="6.8" y="13.1" width="5.8" height="5.8" rx="1.9" fill="currentColor" opacity=".52"/><rect x="13.1" y="13.1" width="5.8" height="5.8" rx="1.9" fill="currentColor" opacity=".34"/><rect x="19.4" y="13.1" width="5.8" height="5.8" rx="1.9" fill="currentColor" opacity=".52"/><rect x="6.8" y="19.4" width="5.8" height="5.8" rx="1.9" fill="currentColor" opacity=".52"/><rect x="13.1" y="19.4" width="5.8" height="5.8" rx="1.9" fill="currentColor" opacity=".52"/><rect x="19.4" y="19.4" width="5.8" height="5.8" rx="1.9" fill="currentColor"/><circle cx="16" cy="9.7" r="1.15" fill="#fff" opacity=".95"/><circle cx="22.3" cy="22.3" r="1.15" fill="#fff" opacity=".95"/><path d="M9.8 16.9a6.4 6.4 0 0 1 10.6-4.9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".8"/><path d="M20.6 10.4l.2 2.6-2.6-.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/></svg>',
+    pattern: '<svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="3.2" y="3.2" width="25.6" height="25.6" rx="6.6" fill="currentColor" opacity=".2"/><rect x="6.4" y="6.4" width="5.4" height="5.4" rx="1.8" fill="currentColor"/><rect x="13.3" y="6.4" width="5.4" height="5.4" rx="1.8" fill="currentColor" opacity=".46"/><rect x="20.2" y="6.4" width="5.4" height="5.4" rx="1.8" fill="currentColor" opacity=".46"/><rect x="6.4" y="13.3" width="5.4" height="5.4" rx="1.8" fill="currentColor" opacity=".46"/><rect x="13.3" y="13.3" width="5.4" height="5.4" rx="1.8" fill="currentColor"/><rect x="20.2" y="13.3" width="5.4" height="5.4" rx="1.8" fill="currentColor" opacity=".46"/><rect x="6.4" y="20.2" width="5.4" height="5.4" rx="1.8" fill="currentColor" opacity=".46"/><rect x="13.3" y="20.2" width="5.4" height="5.4" rx="1.8" fill="currentColor" opacity=".46"/><rect x="20.2" y="20.2" width="5.4" height="5.4" rx="1.8" fill="currentColor"/><circle cx="9.1" cy="9.1" r="1" fill="#fff" opacity=".92"/><circle cx="16" cy="16" r="1.15" fill="#fff" opacity=".92"/><circle cx="22.9" cy="22.9" r="1" fill="#fff" opacity=".92"/></svg>',
   };
   const SHARED_DEFS = `
 <radialGradient id="a-shadow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#061913" stop-opacity=".44"/><stop offset=".5" stop-color="#061913" stop-opacity=".2"/><stop offset="1" stop-color="#061913" stop-opacity="0"/></radialGradient>
@@ -11191,7 +11363,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     d.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><defs>' + SHARED_DEFS + '</defs></svg>';
     document.body.insertBefore(d.firstChild, document.body.firstChild);
   })();
-  const MEDAL_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#2563EB"/><circle cx="24" cy="24" r="18.6" fill="#DBEAFE"/><path d="M24 12.6l3.3 7.2 7.9.9-5.9 5.4 1.6 7.8L24 30l-6.9 3.9 1.6-7.8-5.9-5.4 7.9-.9z" fill="#1D4ED8"/><circle cx="24" cy="24" r="18.6" fill="none" stroke="#93C5FD" stroke-width="1.2" opacity=".85"/></svg>';
+  const MEDAL_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="var(--g-acc, #2563EB)"/><circle cx="24" cy="24" r="18.6" fill="var(--g-acc-soft, #DBEAFE)"/><path d="M24 12.6l3.3 7.2 7.9.9-5.9 5.4 1.6 7.8L24 30l-6.9 3.9 1.6-7.8-5.9-5.4 7.9-.9z" fill="var(--g-acc-text, #1D4ED8)"/><circle cx="24" cy="24" r="18.6" fill="none" stroke="var(--g-acc-ink, #93C5FD)" stroke-width="1.2" opacity=".85"/></svg>';
 
   // 카드 뒷면 — 다크 포레스트 · 민트 리본 공식 로고 (icon-256.png)
   const CARD_BACK_ART = '<span class="cb-logo" aria-hidden="true"><img src="./icon-256.png" alt="" draggable="false" decoding="async" loading="lazy"></span>';
@@ -16043,7 +16215,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v198', 'Pecan v198', 'Pecan v198') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v199', 'Pecan v199', 'Pecan v199') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
