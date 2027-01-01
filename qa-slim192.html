@@ -130,7 +130,7 @@
     return loadSrcdoc(w, h, lang, extra, keep);
   }
   var __HTML = null;
-  var __JSD = 'https://cdn.jsdelivr.net/gh/ohseungik47/Pecan@2a170af2740031c54ef5c750387c1a6393c460f6/';
+  var __JSD = 'https://cdn.jsdelivr.net/gh/ohseungik47/Pecan@5674b7fe9502867365b2b0230e72c5f19c29f3c7/';
   async function ensureHtml() {
     if (__HTML) return __HTML;
     var t = null, src = '';
@@ -520,16 +520,18 @@
         var WR = await v154LoadLocalized(RC.w, RC.h, 'ko', v118SeedOpts('ko', RC.opt));
         await sleep(560); prep(WR);
         var rm = J(WR.eval("(function(){ var od=document.documentElement.scrollWidth-window.innerWidth; var vw=window.innerWidth; var cards=Array.prototype.map.call(document.querySelectorAll('.v192-grid .v192-card'), function(b){ var r=b.getBoundingClientRect(); var t=b.querySelector('.v192-card-t'), s=b.querySelector('.v192-card-s'), p=b.querySelector('.v192-pill'); return {x:Math.round(r.left), rr:Math.round(r.right), y:Math.round(r.top), h:Math.round(r.height), b:Math.round(r.bottom), clip:(t.scrollWidth>t.clientWidth+1)||(s.scrollWidth>s.clientWidth+1)||(p.scrollWidth>p.clientWidth+1)}; }); var tabs=Array.prototype.filter.call(document.querySelectorAll('.bottombar .tab'), function(t){ var r=t.getBoundingClientRect(); return r.width>1&&r.height>1; }).map(function(t){ var r=t.getBoundingClientRect(), l=t.querySelector('span:last-child'); return {x:Math.round(r.left), rr:Math.round(r.right), h:Math.round(r.height), clip:l.scrollWidth>l.clientWidth+1, lines:Math.round(l.getBoundingClientRect().height/parseFloat(getComputedStyle(l).lineHeight||'16'))}; }); var bar=document.querySelector('.bottombar').getBoundingClientRect(); var cta=document.getElementById('v192Cta').getBoundingClientRect(); var top=document.getElementById('v192Top').getBoundingClientRect(); var tools=document.getElementById('v192Tools').getBoundingClientRect(); var home=document.getElementById('v191Home').getBoundingClientRect(); var date=document.getElementById('v192Date').getBoundingClientRect(); var hero=document.querySelector('.v192-hero');" +
-          " window.scrollTo(0, 99999); var ctaAfter=document.getElementById('v192Cta').getBoundingClientRect(); var barAfter=document.querySelector('.bottombar').getBoundingClientRect(); window.scrollTo(0,0);" +
-          " return JSON.stringify({od:od, vw:vw, vh:window.innerHeight, cards:cards, tabs:tabs, barTop:Math.round(bar.top), barB:Math.round(bar.bottom), barH:Math.round(bar.height), ctaBottom:Math.round(cta.bottom), ctaBottomAfter:Math.round(ctaAfter.bottom), barTopAfter:Math.round(barAfter.top), topR:Math.round(top.right), topH:Math.round(top.height), toolsR:Math.round(tools.right), toolsB:Math.round(tools.bottom), dateR:Math.round(date.right), dateL:Math.round(date.left), dateB:Math.round(date.bottom), homeW:Math.round(home.width), homeL:Math.round(home.left), homeR:Math.round(home.right), heroH:Math.round(hero.getBoundingClientRect().height), clipTop: top.scrollWidth>top.clientWidth+1, docH:document.documentElement.scrollHeight}); })()"));
+          " return JSON.stringify({od:od, vw:vw, vw2:document.documentElement.clientWidth, vh:window.innerHeight, cards:cards, tabs:tabs, barTop:Math.round(bar.top), barB:Math.round(bar.bottom), barH:Math.round(bar.height), ctaBottom:Math.round(cta.bottom), topR:Math.round(top.right), topH:Math.round(top.height), toolsR:Math.round(tools.right), toolsB:Math.round(tools.bottom), dateR:Math.round(date.right), dateL:Math.round(date.left), dateB:Math.round(date.bottom), homeW:Math.round(home.width), homeL:Math.round(home.left), homeR:Math.round(home.right), heroH:Math.round(hero.getBoundingClientRect().height), clipTop: top.scrollWidth>top.clientWidth+1, docH:document.documentElement.scrollHeight}); })()"));
         var tb2 = rm.tabs.filter(function (t) { return t.x < -0.5 || t.rr > rm.vw + 0.5 || t.h < 50 || t.clip || t.lines > 1; });
         ck('v192 ' + RC.id + ': no horizontal overflow (' + rm.od + ') · 4 cards 2×2 in viewport unclipped · 4 tabs in one row',
            rm.od <= 1 && rm.cards.length === 4 && rm.cards.every(function (t) { return !t.clip && t.x >= -0.5 && t.rr <= rm.vw + 0.5 && t.h >= 96; }) && rm.tabs.length === 4 && tb2.length === 0, JSON.stringify({ od: rm.od, cards: rm.cards, tb: tb2 }).slice(0, 360));
-        ck('v192 ' + RC.id + ': bottom bar in viewport (bottom ' + rm.barB + ' / vh ' + rm.vh + ', h' + rm.barH + ') · CTA reachable above bar at scroll end (' + rm.ctaBottomAfter + ' ≤ ' + rm.barTopAfter + ')',
-           Math.abs(rm.barB - rm.vh) <= 1 && rm.barH >= 56 && rm.ctaBottomAfter <= rm.barTopAfter + 1 && rm.toolsR <= rm.vw + 0.5 && !rm.clipTop && rm.topH >= 44 && rm.dateL >= 0 && rm.dateR <= rm.vw + 0.5, JSON.stringify(rm).slice(0, 320));
+        WR.eval("window.scrollTo({ top: 99999, behavior: 'instant' });"); await sleep(650);
+        var scb = J(WR.eval("(function(){ var c=document.getElementById('v192Cta').getBoundingClientRect(); var b=document.querySelector('.bottombar').getBoundingClientRect(); return JSON.stringify({sy:Math.round(window.scrollY), maxS:Math.round(document.documentElement.scrollHeight-window.innerHeight), ctaB:Math.round(c.bottom), barT:Math.round(b.top)}); })()"));
+        WR.eval("window.scrollTo({ top: 0, behavior: 'instant' });"); await sleep(120);
+        ck('v192 ' + RC.id + ': bottom bar in viewport (bottom ' + rm.barB + ' / vh ' + rm.vh + ', h' + rm.barH + ') · CTA reachable above bar at scroll end (sy ' + scb.sy + '/' + scb.maxS + ' · cta ' + scb.ctaB + ' ≤ bar ' + scb.barT + ')',
+           Math.abs(rm.barB - rm.vh) <= 1 && rm.barH >= 56 && scb.ctaB <= scb.barT + 1 && rm.toolsR <= rm.vw + 0.5 && !rm.clipTop && rm.topH >= 44 && rm.dateL >= 0 && rm.dateR <= rm.vw + 0.5, JSON.stringify(rm).slice(0, 320));
         if (RC.desk) {
-          ck('v192 ' + RC.id + ': home column centered max-width 560 (' + rm.homeW + 'px, L' + rm.homeL + ' R' + rm.homeR + ' in ' + rm.vw + ')',
-             rm.homeW <= 560.5 && rm.homeW >= 480 && Math.abs(rm.homeL - (rm.vw - rm.homeR)) <= 2, JSON.stringify([rm.homeW, rm.homeL, rm.homeR, rm.vw]));
+          ck('v192 ' + RC.id + ': home column centered max-width 560 (' + rm.homeW + 'px, L' + rm.homeL + ' R' + rm.homeR + ' in ' + rm.vw2 + ')',
+             rm.homeW <= 560.5 && rm.homeW >= 480 && Math.abs(rm.homeL - (rm.vw2 - rm.homeR)) <= 2, JSON.stringify([rm.homeW, rm.homeL, rm.homeR, rm.vw2]));
         }
         ck('v192 ' + RC.id + ': no console errors', window.__qerr.length === 0, window.__qerr.slice(0, 2).join(' | '));
       } catch (eR) { ck('v192 ' + RC.id + ' exception', false, String(eR).slice(0, 160)); }

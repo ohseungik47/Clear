@@ -7508,6 +7508,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
 
 
+
   /* ==========================================================================
      v192 · 무테두리 모던 UI 전면 리디자인 (Toss · Apple Health 감성)
      표면 계층(--bg → --surface → --surface-2) · 높은 대비(본문 5.5+ / 제목 10+) · 그라디언트 0
@@ -19382,6 +19383,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
 
 
+
   // =====================================================================
   //  v192 · 무테두리 모던 UI 전면 리디자인 (Toss · Apple Health 감성)
   //   · 한 줄 헤더 [p] 피칸 ‹ 날짜 › · [가+] [테마] [설정]
@@ -19484,6 +19486,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       setBar('v192RecHealthBar', (e.health || []).length / goals.health);
       setBar('v192RecSocialBar', e.social ? 1 : 0);
       setBar('v192RecCogBar', (e.cognitive || []).length / goals.cognitive);
+      setText(document.getElementById('v191RecDietN'), (e.diet || []).length + '/' + goals.diet);
+      setText(document.getElementById('v191RecHealthN'), (e.health || []).length + '/' + goals.health);
+      setText(document.getElementById('v191RecSocialN'), (e.social ? 1 : 0) + '/1');
+      setText(document.getElementById('v191RecCogN'), (e.cognitive || []).length + '/' + goals.cognitive);
     }
   }
 
