@@ -8771,6 +8771,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   @media (max-width: 430px) {
     html[lang="fr"] .week-grid { grid-template-columns: 74px repeat(7, minmax(0, 1fr)) !important; }
   }
+  /* fr 'Alimentation' 세그먼트 라벨 — 320 큰 글자에서 버튼 밖으로 넘쳐 'Santé' 버튼과 겹침 → 좁은 확대/쉬움 모드에서 두 줄 허용(사전의 soft hyphen에서 하이픈 줄바꿈) */
+  @media (max-width: 380px) {
+    html.fs-large .v191-seg-btn, html.easy-mode .v191-seg-btn { white-space: normal; line-height: 1.12; padding: 0 2px; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -12566,7 +12570,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   // =====================================================================
   const HL_PILLARS = [
     { id: 'sleep', ic: ciIcon('moon'), ko: '수면·회복', en: 'Sleep & Recovery', zh: '睡眠·恢复',
-      n: { ko: '수면·회복', en: 'Sleep & Recovery', zh: '睡眠·恢复', ja: '睡眠・回復', ru: 'Сон и восстановление', es: 'Sueño y recuperación', fr: 'Sommeil et récupération', de: 'Schlaf & Erholung', pt: 'Sono e recuperação', hi: 'नींद व रिकवरी' },
+      n: { ko: '수면·회복', en: 'Sleep & Recovery', zh: '睡眠·恢复', ja: '睡眠・回復', ru: 'Сон и отдых', es: 'Sueño y recuperación', fr: 'Sommeil et récupération', de: 'Schlaf & Erholung', pt: 'Sono e recuperação', hi: 'नींद व रिकवरी' },
       f: { ko: '수면·회복', en: 'Sleep', zh: '睡眠', ja: '睡眠', ru: 'Сон', es: 'Sueño', fr: 'Sommeil', de: 'Schlaf', pt: 'Sono', hi: 'नींद' } },
     { id: 'vascular', ic: ciIcon('pulse'), ko: '혈압·혈당·혈관', en: 'Vascular & Metabolic', zh: '血压·血糖·血管',
       n: { ko: '혈압·혈당·혈관', en: 'Vascular & Metabolic', zh: '血压·血糖·血管', ja: '血圧・血糖・血管', ru: 'Давление, сахар и сосуды', es: 'Presión, glucosa y vasos', fr: 'Tension, glycémie et vaisseaux', de: 'Blutdruck, Zucker & Gefäße', pt: 'Pressão, glicose e vasos', hi: 'रक्तचाप, शुगर व नसें' },

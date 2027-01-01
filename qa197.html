@@ -304,6 +304,9 @@
               var raw = tn.nodeValue || '';
               var idx = raw.indexOf(m[0]);
               if (idx < 0) continue;
+              // soft hyphen(U+00AD)으로 하이픈 줄바꿈된 낱말 조각은 정상 타이포그래피 → 건너뜀
+              if (idx > 0 && raw.charAt(idx - 1) === '\u00ad') continue;
+              if (raw.charAt(idx + m[0].length) === '\u00ad') continue;
               wr.setStart(tn, idx); wr.setEnd(tn, idx + m[0].length);
               var wrs = wr.getClientRects();
               var tops = {};
@@ -468,10 +471,9 @@
     var all = [t.heroDone, t.heroSub, t.streak, t.recStreak, t.pillDH, t.pillSC, t.pillGame, t.pillEx].join(' | ');
     function chk(name, s, re) { if (re.test(s)) bad.push(name + ': ' + s); }
     if (lang === 'fr') {
-      chk('fr 1+plural', all, /\b1 (éléments?|éléments|jours|fois)\b|Encore 1 éléments|Il reste 1 éléments/);
-      if (/\b1 éléments\b|Encore 1 éléments|1 jours\b/.test(all)) bad.push('fr plural after 1');
+      if (/\b1 éléments\b|\b1 jours\b|\b1 fois\b/.test(all)) bad.push('fr plural after 1');
       if (/éléments terminés aujourd’hui/.test(t.heroDone) && /^1 /.test(t.heroDone)) bad.push('heroDone plural: ' + t.heroDone);
-      if (/^Encore 1 /.test(t.pillDH) || /^Encore 1 /.test(t.pillSC)) bad.push('pill plural: ' + t.pillDH + ' / ' + t.pillSC);
+      if (/Encore 1 éléments/.test(t.pillDH) || /Encore 1 éléments/.test(t.pillSC)) bad.push('pill plural: ' + t.pillDH + ' / ' + t.pillSC);
       if (/Il reste 1 éléments/.test(t.heroSub)) bad.push('heroSub plural: ' + t.heroSub);
       if (/^1 jours/.test(t.streak) || /^1 jours/.test(t.recStreak)) bad.push('streak plural: ' + t.streak + ' / ' + t.recStreak);
     }
@@ -493,7 +495,8 @@
     }
     if (lang === 'ru') {
       if (/\b1 (дн\.|дней|заданий|элементов)\b/.test(all)) bad.push('ru 1+plural: ' + all);
-      if (/Осталось 1\b/.test(all)) bad.push('ru Осталось 1: ' + all);
+      if (/(?:^|\| )Осталось 1(?= \||$)/.test(all)) bad.push('ru bare Осталось 1: ' + all);
+      if (/Осталось 1 (по|в |заданий|элементов)/.test(all)) bad.push('ru Осталось 1 plural: ' + all);
       if (/^1 дн\./.test(t.streak) || /^1 дн\./.test(t.recStreak)) bad.push('ru streak: ' + t.streak + ' / ' + t.recStreak);
     }
     if (lang === 'hi') {
@@ -663,7 +666,7 @@
       setEntry({ exercise: 0, games: [], diet: dietAll.slice(0, gil.diet - 1), health: healthAll.slice(0, gil.health), social: true, socialTypes: ['family'], cognitive: cogAll.slice(0, gil.cognitive) });
       await sleep(90);
       var tDH = v197Texts(W);
-      var pb2 = []; if (lang === 'fr' && /Il reste 1 éléments/.test(tDH.heroSub)) pb2.push('heroSub: ' + tDH.heroSub); if (lang === 'es' && /Quedan 1/.test(tDH.heroSub)) pb2.push('heroSub: ' + tDH.heroSub); if (lang === 'pt' && /Faltam 1/.test(tDH.heroSub)) pb2.push('heroSub: ' + tDH.heroSub); if (lang === 'de' && /Noch 1 (Aufgaben|Einträge)/.test(tDH.heroSub)) pb2.push('heroSub: ' + tDH.heroSub); if (lang === 'ru' && /Осталось 1\b/.test(tDH.heroSub)) pb2.push('heroSub: ' + tDH.heroSub); if (lang === 'fr' && /Encore 1 éléments/.test(tDH.pillDH)) pb2.push('pill: ' + tDH.pillDH);
+      var pb2 = []; if (lang === 'fr' && /Il reste 1 éléments/.test(tDH.heroSub)) pb2.push('heroSub: ' + tDH.heroSub); if (lang === 'es' && /Quedan 1/.test(tDH.heroSub)) pb2.push('heroSub: ' + tDH.heroSub); if (lang === 'pt' && /Faltam 1/.test(tDH.heroSub)) pb2.push('heroSub: ' + tDH.heroSub); if (lang === 'de' && /Noch 1 (Aufgaben|Einträge)/.test(tDH.heroSub)) pb2.push('heroSub: ' + tDH.heroSub); if (lang === 'ru' && (/Осталось 1 (по|в |заданий|элементов)/.test(tDH.heroSub) || tDH.heroSub === 'Осталось 1')) pb2.push('heroSub: ' + tDH.heroSub); if (lang === 'fr' && /Encore 1 éléments/.test(tDH.pillDH)) pb2.push('pill: ' + tDH.pillDH);
       ck(lang + ' singular diet-left=1 hero/pill', pb2.length === 0, pb2.join(' || ') + ' :: ' + JSON.stringify([tDH.heroSub, tDH.pillDH]));
       // doneN=1, streak=1
       W.eval("store = {}; store[" + JSON.stringify(tk) + "] = { exercise: 10, exerciseTypes: ['walk'], games: ['memory'], diet: [], social: false, cognitive: [] }; try { v192Render(); v191RenderHome(); } catch (er) {}");
