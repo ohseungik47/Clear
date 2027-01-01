@@ -158,7 +158,7 @@
       if (!txt) continue;
       var pe = tn.parentElement; if (!pe) continue;
       if (/^(SCRIPT|STYLE|NOSCRIPT|OPTION|TITLE)$/.test(pe.tagName)) continue;
-      if (pe.closest && pe.closest('.sr-only, .visually-hidden, [aria-hidden="true"]')) continue;
+      if (pe.closest && pe.closest('.sr-only, .visually-hidden, .lg-sr, [aria-hidden="true"]')) continue;
       var cs = W.getComputedStyle(pe);
       if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) === 0) continue;
       if (pe.closest('button[disabled], [disabled], [aria-disabled="true"], .mcard.ruled')) continue;
@@ -235,7 +235,7 @@
     for (var i = 0; i < els.length; i++) {
       var el = els[i];
       if (!v200Visible(W, el)) continue;
-      if (el.closest && el.closest('.sr-only, .visually-hidden')) continue;
+      if (el.closest && el.closest('.sr-only, .visually-hidden, .lg-sr')) continue;
       if (el.getAttribute('aria-hidden') === 'true') continue;
       var tag = el.tagName;
       var role = el.getAttribute('role') || '';
@@ -315,8 +315,8 @@
     'empty-lb-mine': { state:'empty', eval:"lbIsConfigured=function(){return true;}; openLeaderboard('memory'); LB_STATE.loading=false; LB_STATE.rows=[]; LB_STATE.error=''; lbSwitchTab('mine');", wait: 700 },
     'onboarding': { state:'empty', intro:'0' },
     'lang-gate': { state:'empty', lang:'' },
-    'settings': { state:'full', eval:"showCat('home'); openSettings()", wait: 900 },
-    'settings-empty': { state:'empty', eval:"showCat('home'); openSettings()", wait: 900 },
+    'settings': { state:'full', eval:"showCat('home'); var _sb=document.getElementById('v192SetBtn'); if(_sb) _sb.focus(); openSettings()", wait: 900 },
+    'settings-empty': { state:'empty', eval:"showCat('home'); var _sb=document.getElementById('v192SetBtn'); if(_sb) _sb.focus(); openSettings()", wait: 900 },
     'guide': { state:'full', eval:"v191GoTab('exercise'); openGuide()", wait: 900 },
     'exercise': { state:'full', eval:"v191GoTab('exercise')", wait: 800 },
     'lb-open': { state:'full', eval:"openLeaderboard('memory')", wait: 700 },
@@ -330,7 +330,14 @@
     'empty-home-320': { state:'empty', w:320, h:568, fs:'1', eval:"showCat('home')" },
     'onboarding-320': { state:'empty', intro:'0', w:320, h:568, fs:'1' },
     'onboarding-dark': { state:'empty', intro:'0', theme:'dark' },
-    'settings-320': { state:'full', w:320, h:568, fs:'1', eval:"showCat('home'); openSettings()", wait: 900 },
+    'settings-320': { state:'full', w:320, h:568, fs:'1', eval:"showCat('home'); var _sb=document.getElementById('v192SetBtn'); if(_sb) _sb.focus(); openSettings()", wait: 900 },
+    'diet': { state:'full', eval:"v191Open('diet','records')", wait: 800 },
+    'social': { state:'full', eval:"v191Open('social','records')", wait: 800 },
+    'cognitive': { state:'full', eval:"v191Open('cognitive','records')", wait: 800 },
+    'badges': { state:'full', eval:"showCat('records'); document.getElementById('bdBtn').click()", wait: 900 },
+    'month': { state:'full', eval:"showCat('records'); openMonth()", wait: 900 },
+    'game-digits': { state:'full', eval:"openGames(); openGame('digits')", wait: 1800 },
+    'game-memory': { state:'full', eval:"openGames(); openGame('memory')", wait: 1800 },
     'guide-320': { state:'full', w:320, h:568, fs:'1', eval:"v191GoTab('exercise'); openGuide()", wait: 900 },
     'lb-320': { state:'full', w:320, h:568, fs:'1', eval:"openLeaderboard('memory')", wait: 700 },
     'empty-records-320': { state:'empty', w:320, h:568, fs:'1', eval:"showCat('records')" }
@@ -351,6 +358,8 @@
 
     if (id === 'empty-home' || id === 'empty-home-dark' || id === 'empty-home-320') {
       ck('[' + id + '] hero done text "오늘 0개 완료"', txtOf(W, '#v192HeroDone') === '오늘 0개 완료', txtOf(W, '#v192HeroDone'));
+      ck('[' + id + '] first-run sub', txtOf(W, '#v192HeroSub') === '아래 카드에서 하나만 골라 가볍게 시작해 보세요', txtOf(W, '#v192HeroSub'));
+      ck('[' + id + '] first-run CTA', txtOf(W, '#v192CtaT') === '첫 체크 시작하기', txtOf(W, '#v192CtaT'));
       ck('[' + id + '] streak pill first-run text', txtOf(W, '#v192StreakTxt').length > 0, txtOf(W, '#v192StreakTxt'));
       ck('[' + id + '] CTA text', txtOf(W, '#v192CtaT').length > 0, txtOf(W, '#v192CtaT'));
       ck('[' + id + '] hero sub text', txtOf(W, '#v192HeroSub').length > 0, txtOf(W, '#v192HeroSub'));
@@ -430,6 +439,17 @@
       window.QA.scen[id + ':msgs'] = msgs;
       var smsg = d.getElementById('sheetMsg');
       ck('[' + id + '] sheetMsg is live region', !!smsg && smsg.getAttribute('role') === 'status' && smsg.getAttribute('aria-live') === 'polite', smsg && smsg.getAttribute('role'));
+      ck('[' + id + '] msg nonjson = not-a-backup', msgs.nonjson === '피칸 백업 파일이 아니에요. 피칸에서 내려받은 .json 파일을 골라 주세요.', msgs.nonjson);
+      ck('[' + id + '] msg empty = not-a-backup', msgs.empty === msgs.nonjson, msgs.empty);
+      ck('[' + id + '] msg array = not-a-backup', msgs.arr === msgs.nonjson, msgs.arr);
+      ck('[' + id + '] msg bad dates specific', msgs.baddate === '백업 파일에 읽을 수 있는 날짜가 없어요. 다른 백업 파일을 골라 주세요.', msgs.baddate);
+      ck('[' + id + '] msg too large specific', msgs.toolarge === '파일이 너무 커요. 피칸에서 내려받은 백업 파일(.json)을 골라 주세요.', msgs.toolarge);
+      // contrast of message while shown (light)
+      try { W.eval("setSheetMsg('피칸 백업 파일이 아니에요. 피칸에서 내려받은 .json 파일을 골라 주세요.')"); } catch (e) {}
+      await sleep(120);
+      var cm = v200ContrastScan(W, d.getElementById('settings'), id + ' msg');
+      window.QA.scen[id + ':msgContrast'] = { min: cm.min, low: cm.low.slice(0, 4), n: cm.n };
+      ck('[' + id + '] settings message contrast >= 4.8 (min=' + cm.min + ')', cm.min >= 4.8 && cm.low.length === 0, JSON.stringify(cm.low.slice(0, 2)));
     }
     if (id === 'guide' || id === 'guide-320') {
       var gs = d.getElementById('guideSheet');
@@ -458,7 +478,30 @@
       K(W, 'Escape'); await sleep(700);
       ck('[' + id + '] Escape closes game screen (hub)', !d.getElementById('gameScreen').classList.contains('open'), d.getElementById('gameScreen').className);
     }
-    if (id === 'empty-home' || id === 'empty-home-dark' || id === 'empty-home-320' || id === 'home-full' || id === 'home-full-dark' || id === 'empty-records' || id === 'empty-records-320' || id === 'records-full' || id === 'exercise' || id === 'empty-week') {
+    if (id === 'home-full' || id === 'home-full-dark') {
+      ck('[' + id + '] returning user sub (remaining counts)', txtOf(W, '#v192HeroSub') === '식단·건강 2개, 사회·인지 1개 남았어요', txtOf(W, '#v192HeroSub'));
+      ck('[' + id + '] returning user CTA', txtOf(W, '#v192CtaT') === '남은 체크 이어서 하기', txtOf(W, '#v192CtaT'));
+    }
+    if (id === 'badges' || id === 'month') {
+      var bs = id === 'badges' ? d.getElementById('badgeSheet') : d.getElementById('monthSheet');
+      ck('[' + id + '] sheet open', !!bs && bs.classList.contains('open'), bs && bs.className);
+      a = a11yScan(W, bs, id); c = v200ContrastScan(W, bs, id);
+      window.QA.audit.push({ sc:id, label:id, n:a.n, unnamed:a.unnamed.slice(0,16), small:a.small.slice(0,20), nonfocus:a.nonfocus.slice(0,10), negTab:a.negTab.slice(0,8), clips:a.clips.slice(0,8), ov:v200Overflow(W), bad:v200BadText(d.body), low:c.low.slice(0,12), min:c.min, cn:c.n });
+      K(W, 'Escape'); await sleep(650);
+      ck('[' + id + '] Escape closes ' + id + ' sheet', !bs.classList.contains('open'), bs.className);
+    }
+    if (id === 'game-digits' || id === 'game-memory') {
+      var gs2 = d.getElementById('gameScreen');
+      ck('[' + id + '] game screen open + game view', !!gs2 && gs2.classList.contains('open') && gs2.getAttribute('data-g') === id.split('-')[1], gs2 && gs2.getAttribute('data-g'));
+      a = a11yScan(W, gs2, id); c = v200ContrastScan(W, gs2, id);
+      window.QA.audit.push({ sc:id, label:id, n:a.n, unnamed:a.unnamed.slice(0,16), small:a.small.slice(0,20), nonfocus:a.nonfocus.slice(0,10), negTab:a.negTab.slice(0,8), clips:a.clips.slice(0,8), ov:v200Overflow(W), bad:v200BadText(d.body), low:c.low.slice(0,12), min:c.min, cn:c.n });
+      K(W, 'Escape'); await sleep(800);
+      var hubActive = d.getElementById('gamesHub').classList.contains('active');
+      ck('[' + id + '] Escape leaves game to hub (hub active, screen still open)', hubActive && gs2.classList.contains('open'), 'hub=' + hubActive + ' open=' + gs2.classList.contains('open'));
+      K(W, 'Escape'); await sleep(900);
+      ck('[' + id + '] second Escape closes game screen', !gs2.classList.contains('open'), gs2.className);
+    }
+    if (id === 'empty-home' || id === 'empty-home-dark' || id === 'empty-home-320' || id === 'home-full' || id === 'home-full-dark' || id === 'empty-records' || id === 'empty-records-320' || id === 'records-full' || id === 'exercise' || id === 'empty-week' || id === 'diet' || id === 'social' || id === 'cognitive') {
       a = a11yScan(W, d.body, id + ' body');
       c = v200ContrastScan(W, d.body, id + ' body');
       window.QA.audit.push({ sc:id, label:'body', n:a.n, unnamed:a.unnamed.slice(0,16), small:a.small.slice(0,20), nonfocus:a.nonfocus.slice(0,10), negTab:a.negTab.slice(0,8), clips:a.clips.slice(0,8), ov:v200Overflow(W), bad:v200BadText(d.body), low:c.low.slice(0,12), min:c.min, cn:c.n });

@@ -9282,6 +9282,25 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
      · og:image · twitter:image · JSON-LD image ?v=187 → ?v=202 (index 3 · about 2 · privacy 2)
      · sw 캐시 mindgarden-v202(사전 ?v=173 유지) · 설정 푸터 '피칸 v202' / 'Pecan v202'
      ========================================================================== */
+
+  /* ==========================================================================
+     v203 · 접근성 · 온보딩 · 빈 상태 · 백업 안내
+     · 포커스 링을 Royal Blue로 통일 — 라이트 #2563EB · 다크 #60A5FA (outline-offset·굵기는 요소별 기존 규칙 유지)
+       이전: :focus-visible var(--cognitive) 남보라 · v191 타일 #111318 · v192 카드/행/CTA var(--v192-ind) · 시트 접힘 var(--accent,#7A4A10) · 짝 맞추기 카드 var(--g-acc)
+     · 첫 사용 홈 히어로: 기록이 하나도 없을 때 안내 '아래 카드에서 하나만 골라 가볍게 시작해 보세요' · CTA '첫 체크 시작하기'
+     · 백업 불러오기 실패 안내 세분화(너무 큼 · 피칸 백업 아님 · 읽을 날짜 없음 · 읽기 실패) — 사전 ?v=174
+     · sw 캐시 mindgarden-v203 · 설정 푸터 '피칸 v203' / 'Pecan v203'
+     ========================================================================== */
+  :root { --focus-ring: #2563EB; }
+  :root[data-theme="dark"] { --focus-ring: #60A5FA; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --focus-ring: #60A5FA; } }
+  :focus-visible { outline-color: var(--focus-ring) !important; }
+  .check-item:has(input:focus-visible) { outline-color: var(--focus-ring); }
+  .clean-acc > summary.clean-sum:focus-visible { outline-color: var(--focus-ring); }
+  .sheet-fold > summary:focus-visible { outline-color: var(--focus-ring); }
+  .v191-tile:focus-visible, .v192-card:focus-visible, .v192-cta:focus-visible, .v192-agecard:focus-visible, .v191-seg-btn:focus-visible, .v192-row:focus-visible, .exf > button:focus-visible { outline-color: var(--focus-ring); }
+  .gscreen .sp-ring.pick .sp-slot:focus-visible { outline-color: var(--focus-ring) !important; }
+  .mcard:focus-visible .mcard-inner, .gscreen .mcard:focus-visible .mcard-inner { box-shadow: 0 0 0 3px var(--focus-ring) !important; }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -9313,7 +9332,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '173';};
+    window.__i18nV=function(x){return '174';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -15939,7 +15958,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     q('.ob-lead').textContent = L('하루 5분이면 충분해요. 뇌 건강 습관 다섯 가지를 가볍게 기록해요.', 'Five minutes a day is enough. Easily log your five brain-healthy habits.');
     const feats = [
       [L('다섯 가지를 챙겨요', 'Five areas to care for'), L('운동 · 식단 · 사회활동 · 인지활동 · 건강. 아래 메뉴에서 골라 기록하세요.', 'Exercise · Diet · Social Activity · Cognitive Activity · Health. Pick one from the menu below and log it.')],
-      [L('10개 두뇌 게임', '10 brain games'), L('1분 인지 점검', '1-min brain check') + ' · ' + L('10개 국어', '10 languages')],
+      [L('10가지 두뇌 게임', '10 brain games', '10种脑力游戏'), L('1분 인지 점검', '1-min brain check') + ' · ' + L('10개 국어', '10 languages')],
       [L('기록은 내 기기에만', 'Your records stay on this device'), L('개인정보를 수집하지 않고, 기록은 이 기기에만 저장돼요.', 'No personal data is collected, and everything is stored only on this device.')]
     ];
     ov.querySelectorAll('.ob-feats li').forEach((li, i) => {
@@ -16281,7 +16300,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v202', 'Pecan v202', 'Pecan v202') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v203', 'Pecan v203', 'Pecan v203') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
@@ -16433,6 +16452,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   // v174: 설정 대청소 — 붙여넣기 칸·복원 버튼을 없애고, 백업 파일을 고르면 버튼 안 2단계 확인(한 번 더 누르면 바뀌어요)으로 복원해요.
   //       백업 파일 형식(backupJsonText)은 그대로라 예전에 받아 둔 백업 파일도 그대로 복원돼요.
   function setSheetMsg(t) { const m = document.getElementById('sheetMsg'); if (m) m.textContent = t; }
+  // v203: 백업 불러오기 실패 안내를 까닭별로 나눠요 — 다음에 무엇을 골라야 하는지 함께 알려줘요
+  function backupMsg(kind) {
+    if (kind === 'too_large') return L('파일이 너무 커요. 피칸에서 내려받은 백업 파일(.json)을 골라 주세요.', 'The file is too large. Choose a backup file (.json) downloaded from Pecan.', '文件太大。请选择从 Pecan 下载的备份文件（.json）。');
+    if (kind === 'bad_dates') return L('백업 파일에 읽을 수 있는 날짜가 없어요. 다른 백업 파일을 골라 주세요.', 'This backup file has no readable dated records. Try another backup file.', '备份文件中没有可读取的日期记录。请选择其他备份文件。');
+    if (kind === 'read') return L('파일을 읽지 못했어요. 다른 백업 파일을 골라 다시 시도해 주세요.', 'Couldn’t read the file. Choose another backup file and try again.', '无法读取文件。请选择其他备份文件后重试。');
+    return L('피칸 백업 파일이 아니에요. 피칸에서 내려받은 .json 파일을 골라 주세요.', 'This isn’t a Pecan backup file. Choose a .json file downloaded from Pecan.', '这不是 Pecan 备份文件。请选择从 Pecan 下载的 .json 文件。');
+  }
   function backupLoadBtnEl() { return document.getElementById('backupLoadBtn'); }
   function downloadBackup() {
     const txt = backupJsonText();
@@ -16462,17 +16488,18 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function loadBackupFile(inp) {
     const f = inp && inp.files && inp.files[0];
     if (!f) return;
-    const fail = () => {
+    const fail = (kind) => {
       try { inp.value = ''; } catch (e) {}
-      setSheetMsg(L('백업 내용이 올바르지 않아요.', 'This backup isn’t valid.', '备份内容无效。'));
+      try { disarmRestoreBackup(false); } catch (e0) {}
+      setSheetMsg(backupMsg(kind || 'bad'));
     };
-    if (f.size > 1500000) { fail(); return; }
+    if (f.size > 1500000) { fail('too_large'); return; }
     try {
       const r = new FileReader();
       r.onload = () => { try { inp.value = ''; } catch (e) {} restoreBackup(String(r.result || '')); };
-      r.onerror = fail;
+      r.onerror = () => fail('read');
       r.readAsText(f);
-    } catch (e) { fail(); }
+    } catch (e) { fail('read'); }
   }
   // v153: 브라우저 확인창 대신 버튼 안 2단계 확인 — 같은 백업 내용으로 6초 안에 한 번 더 누르면 적용해요 (Pickle 웹뷰에서도 동작)
   let restoreArmTimer = null, restoreArmedText = null;
@@ -16524,7 +16551,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       setSheetMsg(restoredSaved ? L('복원했어요.', 'Restored.') : L('기기에 저장하지 못했어요. 저장 공간을 확인해 주세요.', 'Couldn’t save on this device. Please check your storage space.'));
       // v149: 백업 복원으로 손상 상태를 벗어나면 복구 배너도 닫아요 (원본 백업 키는 그대로 보관)
       if (restoredSaved) { try { hideCorruptBanner(); } catch (e3b) {} }
-    } catch (e) { setSheetMsg(L('백업 내용이 올바르지 않아요.', 'This backup isn’t valid.')); }
+    } catch (e) {
+      const k = e && e.message === 'too_large' ? 'too_large' : e && e.message === 'bad_dates' ? 'bad_dates' : 'bad';
+      setSheetMsg(backupMsg(k));
+    }
   }
 
   let shownPct = 0, lastRingPct = 0;
@@ -20798,8 +20828,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       const streak = computeStreak();
       setText(document.getElementById('v192StreakTxt'), streak > 0 ? L(streak + '일 연속', streak + '-day streak', '连续' + streak + '天') : L('오늘부터 시작', 'Start today', '从今天开始'));
       setText(document.getElementById('v192HeroDone'), L('오늘 ' + st.doneN + '개 완료', st.doneN + ' done today', '今日完成 ' + st.doneN + ' 项'));
+      // v203: 기록이 하나도 없는 첫 사용자에게는 '남은 개수' 대신 가볍게 시작하라는 안내를 보여줘요
+      let everLogged = false;
+      try { everLogged = Object.keys(store).some(k => k.charAt(0) !== '_' && store[k] && typeof store[k] === 'object' && hasActivity(store[k])); } catch (eEv) {}
+      const firstRun = !everLogged && streak === 0 && st.doneN === 0;
       let sub;
-      if (st.dLeft > 0 && st.sLeft > 0) sub = L('식단·건강 ' + st.dLeft + '개, 사회·인지 ' + st.sLeft + '개 남았어요', 'Diet & Health ' + st.dLeft + ', Social & Mind ' + st.sLeft + ' left', '饮食·健康还剩' + st.dLeft + '项，社交·认知还剩' + st.sLeft + '项');
+      if (firstRun) sub = L('아래 카드에서 하나만 골라 가볍게 시작해 보세요', 'Pick any card below to get started — one small step is enough', '从下面任选一张卡片，轻松开始吧');
+      else if (st.dLeft > 0 && st.sLeft > 0) sub = L('식단·건강 ' + st.dLeft + '개, 사회·인지 ' + st.sLeft + '개 남았어요', 'Diet & Health ' + st.dLeft + ', Social & Mind ' + st.sLeft + ' left', '饮食·健康还剩' + st.dLeft + '项，社交·认知还剩' + st.sLeft + '项');
       else if (st.dLeft > 0) sub = L('식단·건강 ' + st.dLeft + '개 남았어요', 'Diet & Health ' + st.dLeft + ' left', '饮食·健康剩' + st.dLeft + '项');
       else if (st.sLeft > 0) sub = L('사회·인지 ' + st.sLeft + '개 남았어요', 'Social & Mind ' + st.sLeft + ' left', '社交·认知剩' + st.sLeft + '项');
       else sub = L('오늘 체크를 모두 마쳤어요!', 'All of today’s checks are done!', '今日打卡全部完成！');
@@ -20836,7 +20871,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       }
 
       // ---- 기본 CTA ----
-      setText(document.getElementById('v192CtaT'), st.doneN === 4 ? viewRep : L('남은 체크 이어서 하기', 'Continue remaining checks', '继续完成剩余的打卡'));
+      setText(document.getElementById('v192CtaT'), firstRun ? L('첫 체크 시작하기', 'Start your first check', '开始第一次打卡') : (st.doneN === 4 ? viewRep : L('남은 체크 이어서 하기', 'Continue remaining checks', '继续完成剩余的打卡')));
     }
 
     // ---- 내기록 진행 바 ----
