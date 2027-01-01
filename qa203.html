@@ -291,6 +291,7 @@
     await p;
     await sleep(sc.boot || 1500);
     var W = f.contentWindow;
+    try { f.focus(); W.focus(); } catch (eF) {}
     try { W.eval("try{ showSwUpdate=function(){}; var _su=document.getElementById('swUpdate'); if(_su) _su.remove(); }catch(e){}"); } catch(e){}
     try { W.eval("try{ lbIsConfigured=function(){ return false; }; }catch(e){}"); } catch(e){}
     return W;
@@ -422,12 +423,12 @@
       // Escape closes + focus returns
       K(W, 'Escape'); await sleep(650);
       ck('[' + id + '] Escape closes settings', !d.getElementById('settings').classList.contains('open'), d.getElementById('settings').className);
-      var ae = d.activeElement; ck('[' + id + '] focus returns to settings button after Escape', ae && (ae.id === 'v191SetBtn' || (ae.closest && ae.closest('.v191-setbtn'))), ae && (ae.id || ae.className));
+      var ae = d.activeElement; ck('[' + id + '] focus returns to settings button after Escape', !!ae && (ae.id === 'v191SetBtn' || !!(ae.closest && ae.closest('.v191-setbtn'))), ae ? (ae.tagName + '#' + (ae.id || '') + '.' + (ae.className || '')) : 'null');
       // reopen & check close button name
       try { W.eval('openSettings()'); } catch(e){}
       await sleep(500);
       var xb = d.querySelector('#settings .x-close'); ck('[' + id + '] settings close button named', !!xb && accName(W, xb).length > 0, xb ? accName(W, xb) : 'none');
-      try { W.eval('closeSettings()'); } catch(e){} await sleep(400);
+      try { W.eval('closeSettings()'); } catch(e){} await sleep(900);
       // backup invalid feedback
       var msgs = {};
       try {
@@ -448,7 +449,7 @@
       ck('[' + id + '] msg too large specific', msgs.toolarge === '파일이 너무 커요. 피칸에서 내려받은 백업 파일(.json)을 골라 주세요.', msgs.toolarge);
       // contrast of message while shown (sheet reopened so the message is visible)
       try { W.eval("openSettings(); setSheetMsg('피칸 백업 파일이 아니에요. 피칸에서 내려받은 .json 파일을 골라 주세요.')"); } catch (e) {}
-      await sleep(120);
+      await sleep(650);
       var cm = v200ContrastScan(W, d.getElementById('settings'), id + ' msg');
       window.QA.scen[id + ':msgContrast'] = { min: cm.min, low: cm.low.slice(0, 4), n: cm.n };
       ck('[' + id + '] settings message contrast >= 4.8 (min=' + cm.min + ')', cm.min >= 4.8 && cm.low.length === 0, JSON.stringify(cm.low.slice(0, 2)));
