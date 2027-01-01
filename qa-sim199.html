@@ -26,6 +26,7 @@
   var theme = qs.get('theme') || 'light';
   var w0 = parseInt(qs.get('w') || '390', 10), h0 = parseInt(qs.get('h') || '844', 10);
   var seq = qs.get('seq') || '';
+  window.__simFs = qs.get('fs') === '1';
   var f = document.getElementById('f'), out = document.getElementById('out');
   if (qs.get('clean') === '1') document.body.classList.add('clean');
   f.style.width = w0 + 'px'; f.style.height = h0 + 'px';
@@ -61,6 +62,7 @@
       localStorage.setItem('brainfit_lang', lang); localStorage.setItem('ttoryeot_lang', lang);
       localStorage.setItem('mindgarden_intro', '1'); localStorage.setItem('mindgarden_stats_optout', '1');
       localStorage.setItem('mindgarden_theme', theme);
+      if (window.__simFs) localStorage.setItem('mindgarden_prefs', JSON.stringify({ fs: 1, hc: false }));
     } catch (e) {}
   }
   function hook(Wd) {
@@ -1053,6 +1055,7 @@
     if (opts.theme) theme = opts.theme;
     if (opts.w) w0 = opts.w | 0;
     if (opts.h) h0 = opts.h | 0;
+    window.__simFs = !!opts.fs;
     document.body.classList.toggle('clean', opts.clean !== false);
     f.style.width = w0 + 'px'; f.style.height = h0 + 'px';
     S = window.__sim = { mode: mode, game: gameId, lang: lang, theme: theme, w: w0, h: h0, ready: false, done: false, tag: '', pass: 0, fail: 0, lines: [], errs: [], warns: [], info: {} };
@@ -1066,7 +1069,7 @@
     if (brief) return { done: s.done, pass: s.pass, fail: s.fail, errs: s.errs.length, warns: s.warns.length, tag: s.tag };
     return { done: s.done, pass: s.pass, fail: s.fail, errs: s.errs, warns: s.warns, tag: s.tag, lines: s.lines, info: s.info };
   };
-  if (qs.has('mode') && qs.get('mode') !== 'idle') { window.__ctrl({ mode: qs.get('mode'), game: gameId, lang: lang, theme: theme, w: w0, h: h0 }); }
+  if (qs.has('mode') && qs.get('mode') !== 'idle') { window.__ctrl({ mode: qs.get('mode'), game: gameId, lang: lang, theme: theme, w: w0, h: h0, fs: window.__simFs }); }
 })();
 </script>
 </body>
