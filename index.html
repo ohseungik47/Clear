@@ -7507,6 +7507,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
 
 
+
   /* ==========================================================================
      v192 · 무테두리 모던 UI 전면 리디자인 (Toss · Apple Health 감성)
      표면 계층(--bg → --surface → --surface-2) · 높은 대비(본문 5.5+ / 제목 10+) · 그라디언트 0
@@ -7646,10 +7647,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   /* ---------- 1) 상단 헤더 — 한 줄: [p] 피칸 ‹ 날짜 › ··· [가+] [테마] [설정] ---------- */
   #v191Top, .daynav { display: none !important; }
   .v192-top { display: flex; align-items: center; gap: 6px; max-width: 560px; margin: 0 auto 10px; min-height: 52px; }
-  .v192-brand { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; }
+  .v192-brand { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 0 0 auto; }
   .v192-logo { display: block; width: 36px; height: 36px; border-radius: 10px; flex: none; }
   .v192-name { font-size: 21px; font-weight: 800; letter-spacing: -.03em; line-height: 1; color: var(--ink); white-space: nowrap; }
-  .v192-datenav { display: flex; align-items: center; gap: 0; min-width: 0; margin-left: 2px; }
+  .v192-datenav { display: flex; align-items: center; gap: 0; min-width: 0; flex: 1 1 auto; margin-left: 2px; }
   .v192-date { font-size: 14.5px; font-weight: 700; color: var(--ink-muted); letter-spacing: -.02em; white-space: nowrap; line-height: 1.2; }
   .v192-dn { flex: none; width: 28px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--ink-muted); font: inherit; font-size: 20px; font-weight: 800; line-height: 1; border-radius: 12px; display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .v192-dn:active { background: var(--surface-2); }
@@ -7746,6 +7747,12 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .v191-seg { flex: 1 1 auto; min-width: 0; display: flex; gap: 4px; padding: 4px; border: 0 !important; border-radius: 16px; background: var(--v192-seg-bg) !important; }
   .v191-seg-btn { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 8px; border: 0; border-radius: 12px; background: transparent; color: var(--ink-muted); font: inherit; font-size: 16px; font-weight: 700; letter-spacing: -.02em; cursor: pointer; white-space: nowrap; }
   .v191-seg-btn[aria-pressed="true"] { background: var(--v192-seg-on) !important; color: var(--v192-seg-on-fg) !important; font-weight: 800; box-shadow: var(--v192-elev) !important; }
+  :root[data-theme="dark"] .v191-seg-btn { color: var(--ink-muted); }
+  :root[data-theme="dark"] .v191-seg-btn[aria-pressed="true"] { color: var(--v192-seg-on-fg) !important; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .v191-seg-btn { color: var(--ink-muted); }
+    :root:not([data-theme="light"]) .v191-seg-btn[aria-pressed="true"] { color: var(--v192-seg-on-fg) !important; }
+  }
   .v191-seg-btn:focus-visible { outline: 3px solid var(--v192-ind); outline-offset: 1px; }
 
   /* ---------- 5) 내기록 — 그룹 리스트 카드 ---------- */
@@ -7864,7 +7871,11 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .rk-card { border: 0 !important; border-radius: 16px !important; box-shadow: none !important; }
 
   /* ---------- 9) 게임 허브 · 게임 화면 상단 ---------- */
-  .gscreen { background: var(--bg) !important; --g-acc: #F2B94B; --g-acc-dark: #B87E26; --g-acc-ink: #14171D; --g-acc-text: #7A4A10; --g-acc-soft: #FDF3DE; }
+  .gscreen { background: var(--bg) !important; --bg: #EEF1F5; --surface: #FFFFFF; --surface-2: #F2F4F7; --ink: #11161F; --ink-muted: #3D4655; --line: #DCE1E9; --hairline: rgba(17, 22, 31, .08); --g-track: #E1E6EE; --g-acc: #F2B94B; --g-acc-dark: #B87E26; --g-acc-ink: #14171D; --g-acc-text: #1252BE; --g-acc-soft: #E3EEFF; }
+  :root[data-theme="dark"] .gscreen { --bg: #0B0D10; --surface: #181B21; --surface-2: #22262F; --ink: #F8FAFC; --ink-muted: #C8D0DC; --line: #2A2F3A; --hairline: rgba(255, 255, 255, .08); --g-track: #2A2F3A; --g-acc-text: #7FB8FF; --g-acc-soft: #182B47; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .gscreen { --bg: #0B0D10; --surface: #181B21; --surface-2: #22262F; --ink: #F8FAFC; --ink-muted: #C8D0DC; --line: #2A2F3A; --hairline: rgba(255, 255, 255, .08); --g-track: #2A2F3A; --g-acc-text: #7FB8FF; --g-acc-soft: #182B47; }
+  }
   .gs-bar { border-bottom: 0 !important; background: var(--bg) !important; padding-left: 16px; padding-right: 16px; }
   .gs-back { border: 0 !important; border-radius: 999px !important; background: var(--surface) !important; color: var(--ink) !important; box-shadow: var(--v192-elev) !important; font-weight: 800; }
   .gs-title { color: var(--ink); }
@@ -19370,6 +19381,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
 
 
+
   // =====================================================================
   //  v192 · 무테두리 모던 UI 전면 리디자인 (Toss · Apple Health 감성)
   //   · 한 줄 헤더 [p] 피칸 ‹ 날짜 › · [가+] [테마] [설정]
@@ -19500,12 +19512,12 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     top.innerHTML = '<div class="v192-brand">' +
         '<img class="v192-logo" src="./icon-64.png" alt="" width="36" height="36" decoding="async">' +
         '<span class="v192-name">' + L('피칸', 'Pecan', 'Pecan') + '</span>' +
-        '<span class="v192-datenav">' +
-          '<button type="button" class="v192-dn" onclick="shiftDay(-1)" aria-label="' + L('이전 날', 'Previous day', '前一天') + '">‹</button>' +
-          '<span class="v192-date" id="v192Date"></span>' +
-          '<button type="button" class="v192-dn" onclick="shiftDay(1)" aria-label="' + L('다음 날', 'Next day', '后一天') + '">›</button>' +
-        '</span>' +
       '</div>' +
+      '<span class="v192-datenav">' +
+        '<button type="button" class="v192-dn" onclick="shiftDay(-1)" aria-label="' + L('이전 날', 'Previous day', '前一天') + '">‹</button>' +
+        '<span class="v192-date" id="v192Date"></span>' +
+        '<button type="button" class="v192-dn" onclick="shiftDay(1)" aria-label="' + L('다음 날', 'Next day', '后一天') + '">›</button>' +
+      '</span>' +
       '<div class="v192-tools" id="v192Tools"></div>';
     wrap.insertBefore(top, wrap.firstChild);
     const tools = document.getElementById('v192Tools');
