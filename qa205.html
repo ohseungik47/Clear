@@ -274,10 +274,22 @@
   var THEME = qs.get('theme') || 'light';
   async function text(file){
     if (TEXTS) return TEXTS;
-    // v205: ALWAYS fetch with ?raw= — a plain ./index.html is answered from the service-worker cache (stale v204 shell in this profile)
-    var r = await fetch('./index.html?raw=' + Date.now(), { cache:'no-store' });
-    if (!r.ok) throw new Error('fetch index ' + r.status);
-    TEXTS = await r.text(); return TEXTS;
+    // v205: ALWAYS fetch with ?raw= (a plain ./index.html is answered from the service-worker cache = stale v204 shell in this profile)
+    //       + 25s abort timeout and 4 retries — the remote Chrome link occasionally drops a 1.9MB fetch (net::ERR_FAILED)
+    var last = null;
+    for (var i = 0; i < 4; i++) {
+      var ac = null, tm = null;
+      try {
+        try { ac = new AbortController(); } catch (e0) {}
+        var p = fetch('./index.html?raw=' + Date.now(), ac ? { cache:'no-store', signal: ac.signal } : { cache:'no-store' });
+        if (ac) tm = setTimeout(function () { try { ac.abort(); } catch (e1) {} }, 25000);
+        var r = await p;
+        if (r.ok) { var t = await r.text(); if (t && t.length > 500000) { TEXTS = t; return t; } last = new Error('short body ' + (t ? t.length : 0)); } else last = new Error('status ' + r.status);
+      } catch (e) { last = e; }
+      if (tm) { clearTimeout(tm); tm = null; }
+      await sleep(700);
+    }
+    throw new Error('fetch index failed: ' + ((last && last.message) || last));
   }
   function ck(name, cond, info){
     if (cond) window.QA.pass++; else { window.QA.fail++; window.QA.fails.push(name + ' :: ' + (info === undefined ? '' : String(info)).slice(0, 420)); }
