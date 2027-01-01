@@ -59,6 +59,7 @@
       'try{if(navigator.serviceWorker){navigator.serviceWorker.register=function(){return Promise.reject(new Error("sw off"));};}}catch(e){}' +
       '})();</scr' + 'ipt>';
     t = t.replace('<head>', '<head>' + shim);
+    t = t.replace("window.__i18nV=function(x){return '171';};", "window.__i18nV=function(x){return '171q'+Date.now();};");
     f.onload = function(){
       setTimeout(function(){
         var w = f.contentWindow, d = f.contentDocument;
