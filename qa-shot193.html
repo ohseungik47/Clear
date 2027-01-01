@@ -52,6 +52,7 @@
     f.onload = function(){
       setTimeout(function(){
         var w = f.contentWindow, d = f.contentDocument;
+        try { w.showSwUpdate = function(){}; var _su = d.getElementById('swUpdate'); if (_su) _su.remove(); } catch(e){}
         try {
           if (go === 'tab' && tab) w.showCat(tab);
           else if (go === 'hub') { w.openGames(); }
@@ -81,7 +82,8 @@
         setTimeout(function(){
           try { if (qs.get('scroll')) w.scrollTo(0, +qs.get('scroll')); } catch(e){}
           try { if (qs.get('sel')) { var el = d.querySelector(qs.get('sel')); if (el) w.scrollTo(0, Math.max(0, Math.round(el.getBoundingClientRect().top + w.scrollY - (+qs.get('off') || 8)))); } } catch(e){}
-          var ov = 0; try { ov = d.documentElement.scrollWidth - w.innerWidth; } catch(e){}
+          try { var _su2 = d.getElementById('swUpdate'); if (_su2) _su2.remove(); } catch(e){}
+          var ov = 0; try { ov = Math.max(0, d.documentElement.scrollWidth - d.documentElement.clientWidth); } catch(e){}
           finish('SHOT v193 ' + go + ' ' + tab + ' ' + lang + ' ' + W + 'x' + H + (fs ? ' fs' : '') + (easy ? ' easy' : '') + ' ' + theme + ' ov=' + ov);
         }, wait);
       }, 480);
