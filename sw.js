@@ -1,3 +1,4 @@
+// v215: 가로 칩 바 통일(.gpicks 페이드·스냅) · 390 운동 필터 한 줄 · 10개국어 6화면 누수 점검 · 캐시 v215
 // v214: 가로 알약 바 스크롤 페이드 힌트·알약 스냅(.lb-pills) · aria-labelledby 제목→인라인 span(접근성 이름 복구) · 수치 180/150분 · 캐시 v214
 // v213: 순위표 '외 N가지' 표시(큰 글자 320 단어 안 끊김·한 화면) · about/privacy 언어 선택 aria-label 10개국어 · 인쇄 여백 · 캐시 v213
 // v212: about·privacy 접근성 패리티(스킵링크·main·포커스 링)·섹션 랜드마크 이름·순위표 다중 게임 칩·openGames 최적화·캐시 v212
@@ -15,10 +16,10 @@
 //
 // 동작 원칙(고정): 페이지 이동(내비게이션)은 네트워크 우선(3.5초 상한 → 실패·오프라인이면 캐시 → navShellFor() 셸 폴백)
 //   · 같은 출처 정적 자산은 캐시 우선(미스 시 네트워크 9초 상한) · 외부 웹폰트만 교차 출처 캐시(7초 상한) · sw.js는 캐시하지 않음
-// 버전 표기 분리(중요): CACHE_NAME(mindgarden-v214)은 앱 셸·서비스 워커의 버전이고,
+// 버전 표기 분리(중요): CACHE_NAME(mindgarden-v215)은 앱 셸·서비스 워커의 버전이고,
 //   언어 사전 주소의 ?v= 값(현재 '178')은 index.html의 __i18nV()가 정해요(activate의 사전 이관 대상과 같은 값).
 //   사전 문구가 바뀐 라운드에서만 __i18nV와 이관 쿼리를 함께 올리고, 문구가 그대로인 라운드는 CACHE_NAME만 올린 채 예전 ?v= 값을 그대로 재사용해요 — 둘은 따로 움직여요.
-const CACHE_NAME = 'mindgarden-v214';
+const CACHE_NAME = 'mindgarden-v215';
 // v124: 페이지 이동(navigation)은 네트워크를 3.5초까지만 기다려요 — 지하철·불안정한 모바일에서 페이지가 영영 안 열리지 않고,
 //      그 안에 응답이 없으면 캐시된 같은 페이지(없으면 경로에 맞는 about/privacy/index)로 바로 보여줘요.
 const NAV_TIMEOUT_MS = 3500;
@@ -40,7 +41,6 @@ const MIGRATE_DOCS = ['./about.html', './privacy.html'];
 const FONT_TIMEOUT_MS = 7000;
 // 필수 앱 셸: 하나라도 캐시에 들어오지 못하면 설치를 실패시켜 기존 정상 캐시와 구 워커를 그대로 둬요.
 const REQUIRED_ASSETS = [
-  // v204: 루트 './' 는 './index.html'과 같은 1.88MB 응답을 한 벌 더 쌓던 중복이라 뺐어요 — 오프라인 '/Pecan/' 이동은 navShellFor()가 './index.html' 셸로 받아요
   './index.html',
   // v126: about.html(155KB)·privacy.html(43KB)은 첫 설치를 가볍게 하려고 OPTIONAL_ASSETS로 내렸어요 — activate가 백그라운드에서 이어받아 오프라인 열람은 그대로예요
   './manifest.json',
@@ -54,7 +54,6 @@ const REQUIRED_ASSETS = [
 ];
 // 선택 자산(소개·개인정보 문서, 운동 일러스트 등): 실패해도 설치는 계속하되, 가능한 것은 모두 캐시해요.
 const OPTIONAL_ASSETS = [
-  // v204: robots.txt·sitemap.xml 은 크롤러용 파일이라 앱이 오프라인에서 쓸 일이 없어 프리캐시에서 뺐어요(설치 요청 2개↓)
   // v126: v125까지 REQUIRE였던 소개·개인정보 문서 — 첫 설치는 가볍게, 오프라인 열람은 activate 이어받기로 유지
   './about.html',
   './privacy.html',
@@ -535,3 +534,4 @@ self.addEventListener('fetch', (event) => {
 // v213 최종 배포: 캐시 mindgarden-v213(프리캐시 26개 그대로) · 사전 ?v=178 그대로 · 순위표 '외 N가지' 표시 · 320 큰글자 칩 단어 안 끊김 · about/privacy 언어 선택 aria-label 현지화 · 인쇄 여백
 // v211 최종 배포: 캐시 mindgarden-v211(프리캐시 26개 그대로) · 사전 1키 ?v=178 · 스킵 링크·<main> 랜드마크·시트 aria-labelledby·입력 scroll-margin·vv-kb(visualViewport)·프로브 30행·푸터 '피칸 v211'
 // v214 최종 배포: 캐시 mindgarden-v214(프리캐시 26개 그대로) · 사전 ?v=178 그대로 · 가로 알약 스크롤 페이드·스냅 · 제목 aria-labelledby 인라인 span · '180/150분' · 푸터 '피칸 v214'
+// v215 최종 배포: 캐시 mindgarden-v215(프리캐시 26개 그대로) · 사전 ?v=178 그대로 · .gpicks 스크롤 페이드·스냅 · 390 운동 필터 · 10개국어 6화면 점검 · 푸터 '피칸 v215'
