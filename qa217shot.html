@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pecan v217 shot (temporary)</title>
+<style>html,body{margin:0;padding:0;background:#fff} iframe#f{border:0;display:block;width:390px;height:844px;background:#fff} #out{font:12px/1.4 monospace;white-space:pre-wrap;padding:8px;margin:0} body.clean #out{display:none} body.clean{background:#888}</style>
+</head><body>
+<iframe id="f" title="qa frame" aria-hidden="true" tabindex="-1"></iframe>
+<pre id="out">running…</pre>
+<script>
+(function(){
+  var qs = new URLSearchParams(location.search);
+  var f = document.getElementById('f'), out = document.getElementById('out');
+  if (qs.get('clean') === '1') document.body.classList.add('clean'); if (qs.get('quiet') === '1') { f.style.visibility = 'hidden'; }
+  function log(s){ out.textContent = s; }
+
+  window.QA = { ready:false, status:'', notes:[], probe:{} };
+    window.QA = { ready:false, status:'', pass:0, fail:0, fails:[], notes:[], scen:{}, done:0, total:0 };
+  
+  function pad2(n){ return String(n).padStart(2,'0'); }
+  function keyFor(off){ var d=new Date(); d.setDate(d.getDate()-off); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+  function seedStore(mode){
+    var st={}; var SLEEP=[7.0,7.9,7.3,6.8,null,7.6,7.4,8.0,null,6.5,7.8,7.5]; var MOOD=[4,5,3,4,4,0,3,5,4,2,4,3];
+    var DIET=[['leafy','berries','tea','grains','fish'],['leafy','veg','grains','oil','fish'],['leafy','tea','grains'],['veg','berries','nuts','seafood'],['leafy','beans','poultry'],['grains','fish'],['berries','nuts','egg']];
+    var N = mode === 'empty' ? 0 : (mode === 'sparse' ? 3 : 12);
+    for (var off=N-1; off>=0; off--){ var k=keyFor(off); var e={ exercise:[20,15,0,25,10,0,0][off%7], exerciseTypes: off%2?['walk']:['strength'], diet: DIET[off%DIET.length], social: off%3===0, socialTypes: off%3===0?['family']:[], cognitive:['reading','puzzle'], health:['sleep','bp','mood','breath'], games: off%4===0?['memory']:[] };
+      if (SLEEP[off]!=null) e.sleepH=SLEEP[off]; if (MOOD[off]) e.mood=MOOD[off]; st[k]=e; }
+    if (mode !== 'empty'){ st._habits=[{id:'h1',t:'Habit A'},{id:'h2',t:'Habit B'}]; st._goals={aerobic:180,socialDays:4,diet:6,cognitive:3,health:5}; for (var o2=N-1;o2>=0;o2--) st[keyFor(o2)].custom=o2%4===0?['h1']:[]; }
+    return JSON.stringify(st);
+  }
+  function seedLS(st) {
+    var lang = st.lang === undefined ? 'ko' : st.lang, theme = st.theme || 'light';
+    try { localStorage.clear(); } catch(e){}
+    var ls = { mindgarden_theme: theme, mindgarden_stats_optout: '1' };
+    if (lang) { ls.brainfit_lang = lang; ls.ttoryeot_lang = lang; }
+    if (st.intro !== '0') ls.mindgarden_intro = '1';
+    if (st.fs) ls.mindgarden_prefs = JSON.stringify({ fs: 1, hc: false });
+    var data = JSON.parse(seedStore(st.state || 'full'));
+    if ((st.state || 'full') !== 'empty') {
+      data._brain = { date: keyFor(0), a: { bp: 1, smoke: 1, sleep: 1 } };
+      data._brainHist = [{ d: keyFor(2), s: 82 }, { d: keyFor(1), s: 86 }, { d: keyFor(0), s: 79 }];
+      data._body = [{ d: keyFor(3), h: 170, w: 76.2, bmi: 26.4, std: 'kr' }, { d: keyFor(0), h: 170, w: 71.6, bmi: 24.8, sbp: 128, dbp: 82, std: 'kr' }];
+      data._checkups = { checkup: keyFor(40), eye: keyFor(18) };
+      ls.mindgarden_gb_stroop = JSON.stringify({ stage: 12, score: 36, sec: 48.5 });
+      ls.mindgarden_bench = JSON.stringify({ stroop: 1 });
+      ls.mindgarden_plays = JSON.stringify({ stroop: 3 });
+      ls.mindgarden_gb_memory = JSON.stringify({ stage: 2, moves: 14, sec: 31.2 });
+      ls.mindgarden_gb_touch = JSON.stringify({ stage: 3, score: 21, sec: 22.4 });
+    }
+    ls.mindgarden_v1 = JSON.stringify(data);
+    Object.keys(ls).forEach(function(k){ try { localStorage.setItem(k, ls[k]); } catch(e){} });
+  }
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+  var SHIM = '<scr' + 'ipt>(function(){' +
+    'window.__errs=[];' +
+    'window.addEventListener("error",function(e){try{if(e&&e.message)window.__errs.push(String(e.message)+" @"+(e.filename||"")+":"+e.lineno);}catch(x){}},true);' +
+    'window.addEventListener("unhandledrejection",function(e){try{window.__errs.push("rej:"+String(e.reason&&e.reason.message||e.reason).slice(0,160));}catch(x){}});' +
+    'var mm=window.matchMedia?window.matchMedia.bind(window):null;' +
+    'function mk(q,m){return {matches:m,media:q,onchange:null,addEventListener:function(){},removeEventListener:function(){},addListener:function(){},removeListener:function(){},dispatchEvent:function(){return false;}};}' +
+    'window.matchMedia=function(q){try{var s=String(q);if(/prefers-color-scheme\\\\s*:\\\\s*dark/i.test(s))return mk(s,FAKE_OS===\"dark\");if(/prefers-color-scheme\\\\s*:\\\\s*light/i.test(s))return mk(s,FAKE_OS!==\"dark\");}catch(e){}return mm?mm(q):mk(q,false);};' +
+    'try{if(navigator.serviceWorker){navigator.serviceWorker.register=function(){return Promise.reject(new Error("sw off"));};}}catch(e){}' +
+    '})();</scr' + 'ipt>';
+
+  function transform(t, os) {
+    var si = t.indexOf('<style'), se = t.indexOf('</style>', si);
+    var headPart = t.slice(0, si), cssPart = t.slice(si, se), rest = t.slice(se);
+    cssPart = cssPart.split('@media (prefers-color-scheme: dark)').join(os === 'dark' ? '@media all' : '@media not all');
+    t = headPart + cssPart + rest;
+    var shim = SHIM.replace('FAKE_OS', '"' + os + '"');
+    t = t.replace('<head>', '<head>' + shim);
+    t = t.replace('<head>', '<head><style>html,body,.gscreen,.sheet-card,.sheet-card *,.lb-sheet,.lb-sheet *{scrollbar-width:none!important}html::-webkit-scrollbar,body::-webkit-scrollbar,.gscreen::-webkit-scrollbar,.sheet-card::-webkit-scrollbar,.sheet-card *::-webkit-scrollbar,.lb-sheet::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}</style>');
+    t = t.replace("window.__i18nV=function(x){return '174';};", "window.__i18nV=function(x){return '174q'+Date.now();};");
+    return t;
+  }
+
+  function parseColor(s){ var m=/rgba?\(([^)]+)\)/.exec(s||''); if(!m) return null; var p=m[1].split(',').map(function(x){return parseFloat(x);}); return {r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1}; }
+  function lum(c){ function f(v){ v/=255; return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4); } return 0.2126*f(c.r)+0.7152*f(c.g)+0.0722*f(c.b); }
+  function ratio(a,b){ var l1=lum(a), l2=lum(b); if(l1<l2){var t=l1;l1=l2;l2=t;} return (l1+0.05)/(l2+0.05); }
+  function effBg(W, el){ var d=W.document, c=null, n=el; while(n && n.nodeType===1){ var s=W.getComputedStyle(n).backgroundColor; var pc=parseColor(s); if(pc && pc.a>0.999){ c=pc; break; } n=n.parentElement; } if(!c) c={r:255,g:255,b:255,a:1}; return c; }
+
+  // ---------- audit helpers (adapted from v200 audit) ----------
+
+  function v200Desc(el) {
+    if (!el) return '?';
+    var s = el.tagName ? el.tagName.toLowerCase() : '?';
+    if (el.id) s += '#' + el.id;
+    if (el.className && typeof el.className === 'string') {
+      var cl = el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2).join('.');
+      if (cl) s += '.' + cl;
+    }
+    var t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (t) s += ' "' + t.slice(0, 24) + '"';
+    return s;
+  }
+  function v200ParseColor(str) {
+    if (!str) return null;
+    var s0 = String(str);
+    var m = s0.match(/rgba?\(([^)]+)\)/);
+    if (m) {
+      var p = m[1].split(',').map(function (x) { return parseFloat(x); });
+      if (p.length < 3) return null;
+      return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+    }
+    var c = s0.match(/color\(\s*srgb\s+([^)]+)\)/);
+    if (c) {
+      var q = c[1].split(/[\s\/]+/).filter(Boolean).map(Number);
+      if (q.length >= 3 && !isNaN(q[0])) return { r: q[0] * 255, g: q[1] * 255, b: q[2] * 255, a: q.length > 3 ? q[3] : 1 };
+    }
+    return null;
+  }
+  function v200Blend(top, bot) {
+    var a = top.a;
+    return { r: top.r * a + bot.r * (1 - a), g: top.g * a + bot.g * (1 - a), b: top.b * a + bot.b * (1 - a), a: 1 };
+  }
+  function v200Lum(c) {
+    function f(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+    return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+  }
+  function v200Ratio(a, b) {
+    var l1 = v200Lum(a), l2 = v200Lum(b);
+    var hi = Math.max(l1, l2), lo = Math.min(l1, l2);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+  function v200RGB(c) { return 'rgb(' + Math.round(c.r) + ', ' + Math.round(c.g) + ', ' + Math.round(c.b) + ')'; }
+  function v200EffBg(W, el) {
+    var d = W.document, stack = [], a = el;
+    while (a && a.nodeType === 1) {
+      var s = W.getComputedStyle(a);
+      var bg = v200ParseColor(s.backgroundColor);
+      if (bg && bg.a > 0) {
+        stack.push(bg);
+        if (bg.a >= 0.999) break;
+      }
+      if (a === d.documentElement) break;
+      a = a.parentElement;
+    }
+    var base = { r: 255, g: 255, b: 255, a: 1 };
+    if (stack.length && stack[stack.length - 1].a >= 0.999) base = stack.pop();
+    else if (d.body) { var bb = v200ParseColor(W.getComputedStyle(d.body).backgroundColor); if (bb && bb.a >= 0.999) base = bb; else if (bb && bb.a > 0) base = v200Blend(bb, base); }
+    for (var i = stack.length - 1; i >= 0; i--) base = v200Blend(stack[i], base);
+    return base;
+  }
+  function v200Visible(W, el) {
+    if (!el || !el.getClientRects) return false;
+    var rc = el.getClientRects();
+    if (!rc || !rc.length) return false;
+    var s = W.getComputedStyle(el);
+    if (!s || s.visibility === 'hidden' || s.display === 'none') return false;
+    if (parseFloat(s.opacity) === 0) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 0.5 && r.height > 0.5;
+  }
+  function v200ContrastScan(W, scope, label) {
+    var d = W.document, out = { label: label, low: [], n: 0, min: 99 };
+    if (!scope) scope = d.body;
+    var tw = d.createTreeWalker(scope, 4, null, false), tn;
+    while ((tn = tw.nextNode())) {
+      var txt = (tn.nodeValue || '').replace(/\s+/g, ' ').trim();
+      if (!txt) continue;
+      var pe = tn.parentElement; if (!pe) continue;
+      if (/^(SCRIPT|STYLE|NOSCRIPT|OPTION|TITLE)$/.test(pe.tagName)) continue;
+      if (pe.closest && pe.closest('.sr-only, .visually-hidden, .lg-sr, [aria-hidden="true"]')) continue;
+      var cs = W.getComputedStyle(pe);
+      if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) === 0) continue;
+      if (pe.closest('button[disabled], [disabled], [aria-disabled="true"], .mcard.ruled')) continue;
+      var rects = pe.getClientRects();
+      if (!rects || !rects.length) continue;
+      var r0 = pe.getBoundingClientRect();
+      if (r0.width < 1 || r0.height < 1) continue;
+      var hid = false, a = pe;
+      while (a && a !== d.body) { if (a.hidden) { hid = true; break; } a = a.parentElement; }
+      if (hid) continue;
+      var fg = v200ParseColor(cs.color); if (!fg) continue;
+      var bg = v200EffBg(W, pe);
+      if (fg.a < 1) fg = v200Blend(fg, bg);
+      var ratio = v200Ratio(fg, bg);
+      var size = parseFloat(cs.fontSize) || 14;
+      var weight = parseInt(cs.fontWeight, 10) || 400;
+      var large = size >= 24 || (size >= 18.66 && weight >= 700);
+      var need = large ? 3.0 : 4.5;
+      out.n++;
+      if (ratio < out.min) out.min = ratio;
+      if (ratio < need - 0.01) out.low.push({ el: v200Desc(pe), txt: txt.slice(0, 28), ratio: Math.round(ratio * 100) / 100, need: need, fg: cs.color, bg: v200RGB(bg), size: size, weight: weight });
+    }
+    var seen = {}, ded = [];
+    out.low.forEach(function (x) { var k = x.el + '|' + x.txt; if (!seen[k]) { seen[k] = 1; ded.push(x); } });
+    out.low = ded.slice(0, 40);
+    out.min = Math.round(out.min * 100) / 100;
+    return out;
+  }
+  var V200_BAD = /\bNaN\b|\bundefined\b|\bInfinity\b|\[object Object\]/;
+  function v200BadText(root) {
+    if (!root) return '';
+    var t = root.innerText || '';
+    var m = t.match(V200_BAD);
+    if (!m) return '';
+    var i = t.indexOf(m[0]);
+    return m[0] + ' :: ' + t.slice(Math.max(0, i - 40), i + 40).replace(/\s+/g, ' ');
+  }
+  function v200Overflow(W) {
+    var de = W.document.documentElement;
+    return Math.max(0, de.scrollWidth - de.clientWidth);
+  }
+
+  function desc(el) {
+    if (!el) return '?';
+    var s = el.tagName ? el.tagName.toLowerCase() : '?';
+    if (el.id) s += '#' + el.id;
+    if (el.className && typeof el.className === 'string') {
+      var cl = el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2).join('.');
+      if (cl) s += '.' + cl;
+    }
+    var t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (t) s += ' "' + t.slice(0, 22) + '"';
+    return s;
+  }
+  function accName(W, el) {
+    var d = W.document;
+    var al = el.getAttribute('aria-label');
+    if (al && al.trim()) return al.trim();
+    var lb = el.getAttribute('aria-labelledby');
+    if (lb) { var t = lb.split(/\s+/).map(function(id){ var e = d.getElementById(id); return e ? (e.textContent || '') : ''; }).join(' ').replace(/\s+/g, ' ').trim(); if (t) return t; }
+    var el2 = el.cloneNode(true);
+    try { el2.querySelectorAll('svg, img, .li, .ci, .ico').forEach(function(x){ x.remove(); }); } catch(e){}
+    var tx = (el2.textContent || '').replace(/\s+/g, ' ').trim();
+    if (tx) return tx;
+    var ti = el.getAttribute('title'); if (ti && ti.trim()) return ti.trim();
+    var im = el.querySelector ? el.querySelector('img[alt]') : null; if (im && (im.getAttribute('alt') || '').trim()) return im.getAttribute('alt').trim();
+    if (el.tagName === 'INPUT') { var ph = el.getAttribute('placeholder'); if (ph && ph.trim()) return ph.trim(); var v = el.value; if (v && v.trim()) return v.trim(); }
+    return '';
+  }
+  function a11yScan(W, scope, label) {
+    var d = W.document, res = { label: label, n: 0, unnamed: [], small: [], nonfocus: [], dark: [], negTab: [], clips: [] };
+    if (!scope) scope = d.body;
+    var els = scope.querySelectorAll('button, a[href], select, textarea, summary, input:not([type="hidden"]), [role="button"], [onclick], [tabindex]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (!v200Visible(W, el)) continue;
+      if (el.closest && el.closest('.sr-only, .visually-hidden, .lg-sr')) continue;
+      if (el.getAttribute('aria-hidden') === 'true') continue;
+      var tag = el.tagName;
+      var role = el.getAttribute('role') || '';
+      var interactive = (tag === 'BUTTON' || tag === 'A' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'SUMMARY' || tag === 'INPUT' || role === 'button' || role === 'tab' || role === 'link' || el.hasAttribute('onclick'));
+      if (!interactive) continue;
+      if (el.type === 'file' && el.hidden) continue;
+      res.n++;
+      var nm = accName(W, el);
+      if (!nm) res.unnamed.push(desc(el) + ' <' + tag.toLowerCase() + (role ? ' role=' + role : '') + '>');
+      var focusable = false;
+      if (tag === 'BUTTON' || tag === 'A' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'SUMMARY' || tag === 'INPUT') focusable = !el.disabled;
+      else focusable = el.tabIndex >= 0;
+      if (!focusable) res.nonfocus.push(desc(el) + ' <' + tag.toLowerCase() + (role ? ' role=' + role : '') + ' tabIndex=' + el.tabIndex + '>');
+      if (el.tabIndex < 0 && tag !== 'INPUT' && !el.hasAttribute('data-ok-neg')) res.negTab.push(desc(el) + ' tabIndex=' + el.tabIndex);
+      var cs = W.getComputedStyle(el);
+      var r = el.getBoundingClientRect();
+      if (tag === 'INPUT' && (el.type === 'checkbox' || el.type === 'radio')) {
+        var lb2 = el.closest('label'); if (lb2) { var lr = lb2.getBoundingClientRect(); if (lr.height >= 43.5) continue; }
+      }
+      if (cs.display !== 'inline') {
+        var ew = r.width, eh = r.height;
+        try { var pb = W.getComputedStyle(el, '::before'); if (pb && pb.content && pb.content !== 'none' && pb.position === 'absolute') { var pbw = parseFloat(pb.width) || 0, pbh = parseFloat(pb.height) || 0; if (pbw > ew) ew = pbw; if (pbh > eh) eh = pbh; } } catch (e) {}
+        if (eh < 43.5 || ew < 43.5) res.small.push(desc(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + (ew !== r.width || eh !== r.height ? ' (hit ' + Math.round(ew) + 'x' + Math.round(eh) + ')' : ''));
+      }
+      if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && cs.overflowX !== 'visible') res.clips.push(desc(el) + ' ' + el.scrollWidth + '>' + el.clientWidth);
+      if (el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 2 && cs.overflowY !== 'visible') res.clips.push(desc(el) + ' v' + el.scrollHeight + '>' + el.clientHeight);
+    }
+    // dedupe
+    function uniq(a){ var s={}, o=[]; a.forEach(function(x){ if(!s[x]){s[x]=1;o.push(x);} }); return o; }
+    res.unnamed = uniq(res.unnamed); res.small = uniq(res.small); res.nonfocus = uniq(res.nonfocus); res.negTab = uniq(res.negTab);
+    return res;
+  }
+
+  window.__qerr = [];
+  var TEXTS = null;
+  var V208_MARK = "L('피칸 v217'";
+  var V208_M2 = "lb-none-chips";
+  var V208_M3 = "class=\"skip-link\"";
+  function ck(name, cond, info){
+    if (cond) window.QA.pass++; else { window.QA.fail++; window.QA.fails.push(name + ' :: ' + (info === undefined ? '' : String(info)).slice(0, 480)); }
+  }
+  function J(W, code){ try { var t = W.eval('JSON.stringify(' + code + ')'); return t == null ? undefined : JSON.parse(t); } catch (e) { return 'ERR:' + ((e && e.message) || e); } }
+  function seedMap(ls){
+    try { localStorage.clear(); } catch (e) {}
+    if (!ls) return;
+    Object.keys(ls).forEach(function (k) { var v = ls[k]; if (v === null || v === undefined) return; try { localStorage.setItem(k, String(v)); } catch (e) {} });
+  }
+  function baseLs(extra){
+    var o = { brainfit_lang: 'ko', ttoryeot_lang: 'ko', mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: 'light' };
+    if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
+    return o;
+  }
+  async function fetchRetry(url, check, tries, aborts){
+    var last = null;
+    for (var i = 0; i < tries; i++) {
+      var ac = null, tm = null;
+      try {
+        try { ac = new AbortController(); } catch (e0) {}
+        var p = fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'raw=' + Date.now() + '_' + i, ac ? { cache: 'no-store', signal: ac.signal } : { cache: 'no-store' });
+        if (ac) tm = setTimeout(function () { try { ac.abort(); } catch (e1) {} }, aborts || 22000);
+        var r = await p;
+        if (tm) { clearTimeout(tm); tm = null; }
+        if (r.ok) { var t = await r.text(); if (t && check(t)) return t; last = new Error('marker/short ' + (t ? t.length : 0)); } else last = new Error('status ' + r.status);
+      } catch (e) { last = e; }
+      if (tm) clearTimeout(tm);
+      await sleep(900);
+    }
+    throw new Error('fetch failed ' + url + ' :: ' + ((last && last.message) || last));
+  }
+  async function text(){
+    if (TEXTS) return TEXTS;
+    var t0 = Date.now();
+    function ok(x){ return x && x.indexOf(V208_MARK) >= 0 && x.indexOf(V208_M2) >= 0 && x.indexOf(V208_M3) >= 0; }
+    while (Date.now() - t0 < 90000) {
+      // network first — the WIP service worker cache (same CACHE_NAME) can hold an older WIP build
+      try {
+        var tn = await fetchRetry('./index.html', ok, 2, 25000);
+        TEXTS = tn; window.QA.notes.push('index via network (' + (Date.now() - t0) + 'ms)'); return tn;
+      } catch (eN) {}
+      try {
+        var c = await caches.open('mindgarden-v217');
+        var hit = await c.match('./index.html');
+        if (hit) { var tc = await hit.text(); if (ok(tc)) { TEXTS = tc; window.QA.notes.push('index via SW cache mindgarden-v217 (' + (Date.now() - t0) + 'ms)'); return tc; } }
+      } catch (eC) {}
+      await sleep(1200);
+    }
+    throw new Error('index v217 unavailable (network + SW cache)');
+  }
+  function xform(t, os){
+    var si = t.indexOf('<style'), se = t.indexOf('</style>', si);
+    var headPart = t.slice(0, si), cssPart = t.slice(si, se), rest = t.slice(se);
+    cssPart = cssPart.split('@media (prefers-color-scheme: dark)').join(os === 'dark' ? '@media all' : '@media not all');
+    t = headPart + cssPart + rest;
+    var shim = SHIM.replace('FAKE_OS', '"' + os + '"');
+    t = t.replace('<head>', '<head>' + shim);
+    t = t.replace('<head>', '<head><style id="qa-noanim">*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}html,body,.gscreen,.sheet-card,.sheet-card *,.lb-sheet,.lb-sheet *{scrollbar-width:none!important}html::-webkit-scrollbar,body::-webkit-scrollbar,.gscreen::-webkit-scrollbar,.sheet-card::-webkit-scrollbar,.sheet-card *::-webkit-scrollbar,.lb-sheet::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}</style>');
+    return t;
+  }
+  async function loadFrame(sc){
+    sc = sc || {};
+    var os = sc.theme === 'dark' ? 'dark' : 'light';
+    seedMap(sc.ls || baseLs());
+    if (!sc.keepSeen) { try { sessionStorage.removeItem('mg_v208_ms'); } catch (eS) {} }
+    f.style.width = (sc.w || 390) + 'px'; f.style.height = (sc.h || 844) + 'px';
+    var t = await text();
+    var p = new Promise(function (res) { f.onload = function () { res(); }; });
+    f.srcdoc = xform(t, os);
+    await p;
+    await sleep(sc.boot || 1400);
+    var W = f.contentWindow;
+    try { f.focus(); W.focus(); } catch (eF) {}
+    try { W.eval("try{ showSwUpdate=function(){}; var _su=document.getElementById('swUpdate'); if(_su) _su.remove(); }catch(e){}"); } catch (e) {}
+    if (!sc.lbConfigured) { try { W.eval("try{ lbIsConfigured=function(){ return false; }; }catch(e){}"); } catch (e) {} }
+    W.addEventListener('error', function (ev) { window.__qerr.push('err:' + (ev.message || ev.type)); });
+    W.addEventListener('unhandledrejection', function (ev) { window.__qerr.push('rej:' + ((ev.reason && ev.reason.message) || ev.reason)); });
+    try { var oe = W.console.error; W.console.error = function () { window.__qerr.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 200)); oe.apply(W.console, arguments); }; } catch (e) {}
+    if (sc.eval) { try { W.eval(sc.eval); } catch (e2) { ck('[' + (sc.id || 'frame') + '] eval ' + String(sc.eval).slice(0, 40), false, String(e2)); } }
+    return W;
+  }
+  async function waitEval(W, code, ms){
+    var t0 = Date.now();
+    while (Date.now() - t0 < (ms || 4000)) {
+      try { if (W.eval(code)) return true; } catch (e) {}
+      await sleep(50);
+    }
+    return false;
+  }
+
+  // ---------- strict contrast (>= 4.8) + geometry helpers ----------
+  function v207Tight(W, scope, maxRatio){
+    var d = W.document, out = [];
+    if (!scope) return out;
+    var tw = d.createTreeWalker(scope, 4, null, false), tn;
+    while ((tn = tw.nextNode())) {
+      var txt = (tn.nodeValue || '').replace(/\s+/g, ' ').trim();
+      if (!txt) continue;
+      var pe = tn.parentElement; if (!pe) continue;
+      if (/^(SCRIPT|STYLE|NOSCRIPT|OPTION|TITLE)$/.test(pe.tagName)) continue;
+      if (pe.closest && pe.closest('.sr-only, .visually-hidden, .lg-sr, [aria-hidden="true"]')) continue;
+      var cs = W.getComputedStyle(pe);
+      if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) === 0) continue;
+      if (pe.closest('button[disabled], [disabled], [aria-disabled="true"], .mcard.ruled')) continue;
+      var rects = pe.getClientRects(); if (!rects || !rects.length) continue;
+      var r0 = pe.getBoundingClientRect(); if (r0.width < 1 || r0.height < 1) continue;
+      var hid = false, a = pe; while (a && a !== d.body) { if (a.hidden) { hid = true; break; } a = a.parentElement; } if (hid) continue;
+      var fg = v200ParseColor(cs.color); if (!fg) continue;
+      var bg = v200EffBg(W, pe);
+      if (fg.a < 1) fg = v200Blend(fg, bg);
+      var ratio = v200Ratio(fg, bg);
+      if (ratio < maxRatio) out.push({ el: v200Desc(pe), txt: txt.slice(0, 24), ratio: Math.round(ratio * 100) / 100, fg: cs.color, bg: v200RGB(bg), fs: cs.fontSize, fw: cs.fontWeight });
+    }
+    out.sort(function (a, b) { return a.ratio - b.ratio; });
+    var seen = {}, ded = [];
+    out.forEach(function (x) { var k = x.el + '|' + x.txt; if (!seen[k]) { seen[k] = 1; ded.push(x); } });
+    return ded.slice(0, 10);
+  }
+  function scopeMin(W, scope){
+    var c = v200ContrastScan(W, scope, 'x');
+    return { min: c.min, low: c.low.slice(0, 4), tight: v207Tight(W, scope, 4.8) };
+  }
+  function scanScope(W, scope, label){
+    var c = v200ContrastScan(W, scope, label);
+    var a = a11yScan(W, scope, label);
+    return { min: c.min, low: c.low.slice(0, 5), tight: v207Tight(W, scope, 4.8), unnamed: a.unnamed.slice(0, 5), small: a.small.slice(0, 6), overflow: v200Overflow(W), bad: v200BadText(scope) };
+  }
+  function scanBad(s){ return s.low.length || s.tight.length || s.unnamed.length || s.small.length || s.overflow > 0 || s.bad; }
+  function scanStr(s){ return 'ov=' + s.overflow + ' bad=' + String(s.bad).slice(0, 26) + ' low=' + s.low.length + (s.low[0] ? '[' + s.low[0].el + ' ' + s.low[0].ratio + ']' : '') + ' tight=' + s.tight.length + (s.tight[0] ? '[' + s.tight[0].el + ' ' + s.tight[0].ratio + ' ' + s.tight[0].bg + ']' : '') + ' unnamed=' + s.unnamed.length + ' small=' + s.small.length + (s.small[0] ? '[' + s.small[0] + ']' : ''); }
+  function clipScan(W, scope){
+    var d = W.document, out = [];
+    if (!scope) return out;
+    var els = [scope].concat(Array.prototype.slice.call(scope.querySelectorAll('*')));
+    els.forEach(function (el) {
+      if (el.nodeType !== 1) return;
+      if (el.closest && el.closest('.sr-only, .visually-hidden, .lg-sr, [aria-hidden="true"]')) return;
+      var cs = W.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return;
+      var r = el.getBoundingClientRect(); if (r.width < 0.5 || r.height < 0.5) return;
+      var hid = false, a = el; while (a && a !== d.body) { if (a.hidden) { hid = true; break; } a = a.parentElement; } if (hid) return;
+      var _ox = cs.overflowX, _oy = cs.overflowY;
+      if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && (_ox === 'hidden' || _ox === 'clip')) out.push('clipX ' + v200Desc(el) + ' ' + el.scrollWidth + '>' + el.clientWidth);
+      if (el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 2 && (_oy === 'hidden' || _oy === 'clip')) out.push('clipY ' + v200Desc(el) + ' ' + el.scrollHeight + '>' + el.clientHeight);
+      if (r.left < -0.5 || r.right > W.innerWidth + 0.5) out.push('offscreenX ' + v200Desc(el) + ' [' + Math.round(r.left) + '..' + Math.round(r.right) + '] vw=' + W.innerWidth);
+    });
+    var seen = {}, res = [];
+    out.forEach(function (x) { if (!seen[x]) { seen[x] = 1; res.push(x); } });
+    return res.slice(0, 8);
+  }
+  function overlapScan(W, scope){
+    var out = [];
+    if (!scope) return out;
+    var nodes = Array.prototype.slice.call(scope.querySelectorAll('b, p, small, strong, span, button')).filter(function (el) {
+      var cs = W.getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+      var a = el; while (a && a !== scope) { if (a.hidden) return false; a = a.parentElement; }
+      var txt = (el.textContent || '').replace(/\s+/g, ' ').trim(); if (!txt) return false;
+      for (var c = el.firstElementChild; c; c = c.nextElementSibling) { if ((c.textContent || '').trim()) return false; }
+      if (el.closest('[aria-hidden="true"]')) return false;
+      var r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1;
+    });
+    for (var i = 0; i < nodes.length; i++) for (var j = i + 1; j < nodes.length; j++) {
+      var a = nodes[i], b = nodes[j];
+      if (a.contains(b) || b.contains(a)) continue;
+      var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+      var ox = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+      var oy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+      if (ox > 1.5 && oy > 1.5) out.push(v200Desc(a).slice(0, 36) + ' X ' + v200Desc(b).slice(0, 36) + ' [' + Math.round(ox) + 'x' + Math.round(oy) + ']');
+    }
+    return out.slice(0, 6);
+  }
+  function stateGeo(W, sel, label){
+    var d = W.document, el = typeof sel === 'string' ? d.querySelector(sel) : sel;
+    if (!el) return { missing: true, label: label };
+    var r = el.getBoundingClientRect();
+    var m = scopeMin(W, el);
+    return {
+      label: label, txt: (el.textContent || '').replace(/\s+/g, ' ').trim(),
+      rect: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)],
+      sw: el.scrollWidth, cw: el.clientWidth, sh: el.scrollHeight, ch: el.clientHeight,
+      min: m.min, tight: m.tight, clips: clipScan(W, el), overlaps: overlapScan(W, el), ovDoc: v200Overflow(W)
+    };
+  }
+  function lbFit(W, withWait){
+    return J(W, "(function(){ var b=document.getElementById('lbBody'); if(!b) return {missing:true}; var br=b.getBoundingClientRect(); var sels=['.lb-empty>b','.lb-empty>p','[data-lb-retry]']; if (" + (withWait ? 'true' : 'false') + ") sels.push('#lbWaitNote'); var parts=sels.map(function(s){ var e=b.querySelector(s); if(!e) return null; var r=e.getBoundingClientRect(); return {s:s, in: r.top>=br.top-1 && r.bottom<=br.bottom+1}; }).filter(Boolean); function vis(sel){ var e=document.querySelector(sel); return !!(e && e.getClientRects().length>0); } return { sh:b.scrollHeight, ch:b.clientHeight, parts:parts, flags: vis('.lb-flags'), pills: vis('.lb-pills'), ico: vis('.lb-empty-ico') }; })()");
+  }
+  function geoBad(g, vw){
+    if (!g || g.missing) return 'missing';
+    var b = [];
+    if (g.tight && g.tight.length) b.push('tight ' + g.tight[0].el + ' ' + g.tight[0].ratio);
+    if (g.min < 4.8 - 0.001) b.push('min ' + g.min);
+    if (g.clips && g.clips.length) b.push(g.clips[0]);
+    if (g.overlaps && g.overlaps.length) b.push('overlap ' + g.overlaps[0]);
+    if (g.rect && (g.rect[0] < -1 || g.rect[2] > (vw || 320) + 1)) b.push('rect ' + JSON.stringify(g.rect));
+    if (g.ovDoc > 0) b.push('docOverflow ' + g.ovDoc);
+    return b.join(' | ');
+  }
+
+  // ---------- mock fetch for leaderboard ----------
+  var FKM = { top: null, rank: null, post: null, calls: 0, log: [] };
+  function installMockFetch(W){
+    W.fetch = function (url, opts) {
+      var u = String(url), method = (opts && opts.method) || 'GET';
+      FKM.calls++; FKM.log.push(method + ' ' + u.slice(0, 140));
+      var kind = method === 'POST' ? 'post' : ((u.indexOf('score=gt.') >= 0 || u.indexOf('score=lt.') >= 0) ? 'rank' : 'top');
+      var fn = FKM[kind];
+      if (!fn) return Promise.reject(new TypeError('mock: no handler for ' + kind));
+      return fn(u, opts || {});
+    };
+  }
+  function mres(o){
+    var st = o.status === undefined ? 200 : o.status;
+    var h = o.headers || {};
+    var r = { ok: o.ok === undefined ? (st >= 200 && st < 300) : o.ok, status: st, headers: { get: function (k) { k = String(k).toLowerCase(); for (var kk in h) if (kk.toLowerCase() === k) return h[kk]; return null; } } };
+    if (typeof o.jsonFn === 'function') r.json = o.jsonFn;
+    else if ('json' in o) r.json = function () { return Promise.resolve(o.json); };
+    else r.json = function () { return Promise.reject(new SyntaxError('Unexpected token < in JSON at position 0')); };
+    return r;
+  }
+  var GOOD_ROWS = [
+    { nickname: '민수', game: 'diff', mode: 'default', score: 9, direction: 'high', lang: 'ko', created_at: '2027-01-01T00:00:00Z' },
+    { nickname: '지영', game: 'diff', mode: 'default', score: 6, direction: 'high', lang: 'en', created_at: '2027-01-01T00:00:00Z' }
+  ];
+  function RANK_OK(){ return mres({ status: 200, headers: { 'Content-Range': '0-1/2' }, json: [{ nickname: 'a' }, { nickname: 'b' }] }); }
+  function setOnLine(W, v){ W.eval("(function(){ try{ Object.defineProperty(navigator, 'onLine', { configurable: true, get: function(){ return " + (v ? 'true' : 'false') + "; } }); }catch(e){} })()"); }
+  function fireOnline(W){ W.eval("try{ window.dispatchEvent(new Event('online')); }catch(e){}"); }
+
+
+  var PROBE_LOG = [];
+  function installMock209(W){
+    W.fetch = function (url, opts) {
+      var u = String(url), method = (opts && opts.method) || 'GET';
+      FKM.calls++; FKM.log.push(method + ' ' + u.slice(0, 160));
+      var kind = method === 'POST' ? 'post' : ((u.indexOf('select=game,mode') >= 0) ? 'probe' : ((u.indexOf('score=gt.') >= 0 || u.indexOf('score=lt.') >= 0) ? 'rank' : 'top'));
+      if (kind === 'probe') PROBE_LOG.push(u);
+      var fn = FKM[kind];
+      if (!fn) return Promise.reject(new TypeError('mock: no handler for ' + kind));
+      return fn(u, opts || {});
+    };
+  }
+  var qs = new URLSearchParams(location.search);
+  function pn(k, d){ var v = qs.get(k); return v === null ? d : v; }
+  function mkStore(offs, extraToday){
+    var st = {};
+    offs.forEach(function (o) {
+      var d = new Date(); d.setDate(d.getDate() - o);
+      var k = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+      st[k] = { exercise: 25, exerciseTypes: ['walk'], diet: ['leafy','berries','fish'], social: true, cognitive: ['read'], health: ['sleep'] };
+    });
+    if (extraToday) Object.keys(extraToday).forEach(function (k) { st[k] = extraToday[k]; });
+    return JSON.stringify(st);
+  }
+  function lsFor(){
+    var lang = pn('lang', 'ko'), theme = pn('theme', 'light'), fs = pn('fs', '0') === '1', seed = pn('seed', 'fresh');
+    var o = baseLs();
+    o.brainfit_lang = lang; o.ttoryeot_lang = lang; o.mindgarden_theme = theme;
+    o.mindgarden_prefs = JSON.stringify({ fs: fs ? 1 : 0 });
+    o.clear_nickname = 'Tester'; o.clear_lb_optin = '1'; o.clear_lb_client = 'cqa217client0001';
+    if (seed === 'rich') {
+      var d = new Date();
+      var tk = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+      var today = {}; today[tk] = { exercise: 30, exerciseTypes: ['walk','strength'], diet: ['leafy','berries','fish','nuts','wholegrain'], social: true, cognitive: ['read','puzzle'], health: ['sleep','bp'] };
+      o.mindgarden_v1 = mkStore([1,2,3,4,5,6], today);
+    }
+    return o;
+  }
+  async function main(){
+    var view = pn('view', 'home'), theme = pn('theme', 'light'), w = Number(pn('w', '390')), h = Number(pn('h', '844'));
+    var W = await loadFrame({ id: 'shot', theme: theme, w: w, h: h, ls: lsFor(), boot: 2300, lbConfigured: true });
+    installMock209(W);
+    FKM.top = function () { return Promise.resolve(mres({ json: ROWS12 })); };
+    FKM.rank = function () { return Promise.resolve(RANK_OK()); };
+    FKM.probe = function () { return Promise.resolve(mres({ json: [{ game: 'calc', mode: 'default' }] })); };
+    if (view === 'home') { W.eval("showCat('home')"); }
+    else if (view === 'records') { W.eval("v191GoTab('records')"); }
+    else if (view === 'exercise') { W.eval("v191GoTab('exercise')"); }
+    else if (view === 'diet') { W.eval("showCat('diet')"); }
+    else if (view === 'health') { W.eval("v191Open('health','home')"); }
+    else if (view === 'social') { W.eval("v191Open('social','home')"); }
+    else if (view === 'cognitive') { W.eval("v191Open('cognitive','home')"); }
+    else if (view === 'games') { W.eval("openGames()"); }
+    else if (view === 'settings') { W.eval("openSettings()"); }
+    else if (view === 'leaderboard') {
+      W.eval("openGames(); openLeaderboard('diff','global');");
+      await waitEval(W, "LB_STATE.loading === false && LB_STATE.rows.length === 12", 5000);
+    } else if (view === 'lbchips') {
+      var many = (pn('lb', 'chips4') === 'chips4');
+      var pr = many ? [{game:'trail',mode:'default'},{game:'stroop',mode:'default'},{game:'words',mode:'default'},{game:'calc',mode:'default'},{game:'seq',mode:'default'}] : [{game:'calc',mode:'default'}];
+      FKM.top = function () { return Promise.resolve(mres({ json: [] })); };
+      FKM.probe = function () { return Promise.resolve(mres({ json: pr })); };
+      W.eval("openGames(); openLeaderboard('diff','global');");
+      await waitEval(W, "LB_STATE.loading === false && LB_STATE.rows.length === 0 && !!LB_STATE.other", 5000);
+    } else if (view === 'digits') {
+      W.eval("openGames(); openGame('digits');");
+      await waitEval(W, "!!document.getElementById('digitIn')", 15000);
+    }
+    else if (view === 'recordsopen') { W.eval("v191GoTab('records')"); await sleep(520); W.eval("(function(){ var d=document.getElementById('homeMore'); if(d) d.open=true; })()"); }
+    else if (view === 'game') { W.eval("openGames(); openGame('" + pn('g','stroop') + "');"); await waitEval(W, "document.getElementById('gameView').classList.contains('active')", 5000); }
+    await sleep(500);
+    var pill = pn('pill', '');
+    if (pill) {
+      var sel = pn('psel', 'exf') === 'lb' ? '#lbPills' : pn('psel', 'exf') === 'dt' ? '#dtFilters' : pn('psel', 'exf') === 'gp' ? '#gameScreen .gpicks' : '#exFilters';
+      var frac = pill === 'end' ? 1 : (pill === 'mid' ? 0.5 : 0);
+      W.eval("(function(){ var b=document.querySelector('" + sel + "'); if(!b) return; var mx=Math.max(0,b.scrollWidth-b.clientWidth); b.scrollLeft=Math.round(mx*" + frac + "); })()");
+      await sleep(420);
+    }
+    var audit = J(W, "(function(){ var d=document; function q(s){return d.querySelector(s);} var chips=d.querySelector('.lb-none-chips'); var cr=chips?chips.getBoundingClientRect():null; var bx=q('.lb-chip-btn'); var more=null; return { view:d.body.dataset.view||'', docH:Math.round(d.documentElement.scrollHeight), vw:innerWidth, vh:innerHeight, hOver: d.documentElement.scrollWidth>innerWidth+1, chips: chips?{w:Math.round(cr.width),h:Math.round(cr.height),top:Math.round(cr.top),left:Math.round(cr.left),right:Math.round(cr.right),count:chips.getAttribute('data-lb-count'),txt:chips.innerText.replace(/\\s+/g,' ').trim(), btns:Array.prototype.slice.call(chips.querySelectorAll('.lb-chip-btn')).map(function(b){ var r=b.getBoundingClientRect(); return {t:b.innerText.replace(/\\s+/g,' ').trim(), w:Math.round(r.width), h:Math.round(r.height), sw:b.scrollWidth, cw:b.clientWidth, sw2:(b.querySelector('.lb-chip-tx')||{}).scrollWidth||0, cw2:(b.querySelector('.lb-chip-tx')||{}).clientWidth||0}; })}:null, errs:(window.__errs||[]).slice(0,3) }; })()");
+    window.QA.probe = audit;
+    window.QA.ready = true; window.QA.status = 'END';
+    document.getElementById('out').textContent = JSON.stringify(audit);
+  }
+  main().catch(function(e){ window.QA.ready = true; window.QA.status = 'ERR ' + ((e && e.message) || e); document.getElementById('out').textContent = String((e && e.stack) || e); });
+})();
+</script>
+</body></html>
