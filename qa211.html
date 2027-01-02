@@ -1592,7 +1592,7 @@
     W.eval("(function(){ var el=document.getElementById('digitIn'); if(el) el.focus(); if(window.__v211VvApply) window.__v211VvApply(); })()");
     await sleep(280);
     var kb6 = J(W, "(function(){ var gs=document.getElementById('gameScreen'); var r=gs.getBoundingClientRect(); return { cls: document.documentElement.classList.contains('vv-kb'), h: Math.round(r.height), top: Math.round(r.top), active: document.activeElement ? document.activeElement.id : '' }; })()");
-    ck('kb [gscreen digitIn focused · vv 400]: vv-kb on · game screen height 400 · active digitIn (' + okDig6 + ')', okDig6 === true && kb6.cls === true && kb6.h === 400 && kb6.top === 0 && kb6.active === 'digitIn', JSON.stringify(kb6));
+    ck('kb [gscreen digitIn focused · vv 400/offsetTop 30]: vv-kb on · game screen top 30 height 400 · active digitIn (' + okDig6 + ')', okDig6 === true && kb6.cls === true && kb6.h === 400 && kb6.top === 30 && kb6.active === 'digitIn', JSON.stringify(kb6));
     W.eval("try{ clearGameTimers(); closeGames(); }catch(e){}"); await sleep(240);
 
     // desktop: vv height === innerHeight → zero layout change
