@@ -132,7 +132,7 @@
   .lang-sw button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 800; }
   @media (min-width: 600px) { .lang-sw { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: none; } }
   .lang-block[hidden], section[hidden] { display: none; }
-  a:focus-visible, button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
   /* ── Hero: 흰 표면 카드 + 로열 블루 CTA + p 모노그램 링 ── */
   .hero {
@@ -222,7 +222,7 @@
     html, body { background: #FFFFFF !important; color: #000000 !important; }
     body * { color: #000000 !important; background: transparent !important; box-shadow: none !important; text-shadow: none !important; border-color: #999999 !important; }
     .wrap { max-width: none; padding: 0; }
-    .lang-sw, .cta { display: none !important; }
+    .skip-link, .lang-sw, .cta { display: none !important; }
     .hero, section.card, .notice { border: 1px solid #999999 !important; break-inside: avoid; }
     .hero h2::before, section.card h2::before { display: none !important; }
     a { text-decoration: underline !important; }
@@ -244,9 +244,17 @@
     section.card h2 { font-size: 20px; }
     .cta .btn { flex: 1 1 auto; }
   }
+
+  /* v212: 접근성 패리티 — 건너뛰기 링크(평소엔 화면 위쪽 밖 · 포커스 시 왼쪽 위 44px pill) · Royal Blue 포커스 링 3px · 터치 지연 제거 */
+  .skip-link { position: fixed; top: 10px; left: 12px; z-index: 200; display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; border-radius: 12px; background: #2563EB; color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 800; text-decoration: none; box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .45); transform: translateY(calc(-100% - 24px)); transition: transform .16s ease; }
+  .skip-link:focus, .skip-link:focus-visible { transform: translateY(0); outline: 3px solid var(--focus); outline-offset: 2px; }
+  main:focus, main:focus-visible { outline: none; }
+  a[href], button, summary, [role="button"] { touch-action: manipulation; }
+  @media (prefers-reduced-motion: reduce) { .skip-link { transition: none; } }
 </style>
 </head>
 <body>
+<a class="skip-link" href="#mainContent-ko">본문으로 건너뛰기</a>
 <div class="wrap">
 <div class="lang-sw" role="group" aria-label="Language">
   <button type="button" data-l="en" aria-pressed="false">English</button>
@@ -273,7 +281,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="mainContent-en" tabindex="-1">
     <section class="card" aria-labelledby="en-what">
       <h2 id="en-what">How Pecan helps</h2>
       <p>So you can care for all five areas evenly, each area is divided into four small habits (pillars). Checking even one today slowly fills in the week’s balance.</p>
@@ -319,7 +327,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="mainContent-zh" tabindex="-1">
     <section class="card" aria-labelledby="zh-what">
       <h2 id="zh-what">Pecan如何帮助您</h2>
       <p>为了兼顾五个方面，我们把每个方面分成4个小习惯（支柱）。今天哪怕只勾选一项，本周的平衡也会一点点补起来。</p>
@@ -365,7 +373,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="mainContent-hi" tabindex="-1">
     <section class="card" aria-labelledby="hi-what">
       <h2 id="hi-what">Pecan कैसे मदद करता है</h2>
       <p>पाँचों क्षेत्रों का संतुलित ध्यान रखने के लिए हर क्षेत्र को चार छोटी आदतों (स्तंभों) में बाँटा गया है। आज एक को ही टिक करें, तो भी सप्ताह का संतुलन धीरे-धीरे पूरा होता जाएगा।</p>
@@ -411,7 +419,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="mainContent-es" tabindex="-1">
     <section class="card" aria-labelledby="es-what">
       <h2 id="es-what">Cómo te ayuda Pecan</h2>
       <p>Para cuidar las cinco áreas de forma equilibrada, cada una se divide en cuatro pequeños hábitos (pilares). Con marcar solo uno hoy, el equilibrio de la semana se va completando poco a poco.</p>
@@ -457,7 +465,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="mainContent-fr" tabindex="-1">
     <section class="card" aria-labelledby="fr-what">
       <h2 id="fr-what">Comment Pecan vous aide</h2>
       <p>Pour prendre soin des cinq domaines de façon équilibrée, chacun est divisé en quatre petites habitudes (piliers). Cocher une seule chose aujourd’hui, c’est déjà faire avancer l’équilibre de la semaine.</p>
@@ -503,7 +511,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="mainContent-pt" tabindex="-1">
     <section class="card" aria-labelledby="pt-what">
       <h2 id="pt-what">Como o Pecan ajuda você</h2>
       <p>Para cuidar das cinco áreas de forma equilibrada, cada área é dividida em quatro pequenos hábitos (pilares). Mesmo marcando só um hoje, o equilíbrio da semana vai se completando aos poucos.</p>
@@ -549,7 +557,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="mainContent-ru" tabindex="-1">
     <section class="card" aria-labelledby="ru-what">
       <h2 id="ru-what">Как помогает Pecan</h2>
       <p>Чтобы вы могли равномерно заботиться о пяти сферах, каждая разделена на четыре маленькие привычки (столпы). Даже если сегодня отметить только одну, баланс недели понемногу заполнится.</p>
@@ -595,7 +603,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="mainContent-de" tabindex="-1">
     <section class="card" aria-labelledby="de-what">
       <h2 id="de-what">So hilft Ihnen Pecan</h2>
       <p>Damit Sie alle fünf Bereiche ausgewogen pflegen können, ist jeder Bereich in vier kleine Gewohnheiten (Säulen) gegliedert. Selbst wenn Sie heute nur eine davon abhaken, füllt sich die Balance der Woche Stück für Stück.</p>
@@ -641,7 +649,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="mainContent-ja" tabindex="-1">
     <section class="card" aria-labelledby="ja-what">
       <h2 id="ja-what">Pecanのサポート内容</h2>
       <p>5つの領域をバランスよくケアできるよう、各領域を4つの小さな習慣（柱）に分けて表示します。今日1つだけチェックしても、今週のバランスが少しずつ整っていきます。</p>
@@ -687,7 +695,7 @@
     </div>
   </header>
 
-  <main>
+  <main id="mainContent-ko" tabindex="-1">
     <section class="card" aria-labelledby="ko-what">
       <h2 id="ko-what">피칸은 이렇게 도와드려요</h2>
       <p>다섯 영역을 골고루 챙기도록, 각 영역을 4가지 작은 습관(필러)으로 나누어 보여드려요. 오늘 하나만 체크해도 이번 주의 균형이 조금씩 채워져요.</p>
@@ -728,6 +736,7 @@
     var LANGS = ["en", "zh", "hi", "es", "fr", "pt", "ru", "de", "ja", "ko"];
     var TITLES = {"en": "About Pecan — Evidence-Based Brain Health Guide", "zh": "关于Pecan — 基于证据的脑健康指南", "hi": "Pecan के बारे में — साक्ष्य-आधारित मस्तिष्क स्वास्थ्य आदतों की मार्गदर्शिका", "es": "Acerca de Pecan — Guía de hábitos para la salud cerebral basada en evidencia", "fr": "À propos de Pecan — Guide des habitudes pour la santé cérébrale fondé sur des données scientifiques", "pt": "Sobre o Pecan — Guia de hábitos para a saúde cerebral baseado em evidências", "ru": "О Pecan — научно обоснованное руководство по привычкам для здоровья мозга", "de": "Über Pecan — Evidenzbasierter Ratgeber zur Gehirngesundheit", "ja": "Pecanについて — 根拠に基づく脳の健康習慣ガイド", "ko": "피칸 소개 — 근거 기반 뇌 건강 습관 가이드"};
     var HTML_LANG = {"en": "en", "zh": "zh-CN", "hi": "hi", "es": "es", "fr": "fr", "pt": "pt", "ru": "ru", "de": "de", "ja": "ja", "ko": "ko"};
+    var SKIP = {"en": "Skip to main content", "zh": "跳到主要内容", "hi": "मुख्य सामग्री पर जाएँ", "es": "Saltar al contenido principal", "fr": "Aller au contenu principal", "pt": "Pular para o conteúdo principal", "ru": "Перейти к основному содержимому", "de": "Zum Hauptinhalt springen", "ja": "メインコンテンツへスキップ", "ko": "본문으로 건너뛰기"};
     var lang = 'ko';
     try { var v = localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY); if (LANGS.indexOf(v) >= 0) lang = v; } catch (e) {}
     function apply(l) {
@@ -737,9 +746,21 @@
       document.querySelectorAll('meta[property="og:title"], meta[name="twitter:title"]').forEach(function (m) { m.setAttribute('content', mt); });
       LANGS.forEach(function (k) { var el = document.getElementById(k); if (el) el.hidden = l !== k; });
       document.querySelectorAll('.lang-sw button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.l === l)); });
+      var sk = document.querySelector('.skip-link');
+      if (sk) { sk.textContent = SKIP[l] || SKIP.en; var mid = mainIdFor(l); if (mid) sk.setAttribute('href', '#' + mid); }
     }
     document.querySelectorAll('.lang-sw button').forEach(function (b) {
       b.addEventListener('click', function () { lang = b.dataset.l; try { localStorage.setItem(KEY, lang); localStorage.setItem(LEGACY_KEY, lang); } catch (e) {} apply(lang); });
+    });
+    // v212: 건너뛰기 링크 — 지금 보이는 언어의 <main>으로 포커스·스크롤을 옮겨요(주소에 해시를 남기지 않음)
+    function mainIdFor(l) { var m = document.getElementById('mainContent-' + l); return m ? m.id : ''; }
+    var skA = document.querySelector('.skip-link');
+    if (skA) skA.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      var m = document.getElementById(mainIdFor(lang));
+      if (!m) return;
+      try { m.focus({ preventScroll: true }); } catch (e0) { try { m.focus(); } catch (e1) {} }
+      try { m.scrollIntoView({ behavior: 'instant', block: 'start' }); } catch (e2) { try { m.scrollIntoView(); } catch (e3) {} }
     });
     function syncTheme() {
       try {

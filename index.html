@@ -9136,6 +9136,28 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     outline: 2.5px solid var(--focus-ring) !important;
     outline-offset: -3px !important;
   }
+
+  /* =====================================================================
+     v212 · 순위표 다중 게임 칩(빈 화면) · 320×568 큰 글자 압축
+     ① 빈 전 세계 순위표에서 다른 활성 게임이 2가지 이상이면 게임별 칩(최대 3개 · 44px · Royal Blue 포커스 링)으로
+        바로 전환해요 — 1가지면 v209 안내 버튼 그대로
+     ② max-height:640px + html.fs-large에서만 칩 줄을 살짝 압축해 도전 버튼·칩이 스크롤 없이 한 화면에 들어와요
+     ===================================================================== */
+  .lb-none-chips { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; max-width: 100%; }
+  .lb-none-chips-lbl { flex: 0 0 100%; font-size: 11.5px; font-weight: 800; line-height: 1.3; color: var(--ink-muted); word-break: keep-all; overflow-wrap: anywhere; }
+  .lb-chip-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; max-width: 100%; padding: 7px 12px 7px 9px; border-radius: 999px; border: 1px dashed color-mix(in srgb, var(--mint) 55%, var(--line)); background: color-mix(in srgb, var(--surface) 88%, var(--bg)); color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 800; line-height: 1.25; cursor: pointer; word-break: keep-all; overflow-wrap: anywhere; }
+  .lb-chip-btn:active { transform: scale(.96); }
+  .lb-chip-btn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+  .lb-chip-ico { flex: none; width: 18px; height: 18px; display: grid; place-items: center; color: var(--exercise); }
+  .lb-chip-ico svg { width: 17px; height: 17px; }
+  .lb-chip-tx { min-width: 0; }
+  @media (max-height: 640px) {
+    html.fs-large .lb-sheet .lb-none-chips { gap: 4px; }
+    html.fs-large .lb-sheet .lb-none-chips-lbl { font-size: 10.5px; }
+    html.fs-large .lb-sheet .lb-chip-btn { gap: 4px; padding: 5px 10px 5px 7px; font-size: 11.5px; }
+    html.fs-large .lb-sheet .lb-chip-ico { width: 15px; height: 15px; }
+    html.fs-large .lb-sheet .lb-chip-ico svg { width: 14px; height: 14px; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -9187,12 +9209,12 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
     <p class="streak" id="streakText"></p>
 
-    <section class="week" id="weekCard">
-      <h2 data-en="This week" data-zh="本周">이번 주</h2>
+    <section class="week" id="weekCard" aria-labelledby="weekTitle">
+      <h2 id="weekTitle" data-en="This week" data-zh="本周">이번 주</h2>
       <div class="week-grid" id="weekGrid"></div>
     </section>
 
-    <section class="today">
+    <section class="today" aria-labelledby="todayDate">
       <h2 class="daynav"><button type="button" class="dn" onclick="shiftDay(-1)" aria-label="이전 날" data-en-aria="Previous day" data-zh-aria="前一天">‹</button><span id="todayDate"></span><button type="button" class="dn" onclick="shiftDay(1)" aria-label="다음 날" data-en-aria="Next day" data-zh-aria="后一天">›</button></h2>
 
       <nav class="tabs" aria-label="항목 선택" data-en-aria="Choose category" data-zh-aria="选择类别">
@@ -15855,7 +15877,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v211', 'Pecan v211', 'Pecan v211') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v212', 'Pecan v212', 'Pecan v212') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
@@ -19955,6 +19977,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   //   · 오프라인이거나 429 대기 중이면 보내지 않고, 응답이 늦게 와도 화면이 바뀌었으면 버려요
   // v211: 최근 30줄(limit=30)에서 퇴역(speed·nback)을 뺀 '다른 활성 게임'을 중복 없이 세어요 —
   //   가장 최근 기록의 게임을 버튼 대상으로 삼고, 2가지 이상이면 n(가짓수)에 담아 '외 N가지'로 함께 알려요 (요청은 여전히 읽기 1회)
+  // v212: 최근 순 상위 3개 게임 id를 found.list에 담아요 — 2가지 이상이면 빈 화면에 게임별 칩(최대 3개)으로 바로 전환
   function lbProbeOther(seq, g) {
     try {
       if (!lbIsConfigured()) return;
@@ -19968,15 +19991,18 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         if (!Array.isArray(rows)) return;
         let found = null;
         const others = Object.create(null);
+        const picks = [];   // v212: 최근 순 활성 게임 상위 3개(칩 전환용)
         for (let i = 0; i < rows.length; i++) {
           const id = rows[i] && rows[i].game;
           if (!id || id === g || !GAME_META[id] || !CH_META[id] || isRetiredGame(id)) continue;
           if (others[id]) continue;
           others[id] = 1;
+          if (picks.length < 3) picks.push(id);
           if (!found) found = { g: id, mode: String(rows[i].mode || ''), n: 0 };
         }
         if (!found) return;
         found.n = Object.keys(others).length;
+        found.list = picks;
         if (seq !== lbReqSeq) return;
         if (LB_STATE.tab !== 'global' || LB_STATE.error || LB_STATE.loading || LB_STATE.rows.length || LB_STATE.game !== g) return;
         LB_STATE.other = found;
@@ -20081,14 +20107,19 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         // v211: 다른 활성 게임이 2가지 이상이면 '외 N가지'로 함께 알려요 (1가지면 기존 문구 그대로)
         const ogN = (ogm && LB_STATE.other && Number(LB_STATE.other.n) > 1) ? Math.min(9, Math.floor(Number(LB_STATE.other.n))) : 1;
         const ogName = ogm ? (L(ogm.ko, ogm.en, ogm.zh) + (ogN > 1 ? L(' 외 {n}가지', ' +{n} more', ' 另有 {n} 项').replace('{n}', String(ogN - 1)) : '')) : '';
+        // v212: 다른 활성 게임이 2가지 이상이면 게임별 칩(최대 3개)으로 바로 전환해요 — 1가지면 v209 안내 버튼 그대로
+        const ogList = ogm ? ((Array.isArray(LB_STATE.other.list) && LB_STATE.other.list.length ? LB_STATE.other.list : [og]).filter(id => id && id !== g && GAME_META[id] && GAME_ICON[id]).slice(0, 3)) : [];
+        const ogChips = ogList.length >= 2 ? ogList.map(id => { const cm = GAME_META[id]; const cn = L(cm.ko, cm.en, cm.zh); return '<button type="button" class="lb-chip-btn" data-lb-chip="' + esc(id) + '" aria-label="' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ': ' + cn) + '" onclick="lbSelectGame(\'' + id + '\')"><span class="lb-chip-ico" aria-hidden="true">' + (GAME_ICON[id] || '') + '</span><span class="lb-chip-tx">' + esc(cn) + '</span></button>'; }).join('') : '';
+        const ogMore = ogChips && ogN > ogList.length ? L(' 외 {n}가지', ' +{n} more', ' 另有 {n} 项').replace('{n}', String(ogN - ogList.length)) : '';
         body.innerHTML = '<div class="lb-empty lb-none">' +
           '<div class="lb-none-game"><span class="lb-none-ico" aria-hidden="true">' + (GAME_ICON[g] || '') + '</span><span class="lb-none-name">' + esc(L(gmE.ko, gmE.en, gmE.zh)) + '</span></div>' +
           '<b>' + esc(L('아직 이 게임의 기록이 없어요', 'No scores for this game yet', '这个游戏还没有成绩')) + '</b>' +
           '<p>' + esc(L('첫 번째 기록의 주인공이 되어 보세요!', 'Be the first to set a record!', '快来成为第一个留下记录的人吧！')) + '</p>' +
           '<button type="button" class="lb-btn primary lb-none-cta" data-lb-play="' + esc(g) + '" onclick="lbPlay(\'' + g + '\')">' + esc(L('▶ 도전하기', '▶ Play now', '▶ 立即挑战')) + '</button>' +
-          (ogm ? '<button type="button" class="lb-none-other" data-lb-other="' + esc(og) + '" data-lb-count="' + ogN + '" aria-label="' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ': ' + ogName) + '" onclick="lbSelectGame(\'' + og + '\')">' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ' · ' + ogName) + ' →</button>' : '') +
+          (ogChips ? '<div class="lb-none-chips" role="group" data-lb-count="' + ogN + '" aria-label="' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏')) + '"><span class="lb-none-chips-lbl" aria-hidden="true">' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏')) + '</span>' + ogChips + '</div>'
+            : (ogm ? '<button type="button" class="lb-none-other" data-lb-other="' + esc(og) + '" data-lb-count="' + ogN + '" aria-label="' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ': ' + ogName) + '" onclick="lbSelectGame(\'' + og + '\')">' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ' · ' + ogName) + ' →</button>' : '')) +
           '</div>';
-        lbAnnounce(L('아직 이 게임의 기록이 없어요', 'No scores for this game yet', '这个游戏还没有成绩') + '. ' + L('첫 번째 기록의 주인공이 되어 보세요!', 'Be the first to set a record!', '快来成为第一个留下记录的人吧！') + (ogm ? '. ' + L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ' · ' + ogName : ''));
+        lbAnnounce(L('아직 이 게임의 기록이 없어요', 'No scores for this game yet', '这个游戏还没有成绩') + '. ' + L('첫 번째 기록의 주인공이 되어 보세요!', 'Be the first to set a record!', '快来成为第一个留下记录的人吧！') + (ogm ? '. ' + L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ' · ' + (ogChips ? ogList.map(id => { const om = GAME_META[id]; return L(om.ko, om.en, om.zh); }).join(', ') + ogMore : ogName) : ''));
         return;
       }
       lbAnnounce('');
