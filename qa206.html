@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pecan v206 QA (temporary)</title>
+<style>html,body{margin:0;padding:0;background:#fff} iframe#f{border:0;display:block;width:390px;height:844px;background:#fff} #out{font:12px/1.4 monospace;white-space:pre-wrap;padding:8px;margin:0} body.clean #out{display:none} body.clean{background:#888}</style>
+</head><body>
+<iframe id="f" title="qa frame" aria-hidden="true" tabindex="-1"></iframe>
+<pre id="out">running…</pre>
+<script>
+(function(){
+  var qs = new URLSearchParams(location.search);
+  var f = document.getElementById('f'), out = document.getElementById('out');
+  if (qs.get('clean') === '1') document.body.classList.add('clean');
+  function log(s){ out.textContent = s; }
+
+  window.QA = { ready:false, status:'', pass:0, fail:0, fails:[], notes:[], done:0, total:0, scen:{} };
+  
+  function pad2(n){ return String(n).padStart(2,'0'); }
+  function keyFor(off){ var d=new Date(); d.setDate(d.getDate()-off); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+  function seedStore(mode){
+    var st={}; var SLEEP=[7.0,7.9,7.3,6.8,null,7.6,7.4,8.0,null,6.5,7.8,7.5]; var MOOD=[4,5,3,4,4,0,3,5,4,2,4,3];
+    var DIET=[['leafy','berries','tea','grains','fish'],['leafy','veg','grains','oil','fish'],['leafy','tea','grains'],['veg','berries','nuts','seafood'],['leafy','beans','poultry'],['grains','fish'],['berries','nuts','egg']];
+    var N = mode === 'empty' ? 0 : (mode === 'sparse' ? 3 : 12);
+    for (var off=N-1; off>=0; off--){ var k=keyFor(off); var e={ exercise:[20,15,0,25,10,0,0][off%7], exerciseTypes: off%2?['walk']:['strength'], diet: DIET[off%DIET.length], social: off%3===0, socialTypes: off%3===0?['family']:[], cognitive:['reading','puzzle'], health:['sleep','bp','mood','breath'], games: off%4===0?['memory']:[] };
+      if (SLEEP[off]!=null) e.sleepH=SLEEP[off]; if (MOOD[off]) e.mood=MOOD[off]; st[k]=e; }
+    if (mode !== 'empty'){ st._habits=[{id:'h1',t:'Habit A'},{id:'h2',t:'Habit B'}]; st._goals={aerobic:180,socialDays:4,diet:6,cognitive:3,health:5}; for (var o2=N-1;o2>=0;o2--) st[keyFor(o2)].custom=o2%4===0?['h1']:[]; }
+    return JSON.stringify(st);
+  }
+  function seedLS(st) {
+    var lang = st.lang === undefined ? 'ko' : st.lang, theme = st.theme || 'light';
+    try { localStorage.clear(); } catch(e){}
+    var ls = { mindgarden_theme: theme, mindgarden_stats_optout: '1' };
+    if (lang) { ls.brainfit_lang = lang; ls.ttoryeot_lang = lang; }
+    if (st.intro !== '0') ls.mindgarden_intro = '1';
+    if (st.fs) ls.mindgarden_prefs = JSON.stringify({ fs: 1, hc: false });
+    var data = JSON.parse(seedStore(st.state || 'full'));
+    if ((st.state || 'full') !== 'empty') {
+      data._brain = { date: keyFor(0), a: { bp: 1, smoke: 1, sleep: 1 } };
+      data._brainHist = [{ d: keyFor(2), s: 82 }, { d: keyFor(1), s: 86 }, { d: keyFor(0), s: 79 }];
+      data._body = [{ d: keyFor(3), h: 170, w: 76.2, bmi: 26.4, std: 'kr' }, { d: keyFor(0), h: 170, w: 71.6, bmi: 24.8, sbp: 128, dbp: 82, std: 'kr' }];
+      data._checkups = { checkup: keyFor(40), eye: keyFor(18) };
+      ls.mindgarden_gb_stroop = JSON.stringify({ stage: 12, score: 36, sec: 48.5 });
+      ls.mindgarden_bench = JSON.stringify({ stroop: 1 });
+      ls.mindgarden_plays = JSON.stringify({ stroop: 3 });
+      ls.mindgarden_gb_memory = JSON.stringify({ stage: 2, moves: 14, sec: 31.2 });
+      ls.mindgarden_gb_touch = JSON.stringify({ stage: 3, score: 21, sec: 22.4 });
+    }
+    ls.mindgarden_v1 = JSON.stringify(data);
+    Object.keys(ls).forEach(function(k){ try { localStorage.setItem(k, ls[k]); } catch(e){} });
+  }
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+  var SHIM = '<scr' + 'ipt>(function(){' +
+    'window.__errs=[];' +
+    'window.addEventListener("error",function(e){try{if(e&&e.message)window.__errs.push(String(e.message)+" @"+(e.filename||"")+":"+e.lineno);}catch(x){}},true);' +
+    'window.addEventListener("unhandledrejection",function(e){try{window.__errs.push("rej:"+String(e.reason&&e.reason.message||e.reason).slice(0,160));}catch(x){}});' +
+    'var mm=window.matchMedia?window.matchMedia.bind(window):null;' +
+    'function mk(q,m){return {matches:m,media:q,onchange:null,addEventListener:function(){},removeEventListener:function(){},addListener:function(){},removeListener:function(){},dispatchEvent:function(){return false;}};}' +
+    'window.matchMedia=function(q){try{var s=String(q);if(/prefers-color-scheme\\\\s*:\\\\s*dark/i.test(s))return mk(s,FAKE_OS===\"dark\");if(/prefers-color-scheme\\\\s*:\\\\s*light/i.test(s))return mk(s,FAKE_OS!==\"dark\");}catch(e){}return mm?mm(q):mk(q,false);};' +
+    'try{if(navigator.serviceWorker){navigator.serviceWorker.register=function(){return Promise.reject(new Error("sw off"));};}}catch(e){}' +
+    '})();</scr' + 'ipt>';
+
+  function transform(t, os) {
+    var si = t.indexOf('<style'), se = t.indexOf('</style>', si);
+    var headPart = t.slice(0, si), cssPart = t.slice(si, se), rest = t.slice(se);
+    cssPart = cssPart.split('@media (prefers-color-scheme: dark)').join(os === 'dark' ? '@media all' : '@media not all');
+    t = headPart + cssPart + rest;
+    var shim = SHIM.replace('FAKE_OS', '"' + os + '"');
+    t = t.replace('<head>', '<head>' + shim);
+    t = t.replace('<head>', '<head><style>html,body,.gscreen,.sheet-card,.sheet-card *,.lb-sheet,.lb-sheet *{scrollbar-width:none!important}html::-webkit-scrollbar,body::-webkit-scrollbar,.gscreen::-webkit-scrollbar,.sheet-card::-webkit-scrollbar,.sheet-card *::-webkit-scrollbar,.lb-sheet::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}</style>');
+    t = t.replace("window.__i18nV=function(x){return '174';};", "window.__i18nV=function(x){return '174q'+Date.now();};");
+    return t;
+  }
+
+  function parseColor(s){ var m=/rgba?\(([^)]+)\)/.exec(s||''); if(!m) return null; var p=m[1].split(',').map(function(x){return parseFloat(x);}); return {r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1}; }
+  function lum(c){ function f(v){ v/=255; return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4); } return 0.2126*f(c.r)+0.7152*f(c.g)+0.0722*f(c.b); }
+  function ratio(a,b){ var l1=lum(a), l2=lum(b); if(l1<l2){var t=l1;l1=l2;l2=t;} return (l1+0.05)/(l2+0.05); }
+  function effBg(W, el){ var d=W.document, c=null, n=el; while(n && n.nodeType===1){ var s=W.getComputedStyle(n).backgroundColor; var pc=parseColor(s); if(pc && pc.a>0.999){ c=pc; break; } n=n.parentElement; } if(!c) c={r:255,g:255,b:255,a:1}; return c; }
+
+  // ---------- audit helpers (adapted from v200 audit) ----------
+
+  function v200Desc(el) {
+    if (!el) return '?';
+    var s = el.tagName ? el.tagName.toLowerCase() : '?';
+    if (el.id) s += '#' + el.id;
+    if (el.className && typeof el.className === 'string') {
+      var cl = el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2).join('.');
+      if (cl) s += '.' + cl;
+    }
+    var t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (t) s += ' "' + t.slice(0, 24) + '"';
+    return s;
+  }
+  function v200ParseColor(str) {
+    if (!str) return null;
+    var s0 = String(str);
+    var m = s0.match(/rgba?\(([^)]+)\)/);
+    if (m) {
+      var p = m[1].split(',').map(function (x) { return parseFloat(x); });
+      if (p.length < 3) return null;
+      return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+    }
+    var c = s0.match(/color\(\s*srgb\s+([^)]+)\)/);
+    if (c) {
+      var q = c[1].split(/[\s\/]+/).filter(Boolean).map(Number);
+      if (q.length >= 3 && !isNaN(q[0])) return { r: q[0] * 255, g: q[1] * 255, b: q[2] * 255, a: q.length > 3 ? q[3] : 1 };
+    }
+    return null;
+  }
+  function v200Blend(top, bot) {
+    var a = top.a;
+    return { r: top.r * a + bot.r * (1 - a), g: top.g * a + bot.g * (1 - a), b: top.b * a + bot.b * (1 - a), a: 1 };
+  }
+  function v200Lum(c) {
+    function f(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+    return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+  }
+  function v200Ratio(a, b) {
+    var l1 = v200Lum(a), l2 = v200Lum(b);
+    var hi = Math.max(l1, l2), lo = Math.min(l1, l2);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+  function v200RGB(c) { return 'rgb(' + Math.round(c.r) + ', ' + Math.round(c.g) + ', ' + Math.round(c.b) + ')'; }
+  function v200EffBg(W, el) {
+    var d = W.document, stack = [], a = el;
+    while (a && a.nodeType === 1) {
+      var s = W.getComputedStyle(a);
+      var bg = v200ParseColor(s.backgroundColor);
+      if (bg && bg.a > 0) {
+        stack.push(bg);
+        if (bg.a >= 0.999) break;
+      }
+      if (a === d.documentElement) break;
+      a = a.parentElement;
+    }
+    var base = { r: 255, g: 255, b: 255, a: 1 };
+    if (stack.length && stack[stack.length - 1].a >= 0.999) base = stack.pop();
+    else if (d.body) { var bb = v200ParseColor(W.getComputedStyle(d.body).backgroundColor); if (bb && bb.a >= 0.999) base = bb; else if (bb && bb.a > 0) base = v200Blend(bb, base); }
+    for (var i = stack.length - 1; i >= 0; i--) base = v200Blend(stack[i], base);
+    return base;
+  }
+  function v200Visible(W, el) {
+    if (!el || !el.getClientRects) return false;
+    var rc = el.getClientRects();
+    if (!rc || !rc.length) return false;
+    var s = W.getComputedStyle(el);
+    if (!s || s.visibility === 'hidden' || s.display === 'none') return false;
+    if (parseFloat(s.opacity) === 0) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 0.5 && r.height > 0.5;
+  }
+  function v200ContrastScan(W, scope, label) {
+    var d = W.document, out = { label: label, low: [], n: 0, min: 99 };
+    if (!scope) scope = d.body;
+    var tw = d.createTreeWalker(scope, 4, null, false), tn;
+    while ((tn = tw.nextNode())) {
+      var txt = (tn.nodeValue || '').replace(/\s+/g, ' ').trim();
+      if (!txt) continue;
+      var pe = tn.parentElement; if (!pe) continue;
+      if (/^(SCRIPT|STYLE|NOSCRIPT|OPTION|TITLE)$/.test(pe.tagName)) continue;
+      if (pe.closest && pe.closest('.sr-only, .visually-hidden, .lg-sr, [aria-hidden="true"]')) continue;
+      var cs = W.getComputedStyle(pe);
+      if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) === 0) continue;
+      if (pe.closest('button[disabled], [disabled], [aria-disabled="true"], .mcard.ruled')) continue;
+      var rects = pe.getClientRects();
+      if (!rects || !rects.length) continue;
+      var r0 = pe.getBoundingClientRect();
+      if (r0.width < 1 || r0.height < 1) continue;
+      var hid = false, a = pe;
+      while (a && a !== d.body) { if (a.hidden) { hid = true; break; } a = a.parentElement; }
+      if (hid) continue;
+      var fg = v200ParseColor(cs.color); if (!fg) continue;
+      var bg = v200EffBg(W, pe);
+      if (fg.a < 1) fg = v200Blend(fg, bg);
+      var ratio = v200Ratio(fg, bg);
+      var size = parseFloat(cs.fontSize) || 14;
+      var weight = parseInt(cs.fontWeight, 10) || 400;
+      var large = size >= 24 || (size >= 18.66 && weight >= 700);
+      var need = large ? 3.0 : 4.5;
+      out.n++;
+      if (ratio < out.min) out.min = ratio;
+      if (ratio < need - 0.01) out.low.push({ el: v200Desc(pe), txt: txt.slice(0, 28), ratio: Math.round(ratio * 100) / 100, need: need, fg: cs.color, bg: v200RGB(bg), size: size, weight: weight });
+    }
+    var seen = {}, ded = [];
+    out.low.forEach(function (x) { var k = x.el + '|' + x.txt; if (!seen[k]) { seen[k] = 1; ded.push(x); } });
+    out.low = ded.slice(0, 40);
+    out.min = Math.round(out.min * 100) / 100;
+    return out;
+  }
+  var V200_BAD = /\bNaN\b|\bundefined\b|\bInfinity\b|\[object Object\]/;
+  function v200BadText(root) {
+    if (!root) return '';
+    var t = root.innerText || '';
+    var m = t.match(V200_BAD);
+    if (!m) return '';
+    var i = t.indexOf(m[0]);
+    return m[0] + ' :: ' + t.slice(Math.max(0, i - 40), i + 40).replace(/\s+/g, ' ');
+  }
+  function v200Overflow(W) {
+    var de = W.document.documentElement;
+    return Math.max(0, de.scrollWidth - de.clientWidth);
+  }
+
+  function desc(el) {
+    if (!el) return '?';
+    var s = el.tagName ? el.tagName.toLowerCase() : '?';
+    if (el.id) s += '#' + el.id;
+    if (el.className && typeof el.className === 'string') {
+      var cl = el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2).join('.');
+      if (cl) s += '.' + cl;
+    }
+    var t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (t) s += ' "' + t.slice(0, 22) + '"';
+    return s;
+  }
+  function accName(W, el) {
+    var d = W.document;
+    var al = el.getAttribute('aria-label');
+    if (al && al.trim()) return al.trim();
+    var lb = el.getAttribute('aria-labelledby');
+    if (lb) { var t = lb.split(/\s+/).map(function(id){ var e = d.getElementById(id); return e ? (e.textContent || '') : ''; }).join(' ').replace(/\s+/g, ' ').trim(); if (t) return t; }
+    var el2 = el.cloneNode(true);
+    try { el2.querySelectorAll('svg, img, .li, .ci, .ico').forEach(function(x){ x.remove(); }); } catch(e){}
+    var tx = (el2.textContent || '').replace(/\s+/g, ' ').trim();
+    if (tx) return tx;
+    var ti = el.getAttribute('title'); if (ti && ti.trim()) return ti.trim();
+    var im = el.querySelector ? el.querySelector('img[alt]') : null; if (im && (im.getAttribute('alt') || '').trim()) return im.getAttribute('alt').trim();
+    if (el.tagName === 'INPUT') { var ph = el.getAttribute('placeholder'); if (ph && ph.trim()) return ph.trim(); var v = el.value; if (v && v.trim()) return v.trim(); }
+    return '';
+  }
+  function a11yScan(W, scope, label) {
+    var d = W.document, res = { label: label, n: 0, unnamed: [], small: [], nonfocus: [], dark: [], negTab: [], clips: [] };
+    if (!scope) scope = d.body;
+    var els = scope.querySelectorAll('button, a[href], select, textarea, summary, input:not([type="hidden"]), [role="button"], [onclick], [tabindex]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (!v200Visible(W, el)) continue;
+      if (el.closest && el.closest('.sr-only, .visually-hidden, .lg-sr')) continue;
+      if (el.getAttribute('aria-hidden') === 'true') continue;
+      var tag = el.tagName;
+      var role = el.getAttribute('role') || '';
+      var interactive = (tag === 'BUTTON' || tag === 'A' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'SUMMARY' || tag === 'INPUT' || role === 'button' || role === 'tab' || role === 'link' || el.hasAttribute('onclick'));
+      if (!interactive) continue;
+      if (el.type === 'file' && el.hidden) continue;
+      res.n++;
+      var nm = accName(W, el);
+      if (!nm) res.unnamed.push(desc(el) + ' <' + tag.toLowerCase() + (role ? ' role=' + role : '') + '>');
+      var focusable = false;
+      if (tag === 'BUTTON' || tag === 'A' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'SUMMARY' || tag === 'INPUT') focusable = !el.disabled;
+      else focusable = el.tabIndex >= 0;
+      if (!focusable) res.nonfocus.push(desc(el) + ' <' + tag.toLowerCase() + (role ? ' role=' + role : '') + ' tabIndex=' + el.tabIndex + '>');
+      if (el.tabIndex < 0 && tag !== 'INPUT' && !el.hasAttribute('data-ok-neg')) res.negTab.push(desc(el) + ' tabIndex=' + el.tabIndex);
+      var cs = W.getComputedStyle(el);
+      var r = el.getBoundingClientRect();
+      if (tag === 'INPUT' && (el.type === 'checkbox' || el.type === 'radio')) {
+        var lb2 = el.closest('label'); if (lb2) { var lr = lb2.getBoundingClientRect(); if (lr.height >= 43.5) continue; }
+      }
+      if (cs.display !== 'inline') {
+        var ew = r.width, eh = r.height;
+        try { var pb = W.getComputedStyle(el, '::before'); if (pb && pb.content && pb.content !== 'none' && pb.position === 'absolute') { var pbw = parseFloat(pb.width) || 0, pbh = parseFloat(pb.height) || 0; if (pbw > ew) ew = pbw; if (pbh > eh) eh = pbh; } } catch (e) {}
+        if (eh < 43.5 || ew < 43.5) res.small.push(desc(el) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + (ew !== r.width || eh !== r.height ? ' (hit ' + Math.round(ew) + 'x' + Math.round(eh) + ')' : ''));
+      }
+      if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && cs.overflowX !== 'visible') res.clips.push(desc(el) + ' ' + el.scrollWidth + '>' + el.clientWidth);
+      if (el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 2 && cs.overflowY !== 'visible') res.clips.push(desc(el) + ' v' + el.scrollHeight + '>' + el.clientHeight);
+    }
+    // dedupe
+    function uniq(a){ var s={}, o=[]; a.forEach(function(x){ if(!s[x]){s[x]=1;o.push(x);} }); return o; }
+    res.unnamed = uniq(res.unnamed); res.small = uniq(res.small); res.nonfocus = uniq(res.nonfocus); res.negTab = uniq(res.negTab);
+    return res;
+  }
+
+  window.__qerr = [];
+  var TEXTS = null, BASE_CSS = null;
+  var V206_MARK = "L('피칸 v206'";
+  var V206_M2 = "function lbTimedFetch(";
+  var V205_MARK = "L('피칸 v205'";
+  function ck(name, cond, info){
+    if (cond) window.QA.pass++; else { window.QA.fail++; window.QA.fails.push(name + ' :: ' + (info === undefined ? '' : String(info)).slice(0, 460)); }
+  }
+  function J(W, code){ try { var t = W.eval('JSON.stringify(' + code + ')'); return t == null ? undefined : JSON.parse(t); } catch (e) { return 'ERR:' + ((e && e.message) || e); } }
+  function enc(o){ var js = JSON.stringify(o); var utf8 = unescape(encodeURIComponent(js)); return btoa(utf8).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function seedMap(ls){
+    try { localStorage.clear(); } catch (e) {}
+    if (!ls) return;
+    Object.keys(ls).forEach(function (k) { var v = ls[k]; if (v === null || v === undefined) return; try { localStorage.setItem(k, String(v)); } catch (e) {} });
+  }
+  function baseLs(extra){
+    var o = { brainfit_lang: 'ko', ttoryeot_lang: 'ko', mindgarden_intro: '1', mindgarden_stats_optout: '1', mindgarden_theme: 'light' };
+    if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
+    return o;
+  }
+  function fullStore(){
+    var st = {};
+    for (var off = 11; off >= 0; off--) {
+      var k = keyFor(off), e = { exercise: [20,15,0,25,10,0,0][off % 7], exerciseTypes: off % 2 ? ['walk'] : ['strength'], diet: [['leafy','berries','tea','grains','fish'],['leafy','veg','grains','oil','fish'],['leafy','tea','grains']][off % 3], social: off % 3 === 0, socialTypes: off % 3 === 0 ? ['family'] : [], cognitive: ['reading','puzzle'], health: ['sleep','bp','mood','breath'], games: off % 4 === 0 ? ['memory'] : [] };
+      if (off % 5) e.sleepH = [7.0,7.9,7.3,6.8,7.6][off % 5];
+      if (off % 4) e.mood = [4,5,3,4][off % 4];
+      st[k] = e;
+    }
+    st._habits = [{ id: 'h1', t: '물 2잔 마시기' }, { id: 'h2', t: '아침 산책' }];
+    st._goals = { aerobic: 180, socialDays: 4, diet: 6, cognitive: 3, health: 5 };
+    st._brain = { date: keyFor(0), a: { bp: 1, smoke: 1, sleep: 1 } };
+    st._brainHist = [{ d: keyFor(2), s: 82 }, { d: keyFor(1), s: 86 }, { d: keyFor(0), s: 79 }];
+    st._body = [{ d: keyFor(3), h: 170, w: 76.2, bmi: 26.4, std: 'kr' }, { d: keyFor(0), h: 170, w: 71.6, bmi: 24.8, sbp: 128, std: 'kr' }];
+    st._checkups = { checkup: keyFor(40), eye: keyFor(18) };
+    return st;
+  }
+  function fullLs(extra){
+    var o = baseLs({ mindgarden_v1: JSON.stringify(fullStore()), mindgarden_gb_stroop: JSON.stringify({ stage: 12, score: 36, sec: 48.5 }), mindgarden_bench: JSON.stringify({ stroop: 1 }), mindgarden_plays: JSON.stringify({ stroop: 3 }) });
+    if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
+    return o;
+  }
+  async function fetchRetry(url, check, tries, aborts){
+    var last = null;
+    for (var i = 0; i < tries; i++) {
+      var ac = null, tm = null;
+      try {
+        try { ac = new AbortController(); } catch (e0) {}
+        var p = fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'raw=' + Date.now() + '_' + i, ac ? { cache: 'no-store', signal: ac.signal } : { cache: 'no-store' });
+        if (ac) tm = setTimeout(function () { try { ac.abort(); } catch (e1) {} }, aborts || 22000);
+        var r = await p;
+        if (tm) { clearTimeout(tm); tm = null; }
+        if (r.ok) { var t = await r.text(); if (t && check(t)) return t; last = new Error('marker/short ' + (t ? t.length : 0)); } else last = new Error('status ' + r.status);
+      } catch (e) { last = e; }
+      if (tm) clearTimeout(tm);
+      await sleep(900);
+    }
+    throw new Error('fetch failed ' + url + ' :: ' + ((last && last.message) || last));
+  }
+  async function text(){
+    if (TEXTS) return TEXTS;
+    var t0 = Date.now();
+    while (Date.now() - t0 < 75000) {
+      try {
+        var c = await caches.open('mindgarden-v206');
+        var hit = await c.match('./index.html');
+        if (hit) { var tc = await hit.text(); if (tc && tc.indexOf(V206_MARK) >= 0 && tc.indexOf(V206_M2) >= 0) { TEXTS = tc; window.QA.notes.push('index via SW cache mindgarden-v206 (' + (Date.now() - t0) + 'ms)'); return tc; } }
+      } catch (eC) {}
+      try {
+        var tn = await fetchRetry('./index.html', function (x) { return x.indexOf(V206_MARK) >= 0 && x.indexOf(V206_M2) >= 0; }, 1, 22000);
+        TEXTS = tn; window.QA.notes.push('index via network (' + (Date.now() - t0) + 'ms)'); return tn;
+      } catch (eN) { await sleep(1500); }
+    }
+    throw new Error('index v206 unavailable (SW cache + network)');
+  }
+  async function baseCss(){
+    if (BASE_CSS) return BASE_CSS;
+    BASE_CSS = await fetchRetry('./qa206_base.css', function (x) { return x.length > 300000 && x.indexOf('--focus-ring') >= 0 && x.indexOf('gComboPill.blaze::after') >= 0 && x.indexOf('--g-key') >= 0; }, 6, 20000);
+    return BASE_CSS;
+  }
+  function xform206(t, os){
+    var si = t.indexOf('<style'), se = t.indexOf('</style>', si);
+    var headPart = t.slice(0, si), cssPart = t.slice(si, se), rest = t.slice(se);
+    cssPart = cssPart.split('@media (prefers-color-scheme: dark)').join(os === 'dark' ? '@media all' : '@media not all');
+    t = headPart + cssPart + rest;
+    var shim = SHIM.replace('FAKE_OS', '"' + os + '"');
+    t = t.replace('<head>', '<head>' + shim);
+    t = t.replace('<head>', '<head><style id="qa-noanim">*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}html,body,.gscreen,.sheet-card,.sheet-card *,.lb-sheet,.lb-sheet *{scrollbar-width:none!important}html::-webkit-scrollbar,body::-webkit-scrollbar,.gscreen::-webkit-scrollbar,.sheet-card::-webkit-scrollbar,.sheet-card *::-webkit-scrollbar,.lb-sheet::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}</style>');
+    return t;
+  }
+  async function loadFrame(sc){
+    sc = sc || {};
+    var os = sc.theme === 'dark' ? 'dark' : 'light';
+    seedMap(sc.ls || fullLs());
+    f.style.width = (sc.w || 390) + 'px'; f.style.height = (sc.h || 844) + 'px';
+    var t = await text();
+    var p = new Promise(function (res) { f.onload = function () { res(); }; });
+    f.srcdoc = xform206(t, os);
+    await p;
+    await sleep(sc.boot || 1400);
+    var W = f.contentWindow;
+    try { f.focus(); W.focus(); } catch (eF) {}
+    try { W.eval("try{ showSwUpdate=function(){}; var _su=document.getElementById('swUpdate'); if(_su) _su.remove(); }catch(e){}"); } catch (e) {}
+    if (!sc.lbConfigured) { try { W.eval("try{ lbIsConfigured=function(){ return false; }; }catch(e){}"); } catch (e) {} }
+    try { W.eval("try{ window.__xss = window.__xss || 0; }catch(e){}"); } catch (e) {}
+    if (sc.eval) { try { W.eval(sc.eval); } catch (e2) { ck('[' + (sc.id || 'frame') + '] eval ' + String(sc.eval).slice(0, 40), false, String(e2)); } }
+    return W;
+  }
+  function uFrame(url, ls, w, h){
+    return new Promise(function (res, rej) {
+      var f2 = document.getElementById('u206F');
+      if (!f2) { f2 = document.createElement('iframe'); f2.id = 'u206F'; f2.title = 'url frame'; f2.style.border = '0'; document.body.appendChild(f2); }
+      f2.style.width = (w || 390) + 'px'; f2.style.height = (h || 844) + 'px';
+      seedMap(ls);
+      var oldDoc = null; try { oldDoc = f2.contentWindow.document; } catch (e0) {}
+      var t0 = Date.now(), tag = 'qa206=' + Date.now();
+      var full = url + (url.indexOf('?') >= 0 ? '&' : '?') + tag;
+      f2.src = full;
+      (function poll(){
+        if (Date.now() - t0 > 80000) { var stg = ''; try { stg = String(f2.contentWindow.__u206 || '') + ' rs=' + f2.contentWindow.document.readyState + ' armed=' + f2.contentWindow.eval('typeof STATS_ARMED'); } catch (eT) {} rej(new Error('url load timeout ' + full + ' [' + stg + ']')); return; }
+        try {
+          var W = f2.contentWindow;
+          if (W && W.document && W.document !== oldDoc && String(W.location.href).indexOf(tag) >= 0 && W.document.getElementById('gameScreen') && W.eval("typeof STATS_ARMED !== 'undefined' && STATS_ARMED === true")) {
+            try {
+              W.addEventListener('error', function (ev) { window.__qerr.push('err:' + (ev.message || ev.type)); });
+              W.addEventListener('unhandledrejection', function (ev) { window.__qerr.push('rej:' + ((ev.reason && ev.reason.message) || ev.reason)); });
+              var oe = W.console.error; W.console.error = function () { window.__qerr.push('console.error:' + Array.prototype.map.call(arguments, String).join(' ').slice(0, 200)); oe.apply(W.console, arguments); };
+            } catch (eh) {}
+            setTimeout(function () { res(W); }, 340);
+            return;
+          }
+        } catch (e1) {}
+        setTimeout(poll, 100);
+      })();
+    });
+  }
+  async function waitEval(W, code, ms){
+    var t0 = Date.now();
+    while (Date.now() - t0 < (ms || 4000)) {
+      try { if (W.eval(code)) return true; } catch (e) {}
+      await sleep(60);
+    }
+    return false;
+  }
+
+  // ============================================================ parity (CSS swap differential)
+  var PROPS = ['display','position','color','backgroundColor','backgroundImage','fontSize','fontWeight','fontFamily','lineHeight','letterSpacing','textAlign','whiteSpace','wordBreak','overflowWrap','paddingTop','paddingRight','paddingBottom','paddingLeft','marginTop','marginRight','marginBottom','marginLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','borderTopColor','borderRightColor','borderBottomColor','borderLeftColor','borderTopStyle','borderRightStyle','borderBottomStyle','borderLeftStyle','borderTopLeftRadius','borderTopRightRadius','borderBottomLeftRadius','borderBottomRightRadius','boxShadow','opacity','visibility','zIndex','flexDirection','flexWrap','justifyContent','alignItems','gap','rowGap','columnGap','gridTemplateColumns','gridTemplateRows','textTransform','textDecorationLine','outlineColor','outlineWidth','outlineStyle','outlineOffset','transform','transitionProperty','transitionDuration','cursor','pointerEvents','filter','backgroundClip','textOverflow','minWidth','maxWidth','minHeight','maxHeight','width','height','top','right','bottom','left','overflowX','overflowY'];
+  var CPROPS = ['--g-acc','--g-acc-dark','--g-acc-ink','--g-acc-text','--g-acc-soft','--g-key','--g-key-border','--g-key-edge','--g-track','--focus-ring','--ink','--ink-muted','--ink-subtle','--bg','--surface','--surface-2','--line','--accent','--pine','--mint','--exercise','--diet','--social','--cognitive','--health','--v192-blue','--v192-green','--v192-amber','--v192-purple','--v192-rose'];
+  function relKey(el){
+    var parts = [];
+    while (el && el.nodeType === 1 && el !== el.ownerDocument.documentElement) {
+      var p = el.parentElement, idx = 0;
+      for (var c = p ? p.firstElementChild : null; c; c = c.nextElementSibling) { if (c === el) break; idx++; }
+      var cls = (typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 3).join('.') : '');
+      parts.unshift(el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (cls ? '.' + cls : '') + '@' + idx);
+      el = p;
+    }
+    return parts.join('>');
+  }
+  function snapEl(W){
+    var d = W.document, out = [];
+    var all = d.documentElement.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'LINK' || el.tagName === 'META' || el.tagName === 'TITLE' || el.tagName === 'HEAD') continue;
+      var cs = W.getComputedStyle(el);
+      var vals = [];
+      for (var p = 0; p < PROPS.length; p++) vals.push(cs[PROPS[p]] || '');
+      var cps = [];
+      for (var q = 0; q < CPROPS.length; q++) cps.push(cs.getPropertyValue(CPROPS[q]).trim());
+      out.push([relKey(el), vals.join('|'), cps.join('|')]);
+    }
+    return out;
+  }
+  function diffSnaps(A, B){
+    var res = { n: A.length, diff: 0, samples: [] };
+    if (A.length !== B.length) { res.diff += Math.abs(A.length - B.length); res.samples.push('element count ' + A.length + ' vs ' + B.length); }
+    var n = Math.min(A.length, B.length);
+    for (var i = 0; i < n; i++) {
+      if (A[i][0] !== B[i][0]) { res.diff++; if (res.samples.length < 10) res.samples.push('order/key: ' + A[i][0].slice(-80) + ' vs ' + B[i][0].slice(-80)); continue; }
+      if (A[i][1] !== B[i][1]) {
+        res.diff++;
+        if (res.samples.length < 10) {
+          var a = A[i][1].split('|'), b = B[i][1].split('|'), ds = [];
+          for (var p = 0; p < a.length; p++) if (a[p] !== b[p]) ds.push(PROPS[p] + ' ' + a[p].slice(0, 36) + ' vs ' + b[p].slice(0, 36));
+          res.samples.push(A[i][0].slice(-64) + ' :: ' + ds.slice(0, 4).join(' ; '));
+        }
+      }
+      if (A[i][2] !== B[i][2]) {
+        res.diff++;
+        if (res.samples.length < 10) {
+          var ca = A[i][2].split('|'), cb = B[i][2].split('|'), dcs = [];
+          for (var q = 0; q < ca.length; q++) if (ca[q] !== cb[q]) dcs.push(CPROPS[q] + ' ' + ca[q] + ' vs ' + cb[q]);
+          res.samples.push(A[i][0].slice(-64) + ' vars :: ' + dcs.slice(0, 4).join(' ; '));
+        }
+      }
+    }
+    return res;
+  }
+  function mainStyle(W){ var ss = W.document.querySelectorAll('style'); for (var i = 0; i < ss.length; i++) { if ((ss[i].textContent || '').length > 100000) return ss[i]; } return null; }
+  async function compareScreen(W, label, oldCss){
+    var stEl = mainStyle(W);
+    if (!stEl) return { label: label, n: 0, diff: 1, samples: ['main style not found'] };
+    var newCss = stEl.textContent;
+    var A = snapEl(W);
+    stEl.textContent = oldCss;
+    void W.document.documentElement.offsetHeight;
+    await sleep(70);
+    var B = snapEl(W);
+    stEl.textContent = newCss;
+    void W.document.documentElement.offsetHeight;
+    await sleep(50);
+    var df = diffSnaps(A, B);
+    return { label: label, n: df.n, diff: df.diff, samples: df.samples };
+  }
+  function parityScen(opts){
+    return async function(){
+      window.__qerr.length = 0;
+      var os = opts.theme || 'light', w = opts.w || 390, h = opts.h || 844;
+      var ls = fullLs({ mindgarden_theme: os });
+      if (opts.fs) ls.mindgarden_prefs = JSON.stringify({ fs: 1 });
+      var W = await loadFrame({ id: opts.id, theme: os, ls: ls, w: w, h: h, boot: 1500 });
+      var d = W.document;
+      var oldCss = (await baseCss()).split('@media (prefers-color-scheme: dark)').join(os === 'dark' ? '@media all' : '@media not all');
+      var steps = [
+        ['home', "showCat('home')", true],
+        ['diet', "v191Open('diet','records')", true],
+        ['exercise', "v191GoTab('exercise')", true],
+        ['games-hub', "openGames()", true],
+        ['records', "try{ closeGames(); }catch(e){} showCat('records');", true],
+        ['settings', "showCat('home'); openSettings();", false],
+        ['lb-mine', "try{ closeSettings(); }catch(e){} openGames(); openLeaderboard('memory','mine');", false],
+        ['lb-global-empty', "lbSwitchTab('global');", false]
+      ];
+      var results = [], bad = [], infoScans = [];
+      for (var i = 0; i < steps.length; i++) {
+        W.eval(steps[i][1]); await sleep(620);
+        var ov = v200Overflow(W), badTxt = v200BadText(d.body), c = v200ContrastScan(W, d.body, steps[i][0]), a = a11yScan(W, d.body, steps[i][0]);
+        if (ov > 0 || badTxt || a.unnamed.length || a.small.length || (steps[i][2] && c.low.length)) bad.push(steps[i][0] + ' ov=' + ov + ' bad=' + String(badTxt).slice(0, 20) + ' low=' + c.low.length + ' unnamed=' + a.unnamed.length + ' small=' + a.small.length + (c.low[0] ? ' [' + c.low[0].el + ' ' + c.low[0].ratio + ']' : ''));
+        if (!steps[i][2] && c.low.length) infoScans.push(steps[i][0] + ' low=' + c.low.length + ' min=' + c.min + (c.low[0] ? ' [' + c.low[0].el + ' ' + c.low[0].ratio + ']' : ''));
+        var r = await compareScreen(W, steps[i][0], oldCss);
+        r.min = c.min; r.strict = steps[i][2]; results.push(r);
+      }
+      W.eval("try{ closeLeaderboard(); }catch(e){} try{ closeGames(); }catch(e){} showCat('home');"); await sleep(300);
+      var G = ['memory','touch','digits','diff','stroop','seq','words','calc','trail','pattern'];
+      for (var gi = 0; gi < G.length; gi++) {
+        W.eval("(function(){ try{ closeLeaderboard(); }catch(e){} openGames(); })()"); await sleep(260);
+        W.eval("setGame('" + G[gi] + "')"); await sleep(170);
+        var gd = J(W, "(function(){ var gs=document.getElementById('gameScreen'); var alt=document.getElementById('gameAlt'); return { open: gs.classList.contains('open'), g: gs.getAttribute('data-g'), lab: (document.getElementById('gameLabelText')||{textContent:''}).textContent, mem: document.querySelectorAll('#memoryGrid .mcard').length, alt: alt ? alt.children.length : 0 }; })()");
+        if (!gd || gd.open !== true || gd.g !== G[gi] || !gd.lab || (G[gi] === 'memory' ? gd.mem < 8 : gd.alt < 1)) bad.push('game ' + G[gi] + ' open state ' + JSON.stringify(gd));
+        var cg = v200ContrastScan(W, d.getElementById('gameScreen'), 'game-' + G[gi]);
+        var gbad = v200BadText(d.getElementById('gameScreen') || d.body);
+        if (cg.low.length || gbad || v200Overflow(W) > 0) bad.push('game ' + G[gi] + ' low=' + cg.low.length + (cg.low[0] ? ' [' + cg.low[0].el + ' ' + cg.low[0].ratio + ']' : '') + ' bad=' + String(gbad).slice(0, 20));
+        var rg = await compareScreen(W, 'game-' + G[gi], oldCss);
+        rg.min = cg.min; rg.strict = true; results.push(rg);
+        W.eval("try{ clearGameTimers(); }catch(e){}");
+      }
+      // retired speed accent rule absent in v206 CSS but present in v205 CSS (sensitivity proof of the CSS swap)
+      var spd = J(W, "(function(){ var gs=document.getElementById('gameScreen'); var st=document.querySelector('.gscreen')||gs; function rd(){ var cs=getComputedStyle(gs); return { acc: cs.getPropertyValue('--g-acc').trim(), dark: cs.getPropertyValue('--g-acc-dark').trim() }; } gs.setAttribute('data-g','speed'); var nw=rd(); var stEl=null; var ss=document.querySelectorAll('style'); for(var i=0;i<ss.length;i++){ if((ss[i].textContent||'').length>100000) stEl=ss[i]; } var keep=stEl.textContent; stEl.textContent=" + JSON.stringify(oldCss) + "; var od=rd(); stEl.textContent=keep; gs.setAttribute('data-g','memory'); return { nw:nw, od:od }; })()");
+      // (oldCss may be huge → do the swap through a stored global instead of inlining JSON twice)
+      var totalEls = 0, mismatch = 0, msamp = [], mins = [];
+      results.forEach(function (r) { totalEls += r.n; mismatch += r.diff; mins.push(r.label + ':' + r.min); if (r.diff) msamp.push(r.label + ' x' + r.diff + ' :: ' + r.samples.slice(0, 3).join(' || ')); });
+      ck('parity-' + opts.id + ' (' + w + '×' + h + (opts.fs ? ' fs-large' : '') + ' ' + os + '): computed-style parity v205 CSS vs v206 CSS across ' + results.length + ' screens · ' + totalEls + ' elements × ' + (PROPS.length + CPROPS.length) + ' props/vars → 0 mismatches', results.length === 18 && totalEls > 3000 && mismatch === 0, msamp.join(' ### ').slice(0, 800));
+      ck('parity-' + opts.id + ': strict screens (home·diet·exercise·hub·records + 10 games) 0 AA-low / 0 overflow / 0 unnamed / 0 <44px / no NaN · info-scans ' + (infoScans.join(' ; ') || 'none'), bad.length === 0, bad.join(' || ').slice(0, 500));
+      ck('parity-' + opts.id + ': 10 game screens opened with correct data-g & rendered controls · contrast minima [' + mins.join(' · ') + ']', bad.length === 0, bad.join(' || ').slice(0, 400));
+      ck('parity-' + opts.id + ': retired speed accent rule is in v205 CSS (#3362DB/#2247A8) but absent in v206 CSS (' + (spd && spd.nw ? spd.nw.acc + '/' + spd.nw.dark : '?') + ') — CSS swap & removal confirmed live', spd && spd.od && spd.od.acc === '#3362DB' && spd.od.dark === '#2247A8' && spd.nw && spd.nw.acc !== '#3362DB', JSON.stringify(spd));
+      ck('parity-' + opts.id + ': 0 console/page errors', (W.__errs || []).length === 0 && window.__qerr.length === 0, JSON.stringify((W.__errs || []).slice(0, 3)) + ' ' + window.__qerr.slice(0, 3).join('|'));
+      window.QA.scen[opts.id] = { elements: totalEls, screens: results.length, mins: mins };
+    };
+  }
+
+  // ============================================================ retired-guard
+  async function retiredGuard(){
+    window.__qerr.length = 0;
+    var todayK = keyFor(0), yK = keyFor(1);
+    var st = fullStore();
+    st[todayK].games = ['speed', 'nback']; st[todayK].cognitive = ['puzzle'];
+    st[yK].games = ['speed', 'nback']; delete st[yK].cognitive;
+    var ls = fullLs({
+      mindgarden_v1: JSON.stringify(st),
+      mindgarden_gb_speed: JSON.stringify({ stage: 12, score: 40, ms: 500, sec: 31.5 }),
+      mindgarden_gb_nback: JSON.stringify({ stage: 4, hits: 21, sec: 62.4 }),
+      mindgarden_gb_diff: JSON.stringify({ stage: 5, score: 5, sec: 12.3 }),
+      mindgarden_bench: JSON.stringify({ speed: 55, nback: 30, diff: 40 }),
+      mindgarden_plays: JSON.stringify({ speed: 7, nback: 3, diff: 2 }),
+      mindgarden_lb_sent: JSON.stringify({ '테스터:diff:default': 5, 'speed:default': 12 })
+    });
+    var W = await loadFrame({ id: 'retired-guard', theme: 'light', ls: ls, boot: 1500 });
+    var d = W.document;
+    var r1 = J(W, "(function(){ return { RET: RETIRED_GAMES, sp: isRetiredGame('speed'), nb: isRetiredGame('nback'), df: isRetiredGame('diff'), sf: typeof startSpeed, sn: typeof startNBack, sps: typeof SP_SHAPES, nbs: typeof NB_STAGES, cf: typeof clearGameTimers, sw: typeof speedHud, nbh: typeof nbHud }; })()");
+    ck('retired-guard: RETIRED_GAMES [speed,nback] · isRetiredGame T/T/F · startSpeed/startNBack/SP_SHAPES/NB_STAGES/speedHud/nbHud removed (undefined) · clearGameTimers kept', r1 && r1.RET && r1.RET.join(',') === 'speed,nback' && r1.sp === true && r1.nb === true && r1.df === false && r1.sf === 'undefined' && r1.sn === 'undefined' && r1.sps === 'undefined' && r1.nbs === 'undefined' && r1.sw === 'undefined' && r1.nbh === 'undefined' && r1.cf === 'function', JSON.stringify(r1));
+    // legacy store intact + today completion counts once (retired-only fallback → memory complete)
+    var lg = J(W, "(function(){ var gb=JSON.parse(localStorage.getItem('mindgarden_gb_speed')||'null'); var nb=JSON.parse(localStorage.getItem('mindgarden_gb_nback')||'null'); var pl=JSON.parse(localStorage.getItem('mindgarden_plays')||'{}'); var done=HUB_ORDER.filter(function(id){ return isGameDoneToday(id); }); return { gb:gb, nb:nb, pl:pl, done:done, memToday:isGameDoneToday('memory'), bm:getBenchMap() }; })()");
+    ck('retired-guard: legacy localStorage kept (gb_speed stage 12 · gb_nback stage 4 · plays speed 7/nback 3 · bench speed 55/nback 30 readable) · retired-only day counts memory done once via v205 fallback', lg && lg.gb && lg.gb.stage === 12 && lg.nb && lg.nb.stage === 4 && lg.pl.speed === 7 && lg.pl.nback === 3 && lg.bm.speed === 55 && lg.bm.nback === 30 && lg.memToday === true && lg.done.length === 1 && lg.done[0] === 'memory', JSON.stringify(lg).slice(0, 360));
+    // benchAvg legacy exclusion
+    var b1 = J(W, "(function(){ var a=benchAvg(); localStorage.removeItem('mindgarden_gb_diff'); var b=benchAvg(); localStorage.setItem('mindgarden_gb_diff', JSON.stringify({stage:5,score:5,sec:12.3})); return { a:a, b:b }; })()");
+    ck('retired-guard: benchAvg() excludes retired games — bench {speed:90? 55, nback:30, diff:40} → n:1 pct avg diff only; with only retired games left (no active record) → null', b1 && b1.a && b1.a.n === 1 && b1.b === null, JSON.stringify(b1));
+    var b2 = J(W, "(function(){ localStorage.setItem('mindgarden_bench', JSON.stringify({speed:90,nback:90,diff:60})); var a=benchAvg(); localStorage.setItem('mindgarden_bench', JSON.stringify({speed:55,nback:30,diff:40})); return a; })()");
+    ck('retired-guard: benchAvg with {speed:90, nback:90, diff:60} → {pct:60, n:1} (retired excluded despite higher values)', b2 && b2.pct === 60 && b2.n === 1, JSON.stringify(b2));
+    // hub & openGame redirects
+    W.eval("openGames();"); await sleep(320);
+    var hub = J(W, "(function(){ var cards=document.querySelectorAll('#hubGrid [data-game]'); var ids=Array.prototype.map.call(cards,function(c){return c.getAttribute('data-game');}); var t=document.getElementById('gamesHub').innerText||''; return { n:cards.length, ids:ids, sp:!!document.querySelector('#hubGrid [data-game=\"speed\"]'), hub:document.getElementById('gamesHub').classList.contains('active'), txt:(t.indexOf('주변 시야·처리속도')>=0 || t.indexOf('N-백 기억')>=0), }; })()");
+    var hubBad = v200BadText(d.getElementById('gamesHub'));
+    ck('retired-guard: games hub renders exactly 10 active cards (memory…pattern), no speed/nback card or retired names, no NaN' + '', hub && hub.n === 10 && hub.ids.join(',') === 'memory,touch,digits,diff,stroop,seq,words,calc,trail,pattern' && hub.sp === false && hub.hub === true && hub.txt === false && !hubBad, JSON.stringify({ hub: hub, bad: hubBad }));
+    W.eval("openGame('speed')"); await sleep(380);
+    var og1 = J(W, "(function(){ var gs=document.getElementById('gameScreen'); return { cur: curGame, dg: gs.getAttribute('data-g'), label: (document.getElementById('gameLabelText')||{textContent:''}).textContent, memCards: document.querySelectorAll('#memoryGrid .mcard').length, kb: (document.getElementById('kbHint')||{textContent:''}).textContent }; })()");
+    ck('retired-guard: openGame(\'speed\') redirects to memory (curGame memory · data-g memory · label 짝 맞추기 · memory cards rendered · kbHint no retired shortcut)', og1 && og1.cur === 'memory' && og1.dg === 'memory' && og1.label === '짝 맞추기' && og1.memCards >= 8 && og1.kb.indexOf('1–3 모양') < 0, JSON.stringify(og1));
+    W.eval("setGame('nback')"); await sleep(280);
+    var og2 = J(W, "(function(){ var gs=document.getElementById('gameScreen'); return { cur: curGame, dg: gs.getAttribute('data-g'), label: (document.getElementById('gameLabelText')||{textContent:''}).textContent }; })()");
+    ck('retired-guard: setGame(\'nback\') redirects to memory', og2 && og2.cur === 'memory' && og2.dg === 'memory' && og2.label === '짝 맞추기', JSON.stringify(og2));
+    W.eval("try{ document.getElementById('kbHint').textContent=''; clearGameTimers(); closeGames(); }catch(e){}"); await sleep(220);
+    // leaderboard guards
+    var lb1 = J(W, "(function(){ openGames(); openLeaderboard('memory','mine'); var before=LB_STATE.game; openLeaderboard('speed'); var after1=LB_STATE.game; lbSelectGame('nback'); var after2=LB_STATE.game; lbSelectGame('speed'); var after3=LB_STATE.game; var pills=Array.prototype.map.call(document.querySelectorAll('#lbPills .lb-pill'),function(b){return b.getAttribute('data-g');}); return { before:before, after1:after1, after2:after2, after3:after3, pills:pills }; })()");
+    ck('retired-guard: openLeaderboard(\'speed\') · lbSelectGame(\'nback\'/\'speed\') ignored (game stays memory) · LB pills = 10 active games only', lb1 && lb1.before === 'memory' && lb1.after1 === 'memory' && lb1.after2 === 'memory' && lb1.after3 === 'memory' && lb1.pills.length === 10 && lb1.pills.indexOf('speed') < 0 && lb1.pills.indexOf('nback') < 0, JSON.stringify(lb1));
+    W.eval("try{ closeLeaderboard(); }catch(e){}"); await sleep(180);
+    // decode matrix
+    var dm = J(W, "(function(){ function dec(o){ try { return decodeChallenge(b64uEnc(JSON.stringify(o))); } catch(e){ return 'THROW'; } } return { sp:dec({g:'speed',s:5}), nb:dec({g:'nback',s:4}), ok:dec({g:'diff',s:5}), pr:dec({g:'__proto__',s:5}), ct:dec({g:'constructor',s:5}), mem:dec({g:'memory',s:10,d:'easy'}) }; })()");
+    ck('retired-guard: decodeChallenge rejects speed/nback/__proto__/constructor (null) and still accepts active diff 5 & memory easy 10', dm && dm.sp === null && dm.nb === null && dm.pr === null && dm.ct === null && dm.ok && dm.ok.g === 'diff' && dm.ok.s === 5 && dm.mem && dm.mem.g === 'memory' && dm.mem.s === 10, JSON.stringify(dm));
+    // records/hub/leaderboard mine render with legacy retired data → no NaN/crash
+    W.eval("try{ showCat('records'); }catch(e){}"); await sleep(350);
+    var rec = J(W, "(function(){ var t=document.body.innerText||''; return { hasNaN: /\\bNaN\\b|\\bundefined\\b|\\[object Object\\]/.test(t), ovDoc: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth) }; })()");
+    var recBad = v200BadText(d.body);
+    ck('retired-guard: records tab renders with retired legacy records present → no NaN/undefined/[object Object]/overflow', rec && recBad === '' && rec.hasNaN === false && rec.ovDoc === 0, JSON.stringify({ rec: rec, bad: recBad }));
+    W.eval("showCat('home');"); await sleep(200);
+    // keyboard '1' with memory open does nothing retired & no error
+    W.eval("(function(){ openGames(); openGame('memory'); })()"); await sleep(260);
+    W.eval("(function(){ try{ document.getElementById('gameScreen').dispatchEvent(new KeyboardEvent('keydown', {key:'1', bubbles:true})); document.dispatchEvent(new KeyboardEvent('keydown', {key:'1', bubbles:true})); }catch(e){ window.__kbErr = String(e); } })()"); await sleep(120);
+    var kb = J(W, "(function(){ return { err: window.__kbErr || '', cur: curGame, open: document.getElementById('gameScreen').classList.contains('open') }; })()");
+    ck('retired-guard: pressing 1 on memory screen causes no error & no retired handler side effects', kb && kb.err === '' && kb.cur === 'memory' && kb.open === true, JSON.stringify(kb));
+    W.eval("try{ clearGameTimers(); closeGames(); showCat('home'); }catch(e){}"); await sleep(200);
+    ck('retired-guard: 0 console/page errors in srcdoc frame', (W.__errs || []).length === 0 && window.__qerr.length === 0, JSON.stringify((W.__errs || []).slice(0, 3)) + ' ' + window.__qerr.slice(0, 3).join('|'));
+    // ?ch= URL level via qa206u wrapper: retired token rejected/cleaned; active token shows banner
+    window.__qerr.length = 0;
+    var retTok = enc({ g: 'speed', s: 5, n: '퇴역' });
+    var WA = await uFrame('./qa206u.html?ch=' + retTok + '&utm_source=qa206', fullLs(), 390, 844);
+    var ra = J(WA, "(function(){ return { banner: !!document.getElementById('challengeBanner'), ch: activeChallenge, hasCh: new URLSearchParams(location.search).has('ch'), utm: new URLSearchParams(location.search).get('utm_source'), ok: typeof render === 'function' }; })()");
+    ck('retired-guard: real URL ?ch= with retired speed token → rejected (no banner, activeChallenge null, ?ch cleaned, utm kept, app alive)', ra && ra.banner === false && ra.ch == null && ra.hasCh === false && ra.utm === 'qa206' && ra.ok === true, JSON.stringify(ra));
+    var goodTok = enc({ g: 'diff', s: 5, n: '친구', b: 40 });
+    var WB = await uFrame('./qa206u.html?ch=' + goodTok + '&utm_source=qa206', fullLs(), 390, 844);
+    var rb = J(WB, "(function(){ var bn=document.getElementById('challengeBanner'); return { banner: !!bn, ch: activeChallenge, hasCh: new URLSearchParams(location.search).has('ch') }; })()");
+    ck('retired-guard: real URL ?ch= with active diff token still accepted (banner shown, ch diff 5)', rb && rb.banner === true && rb.ch && rb.ch.g === 'diff' && rb.ch.s === 5 && rb.hasCh === true, JSON.stringify(rb));
+    WB.eval("try{ document.getElementById('chGo').click(); }catch(e){}"); await sleep(420);
+    var rb2 = J(WB, "(function(){ var gs=document.getElementById('gameScreen'); return { open: gs.classList.contains('open'), g: gs.getAttribute('data-g'), hasCh: new URLSearchParams(location.search).has('ch') }; })()");
+    ck('retired-guard: accepting active challenge opens game diff & cleans ?ch', rb2 && rb2.open === true && rb2.g === 'diff' && rb2.hasCh === false, JSON.stringify(rb2));
+    WB.eval("try{ closeGames(); }catch(e){}"); await sleep(150);
+    ck('retired-guard: 0 console/page errors in URL frames', window.__qerr.length === 0, window.__qerr.slice(0, 3).join(' | '));
+    window.QA.scen['retired-guard'] = { ok: true };
+  }
+
+  // ============================================================ leaderboard mock helpers
+  var FKM = { top: null, rank: null, post: null, calls: 0, log: [] };
+  function installMockFetch(W){
+    W.fetch = function (url, opts) {
+      var u = String(url), method = (opts && opts.method) || 'GET';
+      FKM.calls++; FKM.log.push(method + ' ' + u.slice(0, 140));
+      var kind = method === 'POST' ? 'post' : ((u.indexOf('score=gt.') >= 0 || u.indexOf('score=lt.') >= 0) ? 'rank' : 'top');
+      var fn = FKM[kind];
+      if (!fn) return Promise.reject(new TypeError('mock: no handler for ' + kind));
+      return fn(u, opts || {});
+    };
+  }
+  function mres(o){
+    var st = o.status === undefined ? 200 : o.status;
+    var h = o.headers || {};
+    var r = { ok: o.ok === undefined ? (st >= 200 && st < 300) : o.ok, status: st, headers: { get: function (k) { k = String(k).toLowerCase(); for (var kk in h) if (kk.toLowerCase() === k) return h[kk]; return null; } } };
+    if (typeof o.jsonFn === 'function') r.json = o.jsonFn;
+    else if ('json' in o) r.json = function () { return Promise.resolve(o.json); };
+    else r.json = function () { return Promise.reject(new SyntaxError('Unexpected token < in JSON at position 0')); };
+    return r;
+  }
+  function neverP(o){
+    return new Promise(function (res, rej) {
+      var sig = o && o.signal;
+      function ab() { var e = new Error('The operation was aborted.'); e.name = 'AbortError'; rej(e); }
+      if (sig) { if (sig.aborted) return ab(); sig.addEventListener('abort', ab); }
+    });
+  }
+  function stallJson(o){
+    var r = { ok: true, status: 200, headers: { get: function () { return ''; } } };
+    r.json = function () { return neverP(o); };
+    return r;
+  }
+  var GOOD_ROWS = [
+    { nickname: '민수', game: 'diff', mode: 'default', score: 9, direction: 'high', lang: 'ko', created_at: '2027-01-01T00:00:00Z' },
+    { nickname: '지영', game: 'diff', mode: 'default', score: 6, direction: 'high', lang: 'en', created_at: '2027-01-01T00:00:00Z' }
+  ];
+  function lbLs(extra){
+    return fullLs(Object.assign({
+      clear_nickname: '테스터',
+      clear_lb_optin: '1',
+      clear_lb_client: 'cqa206client0001',
+      mindgarden_gb_diff: JSON.stringify({ stage: 5, score: 5, sec: 12.3 }),
+      mindgarden_bench: JSON.stringify({ diff: 40 }),
+      mindgarden_plays: JSON.stringify({ diff: 3 }),
+      mindgarden_lb_sent: JSON.stringify({ '테스터:diff:default': 5 }),
+      clear_lb_hist: '[]'
+    }, extra || {}));
+  }
+  function lbState(W){ return J(W, "({ loading: LB_STATE.loading, error: LB_STATE.error, rows: LB_STATE.rows.length, myRank: LB_STATE.myRank ? LB_STATE.myRank.rank : null, rankErr: LB_STATE.rankErr, tab: LB_STATE.tab, game: LB_STATE.game, inflight: Object.keys(_lbInflight).length, rej: (window.__errs||[]).filter(function(x){ return String(x).indexOf('rej:') === 0; }) })"); }
+  function lbDom(W){ return J(W, "(function(){ var b=document.getElementById('lbBody'), f=document.getElementById('lbMyRank'); return { body:(b?b.innerText:'').replace(/\\s+/g,' ').trim().slice(0,260), rows:(b?b.querySelectorAll('.lb-row').length:0), imgs:(b?b.querySelectorAll('img').length:0), flags:(b?Array.prototype.map.call(b.querySelectorAll('.lb-flag'),function(x){return x.textContent.trim();}):[]), names:(b?Array.prototype.map.call(b.querySelectorAll('.lb-row-name'),function(x){return x.textContent.trim();}):[]), scores:(b?Array.prototype.map.call(b.querySelectorAll('.lb-row-score'),function(x){return x.textContent.trim();}):[]), retryBtns:(b?Array.prototype.filter.call(b.querySelectorAll('button'), function(x){ return /다시 시도|Try again|重试/.test(x.textContent); }).length:0), foot:(f?f.innerText:'').replace(/\\s+/g,' ').trim().slice(0,220), footBtns:Array.prototype.map.call(f?f.querySelectorAll('button'):[], function(x){ return x.textContent.trim(); }), xss: !!window.__xss }; })()"); }
+  function errUiFriendly(dom){ return dom && dom.body.indexOf('순위표를 불러오지 못했어요') >= 0 && dom.body.indexOf('잠시 후 다시 시도해 주세요') >= 0 && dom.retryBtns === 1 && !/http_|timeout|Unexpected|bad_payload|TypeError|SyntaxError|offline/.test(dom.body); }
+  async function lbFrame(){
+    var W = await loadFrame({ id: 'lb', theme: 'light', ls: lbLs(), boot: 1500, lbConfigured: true });
+    installMockFetch(W);
+    W.eval("try{ showCat('home'); }catch(e){}");
+    return W;
+  }
+  async function submitInPage(W, payload){
+    var raw = await W.eval("(async function(){ try { var r = await submitScore(" + JSON.stringify(payload) + "); return JSON.stringify(r); } catch(e){ return JSON.stringify({ rej: String((e && e.name) || '') + ':' + String((e && e.message) || e) }); } })()");
+    try { return JSON.parse(raw); } catch (e) { return { raw: raw }; }
+  }
+  function resetThrottle(W){ W.eval("try{ localStorage.removeItem('clear_lb_last_diff'); localStorage.removeItem('clear_lb_last_any'); localStorage.setItem('clear_lb_hist','[]'); }catch(e){}"); }
+
+  // ============================================================ lb-core (fast mocked failures)
+  async function lbCore(){
+    window.__qerr.length = 0;
+    var W = await lbFrame();
+    // --- baseline success
+    FKM.top = function () { return Promise.resolve(mres({ json: GOOD_ROWS })); };
+    FKM.rank = function () { return Promise.resolve(mres({ status: 200, headers: { 'Content-Range': '0-1/2' }, json: [{ nickname: 'a' }, { nickname: 'b' }] })); };
+    W.eval("openGames(); openLeaderboard('diff','global');");
+    var ok0 = await waitEval(W, "LB_STATE.loading === false && LB_STATE.rows.length === 2 && LB_STATE.myRank != null", 3500);
+    var st0 = lbState(W), dom0 = lbDom(W);
+    ck('lb-core baseline: configured + valid rows → 2 rows rendered, myRank #3 (2 better), no error, no unhandled rejection', ok0 && st0.error === '' && st0.rows === 2 && st0.myRank === 3 && dom0.rows === 2 && dom0.xss === false && st0.rej.length === 0 && dom0.foot.indexOf('#3') >= 0, JSON.stringify({ st: st0, dom: dom0 }).slice(0, 360));
+
+    // --- HTTP 500
+    FKM.top = function () { return Promise.resolve(mres({ status: 500 })); };
+    W.eval("lbRefreshGlobal()");
+    await waitEval(W, "LB_STATE.loading === false && LB_STATE.error !== ''", 3000);
+    var st1 = lbState(W), dom1 = lbDom(W);
+    ck('lb-core HTTP 500: error http_500 · loading false · friendly error UI + 1 retry button · no raw error text · footer not stuck …', st1.error === 'http_500' && st1.loading === false && st1.rows === 0 && errUiFriendly(dom1) && dom1.foot.indexOf('…') < 0, JSON.stringify({ st: st1, dom: dom1 }).slice(0, 380));
+    FKM.top = function () { return Promise.resolve(mres({ json: GOOD_ROWS })); };
+    W.eval("(function(){ var b=Array.prototype.filter.call(document.querySelectorAll('#lbBody button'), function(x){ return /다시 시도/.test(x.textContent); })[0]; if(b) b.click(); })()");
+    var ok1 = await waitEval(W, "LB_STATE.loading === false && LB_STATE.rows.length === 2 && LB_STATE.error === ''", 3000);
+    ck('lb-core HTTP 500 → retry button re-fetches and renders 2 rows', ok1, JSON.stringify(lbState(W)));
+
+    // --- HTTP 429
+    FKM.top = function () { return Promise.resolve(mres({ status: 429 })); };
+    W.eval("lbRefreshGlobal()");
+    await waitEval(W, "LB_STATE.loading === false && LB_STATE.error !== ''", 3000);
+    var st2 = lbState(W), dom2 = lbDom(W);
+    ck('lb-core HTTP 429: error http_429 · friendly error UI + retry · no raw error text', st2.error === 'http_429' && st2.loading === false && errUiFriendly(dom2), JSON.stringify({ st: st2, body: dom2.body }).slice(0, 300));
+
+    // --- invalid JSON (200 + HTML body)
+    FKM.top = function () { return Promise.resolve(mres({ status: 200 })); };
+    W.eval("lbRefreshGlobal()");
+    await waitEval(W, "LB_STATE.loading === false && LB_STATE.error !== ''", 3000);
+    var st3 = lbState(W), dom3 = lbDom(W);
+    ck('lb-core invalid JSON (200): res.json rejects → loading false · friendly error UI + retry · no raw SyntaxError text · 0 unhandled rejections', st3.loading === false && /Unexpected|JSON/.test(st3.error) && errUiFriendly(dom3) && st3.rej.length === 0 && !st3.error.match(/^rej/), JSON.stringify({ st: st3, body: dom3.body }).slice(0, 300));
+
+    // --- non-array JSON payloads (object / null / string)
+    var badPayloads = [{ message: 'oops' }, null, 'x'];
+    var bpRes = [];
+    for (var bp = 0; bp < badPayloads.length; bp++) {
+      (function (v) { FKM.top = function () { return Promise.resolve(mres({ status: 200, json: v })); }; })(badPayloads[bp]);
+      W.eval("lbRefreshGlobal()");
+      await waitEval(W, "LB_STATE.loading === false && LB_STATE.error !== ''", 3000);
+      var s = lbState(W), dm = lbDom(W);
+      bpRes.push({ err: s.error, friendly: errUiFriendly(dm), empty: dm.body.indexOf('아직 이 게임의 기록이 없어요') >= 0 });
+    }
+    ck('lb-core non-array 200 payloads ({message} · null · "x") → error bad_payload + error UI (NOT "기록 없음" empty state)', bpRes.every(function (x) { return x.err === 'bad_payload' && x.friendly && !x.empty; }), JSON.stringify(bpRes).slice(0, 300));
+
+    // --- empty array
+    FKM.top = function () { return Promise.resolve(mres({ json: [] })); };
+    W.eval("lbRefreshGlobal()");
+    await waitEval(W, "LB_STATE.loading === false", 3000);
+    var st4 = lbState(W), dom4 = lbDom(W);
+    ck('lb-core empty array [] → rows 0 · error "" · shows "아직 이 게임의 기록이 없어요" empty state (not error)', st4.loading === false && st4.error === '' && st4.rows === 0 && dom4.body.indexOf('아직 이 게임의 기록이 없어요') >= 0 && dom4.retryBtns === 0, JSON.stringify({ st: st4, body: dom4.body }).slice(0, 280));
+
+    // --- malformed rows + XSS
+    var ROWS = [
+      null, 5, 'str',
+      { nickname: '', score: 3 },
+      { nickname: '문자', score: 'NaN' },
+      { nickname: '무한', score: 1e308 },
+      { nickname: '음수', score: -5 },
+      { nickname: '문자열점수', score: '5' },
+      { nickname: 'dup', score: 5, lang: 'ko' },
+      { nickname: 'DUP', score: 7, lang: 'ko' },
+      { nickname: '<img src=x onerror="window.__xss=1">', score: 8, lang: '<scr' + 'ipt>' },
+      { nickname: 'ok', score: 12, lang: 'ko' }
+    ];
+    FKM.top = function () { return Promise.resolve(mres({ json: ROWS })); };
+    W.eval("lbRefreshGlobal()");
+    await waitEval(W, "LB_STATE.loading === false && LB_STATE.rows.length === 3", 3000);
+    var st5 = lbState(W), dom5 = lbDom(W);
+    ck('lb-core malformed rows: 12 mixed rows (null/number/string/empty nick/NaN/1e308/-5/"5"/dup/DUP/XSS) → 3 valid rows (dup 5 · <img…> 8 · ok 12), 0 img nodes, no __xss, no NaN/undefined text', st5.loading === false && st5.error === '' && st5.rows === 3 && dom5.rows === 3 && dom5.imgs === 0 && dom5.xss === false && dom5.names.join('|').indexOf('dup') >= 0 && dom5.scores.join('|').indexOf('스테이지 5') >= 0 && dom5.scores.join('|').indexOf('스테이지 8') >= 0 && dom5.scores.join('|').indexOf('스테이지 12') >= 0 && !/NaN|undefined|Infinity|\[object Object\]/.test(dom5.body), JSON.stringify({ st: st5, dom: dom5 }).slice(0, 420));
+    ck('lb-core malformed rows: XSS-shaped lang "<script>" row gets no language flag · only the 2 ko rows carry 🇰🇷 KO · DUP merged into dup (case-insensitive dedupe)', dom5.flags.length === 2 && dom5.flags.every(function (f) { return f.indexOf('KO') >= 0; }) && dom5.names.filter(function (n) { return n.toLowerCase() === 'dup'; }).length === 1, JSON.stringify({ flags: dom5.flags, names: dom5.names }));
+
+    // --- offline
+    W.eval("(function(){ try{ Object.defineProperty(navigator, 'onLine', { configurable: true, get: function(){ return false; } }); }catch(e){} })()");
+    var c0 = FKM.calls;
+    W.eval("lbRefreshGlobal()");
+    await waitEval(W, "LB_STATE.loading === false && LB_STATE.error !== ''", 1500);
+    var st6 = lbState(W), dom6 = lbDom(W);
+    ck('lb-core offline list: navigator.onLine=false → immediate error offline (no fetch sent) · friendly error UI + retry', st6.error === 'offline' && st6.loading === false && errUiFriendly(dom6) && FKM.calls === c0, JSON.stringify({ st: st6, calls: FKM.calls - c0, body: dom6.body }).slice(0, 320));
+    resetThrottle(W);
+    var sub6 = await submitInPage(W, { nickname: '테스터', game: 'diff', mode: 'default', score: 5 });
+    var th6 = J(W, "({ last: localStorage.getItem('clear_lb_last_diff'), any: localStorage.getItem('clear_lb_last_any'), hist: localStorage.getItem('clear_lb_hist'), inflight: Object.keys(_lbInflight).length })");
+    ck('lb-core offline submit: submitScore → {ok:false,error:"offline"} · no fetch sent · no throttle consumed · no reservation left', sub6 && sub6.ok === false && sub6.error === 'offline' && FKM.calls === c0 && th6.last === null && th6.any === null && th6.hist === '[]' && th6.inflight === 0, JSON.stringify({ sub6: sub6, th6: th6, calls: FKM.calls - c0 }).slice(0, 300));
+    W.eval("(function(){ try{ Object.defineProperty(navigator, 'onLine', { configurable: true, get: function(){ return true; } }); }catch(e){} })()");
+
+    // --- rank failure after list success → rankErr footer + retry
+    FKM.top = function () { return Promise.resolve(mres({ json: GOOD_ROWS })); };
+    FKM.rank = function () { return Promise.resolve(mres({ status: 500 })); };
+    W.eval("lbRefreshGlobal()");
+    var okR = await waitEval(W, "LB_STATE.loading === false && LB_STATE.rows.length === 2 && LB_STATE.rankErr === true", 3500);
+    var st7 = lbState(W), dom7 = lbDom(W);
+    ck('lb-core rank fetch fails (500) after list ok: rankErr=true · myRank null · footer shows "잠시 후 다시 시도해 주세요" + "다시 시도" button (NOT "등록 후 표시돼요") · list still 2 rows', okR && st7.rankErr === true && st7.myRank === null && dom7.rows === 2 && dom7.foot.indexOf('잠시 후 다시 시도해 주세요') >= 0 && dom7.footBtns.indexOf('다시 시도') >= 0 && dom7.foot.indexOf('등록 후 표시돼요') < 0, JSON.stringify({ st: st7, foot: dom7.foot, btns: dom7.footBtns }).slice(0, 340));
+    FKM.rank = function () { return Promise.resolve(mres({ status: 200, headers: { 'Content-Range': '0-1/2' }, json: [{ nickname: 'a' }, { nickname: 'b' }] })); };
+    W.eval("(function(){ var f=document.getElementById('lbMyRank'); var b=Array.prototype.filter.call(f.querySelectorAll('button'), function(x){ return /다시 시도/.test(x.textContent); })[0]; if(b) b.click(); })()");
+    var okR2 = await waitEval(W, "LB_STATE.rankErr === false && LB_STATE.myRank != null && LB_STATE.myRank.rank === 3", 3500);
+    var dom7b = lbDom(W);
+    ck('lb-core rank retry (footer 다시 시도 → lbRefreshGlobal): myRank #3 shown, rankErr cleared, footer #3', okR2 && dom7b.foot.indexOf('#3') >= 0 && dom7b.footBtns.indexOf('다시 시도') < 0, JSON.stringify({ foot: dom7b.foot, btns: dom7b.footBtns }).slice(0, 260));
+
+    // --- submit HTTP 500 direct
+    resetThrottle(W);
+    FKM.post = function () { return Promise.resolve(mres({ status: 500 })); };
+    var sub8 = await submitInPage(W, { nickname: '테스터', game: 'diff', mode: 'default', score: 5 });
+    var th8 = J(W, "({ last: localStorage.getItem('clear_lb_last_diff'), inflight: Object.keys(_lbInflight).length })");
+    ck('lb-core submit HTTP 500: submitScore → {ok:false,status:500} · reservation released · throttle consumed once (HTTP response received)', sub8 && sub8.ok === false && sub8.status === 500 && th8.inflight === 0 && th8.last !== null, JSON.stringify({ sub8: sub8, th8: th8 }));
+
+    // --- lbSubmitBest HTTP 429 → toast
+    resetThrottle(W);
+    W.eval("try{ document.querySelectorAll('.toast').forEach(function(x){x.remove();}); }catch(e){}");
+    FKM.post = function () { return Promise.resolve(mres({ status: 429 })); };
+    W.eval("try{ lbSubmitBest(); }catch(e){ window.__subErr = String(e); }");
+    await waitEval(W, "(document.querySelector('.toast') && document.querySelector('.toast').textContent.length > 0)", 2500);
+    var t9 = J(W, "(function(){ var t=document.querySelector('.toast'); return { txt: t?t.textContent.trim():'', inflight: Object.keys(_lbInflight).length, err: window.__subErr || '' }; })()");
+    ck('lb-core submit HTTP 429 via lbSubmitBest: friendly failure toast "등록하지 못했어요. 잠시 후 다시 시도해 주세요" · no exception · reservation released', t9.txt.indexOf('등록하지 못했어요') >= 0 && t9.err === '' && t9.inflight === 0, JSON.stringify(t9));
+
+    // --- lbSubmitBest network reject → toast, throttle NOT consumed
+    resetThrottle(W);
+    W.eval("try{ document.querySelectorAll('.toast').forEach(function(x){x.remove();}); }catch(e){}");
+    FKM.post = function () { return Promise.reject(new TypeError('Failed to fetch')); };
+    W.eval("try{ lbSubmitBest(); }catch(e){ window.__subErr2 = String(e); }");
+    await waitEval(W, "(document.querySelector('.toast') && document.querySelector('.toast').textContent.length > 0)", 2500);
+    var t10 = J(W, "(function(){ var t=document.querySelector('.toast'); return { txt: t?t.textContent.trim():'', inflight: Object.keys(_lbInflight).length, last: localStorage.getItem('clear_lb_last_diff'), any: localStorage.getItem('clear_lb_last_any'), hist: localStorage.getItem('clear_lb_hist'), err: window.__subErr2 || '' }; })()");
+    ck('lb-core submit network reject via lbSubmitBest: friendly failure toast · reservation released · throttle NOT consumed (retry allowed)', t10.txt.indexOf('등록하지 못했어요') >= 0 && t10.err === '' && t10.inflight === 0 && t10.last === null && t10.any === null && t10.hist === '[]', JSON.stringify(t10).slice(0, 300));
+
+    // --- reservation: concurrent submit → second skipped throttled; first resolves ok
+    resetThrottle(W);
+    FKM.post = function () { return new Promise(function (res) { setTimeout(function () { res(mres({ status: 201, json: {} })); }, 350); }); };
+    var conc = JSON.parse(await W.eval("(async function(){ var p1 = submitScore({ nickname:'테스터', game:'diff', mode:'default', score:5 }); var r2 = await submitScore({ nickname:'테스터', game:'diff', mode:'default', score:5 }); var r1 = await p1; return JSON.stringify({ r1:r1, r2:r2, inflight: Object.keys(_lbInflight).length }); })()"));
+    ck('lb-core reservation: concurrent submitScore for same game → 2nd {ok:false,skipped:true,reason:"throttled"}, 1st {ok:true,status:201}, reservation cleared after', conc && conc.r1 && conc.r1.ok === true && conc.r2 && conc.r2.skipped === true && conc.r2.reason === 'throttled' && conc.inflight === 0, JSON.stringify(conc).slice(0, 280));
+
+    // --- success submit via lbSubmitBest → success toast + list refresh
+    resetThrottle(W);
+    W.eval("try{ document.querySelectorAll('.toast').forEach(function(x){x.remove();}); }catch(e){}");
+    FKM.post = function () { return Promise.resolve(mres({ status: 201, json: {} })); };
+    FKM.top = function () { return Promise.resolve(mres({ json: GOOD_ROWS })); };
+    FKM.rank = function () { return Promise.resolve(mres({ status: 200, headers: { 'Content-Range': '0-1/2' }, json: [{ nickname: 'a' }, { nickname: 'b' }] })); };
+    W.eval("try{ lbSubmitBest(); }catch(e){ window.__subErr3 = String(e); }");
+    await waitEval(W, "(document.querySelector('.toast') && document.querySelector('.toast').textContent.indexOf('전체 순위표에 등록했어요') >= 0)", 2500);
+    var t11 = J(W, "(function(){ var t=document.querySelector('.toast'); return { txt: t?t.textContent.trim():'', inflight: Object.keys(_lbInflight).length, err: window.__subErr3 || '', sent: localStorage.getItem('mindgarden_lb_sent') }; })()");
+    ck('lb-core submit success (201) via lbSubmitBest: success toast shown · sent-map recorded · no reservation left', t11.txt.indexOf('전체 순위표에 등록했어요') >= 0 && t11.err === '' && t11.inflight === 0 && String(t11.sent).indexOf('테스터:diff:default') >= 0, JSON.stringify(t11).slice(0, 280));
+
+    await sleep(300);
+    var fin = lbState(W);
+    ck('lb-core: 0 unhandled rejections / page errors across all leaderboard failure scenarios', fin.rej.length === 0 && (W.__errs || []).length === 0 && window.__qerr.length === 0, JSON.stringify((W.__errs || []).slice(0, 3)) + ' ' + window.__qerr.slice(0, 3).join('|'));
+    window.QA.scen['lb-core'] = { calls: FKM.calls };
+  }
+
+  // ============================================================ lb-timeout (real 10s/12s caps)
+  async function lbTimeout(){
+    window.__qerr.length = 0;
+    var W = await lbFrame();
+    FKM.top = function () { return Promise.resolve(mres({ json: GOOD_ROWS })); };
+    FKM.rank = function () { return Promise.resolve(mres({ status: 200, headers: { 'Content-Range': '0-1/2' }, json: [{ nickname: 'a' }, { nickname: 'b' }] })); };
+    W.eval("openGames(); openLeaderboard('diff','global');");
+    var ok0 = await waitEval(W, "LB_STATE.loading === false && LB_STATE.rows.length === 2 && LB_STATE.myRank != null", 3500);
+    ck('lb-timeout baseline: good list + rank rendered (#3) before timeout tests', ok0, JSON.stringify(lbState(W)));
+
+    // --- T1: list headers never arrive
+    FKM.top = function (u, o) { return neverP(o); };
+    var t1 = Date.now();
+    W.eval("lbRefreshGlobal()");
+    await sleep(450);
+    var mid1 = J(W, "({ loading: LB_STATE.loading, skel: (document.getElementById('lbBody').innerHTML||'').indexOf('lb-skel') >= 0, foot: (document.getElementById('lbMyRank').innerText||'').replace(/\\s+/g,' ').trim().slice(0, 60) })");
+    ck('lb-timeout T1 list headers never arrive: loading skeleton shown at 0.45s (still loading, no error yet)', mid1.loading === true && mid1.skel === true, JSON.stringify(mid1));
+    await sleep(7600); // t ≈ 8.05s
+    var mid1b = J(W, "({ loading: LB_STATE.loading, error: LB_STATE.error, skel: (document.getElementById('lbBody').innerHTML||'').indexOf('lb-skel') >= 0 })");
+    ck('lb-timeout T1: still loading at ~8.1s (not resolved early, cap not shorter than spec)', mid1b.loading === true && mid1b.error === '', JSON.stringify(mid1b));
+    var done1 = await waitEval(W, "LB_STATE.loading === false", 4500);
+    var el1 = Date.now() - t1;
+    var st1 = lbState(W), dom1 = lbDom(W);
+    ck('lb-timeout T1: 10s cap fires (' + Math.round(el1 / 100) / 10 + 's) → loading false · error timeout · friendly error UI + 다시 시도 · skeleton gone · 0 unhandled rejections', done1 && el1 >= 9400 && el1 <= 13000 && st1.error === 'timeout' && errUiFriendly(dom1) && dom1.body.indexOf('lb-skel') < 0 && st1.rej.length === 0, JSON.stringify({ el: el1, st: st1, body: dom1.body }).slice(0, 340));
+
+    // --- T2: 200 headers arrive instantly but body stalls (v205 hung forever here)
+    FKM.top = function (u, o) { return new Promise(function (res) { setTimeout(function () { res(stallJson(o)); }, 30); }); };
+    var t2 = Date.now();
+    W.eval("lbRefreshGlobal()");
+    await sleep(8300); // t ≈ 8.3s
+    var mid2 = J(W, "({ loading: LB_STATE.loading, error: LB_STATE.error })");
+    ck('lb-timeout T2 body stall: headers arrived at ~0.03s but res.json() never settles → still loading at ~8.3s (not silently resolved; v205 never left this state)', mid2.loading === true && mid2.error === '', JSON.stringify(mid2));
+    var done2 = await waitEval(W, "LB_STATE.loading === false", 4200);
+    var el2 = Date.now() - t2;
+    var st2 = lbState(W), dom2 = lbDom(W);
+    ck('lb-timeout T2: same 10s cap spans res.json() (' + Math.round(el2 / 100) / 10 + 's) → loading false · error timeout · friendly error UI + retry · 0 unhandled rejections', done2 && el2 >= 9400 && el2 <= 13000 && st2.error === 'timeout' && errUiFriendly(dom2) && st2.rej.length === 0, JSON.stringify({ el: el2, st: st2, body: dom2.body }).slice(0, 340));
+
+    // --- T3: submit POST timeout 12s → reservation released, throttle untouched, immediate resubmit works
+    resetThrottle(W);
+    FKM.post = function (u, o) { return neverP(o); };
+    var t3 = Date.now();
+    W.eval("submitScore({ nickname:'테스터', game:'diff', mode:'default', score:5 }).then(function(r){ window.__subR = JSON.stringify({ ok: r.ok, status: r.status }); }, function(e){ window.__subE = String((e && e.name) || '') + ':' + String((e && e.message) || e).slice(0, 60); });");
+    await sleep(700);
+    var mid3 = J(W, "({ inflight: Object.keys(_lbInflight).length, done: (typeof window.__subR !== 'undefined' || typeof window.__subE !== 'undefined') })");
+    ck('lb-timeout T3 submit POST hangs: reservation held at 0.7s (_lbInflight=1), promise pending', mid3.inflight === 1 && mid3.done === false, JSON.stringify(mid3));
+    await sleep(6900); // t ≈ 7.6s
+    var mid3b = J(W, "({ inflight: Object.keys(_lbInflight).length, done: (typeof window.__subR !== 'undefined' || typeof window.__subE !== 'undefined') })");
+    ck('lb-timeout T3: still pending at ~7.6s (below the 12s submit cap)', mid3b.inflight === 1 && mid3b.done === false, JSON.stringify(mid3b));
+    var done3 = await waitEval(W, "(typeof window.__subR !== 'undefined' || typeof window.__subE !== 'undefined')", 7500);
+    var el3 = Date.now() - t3;
+    var after3 = J(W, "({ inflight: Object.keys(_lbInflight).length, r: window.__subR || null, e: window.__subE || null, last: localStorage.getItem('clear_lb_last_diff'), any: localStorage.getItem('clear_lb_last_any'), hist: localStorage.getItem('clear_lb_hist') })");
+    ck('lb-timeout T3: 12s submit cap aborts POST (' + Math.round(el3 / 100) / 10 + 's) → promise rejects (TimeoutError) · _lbInflight released · throttle NOT consumed (last null · hist [])', done3 && el3 >= 11500 && el3 <= 16000 && after3.inflight === 0 && after3.r === null && /TimeoutError|AbortError/.test(after3.e || '') && after3.last === null && after3.any === null && after3.hist === '[]', JSON.stringify({ el: el3, after: after3 }).slice(0, 300));
+    FKM.post = function () { return Promise.resolve(mres({ status: 201, json: {} })); };
+    var retrySub = await submitInPage(W, { nickname: '테스터', game: 'diff', mode: 'default', score: 5 });
+    var th3 = J(W, "({ last: localStorage.getItem('clear_lb_last_diff'), inflight: Object.keys(_lbInflight).length })");
+    ck('lb-timeout T3: immediate resubmit after timeout succeeds {ok:true,status:201} — game not permanently locked', retrySub && retrySub.ok === true && retrySub.status === 201 && th3.inflight === 0 && th3.last !== null, JSON.stringify({ retrySub: retrySub, th3: th3 }).slice(0, 240));
+
+    var fin = lbState(W);
+    ck('lb-timeout: 0 unhandled rejections / page errors across timeout scenarios', fin.rej.length === 0 && (W.__errs || []).length === 0 && window.__qerr.length === 0, JSON.stringify((W.__errs || []).slice(0, 4)) + ' ' + window.__qerr.slice(0, 4).join('|'));
+    window.QA.scen['lb-timeout'] = { el1: el1, el2: el2, el3: el3 };
+  }
+
+  // ============================================================ smoke (10 games launch/render/close)
+  function smokeScen(theme){
+    return async function(){
+      window.__qerr.length = 0;
+      var W = await loadFrame({ id: 'smoke-' + theme, theme: theme, ls: fullLs({ mindgarden_theme: theme }), boot: 1500 });
+      var d = W.document;
+      W.eval("openGames();"); await sleep(420);
+      var hub = J(W, "(function(){ var cards=document.querySelectorAll('#hubGrid [data-game]'); var ids=Array.prototype.map.call(cards,function(c){return c.getAttribute('data-game');}); return { n:cards.length, ids:ids, hub: document.getElementById('gamesHub').classList.contains('active') }; })()");
+      ck('smoke-' + theme + ': hub opens with exactly 10 active game cards (memory…pattern)', hub && hub.n === 10 && hub.hub === true && hub.ids.join(',') === 'memory,touch,digits,diff,stroop,seq,words,calc,trail,pattern', JSON.stringify(hub));
+      var G = ['memory','touch','digits','diff','stroop','seq','words','calc','trail','pattern'];
+      var res = [];
+      for (var i = 0; i < G.length; i++) {
+        var id = G[i];
+        W.eval("(function(){ var c=document.querySelector('#hubGrid [data-game=\"" + id + "\"]'); if (c) c.click(); else openGame('" + id + "'); })()");
+        await sleep(380);
+        var o = J(W, "(function(){ var gs=document.getElementById('gameScreen'); var alt=document.getElementById('gameAlt'); var lab=document.getElementById('gameLabelText')||{textContent:''}; var back=gs.querySelector('.gs-bar .gs-back'); var x=gs.querySelector('.gs-bar .x-close'); var cs=x?getComputedStyle(x):null; return { open:gs.classList.contains('open'), dg:gs.getAttribute('data-g'), cur:curGame, lab:lab.textContent, mem:document.querySelectorAll('#memoryGrid .mcard').length, alt: alt?alt.children.length:0, back:!!back, x:!!x, xs: cs?(Math.round(x.getBoundingClientRect().width)+'x'+Math.round(x.getBoundingClientRect().height)):'none', errs:(window.__errs||[]).length }; })()");
+        var c = v200ContrastScan(W, d.getElementById('gameScreen'), id);
+        var badTxt = v200BadText(d.getElementById('gameScreen') || d.body);
+        var ov = v200Overflow(W);
+        ck('smoke-' + theme + ' [' + id + '] launches from hub card → gameScreen data-g=' + id + ' · curGame=' + id + ' · label "' + (o && o.lab ? o.lab.slice(0, 24) : '') + '" · control rendered (' + (id === 'memory' ? o.mem + ' cards' : o.alt + ' alt children') + ') · 44px ✕', o && o.open === true && o.dg === id && o.cur === id && o.lab && o.lab.length > 1 && (id === 'memory' ? o.mem >= 8 : o.alt >= 1) && o.back === true && o.x === true && o.xs === '44x44', JSON.stringify(o).slice(0, 300));
+        ck('smoke-' + theme + ' [' + id + '] AA contrast (min ' + c.min + ':1, ' + c.low.length + ' low) · 0 overflow · no NaN/undefined', c.low.length === 0 && c.min >= 4.5 && ov === 0 && badTxt === '', (c.low[0] ? c.low[0].el + ' ' + c.low[0].ratio + ' ' + JSON.stringify(c.low[0]) : '') + ' ov=' + ov + ' bad=' + String(badTxt).slice(0, 30));
+        // back to hub via ← then close via ✕ on the last game
+        W.eval("(function(){ var bk=document.querySelector('#gameScreen .gs-bar .gs-back'); if (bk) bk.click(); })()"); await sleep(280);
+        var backHub = J(W, "({ hub: document.getElementById('gamesHub').classList.contains('active'), open: document.getElementById('gameScreen').classList.contains('open'), cards: document.querySelectorAll('#hubGrid [data-game]').length })");
+        if (i < G.length - 1) {
+          ck('smoke-' + theme + ' [' + id + '] ← back returns to hub (10 cards, overlay still open)', backHub && backHub.hub === true && backHub.open === true && backHub.cards === 10, JSON.stringify(backHub));
+        } else {
+          W.eval("(function(){ var x=document.querySelector('#gameScreen .gs-bar .x-close'); if (x) x.click(); })()"); await sleep(280);
+          var closed = J(W, "({ open: document.getElementById('gameScreen').classList.contains('open'), ok: typeof render === 'function' })");
+          ck('smoke-' + theme + ' [' + id + '] ✕ (44px) closes game screen back to app (overlay closed, app alive)', backHub && closed && closed.open === false && closed.ok === true, JSON.stringify({ backHub: backHub, closed: closed }));
+        }
+        W.eval("try{ clearGameTimers(); }catch(e){}");
+        res.push(id + ':' + c.min + (o && o.lab ? '/' + o.lab.slice(0, 10) : ''));
+      }
+      ck('smoke-' + theme + ': 0 console/page errors through all 10 games [' + res.join(' · ') + ']', (W.__errs || []).length === 0 && window.__qerr.length === 0, JSON.stringify((W.__errs || []).slice(0, 3)) + ' ' + window.__qerr.slice(0, 3).join('|'));
+      window.QA.scen['smoke-' + theme] = res;
+    };
+  }
+
+  SCEN = {};
+  SCEN['parity-light'] = parityScen({ id: 'parity-light', theme: 'light', w: 390, h: 844 });
+  SCEN['parity-dark'] = parityScen({ id: 'parity-dark', theme: 'dark', w: 390, h: 844 });
+  SCEN['parity-320'] = parityScen({ id: 'parity-320', theme: 'light', w: 320, h: 568, fs: true });
+  SCEN['retired-guard'] = retiredGuard;
+  SCEN['lb-core'] = lbCore;
+  SCEN['lb-timeout'] = lbTimeout;
+  SCEN['smoke-light'] = smokeScen('light');
+  SCEN['smoke-dark'] = smokeScen('dark');
+
+  (async function(){
+    try {
+      var defaultIds = ['parity-light', 'parity-dark', 'parity-320', 'retired-guard', 'lb-core', 'lb-timeout', 'smoke-light', 'smoke-dark'];
+      var ids = (qs.get('only') || defaultIds.join(',')).split(',').filter(Boolean);
+      window.QA.total = ids.length;
+      for (var i = 0; i < ids.length; i++) {
+        var id = ids[i];
+        window.QA.status = 'running ' + id + ' (' + window.QA.pass + '/' + window.QA.fail + ')';
+        log(window.QA.status);
+        if (!SCEN[id]) { ck('unknown scenario ' + id, false); continue; }
+        try { await SCEN[id](); } catch (e) { ck('[' + id + '] harness exception', false, String((e && e.stack) || e).slice(0, 500)); }
+        window.QA.done++;
+        window.QA.status = id + ' done (' + window.QA.pass + ' pass / ' + window.QA.fail + ' fail)';
+        log(window.QA.status);
+        await sleep(80);
+      }
+    } catch (e) {
+      window.QA.fail++; window.QA.fails.push('harness exception: ' + String((e && e.stack) || e).slice(0, 500));
+    }
+    window.QA.ready = true; window.QA.status = 'END ' + window.QA.pass + ' pass / ' + window.QA.fail + ' fail';
+    log(window.QA.status);
+  })();
+})();
+</script>
+</body></html>

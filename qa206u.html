@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="robots" content="noindex, nofollow"><title>Pecan v206 QA url wrapper (temporary)</title></head>
+<body>
+<script>
+(function(){
+  window.__u206 = 'start';
+  function ok206(t){ return t && t.indexOf("L('피칸 v206'") >= 0 && t.indexOf('function lbTimedFetch(') >= 0; }
+  function viaCache(){
+    if (!window.caches) return Promise.resolve('');
+    return caches.open('mindgarden-v206').then(function(c){ return c.match('./index.html'); }).then(function(h){ return h ? h.text() : ''; }).catch(function(){ return ''; });
+  }
+  function viaNet(){
+    var tries = 0;
+    function one(){
+      tries++;
+      var ac = null; try { ac = new AbortController(); } catch (e) {}
+      var p = fetch('./index.html?raw=' + Date.now() + '_' + tries, ac ? { cache: 'no-store', signal: ac.signal } : { cache: 'no-store' });
+      var tm = ac ? setTimeout(function(){ try{ ac.abort(); }catch(e){} }, 20000) : null;
+      return p.then(function(r){ if (tm) clearTimeout(tm); if (!r.ok) throw new Error('status ' + r.status); return r.text(); }).then(function(t){ if (ok206(t)) return t; throw new Error('not v206 ' + (t ? t.length : 0)); }).catch(function(e){ if (tm) clearTimeout(tm); if (tries < 8) return new Promise(function(r){ setTimeout(r, 900); }).then(one); throw e; });
+    }
+    return one();
+  }
+  function getIdx(){
+    return viaCache().then(function(t){ if (ok206(t)) return t; return viaNet(); });
+  }
+  getIdx().then(function(t){ if (!ok206(t)) throw new Error('not v206 index'); window.__u206 = 'fetched'; return t; }).then(function(t){ window.__u206 = 'writing';
+    var shim = '<scr' + 'ipt>(function(){window.__errs=[];window.addEventListener("error",function(e){try{if(e&&e.message)window.__errs.push(String(e.message)+" @@"+(e.filename||"")+":"+e.lineno);}catch(x){}},true);window.addEventListener("unhandledrejection",function(e){try{window.__errs.push("rej:"+String((e.reason&&e.reason.message)||e.reason).slice(0,160));}catch(x){}});try{if(navigator.serviceWorker){navigator.serviceWorker.register=function(){return Promise.reject(new Error("sw off"));};}}catch(e){}})();</scr' + 'ipt>';
+    var csp = '<meta http-equiv="Content-Security-Policy" content="default-src \'self\' data: blob:; script-src \'unsafe-inline\' \'unsafe-eval\' \'self\'; style-src \'unsafe-inline\' \'self\' data:; img-src \'self\' data: blob:; font-src \'self\' data:">';
+    t = t.replace('<head>', '<head>' + shim + csp);
+    window.__xss = window.__xss || 0;
+    try { document.open(); document.write(t); document.close(); window.__u206 = 'written'; } catch (eW) { window.__u206 = 'write-err:' + eW; throw eW; }
+  }).catch(function(e){ window.__u206 = 'err:' + e; document.title = 'QA206U-FAIL ' + e; try { var p = document.createElement('pre'); p.textContent = String(e); document.body.appendChild(p); } catch (x) {} });
+})();
+</script>
+</body></html>
