@@ -1,23 +1,24 @@
+// v209: 순위표 빈 화면 도전 버튼·다른 게임 안내(빈 목록 1회 프로브) · 320×568 큰글자 머리·푸터·히어로 압축(44px 유지) · 내기록 '다음 목표까지 N일' · 사전 3키 ?v=177 · 캐시 v209
 // v208: 10개국어 320×568 큰 글자 QA(v207 새 문구 7키) · 연속 기록 마일스톤 축하(3·7·14·30·50·100일, 하루 한 번·reduced-motion 안전·localStorage 변화 0) · 퇴역 게임 미사용 문구(FOCUS·GAME_NOTE speed·nback) 정리 · 사전 변경 없음(?v=176) · 캐시 v208
-// v207: 온라인 복구·429 대기·빈 상태 마감 — online 자동 재조회 · Retry-After(1~300s) 카운트다운·버튼 잠금 · 오프라인 안내 · 다크 대비 · 빈 상태 2 · 카드 0일 · pecan 파일명 · 100% 축하 · 사전 ?v=176
+// v207: 온라인 복구·429 대기·빈 상태 마감 — online 자동 재조회 · Retry-After 카운트다운 · 오프라인 안내 · 다크 대비 · 빈 상태 2 · 카드 0일 · pecan 파일명 · 100% 축하 · 사전 ?v=176
 // v206: 중복 CSS·퇴역 게임 잔여 정리 + 순위표 방어 — 중복 CSS 74블록 제거 · 퇴역 speed·nback CSS 155규칙+엔진 제거(레거시 GAME_META·GAME_ICON·RETIRED_GAMES·isRetiredGame 가드 유지) · 본문 상한·제출 12초·오프라인 즉시 실패·비배열 오류·재시도 · 사전 ?v=175 · 캐시 v206
-// v205: 보안·예외처리·연말날짜·10게임 회귀 — ?ch=·백업 JSON·손상 localStorage 입력 정리 강화 (빈 _backup 전용 파일이 기록을 비우지 않게 · _brain.a 프로토타입 키 제외 · getBenchMap 읽기 정리) · dayScore/isGameDoneToday 퇴역 게임·손상 기록 방어 · BMI _body 읽기 방어 · 연도 경계 날짜 검증(숫자 파트) · 사전 변경 없음(?v=175) · 캐시 v205
+// v205: 보안·예외처리·연말날짜·10게임 회귀 — ?ch=·백업·손상 저장 입력 위생 · 퇴역 게임·손상 기록 방어 · BMI _body 읽기 방어 · 연도 경계 날짜 · 사전 ?v=175 · 캐시 v205
 // v204: PWA 캐시 경량화 · 프리캐시 29→26개(4.30MB→2.42MB, −43.7%) — 중복 루트 './'(index.html 1.88MB 두 벌) 제거 · robots.txt·sitemap.xml 제외 · 미사용 ASSETS 상수 제거
-//       · 페이지 이동 HTML 캐시 저장을 navShellFor()의 세 셸 주소(./index.html·./about.html·./privacy.html)로 정규화 — '/Pecan/'·'/Pecan/index.html'이 한 벌만 쌓이고 모르는 경로는 저장 안 함(오프라인은 navShellFor 폴백이 같은 셸 제공)
-//       · 역사 주석 56KB 정리(sw.js 74KB→약 27KB, gzip 약 24KB→약 9KB) · 사전 8개 ?v=175 이관(de 'Ersten Check starten'·hi 'पहली जाँच शुरू करें' 용어 정리, __i18nV '175')
+//       · 페이지 이동 HTML 캐시를 navShellFor()의 세 셸 주소로만 정규화(모르는 경로는 저장 안 함)
+//       · 역사 주석 56KB 정리 · 사전 8개 ?v=175 이관(__i18nV '175')
 //       · 설정 백업 안내가 320×568 큰 글자에서 시트 아래로 잘리지 않게 scrollIntoView · 설정 푸터 '피칸 v204' (Pecan v204)
-// v203: 캐시 v203 갱신 · 사전 8개 ?v=174 이관(첫 사용 홈 안내·첫 체크 CTA·백업 오류 안내 4키, __i18nV '174') · 포커스 링 Royal Blue(#2563EB/#60A5FA) · 첫 사용 히어로/CTA · 백업 오류 안내 세분화
+// v203: 캐시 v203 · 사전 8개 ?v=174 이관(4키, __i18nV '174') · 포커스 링 Royal Blue · 첫 사용 히어로/CTA · 백업 오류 안내
 // v202: 캐시 v202 갱신(사전 변경 없음 · ?v=173 유지) · OG 카드 Midnight Navy/Royal Blue 재제작(?v=202) · index 메타·JSON-LD 최신화 · about '건강' 필러 10개국어
 // v199~v201: 12→10게임 정리(사전 ?v=173) · 전 화면 폴리시(v200) · about/privacy 리디자인·대비 4.8 여유 마감(v201)
 // v194~v198: Midnight Navy × Royal Blue 리디자인 · 고대비·강제다크 차단 · 사전 ?v=172 · v114~v193 이력은 각 라운드 릴리스 노트(work/_vNNN/RESULTS.md)에 있어요
 //
 // 동작 원칙(고정): 페이지 이동(내비게이션)은 네트워크 우선(3.5초 상한 → 실패·오프라인이면 캐시 → navShellFor() 셸 폴백)
 //   · 같은 출처 정적 자산은 캐시 우선(미스 시 네트워크 9초 상한) · 외부 웹폰트만 교차 출처 캐시(7초 상한) · sw.js는 캐시하지 않음
-// 버전 표기 분리(중요): CACHE_NAME(mindgarden-v208)은 앱 셸·서비스 워커 버전이고, 언어 사전 주소의 ?v= 값(현재 '176')은 index.html의 __i18nV()가 정해요(activate의 사전 이관 대상과 같은 값).
+// 버전 표기 분리(중요): CACHE_NAME(mindgarden-v209)은 앱 셸·서비스 워커 버전이고, 언어 사전 주소의 ?v= 값(현재 '177')은 index.html의 __i18nV()가 정해요(activate의 사전 이관 대상과 같은 값).
 //   사전 문구가 바뀐 라운드에서만 __i18nV와 이관 쿼리를 함께 올리고, 문구가 그대로인 라운드는 CACHE_NAME만 올린 채 예전 ?v= 값을 그대로 재사용해요 — 둘은 따로 움직여요.
-const CACHE_NAME = 'mindgarden-v208';
-// 버전 표기 분리(중요): CACHE_NAME(mindgarden-v208)은 앱 셸·서비스 워커의 버전이고,
-//   언어 사전 주소의 ?v= 값(현재 '176')은 index.html의 __i18nV()가 정해요(activate의 사전 이관 대상과 같은 값).
+const CACHE_NAME = 'mindgarden-v209';
+// 버전 표기 분리(중요): CACHE_NAME(mindgarden-v209)은 앱 셸·서비스 워커의 버전이고,
+//   언어 사전 주소의 ?v= 값(현재 '177')은 index.html의 __i18nV()가 정해요(activate의 사전 이관 대상과 같은 값).
 //   사전 문구가 바뀐 라운드에서만 __i18nV와 이관 쿼리를 함께 올리고, 문구가 그대로인 라운드는 CACHE_NAME만 올린 채 예전 ?v= 값을 그대로 재사용해요 — 둘은 따로 움직여요.
 // v124: 페이지 이동(navigation)은 네트워크를 3.5초까지만 기다려요 — 지하철·불안정한 모바일에서 페이지가 영영 안 열리지 않고,
 //      그 안에 응답이 없으면 캐시된 같은 페이지(없으면 경로에 맞는 about/privacy/index)로 바로 보여줘요.
@@ -277,8 +278,8 @@ self.addEventListener('activate', (event) => {
               let nu = r.url;
               try {
                 const uu = new URL(r.url);
-                // v204: 이관 대상은 항상 현재 __i18nV 값(현재 ?v=176) 하나예요 — 구 캐시에 어떤 ?v= 사본이 있어도 이 주소 하나로 옮겨 담아요(사전 이관 이력은 v119~v199 주석 대신 상단 헤더 참고).
-                if (dm) { uu.search = '?v=176'; nu = uu.href; }
+                // v204: 이관 대상은 항상 현재 __i18nV 값(현재 ?v=177) 하나예요 — 구 캐시에 어떤 ?v= 사본이 있어도 이 주소 하나로 옮겨 담아요(사전 이관 이력은 v119~v199 주석 대신 상단 헤더 참고).
+                if (dm) { uu.search = '?v=177'; nu = uu.href; }
               } catch (e2) {}
               g.expect.push(nu);
               if (!dictJobs.has(dm[1])) dictJobs.set(dm[1], { nu: nu, cands: [] });
@@ -529,3 +530,4 @@ self.addEventListener('fetch', (event) => {
 // v207 최종 배포: 캐시 mindgarden-v207 · 사전 ?v=176 · online 복구·429 대기 · 다크 대비 · 빈 상태 2 · 카드 0일 · pecan 파일명 · 100% 축하
 // v206 최종 배포: 캐시 mindgarden-v206(프리캐시 26개 그대로) · 사전 8개 ?v=175 그대로 · 중복 CSS 74블록 제거 · 퇴역 게임 CSS·엔진 제거 · 순위표 타임아웃·제출 상한·비배열 응답·재시도 · 푸터 '피칸 v206'
 // v208 최종 배포: 캐시 mindgarden-v208(프리캐시 26개 그대로) · 사전 ?v=176 그대로 · 10개국어 320 큰글자 QA · 연속 마일스톤 축하 · 퇴역 게임 미사용 문구 정리
+// v209 최종 배포: 캐시 mindgarden-v209(프리캐시 26개 그대로) · 사전 3키 ?v=177 · 순위표 빈 화면 도전 버튼·다른 게임 안내 · 320×568 큰글자 목록 압축 · 내기록 다음 목표

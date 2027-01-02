@@ -9038,6 +9038,58 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html.fs-large .lb-modal.lb-err .lb-empty { padding-top: 12px; padding-bottom: 12px; gap: 5px; }
     html.fs-large .lb-modal.lb-err .lb-empty-ico { display: none; }
   }
+
+  /* =====================================================================
+     v209 · 순위표 빈 화면 도전 · 320×568 큰 글자 목록 머리 압축 · 내기록 다음 목표까지
+     ① 빈 전 세계 순위표 — 게임 아이콘·이름 칩 + 기존 안내 문구 + 한 번에 도전 버튼(46px) +
+        다른 게임에 기록이 있으면 그 게임으로 바로 가는 버튼(도전 버튼이 먼저, 그 아래)
+     ② max-height:640px + html.fs-large에서만 순위표 머리·푸터·내기록 히어로의 여백과 장식 아이콘을 줄여
+        목록이 한 화면에 4줄 이상 보이게 — 탭·알약·버튼의 44px 최소 높이는 그대로(390×844·데스크톱은 변화 0)
+     ③ 내기록 연속 카드의 '다음 목표까지 N일' 한 줄 (연속 1~99일일 때만 · 새 저장 키 없음)
+     ===================================================================== */
+  .lb-empty.lb-none { gap: 6px; padding: 20px 14px 18px; }
+  .lb-none-game { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 34px; padding: 4px 12px 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--mint) 13%, var(--surface)); border: 1px solid color-mix(in srgb, var(--mint) 36%, var(--line)); color: var(--ink); }
+  .lb-none-ico { flex: none; width: 24px; height: 24px; display: grid; place-items: center; color: var(--exercise); }
+  .lb-none-ico svg { width: 22px; height: 22px; }
+  .lb-none-name { min-width: 0; font-size: 13px; font-weight: 800; letter-spacing: -.01em; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
+  .lb-empty.lb-none > b { font-size: 16px; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
+  .lb-empty.lb-none > p { margin: 0; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+  .lb-empty.lb-none .lb-none-cta { min-height: 46px; padding: 10px 26px; font-size: 14px; }
+  .lb-none-other { max-width: 100%; min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px dashed color-mix(in srgb, var(--mint) 55%, var(--line)); background: color-mix(in srgb, var(--surface) 88%, var(--bg)); color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 800; line-height: 1.3; cursor: pointer; word-break: keep-all; overflow-wrap: anywhere; }
+  .lb-none-other:active { transform: scale(.96); }
+  .v198-rec-next { font-size: 12px; font-weight: 800; line-height: 1.35; color: var(--v195-accent-text); word-break: keep-all; overflow-wrap: anywhere; }
+  .v198-rec-next[hidden] { display: none !important; }
+  @media (max-height: 640px) {
+    html.fs-large .lb-sheet .lb-top { padding-top: calc(3px + env(safe-area-inset-top, 0px)); padding-bottom: 0; }
+    html.fs-large .lb-sheet .lb-titles h2 { margin-top: 0; font-size: 19px; }
+    html.fs-large .lb-sheet .lb-tabs { margin-top: 1px; margin-bottom: 1px; padding: 2px; }
+    html.fs-large .lb-sheet .lb-tab { padding-top: 3px; padding-bottom: 3px; }
+    html.fs-large .lb-sheet .lb-nickbar { gap: 6px; margin-bottom: 1px; padding: 2px 6px 2px 8px; }
+    html.fs-large .lb-sheet .lb-nick-ico { width: 26px; height: 26px; border-radius: 9px; }
+    html.fs-large .lb-sheet .lb-flags { margin-bottom: 0; gap: 0 6px; }
+    html.fs-large .lb-sheet .lb-pills { padding-bottom: 0; }
+    html.fs-large .lb-sheet .lb-levels { padding-bottom: 0; }
+    html.fs-large .lb-sheet .lb-body { padding-top: 0; padding-bottom: 4px; }
+    html.fs-large .lb-sheet .lb-list { gap: 3px; }
+    html.fs-large .lb-sheet .lb-row { padding-top: 6px; padding-bottom: 6px; }
+    html.fs-large .lb-sheet .lb-myrank { padding-top: 2px; padding-bottom: calc(3px + env(safe-area-inset-bottom, 0px)); }
+    html.fs-large .lb-sheet .lb-myrank-in { gap: 6px; padding: 3px 8px; }
+    html.fs-large .lb-sheet .lb-myrank-ico { width: 26px; height: 26px; border-radius: 9px; }
+    html.fs-large .lb-sheet .lb-hero { gap: 4px 8px; margin-bottom: 6px; padding: 8px 10px 7px; }
+    html.fs-large .lb-sheet .lb-hero-ico { width: 34px; height: 34px; border-radius: 12px; }
+    html.fs-large .lb-sheet .lb-hero-ico svg { width: 21px; height: 21px; }
+    html.fs-large .lb-sheet .lb-hero-main > b { font-size: 16px; }
+    html.fs-large .lb-sheet .lb-hero-chips { margin-top: 1px; }
+    html.fs-large .lb-sheet .lb-hero-acts { gap: 4px; }
+    html.fs-large .lb-sheet .lb-listhead { margin-bottom: 4px; }
+    html.fs-large .lb-sheet .lb-listhead small { display: none; }
+    html.fs-large .lb-sheet .lb-empty.lb-none { gap: 4px; padding: 6px 10px 8px; }
+    html.fs-large .lb-sheet .lb-empty.lb-none .lb-none-game { min-height: 28px; padding: 2px 10px 2px 6px; }
+    html.fs-large .lb-sheet .lb-empty.lb-none .lb-none-ico { width: 20px; height: 20px; }
+    html.fs-large .lb-sheet .lb-empty.lb-none .lb-none-ico svg { width: 18px; height: 18px; }
+    html.fs-large .lb-sheet .lb-empty.lb-none > b { font-size: 15px; }
+    html.fs-large .lb-sheet .lb-empty.lb-none .lb-none-cta { min-height: 44px; padding: 8px 20px; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -9069,7 +9121,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '176';};
+    window.__i18nV=function(x){return '177';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -15752,7 +15804,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v208', 'Pecan v208', 'Pecan v208') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v209', 'Pecan v209', 'Pecan v209') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
@@ -19315,7 +19367,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   // 순위표 UI (전체 / 내 기록 · 12개 게임 필 · Top 50 · 내 순위 고정 카드)
   // =====================================================================
   // v207: retryAt = 서버가 429 Retry-After로 요청한 대기 종료 시각(ms) · 대기 중에는 새 요청을 보내지 않아요
-  const LB_STATE = { tab: 'mine', game: 'memory', mode: 'normal', loading: false, error: '', rows: [], myRank: null, rankErr: false, nickEdit: false, retryAt: 0 };
+  const LB_STATE = { tab: 'mine', game: 'memory', mode: 'normal', loading: false, error: '', rows: [], myRank: null, rankErr: false, nickEdit: false, retryAt: 0, other: null };
   let lbReqSeq = 0;
   let lbRetryTimer = null, lbLastOnlineAt = 0;
   // v207: 429 Retry-After 헤더(초 숫자 또는 HTTP 날짜) → 대기 ms. 1~300초로 자르고, 해석할 수 없으면 0
@@ -19773,6 +19825,34 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     lbFocusRestore(snap);
   }
 
+  // v209: 이 게임 전 세계 순위표가 비어 있을 때, 다른 게임에 기록이 있는지 가볍게 한 번만 살펴봐요(읽기 1회 · 실패는 조용히 무시)
+  //   · 성공해도 지금 보고 있는 화면일 때만(같은 요청 순번 · 전 세계 탭 · 같은 게임 · 여전히 빈 목록 · 오류 없음) 안내를 붙여요
+  //   · 오프라인이거나 429 대기 중이면 보내지 않고, 응답이 늦게 와도 화면이 바뀌었으면 버려요
+  function lbProbeOther(seq, g) {
+    try {
+      if (!lbIsConfigured()) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      if (lbRetryWaitMs() > 0) return;
+      const url = lbBaseUrl() + '/rest/v1/' + encodeURIComponent(CLEAR_LB_CONFIG.table) + '?select=game,mode&order=created_at.desc&limit=6';
+      lbFetch(url, { headers: lbHeaders() }).then(r => {
+        if (!r.res.ok) { r.stop(); return null; }
+        return r.json();
+      }).then(rows => {
+        if (!Array.isArray(rows)) return;
+        let found = null;
+        for (let i = 0; i < rows.length; i++) {
+          const id = rows[i] && rows[i].game;
+          if (id && id !== g && GAME_META[id] && CH_META[id] && !isRetiredGame(id)) { found = { g: id, mode: String(rows[i].mode || '') }; break; }
+        }
+        if (!found) return;
+        if (seq !== lbReqSeq) return;
+        if (LB_STATE.tab !== 'global' || LB_STATE.error || LB_STATE.loading || LB_STATE.rows.length || LB_STATE.game !== g) return;
+        LB_STATE.other = found;
+        lbRerender(renderLbBody);
+      }).catch(() => {});
+    } catch (e) {}
+  }
+
   function lbRefreshGlobal() {
     const seq = ++lbReqSeq;
     const g = LB_STATE.game, m = lbCurMode();
@@ -19784,7 +19864,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       lbStartRetryTicker();
       return;
     }
-    LB_STATE.loading = true; LB_STATE.error = ''; LB_STATE.rows = []; LB_STATE.myRank = null; LB_STATE.rankErr = false;
+    LB_STATE.loading = true; LB_STATE.error = ''; LB_STATE.rows = []; LB_STATE.myRank = null; LB_STATE.rankErr = false; LB_STATE.other = null;
     lbRerender(() => { renderLbBody(); renderLbFooter(); });
     fetchTop(g, m, 50).then(rows => {
       if (seq !== lbReqSeq) return;
@@ -19797,6 +19877,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       });
       LB_STATE.rows = list; LB_STATE.loading = false; LB_STATE.retryAt = 0;   // v207: 성공하면 대기 해제
       lbRerender(() => { renderLbBody(); renderLbFooter(); });
+      if (!list.length) lbProbeOther(seq, g);   // v209: 빈 게임이면 다른 게임에 기록이 있는지 한 번만 살펴봐요
       const best = lbBestForCh(g, m);
       if (best && lbIsSubmitted(g, m, best.s)) {
         return fetchMyRank(g, m, best.s, getClientId()).then(rk => {
@@ -19858,7 +19939,18 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         return;
       }
       if (!LB_STATE.rows.length) {
-        body.innerHTML = '<div class="lb-empty"><div class="lb-empty-ico" aria-hidden="true">' + ciIcon('trophy') + '</div><b>' + esc(L('아직 이 게임의 기록이 없어요', 'No scores for this game yet', '这个游戏还没有成绩')) + '</b><p>' + esc(L('첫 번째 기록의 주인공이 되어 보세요!', 'Be the first to set a record!', '快来成为第一个留下记录的人吧！')) + '</p><button type="button" class="lb-btn primary" onclick="lbPlay(\'' + g + '\')">' + esc(L('▶ 도전하기', '▶ Play now', '▶ 立即挑战')) + '</button></div>';
+        // v209: 빈 전 세계 순위표 — 어느 게임인지 아이콘·이름 칩으로 알려 주고, 한 번에 도전 버튼(46px)을 먼저 보여 줘요
+        //       다른 게임에 기록이 있으면(lbProbeOther) 그 게임으로 바로 가는 안내 버튼을 도전 버튼 아래에 붙여요
+        const gmE = GAME_META[g];
+        const og = (LB_STATE.other && LB_STATE.other.g && LB_STATE.other.g !== g && GAME_META[LB_STATE.other.g]) ? LB_STATE.other.g : '';
+        const ogm = og ? GAME_META[og] : null;
+        body.innerHTML = '<div class="lb-empty lb-none">' +
+          '<div class="lb-none-game"><span class="lb-none-ico" aria-hidden="true">' + (GAME_ICON[g] || '') + '</span><span class="lb-none-name">' + esc(L(gmE.ko, gmE.en, gmE.zh)) + '</span></div>' +
+          '<b>' + esc(L('아직 이 게임의 기록이 없어요', 'No scores for this game yet', '这个游戏还没有成绩')) + '</b>' +
+          '<p>' + esc(L('첫 번째 기록의 주인공이 되어 보세요!', 'Be the first to set a record!', '快来成为第一个留下记录的人吧！')) + '</p>' +
+          '<button type="button" class="lb-btn primary lb-none-cta" data-lb-play="' + esc(g) + '" onclick="lbPlay(\'' + g + '\')">' + esc(L('▶ 도전하기', '▶ Play now', '▶ 立即挑战')) + '</button>' +
+          (ogm ? '<button type="button" class="lb-none-other" data-lb-other="' + esc(og) + '" onclick="lbSelectGame(\'' + og + '\')">' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ' · ' + L(ogm.ko, ogm.en, ogm.zh)) + ' →</button>' : '') +
+          '</div>';
         return;
       }
       const myNick = getNickname().toLowerCase();
@@ -20990,7 +21082,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       var head = document.createElement('div'); head.className = 'v198-rec-head';
       var col = document.createElement('div'); col.className = 'v198-rec-txt';
       var total = document.createElement('span'); total.className = 'v198-rec-total'; total.id = 'v198RecTotal';
-      col.appendChild(txt); col.appendChild(total);
+      var nextMs = document.createElement('span'); nextMs.className = 'v198-rec-next'; nextMs.id = 'v198NextMs'; nextMs.hidden = true;   // v209: 다음 목표까지 남은 날
+      col.appendChild(txt); col.appendChild(total); col.appendChild(nextMs);
       head.appendChild(chip); head.appendChild(col);
       var week = document.createElement('div'); week.className = 'v198-rec-week'; week.id = 'v198RecWeek';
       week.setAttribute('role', 'img');
@@ -21023,6 +21116,22 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       try { todayKey(); } catch (e0) {}
       var total = v198TotalDone();
       if (totalEl) setText(totalEl, L('누적 ' + total + '개 완료', total + ' completed in total', '累计完成 ' + total + ' 项'));
+      // v209: 다음 연속 목표(3·7·14·30·50·100일)까지 남은 날 — 연속 1~99일일 때만 한 줄로 보여 줘요(0일·100일 이상은 숨김, 저장 키 없음)
+      var nextEl = document.getElementById('v198NextMs');
+      if (nextEl) {
+        var streakNow = 0; try { streakNow = computeStreak(); } catch (eS) {}
+        var MSL = [3, 7, 14, 30, 50, 100], tgt = 0;
+        for (var mi = 0; mi < MSL.length; mi++) { if (streakNow < MSL[mi]) { tgt = MSL[mi]; break; } }
+        var nextTxt = '';
+        if (streakNow >= 1 && tgt > 0) {
+          var left = tgt - streakNow;
+          nextTxt = left === 1
+            ? L('내일이면 ' + tgt + '일 연속이에요', tgt + '-day streak — just 1 day to go', '明天就能连续' + tgt + '天！')
+            : L('다음 목표 ' + tgt + '일 연속까지 ' + left + '일 남았어요', tgt + '-day streak — ' + left + ' days to go', '距离连续' + tgt + '天还差' + left + '天');
+        }
+        if (nextEl.textContent !== nextTxt) nextEl.textContent = nextTxt;
+        if (nextEl.hidden !== !nextTxt) nextEl.hidden = !nextTxt;
+      }
       if (week) {
         var html = '';
         for (var off = 6; off >= 0; off--) {
