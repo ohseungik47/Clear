@@ -1493,18 +1493,20 @@
       W.eval("(function(){ var el=document.querySelector('" + sel + "'); if(el){ try{ el.focus({preventScroll:false}); }catch(e){ el.focus(); } } })()");
     }
     var page = [], sheet = [], bad = [];
-    // home
-    W.eval("showCat('home')"); await sleep(320); focusSel('#plgInput'); await sleep(120);
-    var i1 = inpInfo('#plgInput'); page.push({ id: 'plgInput', i: i1 });
+    // promise input (#plgInput) lives in the records view's old home cards
+    W.eval("v191GoTab('records')"); await sleep(520); focusSel('#plgInput'); await sleep(160);
+    var i1 = inpInfo('#plgInput'); i1.ae = J(W, "document.activeElement ? (document.activeElement.id || document.activeElement.className || document.activeElement.tagName) : ''"); page.push({ id: 'plgInput', i: i1 });
     // exercise
     W.eval("v191GoTab('exercise')"); await sleep(420); focusSel('#exerciseVal'); await sleep(140);
     var i2 = inpInfo('#exerciseVal'); page.push({ id: 'exerciseVal', i: i2 });
-    // health (BMI/BP/waist, sleep, note, habit, checkup date)
-    W.eval("v191Open('health','home')"); await sleep(460);
+    // health (BMI/BP/waist, sleep, note, habit, checkup date) — expand the collapsed accordions first
+    W.eval("v191Open('health','home')"); await sleep(520);
+    W.eval("(function(){ ['bmiCard','accHealthMind','accHealthCare'].forEach(function(id){ var d=document.getElementById(id); if(d && d.tagName==='DETAILS' && !d.open) d.open = true; }); })()");
+    await sleep(520);
     var ids = ['#bmiH', '#bmiW', '#bmiA', '#bmiWaist', '#bmiSbp', '#sleepVal', '#noteIn', '#habitIn'];
-    for (var k = 0; k < ids.length; k++) { focusSel(ids[k]); await sleep(130); page.push({ id: ids[k].slice(1), i: inpInfo(ids[k]) }); }
+    for (var k = 0; k < ids.length; k++) { focusSel(ids[k]); await sleep(170); var ik = inpInfo(ids[k]); ik.ae = J(W, "document.activeElement ? (document.activeElement.id || document.activeElement.className || document.activeElement.tagName) : ''"); page.push({ id: ids[k].slice(1), i: ik }); }
     var dateSel = J(W, "(function(){ var d=Array.prototype.slice.call(document.querySelectorAll('input[type=\"date\"]')).filter(function(x){ return x.getClientRects().length>0; }); if(!d.length) return ''; d[0].id=d[0].id||'qaDate'; return '#'+d[0].id; })()");
-    if (dateSel) { focusSel(dateSel); await sleep(120); page.push({ id: dateSel.slice(1), i: inpInfo(dateSel) }); }
+    if (dateSel) { focusSel(dateSel); await sleep(160); var idt = inpInfo(dateSel); idt.ae = J(W, "document.activeElement ? (document.activeElement.id || document.activeElement.className || document.activeElement.tagName) : ''"); page.push({ id: dateSel.slice(1), i: idt }); }
     // leaderboard nickname input (in lb-sheet)
     W.eval("openGames(); openLeaderboard('diff','global');");
     await waitEval(W, "LB_STATE.loading === false && LB_STATE.rows.length === 12", 4000); await sleep(200);
@@ -1516,9 +1518,11 @@
     focusSel('#rpText'); await sleep(140);
     var i4 = inpInfo('#rpText'); sheet.push({ id: 'rpText', i: i4 });
     pressKey(W, 'Escape', false); await sleep(420);
-    // digits input in gscreen
-    W.eval("openGames(); openGame('digits');"); await sleep(360);
-    if (J(W, "!!document.getElementById('digitIn')")) { focusSel('#digitIn'); await sleep(140); var i5 = inpInfo('#digitIn'); sheet.push({ id: 'digitIn', i: i5 }); }
+    // digits input in gscreen (appears after the memorise phase)
+    W.eval("openGames(); openGame('digits');");
+    var okDigit = await waitEval(W, "!!document.getElementById('digitIn') && document.getElementById('gameScreen').classList.contains('open')", 7000);
+    await sleep(260);
+    if (okDigit) { W.eval("(function(){ var el=document.getElementById('digitIn'); if(el){ try{ el.focus({preventScroll:false}); }catch(e){ el.focus(); } } })()"); await sleep(200); var i5 = inpInfo('#digitIn'); i5.ae = J(W, "document.activeElement ? (document.activeElement.id || document.activeElement.className || document.activeElement.tagName) : ''"); sheet.push({ id: 'digitIn', i: i5 }); }
     W.eval("try{ clearGameTimers(); closeGames(); }catch(e){}"); await sleep(240);
 
     var all = page.concat(sheet);
@@ -1563,14 +1567,16 @@
 
     // text input outside any modal (health tab #noteIn) → never engages
     pressKey(W, 'Escape', false); await sleep(420);
-    W.eval("showCat('health')"); await sleep(360);
+    W.eval("showCat('health')"); await sleep(420);
+    W.eval("(function(){ var d=document.getElementById('accHealthMind'); if(d && !d.open) d.open = true; })()"); await sleep(420);
     W.eval("(function(){ var el=document.getElementById('noteIn'); if(el) el.focus(); if(window.__v211VvApply) window.__v211VvApply(); })()");
-    await sleep(220);
+    await sleep(240);
     var kb4 = J(W, "({ cls: document.documentElement.classList.contains('vv-kb'), active: document.activeElement ? document.activeElement.id : '' })");
     ck('kb [page input #noteIn focused · vv 400]: no vv-kb (page-level inputs not affected)', kb4.cls === false && kb4.active === 'noteIn', JSON.stringify(kb4));
 
     // .sheet-card path: settings sheet with a temp text input
-    W.eval("(function(){ openSettings(); var card=document.querySelector('#settings .sheet-card'); var t=document.createElement('input'); t.type='text'; t.id='qaTmpIn'; t.setAttribute('aria-label','qa'); card.appendChild(t); t.focus(); if(window.__v211VvApply) window.__v211VvApply(); })()");
+    W.eval("openSettings()"); await sleep(360);
+    W.eval("(function(){ var card=document.querySelector('#settings .sheet-card'); var t=document.createElement('input'); t.type='text'; t.id='qaTmpIn'; t.setAttribute('aria-label','qa'); card.appendChild(t); t.focus(); if(window.__v211VvApply) window.__v211VvApply(); })()");
     await sleep(320);
     var kb5 = J(W, "(function(){ var root=document.documentElement; var sheet=document.getElementById('settings'); var card=sheet.querySelector('.sheet-card'); var sr=sheet.getBoundingClientRect(), cr=card.getBoundingClientRect(); return { cls: root.classList.contains('vv-kb'), vvh: root.style.getPropertyValue('--vvh'), sheetH: Math.round(sr.height), cardMax: Math.round(cr.height), cardBottom: Math.round(cr.bottom), maxH: getComputedStyle(card).maxHeight, inpBottom: Math.round(document.getElementById('qaTmpIn').getBoundingClientRect().bottom), inpVisible: document.getElementById('qaTmpIn').getBoundingClientRect().bottom <= cr.bottom + 1 }; })()");
     ck('kb [settings .sheet-card + temp text input · vv 400]: vv-kb on · sheet height 400 · card clamped ≤ 388 (max-height ' + kb5.maxH + ') · focused input visible', kb5.cls === true && kb5.vvh === '400px' && kb5.sheetH === 400 && kb5.cardMax <= 389 && kb5.cardBottom <= 401 && kb5.inpVisible === true, JSON.stringify(kb5));
@@ -1638,7 +1644,8 @@
     var c5 = await pcase('500', function () { return Promise.resolve(mres({ status: 500 })); });
 
     ck('probe211 zero: empty probe → no other-game button · other null · exactly 1 probe GET with limit=30 & select=game,mode', c0.other === null && c0.has === false && c0.probes === 1 && c0.url.indexOf('select=game,mode') >= 0 && c0.url.indexOf('limit=30') >= 0 && c0.err === '', JSON.stringify(c0).slice(0, 240));
-    ck('probe211 one: single other game keeps v209 text/aria exactly ("' + c1.txt + '" · "' + c1.aria + '") · count attr 1 · no 외/plus suffix', c1.other && c1.other.g === 'calc' && c1.other.n === 1 && c1.has === true && c1.txt === '다른 게임 기록 보기 · 빠른 산 →' && c1.aria === '다른 게임 기록 보기: 빠른 산' && c1.cnt === '1' && c1.sr.indexOf('다른 게임 기록 보기 · 빠른 산') > 0 && c1.sr.indexOf('외 ') < 0 && c1.btnH >= 44, JSON.stringify(c1).slice(0, 280));
+    var oneP = { a: !!(c1.other && c1.other.g === 'calc' && c1.other.n === 1), b: c1.has === true, c: c1.txt === '다른 게임 기록 보기 · 빠른 산 →', d: c1.aria === '다른 게임 기록 보기: 빠른 산', e: c1.cnt === '1', f: c1.sr.indexOf('다른 게임 기록 보기 · 빠른 산') > 0, g: c1.sr.indexOf('외 ') < 0, h: c1.btnH >= 44 };
+    ck('probe211 one: single other game keeps v209 text/aria exactly ("' + c1.txt + '" · "' + c1.aria + '") · count attr 1 · no 외/plus suffix', oneP.a && oneP.b && oneP.c && oneP.d && oneP.e && oneP.f && oneP.g && oneP.h, JSON.stringify(oneP) + ' :: ' + JSON.stringify(c1).slice(0, 200));
     ck('probe211 three+: first recent active other game (trail) with distinct count 4 (dupes & same & speed/nback dropped) → "' + c3.txt + '" · aria "' + c3.aria + '" · data-lb-count 4 · #lbSr includes count · no {n}/NaN', c3.other && c3.other.g === 'trail' && c3.other.n === 4 && c3.has === true && c3.txt === '다른 게임 기록 보기 · 번갈아 잇기 외 3가지 →' && c3.aria === '다른 게임 기록 보기: 번갈아 잇기 외 3가지' && c3.cnt === '4' && c3.sr.indexOf('다른 게임 기록 보기 · 번갈아 잇기 외 3가지') > 0 && !/\{n\}|undefined|NaN/.test(c3.txt + c3.aria + c3.sr) && c3.btnH >= 44 && c3.probes === 1, JSON.stringify(c3).slice(0, 320));
     ck('probe211 retired-only (speed/nback/same-game): no active other → no button · other null · 1 probe · no error', cr.other === null && cr.has === false && cr.probes === 1 && cr.err === '', JSON.stringify(cr).slice(0, 200));
     ck('probe211 500: silent (no error state, no retry, no button) · 1 probe', c5.other === null && c5.has === false && c5.err === '' && c5.probes === 1, JSON.stringify(c5).slice(0, 200));
@@ -1680,7 +1687,7 @@
     FKM.probe = function () { return Promise.resolve(mres({ json: [{ game: 'trail', mode: 'default' }, { game: 'stroop' }, { game: 'words' }] })); };
     WDE.eval("try{ showCat('home'); }catch(e){} openGames(); openLeaderboard('diff','global');");
     await waitEval(WDE, "LB_STATE.loading === false && LB_STATE.rows.length === 0 && LB_STATE.other && LB_STATE.other.n === 3 && !!document.querySelector('.lb-none-other')", 5000); await sleep(340);
-    var sde = J(WDE, "(function(){ var b=document.querySelector('.lb-none-other'); var m=GAME_META['trail']; var exp=L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ' · ' + L(m.ko, m.en, m.zh) + ' ' + L(' 외 {n}가지', ' +{n} more', ' 另有 {n} 项').replace('{n}', '2') + ' →'; return { txt: b.textContent.replace(/\\s+/g,' ').trim(), exp: exp, aria: b.getAttribute('aria-label') }; })()");
+    var sde = J(WDE, "(function(){ var b=document.querySelector('.lb-none-other'); var m=GAME_META['trail']; var exp=L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ' · ' + L(m.ko, m.en, m.zh) + L(' 외 {n}가지', ' +{n} more', ' 另有 {n} 项').replace('{n}', '2') + ' →'; return { txt: b.textContent.replace(/\\s+/g,' ').trim(), exp: exp, aria: b.getAttribute('aria-label') }; })()");
     var gD = stateGeo(WDE, '#lbBody', 'lb-empty-3-de');
     ck('probe211 de 320×568 fs-large: count phrase from dictionary ("' + sde.txt + '" = expected) · no {n} · AA ' + gD.min + ':1 · no overflow', sde.txt === sde.exp && sde.txt.indexOf('und 2 weitere') > 0 && !/\{n\}|NaN|undefined/.test(sde.txt) && !geoBad(gD, 320) && gD.min >= 4.8 - 0.001, JSON.stringify(sde).slice(0, 260) + ' :: ' + geoBad(gD, 320));
     ck('probe211 de: 0 console/page errors', (WDE.__errs || []).length === 0, JSON.stringify((WDE.__errs || []).slice(0, 2)));
