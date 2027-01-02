@@ -390,8 +390,9 @@
       scrollH: Math.round(Math.max(d.documentElement.scrollHeight, d.body.scrollHeight))
     };
   }
-  async function probeScen(opts){
-    return async function(){
+  function probeScen(opts){
+    return async function(extra){
+      opts = Object.assign({}, opts, extra || {});
       window.__qerr.length = 0;
       var W = await loadFresh({ theme: opts.theme, w: opts.w, h: opts.h, fs: opts.fs, easy: opts.easy, boot: 1600 });
       var key = opts.key;
@@ -427,9 +428,8 @@
         var id = ids[i];
         var def = DEFS.filter(function(d){return d.key===id;})[0];
         if (!SCEN[id] || !def) { ck('unknown scenario ' + id, false); continue; }
-        var o = Object.assign({}, def); o.tab = tab;
         window.QA.status = 'running ' + id;
-        try { await SCEN[id](o); } catch (e) { ck('[' + id + '] harness exception', false, String((e && e.stack) || e).slice(0, 500)); }
+        try { await SCEN[id]({ tab: tab }); } catch (e) { ck('[' + id + '] harness exception', false, String((e && e.stack) || e).slice(0, 500)); }
         window.QA.done++;
         await sleep(80);
       }
