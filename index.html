@@ -9152,11 +9152,11 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .lb-chip-ico svg { width: 17px; height: 17px; }
   .lb-chip-tx { min-width: 0; }
   @media (max-height: 640px) {
-    html.fs-large .lb-sheet .lb-none-chips { gap: 4px; }
-    html.fs-large .lb-sheet .lb-none-chips-lbl { font-size: 10.5px; }
-    html.fs-large .lb-sheet .lb-chip-btn { gap: 4px; padding: 5px 10px 5px 7px; font-size: 11.5px; }
-    html.fs-large .lb-sheet .lb-chip-ico { width: 15px; height: 15px; }
-    html.fs-large .lb-sheet .lb-chip-ico svg { width: 14px; height: 14px; }
+    html.fs-large .lb-sheet .lb-none-chips { flex-wrap: nowrap; gap: 3px; width: 100%; }
+    html.fs-large .lb-sheet .lb-none-chips-lbl { display: none; }
+    html.fs-large .lb-sheet .lb-chip-btn { flex: 1 1 0; min-width: 0; gap: 3px; padding: 2px 4px; font-size: 10.5px; line-height: 1.15; justify-content: center; }
+    html.fs-large .lb-sheet .lb-chip-ico { width: 12px; height: 12px; }
+    html.fs-large .lb-sheet .lb-chip-ico svg { width: 12px; height: 12px; }
   }
 </style>
 <script>
@@ -9210,7 +9210,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     <p class="streak" id="streakText"></p>
 
     <section class="week" id="weekCard" aria-labelledby="weekTitle">
-      <h2 id="weekTitle" data-en="This week" data-zh="本周">이번 주</h2>
+      <h2><span id="weekTitle" data-en="This week" data-zh="本周">이번 주</span></h2>
       <div class="week-grid" id="weekGrid"></div>
     </section>
 
@@ -12152,7 +12152,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '<span class="hs-sub">' + pick.reason + (recHasGame(pick.id) ? ' · ' + L('최고 ', 'Best ') + bestText(pick.id) : '') + '</span></span>' +
         '<span class="hs-go" aria-hidden="true">▶</span>';
       sp.onclick = () => openGame(pick.id);
-      try { fitHubSpotName(); } catch (e) {}
     }
     const hb = document.getElementById('hubBench');
     if (hb) {
@@ -12162,6 +12161,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         hb.innerHTML = '<span class="hb-age">' + ciIcon('brain') + ' ' + ageText(av.band, true) + '</span><span class="hb-pct">' + pctText(av.pct, true) + '</span>';
       } else hb.hidden = true;
     }
+    // v212: 스포트라이트 이름 맞춤은 허브 DOM을 모두 만든 뒤에 한 번만(강제 레이아웃 1회 절약)
+    try { fitHubSpotName(); } catch (e) {}
   }
   // v131: 게임 화면 상단 제목 맞춤 — 좁은 화면·확대(줌)에서 '두뇌 게/임'처럼 단어 중간에서 끊기던 문제를 없애요.
   //   ① 기본 크기로 한 줄에 들어가면 그대로  ② 안 들어가면 장식 아이콘(.tight) 빼고  ③ 그래도 길면 13px까지 줄이고
@@ -12225,16 +12226,26 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     gsFitTimers.forEach(clearTimeout); gsFitTimers = [];
     [400, 1200, 2600].forEach(ms => gsFitTimers.push(setTimeout(() => { try { fitGsTitle(); } catch (e) {} }, ms)));
   }
+  // v212: 허브 머리 문구가 이미 같은 값이면 다시 쓰지 않아요(재열기의 재파싱·스타일 무효화↓) — 첫 열기 결과는 같아요
+  let gsHeadCache = '';
   function showHub() {
     clearGameTimers(); comboReset(); clearSrFeedback();
     const hub = document.getElementById('gamesHub'), view = document.getElementById('gameView');
     if (!hub || !view) return;
     hub.classList.add('active'); view.classList.remove('active');
-    document.querySelector('#gameScreen .gs-back').textContent = L('← 닫기', '← Close');
-    document.querySelector('#gameScreen .gs-title').innerHTML = icoEmoji(L('🧠 두뇌 게임', '🧠 Brain Games'));
-    fitGsTitleSoon();
+    // v212: .gs-title 다시쓰기와 fitGsTitleSoon()의 강제 레이아웃을 renderHub() 뒤로 옮겨 레이아웃을 한 번만 해요
+    const backEl = document.querySelector('#gameScreen .gs-back'), titleEl = document.querySelector('#gameScreen .gs-title');
+    const backTxt = L('← 닫기', '← Close');
+    const titleHtml = icoEmoji(L('🧠 두뇌 게임', '🧠 Brain Games'));
+    const headKey = backTxt + '\u0001' + titleHtml;
+    if (headKey !== gsHeadCache) {
+      if (backEl) backEl.textContent = backTxt;
+      if (titleEl) titleEl.innerHTML = titleHtml;
+      gsHeadCache = headKey;
+    }
     const gsHub = document.getElementById('gameScreen'); if (gsHub) { gsHub.scrollTop = 0; gsHub.removeAttribute('data-g'); }
     renderHub();
+    fitGsTitleSoon();
     // v121: 키보드·스크린리더 사용자도 허브로 돌아온 걸 알 수 있게 포커스를 허브에 둬요
     try { if (!hub.hasAttribute('tabindex')) hub.setAttribute('tabindex', '-1'); hub.focus({ preventScroll: true }); } catch (e) {}
   }
@@ -12244,6 +12255,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     hub.classList.remove('active'); view.classList.add('active');
     document.querySelector('#gameScreen .gs-back').textContent = L('← 게임 목록', '← All games');
     document.querySelector('#gameScreen .gs-title').innerHTML = icoEmoji(L('🎮 두뇌 게임', '🎮 Brain Games'));
+    gsHeadCache = '';
     fitGsTitleSoon();
     const gsV = document.getElementById('gameScreen'); if (gsV) gsV.scrollTop = 0;
   }
