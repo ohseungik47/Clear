@@ -3668,6 +3668,7 @@
       return J(W, "(function(){ var b=document.getElementById('" + sel + "'); if(!b) return {missing:true}; var cs=getComputedStyle(b); var mi=(cs.maskImage&&cs.maskImage!=='none')?cs.maskImage:(cs.webkitMaskImage||''); var br=b.getBoundingClientRect(); var chips=Array.prototype.map.call(b.children,function(c){ var r=c.getBoundingClientRect(); var cc=getComputedStyle(c); return { t:String(c.textContent||'').trim(), w:Math.round(r.width*10)/10, h:Math.round(r.height*10)/10, clipped: c.scrollWidth > c.clientWidth + 1, pl:cc.paddingLeft, pr:cc.paddingRight, fs:cc.fontSize, ws:cc.whiteSpace }; }); var last=chips.length?b.children[chips.length-1].getBoundingClientRect():null; var slack = last ? Math.round((br.right - 16 - last.right)*10)/10 : null; return { sw:b.scrollWidth, cw:b.clientWidth, gap:cs.columnGap||cs.gap, cls:b.getAttribute('class')||'', canL:b.classList.contains('can-l'), canR:b.classList.contains('can-r'), mask:mi, snap:cs.scrollSnapType, slack: slack, chips: chips, doc: document.documentElement.scrollWidth > innerWidth + 1 }; })()");
     }
     var perLang = {};
+    var kcs = {};
     var trimsExpect = {
       es: ['Verduras y bayas','Cereales y frutos secos'],
       pt: ['Vegetais e frutas vermelhas','Grãos e castanhas','Humor e exames'],
@@ -3686,6 +3687,7 @@
       for (var vi = 0; vi < VIEWS.length; vi++) {
         W.eval("showCat('" + VIEWS[vi][0] + "')"); await sleep(380);
         perLang[lang][VIEWS[vi][1]] = barInfo(W, VIEWS[vi][1]);
+        if (lang === 'ko') kcs[VIEWS[vi][1]] = J(W, "(function(){ var b=document.getElementById('" + VIEWS[vi][1] + "'); var k=b.children[0]; var bs=getComputedStyle(b), ks=getComputedStyle(k); var r=k.getBoundingClientRect(); return { gap:bs.columnGap||bs.gap, pl:ks.paddingLeft, pr:ks.paddingRight, h:Math.round(r.height), minW:ks.minWidth, w:Math.round(r.width) }; })()");
       }
       if (lang === 'ko') {
         var koBad = [];
@@ -3698,7 +3700,6 @@
         var koSlack = VIEWS.map(function(v){ return perLang.ko[v[1]].slack; });
         ck('chips217 ko 390: one-row fit has breathing room — slack ' + VIEWS.map(function(v,i){ return v[1] + '=' + koSlack[i] + 'px'; }).join(' ') + ' (each ≥4px) · no razor-thin fit', koSlack.every(function(x){ return x >= 4; }), JSON.stringify(koSlack));
         if (!koSlack.every(function(x){ return x >= 4; })) bad.push('koSlack ' + JSON.stringify(koSlack));
-        var kcs = J(W, "(function(){ var out={}; ['exFilters','dtFilters','soFilters','cgFilters','hlFilters'].forEach(function(id){ var b=document.getElementById(id); var k=b.children[0]; var bs=getComputedStyle(b), ks=getComputedStyle(k); out[id]={ gap:bs.columnGap||bs.gap, pl:ks.paddingLeft, pr:ks.paddingRight, h:Math.round(k.getBoundingClientRect().height), minW:ks.minWidth, w:Math.round(k.getBoundingClientRect().width) }; }); return out; })()");
         var kcsOk = kcs.exFilters.gap === '6px' && kcs.exFilters.pl === '10px' && kcs.exFilters.pr === '10px' && kcs.soFilters.gap === '8px' && kcs.soFilters.pl === '15px' && ['dtFilters','cgFilters','hlFilters'].every(function(id){ return kcs[id].gap === '6px' && kcs[id].pl === '7px' && kcs[id].pr === '7px'; }) && Object.keys(kcs).every(function(id){ return kcs[id].h >= 44 && kcs[id].w >= 44 && kcs[id].minW === '44px'; });
         ck('chips217 ko CSS: exercise 6/10 (v215) · diet+cognitive+health 6/7 (v217 compact) · social 8/15 (v193 base, already fit) · heights ≥44 · min-width 44px · ' + JSON.stringify(kcs).slice(0, 320), kcsOk, JSON.stringify(kcs).slice(0, 500));
         if (!kcsOk) bad.push('kcs ' + JSON.stringify(kcs).slice(0, 200));
@@ -3760,7 +3761,7 @@
       WD.eval("try{ closeLeaderboard(); closeGames(); showCat('home'); }catch(e){}"); await sleep(120);
       WD.eval(code); await sleep(mid === 'lbModal' ? 460 : (mid === 'rpSheet' || mid === 'gameScreen' ? 340 : 280));
       var d = J(WD, "(function(){ var root=document.getElementById('" + mid + "'); var m=('" + mid + "'==='challengeBanner'&&root)?root.querySelector('.ch-card'):root; if(!m) return {missing:true}; var lb=m.getAttribute('aria-labelledby')||''; var el=lb?document.getElementById(lb):null; var al=m.getAttribute('aria-label')||''; var cs=el?getComputedStyle(el):null; var par=el?el.parentElement:null; var txt=el?String(el.textContent||'').trim():''; var vis=!!(el&&el.getClientRects().length>0&&cs.visibility!=='hidden'&&cs.display!=='none'); var dup=0; if(el){ var all=document.getElementsByTagName('*'); for(var k=0;k<all.length;k++){ if(all[k].id===lb) dup++; } } return { lb:lb, okId: !!el, tag: el?el.tagName:'', role: el?(el.getAttribute('role')||''):'', par: par?par.tagName:'', txt: txt.slice(0, 60), al: al, inside: !!(el && m.contains(el)), dup: dup, vis: vis }; })()");
-      dlgRows.push(mid + '→' + d.id + ':' + d.tag + '(' + String(d.txt).slice(0, 16) + ')');
+      dlgRows.push(mid + '→' + d.lb + ':' + d.tag + '(' + String(d.txt).slice(0, 16) + ')');
       if (d.missing || d.okId !== true || d.lb !== tid || d.tag !== 'SPAN' || d.role === 'heading' || d.al !== '' || d.inside !== true || d.dup !== 1 || d.vis !== true || !d.txt) dlgBad.push(mid + ': ' + JSON.stringify(d));
       if (['settings','brainSheet','riskSheet','breathSheet','monthSheet','routSheet','badgeSheet','guideSheet','soGuideSheet','cgGuideSheet','dtGuideSheet','hlGuideSheet','rpSheet','lbModal'].indexOf(mid) >= 0) { if (d.par !== 'H3' && d.par !== 'H2') dlgBad.push(mid + ' parent ' + d.par); }
       pressKey(WD, 'Escape', false); await sleep(340);
