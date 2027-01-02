@@ -9096,6 +9096,20 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html.fs-large .lb-sheet .lb-empty.lb-none .lb-none-cta { min-height: 44px; padding: 7px 18px; font-size: 13.5px; }
     html.fs-large .lb-sheet .lb-empty.lb-none .lb-none-other { padding: 6px 12px; font-size: 12px; line-height: 1.25; }
   }
+
+  /* =====================================================================
+     v210 · 접근성·스크롤 잠금·터치·하단 여백 마감
+     ① 모달 안쪽 스크롤이 뒤 페이지로 번지지 않게 overscroll-behavior: contain
+        (시트 .sheet-card · 순위표 #lbBody · 게임 화면 .gscreen · 언어/소개 .intro · 가로 알약 .lb-pills)
+     ② 하단 고정 5탭 바 위에서 마지막 카드/버튼이 가려지지 않게 .wrap 아래 여백을
+        실제 탭 바 높이(--nav-h) + 안전 영역(safe-area-inset-bottom) + 28px로 계산
+     ③ 시트·인트로 위로 토스트가 항상 보이게 z-index 96
+     ④ 누를 수 있는 모든 요소에 touch-action: manipulation (빠른 연속 탭에도 더블탭 확대 0)
+     ===================================================================== */
+  .sheet-card, .lb-body, .gscreen, .intro, .lb-pills { overscroll-behavior: contain; }
+  .wrap { padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px) + var(--nav-h, 70px)); }
+  .sheet.open ~ .toast, .sheet.closing ~ .toast, .intro ~ .toast, .lang-gate ~ .toast { z-index: 96; }
+  a[href], summary, label, [role="button"], [onclick] { touch-action: manipulation; }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -14721,10 +14735,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (e.key === 'Escape') {
         // v111: 도전장 오버레이도 Escape로 닫아요 (건너뛰기와 동일) (BOTH-3)
         if (document.getElementById('challengeBanner')) { e.preventDefault(); try { skipChallenge(); } catch (er) {} return; }
-        // v109: 겹쳐 열린 대화상자는 가장 위의 것 하나만 닫아요 (예: 설정 위 위험요인 점검)
+        // v109/v210: 겹쳐 열린 대화상자는 실제로 가장 나중에 열린 것 하나만 닫아요 (DOM 순서가 아니라 열린 순서 스택)
         const openM = Array.from(document.querySelectorAll('.sheet.open, .gscreen.open, .lb-modal.open')).filter(x => !x.classList.contains('closing'));
         if (!openM.length) return;
-        const topM = openM[openM.length - 1];
+        const topM = (typeof window.__modalTopOpen === 'function' && window.__modalTopOpen()) || openM[openM.length - 1];
         if (topM.id === 'gameScreen') gsBack();
         else if (topM.id === 'lbModal') { try { closeLeaderboard(); } catch (er) {} }
         else closeSheetNode(topM);
@@ -15810,7 +15824,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v209', 'Pecan v209', 'Pecan v209') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v210', 'Pecan v210', 'Pecan v210') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
@@ -18081,12 +18095,23 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     };
     // v109: 포커스 트랩 + 배경 inert — 대화상자가 열려 있으면 Tab·Shift+Tab과 포커스가 안쪽에서만 돌아요.
     const LAST_IN = new WeakMap();
+    // v210: 열린 순서 스택 — DOM 순서가 아니라 실제로 나중에 열린 대화상자를 '가장 위'로 판단해요(Esc·포커스 트랩·inert 공통)
+    const OPEN_ORDER = [];
+    const noteOpen = el => { const i = OPEN_ORDER.indexOf(el); if (i >= 0) OPEN_ORDER.splice(i, 1); OPEN_ORDER.push(el); };
+    const noteGone = el => { const i = OPEN_ORDER.indexOf(el); if (i >= 0) OPEN_ORDER.splice(i, 1); };
     const topOpen = () => {
       // v111: .intro(언어게이트·온보딩)와 #challengeBanner(.ch-ov)도 role=dialog 오버레이 — 모달 관리 대상에 포함 (BOTH-3)
       const ch = document.querySelector('.ch-ov');
       if (ch) return ch;
       const intr = document.querySelector('.intro');
       if (intr) return intr;
+      // v210: 스택의 끝(가장 나중에 열린 것)부터 — 닫힘 애니메이션(.closing) 중인 것도 끝날 때까지 최상위로 취급
+      for (let i = OPEN_ORDER.length - 1; i >= 0; i--) {
+        const x = OPEN_ORDER[i];
+        if (!x || !x.isConnected) { OPEN_ORDER.splice(i, 1); continue; }
+        if (x.classList.contains('open') || x.classList.contains('closing')) return x;
+        OPEN_ORDER.splice(i, 1);
+      }
       // v152 (3-4): .closing 시트도 닫힘이 끝날 때까지는 최상위 모달로 취급해요 (포커스 트랩·배경 inert 유지)
       const list = Array.from(document.querySelectorAll('.sheet.open, .sheet.closing, .gscreen.open, .gscreen.closing, .lb-modal.open, .lb-modal.closing'));
       return list.length ? list[list.length - 1] : null;
@@ -18102,6 +18127,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     });
     const syncInert = () => {
       const top = topOpen();
+      // v210: 대화상자가 하나도 없을 때 focusin/Tab 핸들러가 DOM을 훑지 않게 본문 클래스로 표시
+      try { document.body.classList.toggle('modal-open', !!top); } catch (eM) {}
       document.querySelectorAll(SEL_OPEN).forEach(x => { if (x !== top) x.setAttribute('inert', ''); else x.removeAttribute('inert'); });
       const bgEls = [document.querySelector('.wrap'), document.querySelector('.bottombar') || document.querySelector('nav.tabs'), document.getElementById('swUpdate')];
       bgEls.forEach(x => { if (!x || x === top) return; if (top) x.setAttribute('inert', ''); else x.removeAttribute('inert'); });
@@ -18121,6 +18148,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     };
     document.addEventListener('keydown', e => {
       if (e.key !== 'Tab') return;
+      if (!document.body.classList.contains('modal-open')) return;
       const top = topOpen(); if (!top) return;
       const list = focs(top);
       if (!list.length) { e.preventDefault(); try { top.focus(); } catch (er) {} return; }
@@ -18134,12 +18162,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       }
     }, true);
     document.addEventListener('focusin', e => {
+      if (!document.body.classList.contains('modal-open')) return;
       const top = topOpen(); if (!top) return;
       if (top.contains(e.target)) { if (e.target !== top) LAST_IN.set(top, e.target); return; }
       focusInto(top);
     }, true);
     const onOpen = el => {
       decorate(el);
+      noteOpen(el);
       LAST_IN.delete(el);
       const ae = document.activeElement;
       if (!el.contains(ae)) {
@@ -18149,6 +18179,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       try { syncInert(); } catch (er) {}
     };
     const onClose = el => {
+      noteGone(el);
       try { syncInert(); } catch (er) {}
       setTimeout(() => { try { syncInert(); } catch (er) {} }, 240);
       const t = MODAL_TRIGGERS.get(el);
@@ -18185,6 +18216,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     } catch (e) {}
     window.__modalA11yObs = true;
     window.__modalSyncInert = syncInert;
+    window.__modalTopOpen = topOpen;
     try { syncInert(); } catch (e0) {}
     try { syncSheetScrollLock(); } catch (e0b) {}
   }
@@ -19549,6 +19581,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '<div class="lb-levels" id="lbLevels" role="group" hidden></div>' +
         '<div class="lb-body" id="lbBody" role="tabpanel" aria-labelledby="lbTabGlobal"></div>' +
         '<div class="lb-myrank" id="lbMyRank" role="tabpanel" aria-labelledby="lbTabGlobal"></div>' +
+        '<div class="sr-only" id="lbSr" role="status" aria-live="polite" aria-atomic="true"></div>' +
       '</div>';
     document.body.appendChild(ov);
     ov.addEventListener('click', e => { if (e.target === ov) closeLeaderboard(); });
@@ -19589,6 +19622,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     });
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape' || !ov.classList.contains('open')) return;
+      // v210: 도전장·인트로가 위에 떠 있으면 Esc는 그쪽이 먼저 처리해요 (순위표는 그대로)
+      if (document.querySelector('.ch-ov, .intro')) return;
       // v105: 닉네임 편집 중 Esc는 편집창만 닫고 순위표는 유지해요.
       const inp = document.getElementById('lbNickInput');
       if (LB_STATE.nickEdit || (inp && (e.target === inp || inp.contains(e.target)))) {
@@ -19597,7 +19632,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         try { const nb = document.getElementById('lbNickBtn'); if (nb) nb.focus(); } catch (er) {}
         return;
       }
-      e.stopPropagation(); closeLeaderboard();
+      // v210: 순위표가 가장 나중에 열린 대화상자일 때만 닫아요 (위에 다른 시트가 있으면 그 시트에 양보)
+      const topM = (typeof window.__modalTopOpen === 'function') ? window.__modalTopOpen() : ov;
+      if (topM && topM !== ov) return;
+      e.preventDefault(); e.stopPropagation(); closeLeaderboard();
     }, true);
   }
 
@@ -19626,6 +19664,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     lbReqSeq++;
     lbStopRetryTicker();   // v207: 대기 카운트다운 정지
     LB_STATE.nickEdit = false;
+    try { lbAnnounce(''); } catch (e) {}
     const gs = document.getElementById('gameScreen');
     document.body.style.overflow = (gs && gs.classList.contains('open')) || document.querySelector('.intro') ? 'hidden' : '';
   }
@@ -19766,7 +19805,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     document.getElementById('lbMyFlag').textContent = (LANG_FLAGS[lang] || '🌐') + ' ' + String(lang).toUpperCase();
     const opt = document.getElementById('lbOptIn');
     opt.checked = getOptIn() && !!nick;
-    document.getElementById('lbOptInTxt').textContent = L('전체 순위표에 자동 등록', 'Auto-submit to global leaderboard', '自动提交到全球排行榜');
+    const optTxt = L('전체 순위표에 자동 등록', 'Auto-submit to global leaderboard', '自动提交到全球排行榜');
+    document.getElementById('lbOptInTxt').textContent = optTxt;
+    opt.setAttribute('aria-label', optTxt);
     const ne = document.getElementById('lbNickEdit');
     ne.hidden = !LB_STATE.nickEdit;
     if (LB_STATE.nickEdit) {
@@ -19830,6 +19871,21 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const snap = lbFocusSnap();
     fn();
     lbFocusRestore(snap);
+  }
+  // v210: 순위표 상태(오류·429 대기·빈 화면·다른 게임 안내)를 스크린리더에 알려요.
+  //   #lbBody는 여러 줄 목록이라 aria-live를 달지 않고, 전용 status 영역(#lbSr)만 문장으로 갱신해요.
+  //   대기 카운트다운은 매초 바뀌므로 오류 안내에 남은 시간을 한 번만 넣고, 매초 갱신은 하지 않아요.
+  function lbAnnounce(t) {
+    const el = document.getElementById('lbSr');
+    if (!el) return;
+    const v = String(t == null ? '' : t);
+    if (el.textContent === v) {
+      if (!v) return;
+      el.textContent = '';
+      setTimeout(() => { const e2 = document.getElementById('lbSr'); if (e2) e2.textContent = v; }, 40);
+      return;
+    }
+    el.textContent = v;
   }
 
   // v209: 이 게임 전 세계 순위표가 비어 있을 때, 다른 게임에 기록이 있는지 가볍게 한 번만 살펴봐요(읽기 1회 · 실패는 조용히 무시)
@@ -19932,6 +19988,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       }
       if (LB_STATE.loading && !LB_STATE.rows.length) {
         body.innerHTML = '<div class="lb-skel" aria-hidden="true">' + Array(6).fill('<div class="lb-skel-row"><i></i><span></span><b></b></div>').join('') + '</div>';
+        lbAnnounce('');
         return;
       }
       if (LB_STATE.error) {
@@ -19941,8 +19998,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         const ttl = off ? L('인터넷에 연결되어 있지 않아요', "You’re offline", '当前没有网络连接') : L('순위표를 불러오지 못했어요', "Couldn’t load the leaderboard", '无法加载排行榜');
         const sub = off ? L('연결되면 자동으로 다시 불러와요', 'It will reload automatically when you’re back online', '网络恢复后会自动重新加载') : L('잠시 후 다시 시도해 주세요', 'Please try again in a moment', '请稍后再试');
         body.innerHTML = '<div class="lb-empty"><div class="lb-empty-ico" aria-hidden="true">⚠️</div><b>' + esc(ttl) + '</b><p>' + esc(sub) + '</p>' +
-          (waitS > 0 ? '<p class="lb-wait" id="lbWaitNote">' + esc(lbWaitText(waitS)) + '</p>' : '') +
+          (waitS > 0 ? '<p class="lb-wait" id="lbWaitNote" role="timer">' + esc(lbWaitText(waitS)) + '</p>' : '') +
           '<button type="button" class="lb-btn" data-lb-retry="1" onclick="lbRetryNow()"' + (waitS > 0 ? ' disabled aria-disabled="true"' : '') + '>' + esc(lbRetryBtnText(waitS)) + '</button></div>';
+        lbAnnounce(ttl + '. ' + sub + (waitS > 0 ? ' ' + lbWaitText(waitS) : ''));
         return;
       }
       if (!LB_STATE.rows.length) {
@@ -19956,10 +20014,12 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
           '<b>' + esc(L('아직 이 게임의 기록이 없어요', 'No scores for this game yet', '这个游戏还没有成绩')) + '</b>' +
           '<p>' + esc(L('첫 번째 기록의 주인공이 되어 보세요!', 'Be the first to set a record!', '快来成为第一个留下记录的人吧！')) + '</p>' +
           '<button type="button" class="lb-btn primary lb-none-cta" data-lb-play="' + esc(g) + '" onclick="lbPlay(\'' + g + '\')">' + esc(L('▶ 도전하기', '▶ Play now', '▶ 立即挑战')) + '</button>' +
-          (ogm ? '<button type="button" class="lb-none-other" data-lb-other="' + esc(og) + '" onclick="lbSelectGame(\'' + og + '\')">' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ' · ' + L(ogm.ko, ogm.en, ogm.zh)) + ' →</button>' : '') +
+          (ogm ? '<button type="button" class="lb-none-other" data-lb-other="' + esc(og) + '" aria-label="' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ': ' + L(ogm.ko, ogm.en, ogm.zh)) + '" onclick="lbSelectGame(\'' + og + '\')">' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ' · ' + L(ogm.ko, ogm.en, ogm.zh)) + ' →</button>' : '') +
           '</div>';
+        lbAnnounce(L('아직 이 게임의 기록이 없어요', 'No scores for this game yet', '这个游戏还没有成绩') + '. ' + L('첫 번째 기록의 주인공이 되어 보세요!', 'Be the first to set a record!', '快来成为第一个留下记录的人吧！') + (ogm ? '. ' + L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ' · ' + L(ogm.ko, ogm.en, ogm.zh) : ''));
         return;
       }
+      lbAnnounce('');
       const myNick = getNickname().toLowerCase();
       body.innerHTML = '<div class="lb-list" role="list">' + LB_STATE.rows.map((r, i) => {
         const rank = i + 1;
@@ -20022,6 +20082,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '</button>';
     }).join('') + '</div>';
     body.innerHTML = html;
+    lbAnnounce('');
   }
 
   function renderLbFooter() {
