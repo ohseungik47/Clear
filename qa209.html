@@ -632,8 +632,8 @@
     W.eval("lbSwitchTab('mine')"); await sleep(380);
     var Dg = lbGeo(W); var gD = stateGeo(W, '#lbBody', 'lb-mine'); var aD = lbA11y(W);
     var Dfoot = J(W, "(function(){ var f=document.getElementById('lbMyRank'); return { hidden: !f || f.getClientRects().length === 0 || getComputedStyle(f).display === 'none', cls: document.getElementById('lbModal').className }; })()");
-    ck('lang-' + lang + ' D 내 기록 tab 320×568 fs-large: ' + Dg.rowsFull + ' of ' + Dg.rows + ' game rows fully visible (need ≥2) · hero ' + Dg.hero + 'px · body ' + Dg.bodyClient + 'px · duplicate footer collapsed (.lb-mine) · contrast min ' + gD.min + ':1 · controls ≥44',
-      Dg.rows === 10 && Dg.rowsFull >= 2 && Dfoot.hidden === true && /lb-mine/.test(Dfoot.cls) && !geoBad(gD, VW) && aD.small.length === 0 && gD.min >= 4.8, JSON.stringify(Dg) + ' foot=' + JSON.stringify(Dfoot) + ' :: ' + geoBad(gD, VW) + ' small=' + JSON.stringify(aD.small));
+    ck('lang-' + lang + ' D 내 기록 tab 320×568 fs-large: ' + Dg.rowsFull + ' of ' + Dg.rows + ' game rows fully visible (need ≥3) · hero ' + Dg.hero + 'px · body ' + Dg.bodyClient + 'px · duplicate footer collapsed (.lb-mine) · contrast min ' + gD.min + ':1 · controls ≥44',
+      Dg.rows === 10 && Dg.rowsFull >= 3 && Dfoot.hidden === true && /lb-mine/.test(Dfoot.cls) && !geoBad(gD, VW) && aD.small.length === 0 && gD.min >= 4.8, JSON.stringify(Dg) + ' foot=' + JSON.stringify(Dfoot) + ' :: ' + geoBad(gD, VW) + ' small=' + JSON.stringify(aD.small));
 
     // ---------- E) v208 offline error state one-screen kept
     W.eval("lbSwitchTab('global')"); await sleep(220);
