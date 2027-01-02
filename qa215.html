@@ -3025,61 +3025,311 @@
   }
 
   var SCEN = {};
-  // ============================================================ v215 probe (measurement only · no pass/fail)
-  function hScan(W){
-    return J(W, "(function(){ var out=[]; var all=document.querySelectorAll('body *'); for (var i=0;i<all.length;i++){ var e=all[i]; if (e.getClientRects().length===0) continue; var cs=getComputedStyle(e); if (cs.visibility==='hidden' || cs.display==='none') continue; var ox=cs.overflowX; if (ox!=='auto' && ox!=='scroll') continue; if (e.scrollWidth > e.clientWidth+1) out.push({ id:e.id||'', cls:String(e.getAttribute('class')||'').slice(0,70), tag:e.tagName, sw:e.scrollWidth, cw:e.clientWidth, max:e.scrollWidth-e.clientWidth, pad:cs.paddingLeft+'/'+cs.paddingRight, gap:cs.gap||cs.columnGap||'', snap:cs.scrollSnapType, n:e.children.length, can:e.classList.contains('can-l')+','+e.classList.contains('can-r') }); } return out; })()");
+  // ============================================================ v215 scenarios (gpicks · exf390 · leak-<lang>)
+  var GP_SEL = '#gameScreen .gpicks';
+
+  function gpActive(W){
+    return J(W, "(function(){ var b=document.querySelector('#gameScreen .gpicks'); if(!b) return null; var ap=b.querySelector('.gpick[aria-pressed=true]'); if(!ap) return null; var r=b.getBoundingClientRect(), a=ap.getBoundingClientRect(); return { t:String(ap.textContent||'').replace(/ +/g,' ').trim().slice(0,20), inView: a.left >= r.left-1 && a.right <= r.right+1, l:Math.round(a.left), r:Math.round(a.right), bl:Math.round(r.left), br:Math.round(r.right), sl:Math.round(b.scrollLeft), max:Math.max(0,b.scrollWidth-b.clientWidth) }; })()");
   }
-  function docOv(W){ return J(W, "({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, iw: window.innerWidth, ov: document.documentElement.scrollWidth - window.innerWidth })"); }
-  function hangulSample(W){
-    return J(W, "(function(){ function isH(ch){ var c=ch.charCodeAt(0); return (c>=0xAC00&&c<=0xD7A3)||(c>=0x1100&&c<=0x11FF)||(c>=0x3130&&c<=0x318F); } var out=[]; var w=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null); var n; while ((n=w.nextNode())){ var p=n.parentElement; if(!p) continue; if (p.closest('script,style,noscript')) continue; var txt=String(n.nodeValue||''); if (!txt.trim()) continue; var has=false; for (var i=0;i<txt.length;i++){ if (isH(txt[i])) { has=true; break; } } if (!has) continue; if (p.getClientRects().length===0) continue; var cs=getComputedStyle(p); if (cs.visibility==='hidden' || cs.display==='none') continue; var s=txt.replace(/\\\\s+/g,' ').trim(); if (s.length>60) s=s.slice(0,60)+'…'; out.push({ t:s, tag:p.tagName, id:p.id||'', cls:String(p.getAttribute('class')||'').slice(0,40), pid:(p.parentElement&&p.parentElement.id)||'' }); } return out; })()");
+  function gpOpen(W, id){
+    W.eval("try{ if(!document.getElementById('gameScreen').classList.contains('open')) openGames(); openGame('" + id + "'); }catch(e){}");
+    return waitEval(W, "document.getElementById('gameScreen').classList.contains('open') && document.getElementById('gameView').classList.contains('active') && document.querySelectorAll('#gameScreen .gpicks .gpick').length === 10", 5000);
   }
-  function tokScan(W){
-    return J(W, "(function(){ var out=[]; var w=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null); var n; while ((n=w.nextNode())){ var p=n.parentElement; if(!p) continue; if (p.closest('script,style,noscript')) continue; if (p.getClientRects().length===0) continue; var cs=getComputedStyle(p); if (cs.visibility==='hidden' || cs.display==='none') continue; var s=String(n.nodeValue||''); if (/\\\\{[a-zA-Z0-9_]+\\\\}|undefined|NaN|\\\\bnull\\\\b/.test(s)) { out.push({ t:s.replace(/\\\\s+/g,' ').trim().slice(0,80), tag:p.tagName, id:p.id||'', cls:String(p.getAttribute('class')||'').slice(0,40) }); } } return out; })()");
+  function gpFadeConsistent(P){
+    var exp = P.canL ? (P.canR ? 'both' : 'left') : (P.canR ? 'right' : 'none');
+    return maskKind(P.mask) === exp && (exp === 'none' ? true : maskW(P.mask) === 18) && P.canL === (P.scrollable ? P.sl > 1 : false) && P.canR === (P.scrollable ? (P.sl + P.cw) < (P.sw - 1) : false);
   }
 
-  async function probeScen(){
-    window.__P215 = {};
-    var out = {};
-    var langs = ['ko','en','zh','ja','es','pt','fr','de','ru','hi'];
-    var views = ['home','exercise','diet','social','cognitive','health','records'];
-    for (var li = 0; li < langs.length; li++) {
-      var lang = langs[li];
-      var W = await loadFrame({ id: 'probe-' + lang, theme: (li % 2 ? 'dark' : 'light'), w: 390, h: 844, ls: langLs(lang, { mindgarden_prefs: JSON.stringify({ fs: 0 }) }), boot: 2300, lbConfigured: true });
-      var rec = { views: {}, hang: {}, toks: {} };
-      for (var vi = 0; vi < views.length; vi++) {
-        var v = views[vi];
-        W.eval("try{ showCat('" + v + "'); }catch(e){}");
-        await sleep(520);
-        rec.views[v] = { hs: hScan(W), doc: docOv(W) };
-        var h = hangulSample(W); if (h && h.length) rec.hang[v] = h.slice(0, 30);
-        var tk = tokScan(W); if (tk && tk.length) rec.toks[v] = tk.slice(0, 10);
-      }
-      // games tab: hub
-      W.eval("try{ showCat('games'); }catch(e){}"); await sleep(700);
-      rec.views['games'] = { hs: hScan(W), doc: docOv(W) };
-      var hg = hangulSample(W); if (hg && hg.length) rec.hang['games'] = hg.slice(0, 30);
-      var tg = tokScan(W); if (tg && tg.length) rec.toks['games'] = tg.slice(0, 10);
-      // game screen (gpicks)
-      W.eval("try{ openGames(); }catch(e){} try{ openGame('stroop'); }catch(e){}"); await sleep(800);
-      rec.gpick = pillProbe(W, '#gameScreen .gpicks');
-      rec.views['gamescreen'] = { hs: hScan(W), doc: docOv(W) };
-      var hgs = hangulSample(W); if (hgs && hgs.length) rec.hang['gamescreen'] = hgs.slice(0, 30);
-      var tgs = tokScan(W); if (tgs && tgs.length) rec.toks['gamescreen'] = tgs.slice(0, 10);
-      W.eval("try{ clearGameTimers(); closeGames(); }catch(e){}"); await sleep(200);
-      // settings
-      W.eval("try{ openSettings(); }catch(e){}"); await sleep(620);
-      rec.views['settings'] = { hs: hScan(W), doc: docOv(W) };
-      var hs2 = hangulSample(W); if (hs2 && hs2.length) rec.hang['settings'] = hs2.slice(0, 40);
-      var ts2 = tokScan(W); if (ts2 && ts2.length) rec.toks['settings'] = ts2.slice(0, 10);
-      W.eval("try{ closeSettings(); }catch(e){}"); await sleep(120);
-      // exFilters chips
-      W.eval("try{ showCat('exercise'); }catch(e){}"); await sleep(520);
-      rec.exf = pillProbe(W, '#exFilters');
-      window.__P215[lang] = rec;
-      window.QA.notes.push('probe ' + lang + ' done');
-    }
-    ck('probe215 collected for 10 languages', Object.keys(window.__P215).length === 10, JSON.stringify(Object.keys(window.__P215)));
+  async function gpicksScen(){
+    window.__qerr.length = 0;
+    var bad = [];
+    function badd(tag, o){ bad.push(tag + ': ' + JSON.stringify(o).slice(0, 240)); }
+
+    // =============== A) 390×844 light ko — game screen .gpicks (10 game chips · horizontal scroller)
+    var W = await loadFrame({ id: 'gp-390', theme: 'light', w: 390, h: 844, ls: baseLs({ mindgarden_theme: 'light', mindgarden_prefs: JSON.stringify({ fs: 0 }) }), boot: 2400, lbConfigured: true });
+    installMock209(W); setOnLine(W, true);
+    var okA = await gpOpen(W, 'stroop');
+    await sleep(780);   // v215 hook (v214PillFadeSoon 60ms + 260ms) — no manual scroll
+    var A0 = pillProbe(W, GP_SEL);
+    A0.scrollable = A0.sw > A0.cw + 1;
+    var actA = gpActive(W);
+    var aOk = okA === true && A0.scrollable && A0.n === 10 && A0.snap === 'x proximity' && A0.spi === '8px' && A0.doc === false && gpFadeConsistent(A0) && A0.kids.every(function (k) { return k.sa === 'start' && k.h >= 44; }) && actA && actA.inView === true;
+    ck('gpicks A 390×844 light ko · #gameScreen .gpicks (10 chips · scroll ' + A0.sw + '/' + A0.cw + ' · overflow ' + A0.max + 'px): fade classes set on open WITHOUT scrolling (' + A0.cls + ' → ' + maskKind(A0.mask) + ' · 18px) · scroll-snap "' + A0.snap + '" · scroll-padding-inline "' + A0.spi + '" · every .gpick snap-align start · chip h ' + (A0.kids.length ? Math.min.apply(null, A0.kids.map(function (k) { return k.h; })) + '–' + Math.max.apply(null, A0.kids.map(function (k) { return k.h; })) : '?') + 'px ≥44 · active chip "stroop" in view (' + (actA ? actA.t : '?') + ' sl ' + (actA ? actA.sl + '/' + actA.max : '?') + ') · no doc overflow',
+      aOk, JSON.stringify({ a0: A0, act: actA }).slice(0, 700));
+    if (!aOk) badd('A0', { cls: A0.cls, mask: A0.mask, snap: A0.snap, spi: A0.spi, sw: A0.sw, cw: A0.cw, act: actA, kids: A0.kids.slice(0, 3) });
+
+    var AS = await pillState(W, GP_SEL, 0);
+    AS.scrollable = AS.sw > AS.cw + 1;
+    var aStart = AS.sl <= 1 && AS.canL === false && AS.canR === true && maskKind(AS.mask) === 'right' && maskW(AS.mask) === 18;
+    ck('gpicks A start (sl 0): only can-r → right-edge fade 18px (' + maskKind(AS.mask) + ') · first chip "전체" left ' + (AS.kids[0] ? AS.kids[0].l : '?') + ' ≥ box left ' + AS.br[0], aStart, JSON.stringify(AS).slice(0, 480));
+    if (!aStart) badd('AS', AS);
+    var AM = await pillState(W, GP_SEL, 0.5);
+    var aMid = AM.sl > 1 && AM.sl < AM.max - 1 && AM.canL === true && AM.canR === true && maskKind(AM.mask) === 'both' && maskW(AM.mask) === 18;
+    ck('gpicks A mid (sl ' + AM.sl + '/' + AM.max + '): can-l + can-r → both-edge fade (' + maskKind(AM.mask) + ' · calc(100% - 18px) · ' + String(AM.mask).slice(0, 90) + ')', aMid, JSON.stringify(AM).slice(0, 420));
+    if (!aMid) badd('AM', AM);
+    var AE = await pillState(W, GP_SEL, 1);
+    var aEnd = Math.abs(AE.sl - AE.max) <= 1 && AE.canL === true && AE.canR === false && maskKind(AE.mask) === 'left' && maskW(AE.mask) === 18 && AE.kids[AE.kids.length - 1].r <= AE.br[1] + 1;
+    ck('gpicks A end (sl ' + AE.sl + ' = max ' + AE.max + '): can-r gone · left-only fade (' + maskKind(AE.mask) + ') · last chip "' + AE.kids[AE.kids.length - 1].t + '" right ' + AE.kids[AE.kids.length - 1].r + ' ≤ box right ' + AE.br[1], aEnd, JSON.stringify(AE).slice(0, 480));
+    if (!aEnd) badd('AE', AE);
+    var AB = await pillState(W, GP_SEL, 0);
+    var aBack = AB.sl <= 1 && AB.canL === false && AB.canR === true && maskKind(AB.mask) === 'right';
+    ck('gpicks A back to start: can-l gone · right fade returns (' + maskKind(AB.mask) + ')', aBack, JSON.stringify(AB).slice(0, 320));
+    if (!aBack) badd('AB', AB);
+    window.QA.scen['gpicksA'] = { sw: A0.sw, cw: A0.cw, max: A0.max, snap: A0.snap, spi: A0.spi, kids: A0.kids.map(function (k) { return k.t + ':' + k.w + 'x' + k.h + ':' + k.sa; }) };
+
+    // =============== B) keyboard focus guard inside .gpicks → mask removed (focus ring whole)
+    var fv = J(W, "(function(){ var b=document.querySelector('#gameScreen .gpicks .gpick'); if(!b) return {missing:true}; b.focus(); return { fv: b.matches(':focus-visible'), hasFV: document.querySelector('#gameScreen .gpicks').matches(':has(:focus-visible)') }; })()");
+    await sleep(160);
+    var fv2 = J(W, "(function(){ var box=document.querySelector('#gameScreen .gpicks'); var cs=getComputedStyle(box); var mi=(cs.maskImage&&cs.maskImage!=='none')?cs.maskImage:(cs.webkitMaskImage||'none'); return { aeId:(document.activeElement&&document.activeElement.className)||'', fv: !!(document.activeElement&&document.activeElement.matches&&document.activeElement.matches(':focus-visible')), hasFV: box.matches(':has(:focus-visible)'), mask: mi, cls: box.getAttribute('class')||'' }; })()");
+    ck('gpicks B focus guard: keyboard focus on a chip → :has(:focus-visible) true · mask none (' + JSON.stringify(fv2) + ') [probe fv=' + fv.fv + ']', fv.fv === true && fv2.fv === true && fv2.hasFV === true && fv2.mask === 'none', JSON.stringify({ fv: fv, fv2: fv2 }).slice(0, 400));
+    if (!(fv.fv === true && fv2.fv === true && fv2.hasFV === true && fv2.mask === 'none')) badd('focusguard', { fv: fv, fv2: fv2 });
+    W.eval("try{ document.activeElement && document.activeElement.blur(); }catch(e){}");
+    await sleep(180);
+    var BF = pillProbe(W, GP_SEL);
+    BF.scrollable = BF.sw > BF.cw + 1;
+    var bfOk = BF.hasFV === false && gpFadeConsistent(BF);
+    ck('gpicks B after blur: fade returns per scroll side (' + BF.cls + ' → ' + maskKind(BF.mask) + ' · sl ' + BF.sl + ')', bfOk, JSON.stringify(BF).slice(0, 360));
+    if (!bfOk) badd('afterblur', BF);
+
+    // =============== C) game switch to the LAST chip ('pattern') → snap + fade at end, active chip fully in view
+    W.eval("(function(){ var b=document.querySelector('#gameScreen .gpicks .gpick[data-game=pattern]'); if(b) b.click(); })()");
+    await sleep(620);
+    var Cend = pillProbe(W, GP_SEL); Cend.scrollable = Cend.sw > Cend.cw + 1;
+    var actC = gpActive(W);
+    var cOk = actC && actC.t.length > 0 && actC.inView === true && Cend.canL === true && ((Math.abs(Cend.sl - Cend.max) <= 1 && Cend.canR === false && maskKind(Cend.mask) === 'left') || (Cend.sl > 1 && Cend.canR === true && maskKind(Cend.mask) === 'both'));
+    ck('gpicks C switch to last chip "pattern": active chip fully visible (' + JSON.stringify(actC) + ') · scroller at sl ' + Cend.sl + '/' + Cend.max + ' · ' + Cend.cls + ' → ' + maskKind(Cend.mask) + ' (at max → left-only)', cOk, JSON.stringify({ cend: Cend, act: actC }).slice(0, 520));
+    if (!cOk) badd('Cend', { cend: Cend, act: actC });
+    W.eval("try{ clearGameTimers(); closeGames(); }catch(e){}"); await sleep(220);
+
+    // =============== D) 390×844 dark ko — fade independent of theme + contrast
+    var WD = await loadFrame({ id: 'gp-dark', theme: 'dark', w: 390, h: 844, ls: baseLs({ mindgarden_theme: 'dark', mindgarden_prefs: JSON.stringify({ fs: 0 }) }), boot: 2400, lbConfigured: true });
+    installMock209(WD); setOnLine(WD, true);
+    var okD = await gpOpen(WD, 'stroop');
+    await sleep(720);
+    var D0 = await pillState(WD, GP_SEL, 0);
+    var DM = await pillState(WD, GP_SEL, 0.5);
+    var dOk = okD === true && D0.sw > D0.cw + 1 && D0.canR === true && D0.canL === false && maskKind(D0.mask) === 'right' && maskW(D0.mask) === 18 && DM.canL === true && DM.canR === true && maskKind(DM.mask) === 'both' && D0.doc === false;
+    ck('gpicks D 390×844 dark ko · .gpicks fade theme-independent: start right (' + maskKind(D0.mask) + ') → mid both (' + maskKind(DM.mask) + ') · scroll ' + D0.sw + '/' + D0.cw + ' · no doc overflow', dOk, JSON.stringify({ d0: D0, dm: DM }).slice(0, 480));
+    if (!dOk) badd('D', { d0: D0, dm: DM });
+    var gD = stateGeo(WD, GP_SEL, 'gp-dark');
+    ck('gpicks D dark · .gpicks contrast/overlap clean: min contrast ' + gD.min + ':1 ≥ 4.8 · overlaps ' + (gD.overlaps ? gD.overlaps.length : '?') + ' · doc overflow ' + gD.ovDoc + ' (offscreenX chips ' + (gD.clips ? gD.clips.length : '?') + ' = scrolled-out chips, expected)', gD.min >= 4.8 - 0.001 && gD.overlaps.length === 0 && gD.ovDoc === 0, 'min ' + gD.min + ' ' + JSON.stringify(gD.overlaps).slice(0, 140));
+    WD.eval("try{ clearGameTimers(); closeGames(); }catch(e){}"); await sleep(160);
+
+    // =============== E) 320×568 normal ko — narrow scroller, same fade + 44px chips
+    var W3 = await loadFrame({ id: 'gp-320', theme: 'light', w: 320, h: 568, ls: baseLs({ mindgarden_theme: 'light', mindgarden_prefs: JSON.stringify({ fs: 0 }) }), boot: 2400, lbConfigured: true });
+    installMock209(W3); setOnLine(W3, true);
+    var ok3 = await gpOpen(W3, 'stroop');
+    await sleep(720);
+    var E0 = await pillState(W3, GP_SEL, 0);
+    var eOk = ok3 === true && E0.sw > E0.cw + 1 && E0.canR === true && E0.canL === false && maskKind(E0.mask) === 'right' && maskW(E0.mask) === 18 && E0.kids.every(function (k) { return k.h >= 44; }) && E0.doc === false;
+    ck('gpicks E 320×568 ko normal · #gameScreen .gpicks (' + E0.n + ' chips · scroll ' + E0.sw + '/' + E0.cw + ' · overflow ' + E0.max + 'px): can-r right fade 18px · chips ≥44px · snap "' + E0.snap + '" · no doc overflow', eOk, JSON.stringify(E0).slice(0, 460));
+    if (!eOk) badd('E0', E0);
+    W3.eval("try{ clearGameTimers(); closeGames(); }catch(e2){}"); await sleep(160);
+
+    // =============== F) 320×568 large text ko — .gpicks hidden (v138/v176) → no classes, no error
+    var WF = await loadFrame({ id: 'gp-320fs', theme: 'light', w: 320, h: 568, ls: langLs('ko', { mindgarden_prefs: JSON.stringify({ fs: 1 }) }), boot: 2400, lbConfigured: true });
+    installMock209(WF); setOnLine(WF, true);
+    WF.eval("try{ openGames(); openGame('stroop'); }catch(e){}");
+    await waitEval(WF, "document.getElementById('gameScreen').classList.contains('open')", 5000);
+    await sleep(620);
+    var F0 = J(WF, "(function(){ var b=document.querySelector('#gameScreen .gpicks'); if(!b) return {missing:true}; var cs=getComputedStyle(b); return { disp: cs.display, n: b.querySelectorAll('.gpick').length, cls: b.getAttribute('class')||'', mask: (cs.maskImage&&cs.maskImage!=='none')?cs.maskImage:(cs.webkitMaskImage||'none'), doc: document.documentElement.scrollWidth - window.innerWidth }; })()");
+    var fOk = F0 && F0.disp === 'none' && F0.mask === 'none' && F0.doc <= 0;
+    ck('gpicks F 320×568 fs-large ko · .gpicks hidden by v138/v176 rule → display none, no mask (' + (F0 ? F0.disp + ' · ' + F0.cls : '?') + ') · no doc overflow', fOk, JSON.stringify(F0).slice(0, 300));
+    if (!fOk) badd('F0', F0);
+    WF.eval("try{ clearGameTimers(); closeGames(); }catch(e){}"); await sleep(120);
+
+    // =============== G) 768×1024 — still a one-line scroller (v172) → fade + snap apply
+    var W768 = await loadFrame({ id: 'gp-768', theme: 'light', w: 768, h: 1024, ls: baseLs({ mindgarden_theme: 'light', mindgarden_prefs: JSON.stringify({ fs: 0 }) }), boot: 2400, lbConfigured: true });
+    installMock209(W768); setOnLine(W768, true);
+    var ok768 = await gpOpen(W768, 'stroop');
+    await sleep(720);
+    var G0 = await pillState(W768, GP_SEL, 0);
+    var gOk = ok768 === true && G0.sw > G0.cw + 1 && G0.canR === true && G0.canL === false && maskKind(G0.mask) === 'right' && maskW(G0.mask) === 18 && G0.snap === 'x proximity' && G0.kids.every(function (k) { return k.sa === 'start'; }) && G0.doc === false;
+    ck('gpicks G 768×1024 · .gpicks still one-line scroll (scroll ' + G0.sw + '/' + G0.cw + ' · v172) → can-r right fade 18px · snap "' + G0.snap + '" · no doc overflow', gOk, JSON.stringify(G0).slice(0, 460));
+    if (!gOk) badd('G0', G0);
+    W768.eval("try{ clearGameTimers(); closeGames(); }catch(e){}"); await sleep(120);
+
+    // =============== H) guide chips (.gpicks inside a sheet · flex wrap) → non-scrollable: no fade class, mask none
+    var WH = await loadFrame({ id: 'gp-guide', theme: 'light', w: 390, h: 844, ls: baseLs({ mindgarden_theme: 'light', mindgarden_prefs: JSON.stringify({ fs: 0 }) }), boot: 2300, lbConfigured: true });
+    installMock209(WH); setOnLine(WH, true);
+    WH.eval("try{ showCat('home'); }catch(e){} try{ openGuide(); }catch(e){}");
+    await sleep(760);
+    var H0 = pillProbe(WH, '#guideChips');
+    var hScroll = H0.sw > H0.cw + 1;
+    var hOk = H0.n >= 3 && (hScroll ? (H0.canR === true && H0.canL === false && maskKind(H0.mask) === 'right') : (H0.canL === false && H0.canR === false && maskKind(H0.mask) === 'none'));
+    ck('gpicks H guide chips #guideChips (.gpicks · flex-wrap): ' + H0.n + ' chips · scroll ' + H0.sw + '/' + H0.cw + ' → ' + (hScroll ? 'scrollable: can-r right fade' : 'wraps (no overflow): no can-l/can-r · mask none') + ' [' + maskKind(H0.mask) + ']', hOk, JSON.stringify(H0).slice(0, 400));
+    if (!hOk) badd('H0', H0);
+
+    // =============== I) CSS rules: gpicks snap rule + v214 mask rules now include .gpicks
+    var css = pillCssRules(WH);
+    var hasGpSnap = css.some(function (t) { return t.indexOf('.gscreen .gpicks') >= 0 && t.indexOf('scroll-snap-type: x proximity') >= 0 && t.indexOf('scroll-padding-inline: 8px') >= 0; }) || J(WH, "(function(){ var ss=document.styleSheets, hit=false; for(var i=0;i<ss.length;i++){ var rs; try{ rs=ss[i].cssRules; }catch(e){ continue; } for(var j=0;j<rs.length;j++){ var t=rs[j].cssText||''; if(t.indexOf('.gscreen .gpicks')>=0 && t.indexOf('scroll-snap-type: x proximity')>=0 && t.indexOf('scroll-padding-inline: 8px')>=0) hit=true; } } return hit; })()") === true;
+    var hasGpMask = css.some(function (t) { return t.indexOf('.gpicks)') >= 0 && t.indexOf('mask-image') >= 0; });
+    var hasFocusRule = css.some(function (t) { return t.indexOf(':has(:focus-visible)') >= 0 && t.indexOf('mask-image: none') >= 0 && t.indexOf('.gpicks') >= 0; });
+    ck('gpicks I CSS: .gscreen .gpicks { scroll-snap-type: x proximity; scroll-padding-inline: 8px } present · mask selectors include .gpicks · focus guard includes .gpicks (' + css.length + ' fade rules)', hasGpSnap && hasGpMask && hasFocusRule, JSON.stringify({ hasGpSnap: hasGpSnap, hasGpMask: hasGpMask, hasFocusRule: hasFocusRule, css: css.slice(0, 3) }).slice(0, 420));
+    if (!(hasGpSnap && hasGpMask && hasFocusRule)) badd('css', { hasGpSnap: hasGpSnap, hasGpMask: hasGpMask, hasFocusRule: hasFocusRule });
+
+    ck('gpicks: 0 console/page errors', [W, WD, W3, WF, W768, WH].every(function (x) { return (x.__errs || []).length === 0; }) && window.__qerr.length === 0, JSON.stringify(window.__qerr.slice(0, 3)));
+    window.QA.scen['gpicks'] = { bad: bad };
   }
+
+  // ---------- exf390: #exFilters 390×844 ko — 5 chips fit one row (v215 trim) · other bars/langs keep v214 fade ----------
+  async function exf390Scen(){
+    window.__qerr.length = 0;
+    var bad = [];
+    function badd(tag, o){ bad.push(tag + ': ' + JSON.stringify(o).slice(0, 240)); }
+
+    // A) 390×844 light ko — #exFilters fits
+    var W = await loadFrame({ id: 'exf-390', theme: 'light', w: 390, h: 844, ls: baseLs({ mindgarden_theme: 'light', mindgarden_prefs: JSON.stringify({ fs: 0 }) }), boot: 2300, lbConfigured: true });
+    installMock209(W); setOnLine(W, true);
+    W.eval("try{ showCat('home'); }catch(e){} v191GoTab('exercise');");
+    await sleep(820);
+    var A = pillProbe(W, '#exFilters');
+    var slack = A.cw - A.sw;
+    var lastOk = A.kids[A.kids.length - 1].r <= A.br[1] + 1;
+    var aOk = A.sw <= A.cw + 1 && A.n === 5 && A.canL === false && A.canR === false && maskKind(A.mask) === 'none' && A.kids.every(function (k) { return k.h >= 44 && k.sa === 'start'; }) && lastOk && A.doc === false;
+    ck('exf390 A 390×844 light ko · #exFilters 5 chips on ONE row: scroll ' + A.sw + '/' + A.cw + ' (slack ' + slack + 'px · no overflow) · no can-l/can-r · mask ' + maskKind(A.mask) + ' · chips ' + A.kids.map(function (k) { return k.t + ':' + k.w + 'x' + k.h; }).join(' ') + ' · last chip right ' + A.kids[A.kids.length - 1].r + ' ≤ box right ' + A.br[1] + ' · no doc overflow',
+      aOk, JSON.stringify(A).slice(0, 620));
+    if (!aOk) badd('A', A);
+    var C = J(W, "(function(){ var b=document.querySelector('#exFilters'); var cs=getComputedStyle(b); var k=b.children[0]; var ks=getComputedStyle(k); var out=[]; for (var i=0;i<b.children.length;i++){ var c=b.children[i]; out.push({ w: Math.round(c.getBoundingClientRect().width), clipped: c.scrollWidth > c.clientWidth+1, h: Math.round(c.getBoundingClientRect().height), fs: getComputedStyle(c).fontSize, ws: getComputedStyle(c).whiteSpace }); } return { gap: cs.columnGap || cs.gap, pl: ks.paddingLeft, pr: ks.paddingRight, pt: ks.paddingTop, pb: ks.paddingBottom, pad: cs.paddingLeft + '/' + cs.paddingRight, h: Math.round(k.getBoundingClientRect().height), fs: ks.fontSize, ws: ks.whiteSpace, chips: out }; })()");
+    var cOk = C.gap === '6px' && C.pl === '10px' && C.pr === '10px' && C.h >= 44 && C.fs === '14px' && C.ws === 'nowrap' && C.chips.every(function (x) { return x.h >= 44 && x.clipped === false && x.fs === '14px' && x.ws === 'nowrap'; });
+    ck('exf390 A trim values: gap ' + C.gap + ' · button padding-left/right ' + C.pl + '/' + C.pr + ' (was 15px — base .exf untouched) · chip height ' + C.h + 'px ≥44 · font-size ' + C.fs + ' · white-space ' + C.ws + ' · 5 chips text clipped 0 (' + C.chips.map(function (x) { return x.w; }).join('/') + ')',
+      cOk, JSON.stringify(C).slice(0, 480));
+    if (!cOk) badd('C', C);
+    var gA = stateGeo(W, '#exFilters', 'exf390');
+    ck('exf390 A geometry: min contrast ' + gA.min + ':1 ≥ 4.8 · overlaps ' + (gA.overlaps ? gA.overlaps.length : '?') + ' · clipped ' + (gA.clips ? gA.clips.length : '?') + ' · doc overflow ' + gA.ovDoc + ' · box ' + JSON.stringify(gA.rect),
+      gA.min >= 4.8 - 0.001 && gA.overlaps.length === 0 && gA.ovDoc === 0 && (gA.clips ? gA.clips.length : 0) === 0, 'min ' + gA.min + ' ' + JSON.stringify(gA.overlaps).slice(0, 120) + ' ' + JSON.stringify(gA.clips || []).slice(0, 160));
+    window.QA.scen['exf390A'] = { sw: A.sw, cw: A.cw, slack: slack, kids: A.kids.map(function (k) { return k.t + ':' + k.w + 'x' + k.h; }), gap: C.gap, pl: C.pl, pr: C.pr };
+
+    // B) other filter bars keep the base chip padding (15px) and the v214 fade
+    W.eval("v191GoTab('diet');"); await sleep(760);
+    var D = J(W, "(function(){ var b=document.querySelector('#dtFilters'); var k=b.firstElementChild; var ks=getComputedStyle(k); var bs=getComputedStyle(b); return { pl: ks.paddingLeft, pr: ks.paddingRight, gap: bs.columnGap || bs.gap, n: b.children.length, sw: b.scrollWidth, cw: b.clientWidth }; })()");
+    var Dp = pillProbe(W, '#dtFilters');
+    var dB = D.pl === '15px' && D.pr === '15px' && D.n >= 4 && Dp.sw <= Dp.cw + 1;
+    ck('exf390 B 390×844 ko · #dtFilters (diet) untouched: chip padding ' + D.pl + '/' + D.pr + ' · gap ' + D.gap + ' · ' + D.n + ' chips · scroll ' + Dp.sw + '/' + Dp.cw + ' (' + (Dp.sw > Dp.cw + 1 ? 'overflows → ' + Dp.cls + ' → ' + maskKind(Dp.mask) + ' fade' : 'fits → ' + maskKind(Dp.mask)) + ')',
+      dB, JSON.stringify({ d: D, dp: Dp }).slice(0, 420));
+    if (!dB) badd('D', { d: D, dp: Dp });
+
+    // C) 320×568 ko normal — exercise filter still scrolls with fade (v214 behaviour kept)
+    var W3 = await loadFrame({ id: 'exf-320', theme: 'light', w: 320, h: 568, ls: baseLs({ mindgarden_theme: 'light', mindgarden_prefs: JSON.stringify({ fs: 0 }) }), boot: 2300, lbConfigured: true });
+    installMock209(W3); setOnLine(W3, true);
+    W3.eval("v191GoTab('exercise');"); await sleep(760);
+    var E0 = pillProbe(W3, '#exFilters');
+    var Eend = await pillState(W3, '#exFilters', 1);
+    var eOk = E0.sw > E0.cw + 1 && E0.canR === true && E0.canL === false && maskKind(E0.mask) === 'right' && maskW(E0.mask) === 18 && E0.snap === 'x' && E0.kids.every(function (k) { return k.h >= 44; }) && E0.doc === false && Eend.canL === true && Eend.canR === false && maskKind(Eend.mask) === 'left';
+    ck('exf390 C 320×568 ko normal · #exFilters still scrolls (' + E0.sw + '/' + E0.cw + ' · overflow ' + E0.max + 'px): start can-r right fade 18px → end can-l left only (sl ' + Eend.sl + ') · snap "' + E0.snap + '" · chips ' + (E0.kids.length ? Math.min.apply(null, E0.kids.map(function (k) { return k.h; })) : '?') + 'px ≥44 · no doc overflow', eOk, JSON.stringify({ e0: E0, ee: Eend }).slice(0, 520));
+    if (!eOk) badd('E', { e0: E0, ee: Eend });
+
+    // D) de 390 — non-Korean still overflows → fade hint (trim does not create new overflow or break fade)
+    var WD = await loadFrame({ id: 'exf-de', theme: 'dark', w: 390, h: 844, ls: langLs('de', { mindgarden_theme: 'dark', mindgarden_prefs: JSON.stringify({ fs: 0 }) }), boot: 2300, lbConfigured: true });
+    installMock209(WD); setOnLine(WD, true);
+    WD.eval("v191GoTab('exercise');"); await sleep(760);
+    var F0 = pillProbe(WD, '#exFilters');
+    var fOk = F0.sw > F0.cw + 1 && F0.canR === true && F0.canL === false && maskKind(F0.mask) === 'right' && maskW(F0.mask) === 18 && F0.snap === 'x' && F0.kids.every(function (k) { return k.h >= 44 && k.sa === 'start'; }) && F0.doc === false;
+    ck('exf390 D 390×844 dark de · #exFilters (' + F0.n + ' chips · scroll ' + F0.sw + '/' + F0.cw + '): still overflows → can-r right fade 18px · snap "' + F0.snap + '" · chips ≥44 · no doc overflow', fOk, JSON.stringify(F0).slice(0, 460));
+    if (!fOk) badd('F', F0);
+    WD.eval("v191GoTab('health');"); await sleep(760);
+    var H = pillProbe(WD, '#hlFilters');
+    var hOk = H.n >= 4 && ((H.sw > H.cw + 1) ? (H.canR === true && H.canL === false && maskKind(H.mask) === 'right') : (H.canR === false && H.canL === false && maskKind(H.mask) === 'none'));
+    ck('exf390 D de · #hlFilters after health tab switch (' + H.n + ' chips · scroll ' + H.sw + '/' + H.cw + '): ' + (H.sw > H.cw + 1 ? 'can-r right fade' : 'fits → no fade') + ' [' + maskKind(H.mask) + ']', hOk, JSON.stringify(H).slice(0, 380));
+    if (!hOk) badd('H', H);
+
+    // E) 390×844 ko large text — bigger chips: still a scroller with fade (unchanged behaviour)
+    var WF = await loadFrame({ id: 'exf-390fs', theme: 'light', w: 390, h: 844, ls: langLs('ko', { mindgarden_prefs: JSON.stringify({ fs: 1 }) }), boot: 2300, lbConfigured: true });
+    installMock209(WF); setOnLine(WF, true);
+    WF.eval("v191GoTab('exercise');"); await sleep(760);
+    var G0 = pillProbe(WF, '#exFilters');
+    var gOk = G0.n === 5 && G0.kids.every(function (k) { return k.h >= 44; }) && G0.doc === false && ((G0.sw > G0.cw + 1) ? (G0.canR === true && G0.canL === false && maskKind(G0.mask) === 'right') : (G0.canR === false && G0.canL === false && maskKind(G0.mask) === 'none'));
+    ck('exf390 E 390×844 ko large text · #exFilters (' + G0.n + ' chips · scroll ' + G0.sw + '/' + G0.cw + ' · overflow ' + G0.max + 'px): ' + (G0.sw > G0.cw + 1 ? 'can-r right fade 18px' : 'fits (no fade)') + ' · chips ≥44 (' + G0.kids.map(function (k) { return k.w + 'x' + k.h; }).join(' ') + ') · no doc overflow', gOk, JSON.stringify(G0).slice(0, 460));
+    if (!gOk) badd('G', G0);
+
+    ck('exf390: 0 console/page errors', [W, W3, WD, WF].every(function (x) { return (x.__errs || []).length === 0; }) && window.__qerr.length === 0, JSON.stringify(window.__qerr.slice(0, 3)));
+    window.QA.scen['exf390'] = { bad: bad };
+  }
+
+  // ---------- leak-<lang>: 10-language × core screens zero-leak sweep at 390×844 ----------
+  function leakScan(W){
+    return J(W, "(function(){ function isH(ch){ var c=ch.charCodeAt(0); return (c>=0xAC00&&c<=0xD7A3)||(c>=0x1100&&c<=0x11FF)||(c>=0x3130&&c<=0x318F); } function vis(e){ if(!e) return false; if(e.getClientRects().length===0) return false; var cs=getComputedStyle(e); return cs.visibility!=='hidden' && cs.display!=='none'; } function inScroller(e){ var p=e.parentElement; while(p && p!==document.body){ var cs=getComputedStyle(p); if((cs.overflowX==='auto'||cs.overflowX==='scroll') && p.scrollWidth>p.clientWidth+1) return true; p=p.parentElement; } return false; } var hang=[], tok=[], legacy=[], clip=[], off=[]; var w=document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n; while((n=w.nextNode())){ var p=n.parentElement; if(!p) continue; if(p.closest('script,style,noscript,template')) continue; if(!vis(p)) continue; var t=String(n.nodeValue||''); if(!t.trim()) continue; var has=false; for(var i=0;i<t.length;i++){ if(isH(t[i])){ has=true; break; } } if(has){ var s=t.replace(/ +/g,' ').trim(); if(s!=='한국어' && s.length) hang.push(s.slice(0,46)); } if(/\\{[a-zA-Z0-9_]+\\}|undefined|NaN/.test(t)) tok.push(t.replace(/ +/g,' ').trim().slice(0,46)); if(/\\bClear\\b|12가지|\\.ics|맞춤 ?목표/.test(t)) legacy.push(t.replace(/ +/g,' ').trim().slice(0,56)); } var els=document.querySelectorAll('[aria-label],[title],[placeholder],[alt]'); for(var k=0;k<els.length;k++){ var e=els[k]; if(!vis(e)) continue; var ats=['aria-label','title','placeholder','alt']; for(var ai=0;ai<ats.length;ai++){ var v=e.getAttribute(ats[ai]); if(!v) continue; var h=null; for(var j=0;j<v.length;j++){ if(isH(v[j])){ h=true; break; } } if(h && v!=='한국어') hang.push('@'+ats[ai]+':'+v.slice(0,40)); if(/\\{[a-zA-Z0-9_]+\\}|undefined|NaN/.test(v)) tok.push('@'+ats[ai]+':'+v.slice(0,40)); } } var bs=document.querySelectorAll('button, a[href], [role=button], summary'); for(var q=0;q<bs.length;q++){ var b=bs[q]; if(!vis(b)) continue; var cs=getComputedStyle(b); var r=b.getBoundingClientRect(); if(r.width<2||r.height<2) continue; if(b.scrollWidth > b.clientWidth+1 && (cs.overflowX==='hidden'||cs.overflowX==='clip')) clip.push(String(b.id||b.className||b.tagName).slice(0,24)+':'+String(b.textContent||'').replace(/ +/g,' ').trim().slice(0,22)); if(!inScroller(b) && (r.right > window.innerWidth+1 || r.left < -1)) off.push(String(b.id||b.className||b.tagName).slice(0,24)+':'+Math.round(r.left)+'/'+Math.round(r.right)); } return { hangN:hang.length, hang:hang.slice(0,10), tokN:tok.length, tok:tok.slice(0,8), legacyN:legacy.length, legacy:legacy.slice(0,8), clipN:clip.length, clip:clip.slice(0,8), offN:off.length, off:off.slice(0,8), doc: document.documentElement.scrollWidth - window.innerWidth }; })()");
+  }
+  function leakMerge(dst, add){
+    if (!add || typeof add !== 'object') return;
+    ['hang','tok','legacy','clip','off'].forEach(function (k) { dst[k] = (dst[k] || []).concat(add[k] || []); dst[k + 'N'] = (dst[k + 'N'] || 0) + (add[k + 'N'] || 0); });
+    dst.docMax = Math.max(dst.docMax || 0, add.doc || 0);
+  }
+  async function leakScen(lang){
+    window.__qerr.length = 0;
+    var theme = (['ko', 'zh', 'fr', 'hi', 'ru'].indexOf(lang) >= 0) ? 'light' : 'dark';
+    var W = await loadFrame({ id: 'leak-' + lang, theme: theme, w: 390, h: 844, ls: langLs(lang, { mindgarden_theme: theme, mindgarden_prefs: JSON.stringify({ fs: 0 }) }), boot: 2300, lbConfigured: true });
+    installMock209(W); setOnLine(W, true);
+    FKM.top = function () { return Promise.resolve(mres({ json: [] })); };
+    FKM.rank = function () { return Promise.resolve(RANK_OK()); };
+    FKM.probe = function () { return Promise.resolve(mres({ json: [] })); };
+    var meta = J(W, "({ lang: document.documentElement.lang || document.body.getAttribute('lang') || '', htmlLang: document.documentElement.getAttribute('lang') || '', fs: document.documentElement.classList.contains('fs-large'), theme: document.documentElement.getAttribute('data-theme') || '', vw: window.innerWidth, vh: window.innerHeight })");
+    ck('leak-' + lang + ': 390×844 frame (' + theme + ' · normal text) — html[lang]=' + meta.htmlLang + ' · fs-large ' + meta.fs + ' · ' + meta.vw + '×' + meta.vh, meta.vw === 390 && meta.vh === 844 && meta.fs === false && (lang === 'ko' || meta.htmlLang === lang), JSON.stringify(meta).slice(0, 220));
+    var regexSanity = J(W, "'a  b'.replace(/\\s+/g,' ') === 'a b' && /\\bClear\\b/.test('Stage Clear!') === true && /\\{[a-z]+\\}/.test('{n}') === true");
+    ck('leak-' + lang + ': harness regex escaping sanity (\\s · \\b · \\{n\\})', regexSanity === true, String(regexSanity));
+
+    var all = { hang: [], tok: [], legacy: [], clip: [], off: [], docMax: 0, screens: [] };
+    var views = [
+      ['home', "showCat('home')"],
+      ['exercise', "v191GoTab('exercise')"],
+      ['diet', "v191GoTab('diet')"],
+      ['social', "showCat('social')"],
+      ['cognitive', "showCat('cognitive')"],
+      ['health', "v191GoTab('health')"],
+      ['records', "v191GoTab('records')"]
+    ];
+    for (var vi = 0; vi < views.length; vi++) {
+      var v = views[vi][0];
+      W.eval("try{ " + views[vi][1] + "; }catch(e){}");
+      await sleep(540);
+      var s1 = leakScan(W);
+      leakMerge(all, s1);
+      all.screens.push(v + ':doc' + s1.doc + ',h' + s1.hangN + ',t' + s1.tokN + ',lg' + s1.legacyN + ',c' + s1.clipN + ',o' + s1.offN);
+      // open collapsed <details> in visible categories and re-scan (hidden leaks)
+      W.eval("try{ document.querySelectorAll('.category:not([hidden]) details').forEach(function(d){ d.open = true; }); }catch(e){}");
+      await sleep(260);
+      var s2 = leakScan(W);
+      leakMerge(all, s2);
+      all.screens.push(v + '+details:h' + s2.hangN + ',t' + s2.tokN + ',lg' + s2.legacyN + ',c' + s2.clipN + ',o' + s2.offN);
+    }
+    // games hub
+    W.eval("try{ showCat('home'); }catch(e){} try{ openGames(); }catch(e){}");
+    await sleep(760);
+    var sg = leakScan(W);
+    leakMerge(all, sg);
+    all.screens.push('hub:doc' + sg.doc + ',h' + sg.hangN + ',t' + sg.tokN + ',lg' + sg.legacyN + ',c' + sg.clipN + ',o' + sg.offN);
+    // game screen (in a game: gpicks + HUD + board)
+    W.eval("try{ openGame('stroop'); }catch(e){}");
+    await sleep(820);
+    var sgs = leakScan(W);
+    leakMerge(all, sgs);
+    all.screens.push('gamescreen:doc' + sgs.doc + ',h' + sgs.hangN + ',t' + sgs.tokN + ',lg' + sgs.legacyN + ',c' + sgs.clipN + ',o' + sgs.offN);
+    W.eval("try{ clearGameTimers(); closeGames(); }catch(e){}");
+    await sleep(240);
+    // settings sheet
+    W.eval("try{ openSettings(); }catch(e){}");
+    await sleep(700);
+    var ss = leakScan(W);
+    leakMerge(all, ss);
+    all.screens.push('settings:doc' + ss.doc + ',h' + ss.hangN + ',t' + ss.tokN + ',lg' + ss.legacyN + ',c' + ss.clipN + ',o' + ss.offN);
+    W.eval("try{ closeSettings(); }catch(e){}");
+    await sleep(160);
+
+    window.QA.scen['leak-' + lang] = { screens: all.screens, hang: all.hang.slice(0, 8), tok: all.tok.slice(0, 6), legacy: all.legacy.slice(0, 6), clip: all.clip.slice(0, 6), off: all.off.slice(0, 6), docMax: all.docMax };
+
+    var hangOk = lang === 'ko' ? true : all.hangN === 0;
+    ck('leak-' + lang + ' [' + theme + '] zero Hangul leak across 11 core screens (' + all.screens.length + ' scans): ' + (lang === 'ko' ? 'ko skipped' : all.hangN + ' found' + (all.hangN ? ' ' + JSON.stringify(all.hang.slice(0, 5)) : ' (only whitelisted "한국어" language autonym allowed)')),
+      hangOk, JSON.stringify(all.hang.slice(0, 6)).slice(0, 400));
+    ck('leak-' + lang + ' no unresolved tokens ({n}/{0}/undefined/NaN) in 11 screens: ' + all.tokN + ' found' + (all.tokN ? ' ' + JSON.stringify(all.tok.slice(0, 4)) : ''), all.tokN === 0, JSON.stringify(all.tok.slice(0, 5)).slice(0, 380));
+    ck('leak-' + lang + ' no legacy brand/count strings (Clear/12가지/.ics/맞춤 목표): ' + all.legacyN + ' found' + (all.legacyN ? ' ' + JSON.stringify(all.legacy.slice(0, 4)) : ''), all.legacyN === 0, JSON.stringify(all.legacy.slice(0, 5)).slice(0, 380));
+    ck('leak-' + lang + ' no clipped buttons (text cut inside overflow-hidden control) · no control off-screen outside a scroller: clip ' + all.clipN + ' · off ' + all.offN, all.clipN === 0 && all.offN === 0, JSON.stringify({ clip: all.clip.slice(0, 4), off: all.off.slice(0, 4) }).slice(0, 380));
+    ck('leak-' + lang + ' no horizontal document overflow on any of 11 screens (max doc overflow ' + all.docMax + 'px)', all.docMax <= 1, String(all.docMax));
+    ck('leak-' + lang + ': 0 console/page errors', (W.__errs || []).length === 0 && window.__qerr.length === 0, JSON.stringify(window.__qerr.slice(0, 3)));
+  }
+
+  SCEN['gpicks'] = gpicksScen;
+  SCEN['exf390'] = exf390Scen;
+  ['ko', 'en', 'zh', 'ja', 'es', 'pt', 'fr', 'de', 'ru', 'hi'].forEach(function (lg) { SCEN['leak-' + lg] = function () { return leakScen(lg); }; });
 
   L10.forEach(function (lang) { SCEN['lang-' + lang] = function () { return langScen(lang); }; });
   SCEN['core'] = coreScen;
@@ -3109,7 +3359,7 @@
 
   (async function(){
     try {
-      var defaultIds = L10.map(function (l) { return 'lang-' + l; }).concat(['land', 'modl', 'kb', 'abp', 'lmk', 'chips', 'prof', 'lbx', 'arn', 'prt', 'pill', 'aname', 'num', 'probe215', 'vp', 'a11y', 'stack', 'touch', 'perf', 'core', 'regress', 'smoke-light']);
+      var defaultIds = L10.map(function (l) { return 'lang-' + l; }).concat(['land', 'modl', 'kb', 'abp', 'lmk', 'chips', 'prof', 'lbx', 'arn', 'prt', 'pill', 'aname', 'num', 'gpicks', 'exf390', 'vp', 'a11y', 'stack', 'touch', 'perf', 'core', 'regress', 'smoke-light']);
       var onlyParam = qs.get('only');
       var ids = (onlyParam || defaultIds.join(',')).split(',').filter(Boolean);
       window.QA.total = ids.length;

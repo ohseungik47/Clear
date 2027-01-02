@@ -9179,10 +9179,22 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
          가장자리 18px만 부드럽게 사라져 '더 있다'를 알리고, 끝까지 스크롤하면 그쪽 페이드는 사라져요.
          넘침이 없으면(넓은 화면·알약이 다 들어감) 마스크 자체가 없어요. 온전히 보이는 알약 글자는 가리지 않아요.
          키보드 포커스(:focus-visible)가 안에 있으면 페이드를 꺼 포커스 링(outline-offset 2px)을 온전히 보여줘요. */
-  :is(.lb-pills, .exf).can-r { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 18px); mask-image: linear-gradient(to left, transparent 0, #000 18px); }
-  :is(.lb-pills, .exf).can-l { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px); mask-image: linear-gradient(to right, transparent 0, #000 18px); }
-  :is(.lb-pills, .exf).can-l.can-r { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); }
-  :is(.lb-pills, .exf):has(:focus-visible) { -webkit-mask-image: none; mask-image: none; }
+  :is(.lb-pills, .exf, .gpicks).can-r { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 18px); mask-image: linear-gradient(to left, transparent 0, #000 18px); }
+  :is(.lb-pills, .exf, .gpicks).can-l { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px); mask-image: linear-gradient(to right, transparent 0, #000 18px); }
+  :is(.lb-pills, .exf, .gpicks).can-l.can-r { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); }
+  :is(.lb-pills, .exf, .gpicks):has(:focus-visible) { -webkit-mask-image: none; mask-image: none; }
+
+  /* =====================================================================
+     v215 · ① 게임 전환 칩(.gpicks) 스크롤 페이드 + 스냅 통일
+            — 페이드 마스크는 v214 규칙의 선택자(:is(.lb-pills, .exf, .gpicks))를 그대로 써요
+            — 스냅: .gscreen .gpicks 한 줄 가로 스크롤 필(330px)에 x proximity · scroll-padding-inline 8px(바 패딩 7px + 테두리 1px)
+     ② 390 ko 운동 필터(#exFilters) 5칩 한 줄 완주 — 좌우 패딩 15→10 · 칩 간격 8→6
+            (높이 44px·글자 14px·줄바꿈 금지는 그대로 → 터치 타깃·가독성 유지. 다른 언어·320·큰 글자는 v214 페이드가 계속 안내)
+     ===================================================================== */
+  .gscreen .gpicks { scroll-snap-type: x proximity; scroll-padding-inline: 8px; }
+  .gscreen .gpick { scroll-snap-align: start; }
+  #exFilters { gap: 6px !important; }
+  #exFilters > button { padding-left: 10px !important; padding-right: 10px !important; }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -21081,14 +21093,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   // =====================================================================
   function v214PillFade(box) {
     if (!box || !box.classList) return;
-    if (!box.classList.contains('lb-pills') && !box.classList.contains('exf')) return;
+    if (!box.classList.contains('lb-pills') && !box.classList.contains('exf') && !box.classList.contains('gpicks')) return;
     var sw = box.scrollWidth, cw = box.clientWidth, sl = box.scrollLeft;
     var scrollable = (sw - cw) > 1;
     box.classList.toggle('can-l', scrollable && sl > 1);
     box.classList.toggle('can-r', scrollable && (sl + cw) < (sw - 1));
   }
   function v214PillFadeAll() {
-    try { var all = document.querySelectorAll('.lb-pills, .exf'); for (var i = 0; i < all.length; i++) v214PillFade(all[i]); } catch (e) {}
+    try { var all = document.querySelectorAll('.lb-pills, .exf, .gpicks'); for (var i = 0; i < all.length; i++) v214PillFade(all[i]); } catch (e) {}
   }
   var __v214FadeT = 0;
   function v214PillFadeSoon() {
@@ -21101,7 +21113,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       window.__v214PillInit = 1;
       document.addEventListener('scroll', function (ev) {
         var t = ev.target;
-        if (t && t.classList && (t.classList.contains('lb-pills') || t.classList.contains('exf'))) v214PillFade(t);
+        if (t && t.classList && (t.classList.contains('lb-pills') || t.classList.contains('exf') || t.classList.contains('gpicks'))) v214PillFade(t);
       }, true);
       window.addEventListener('resize', v214PillFadeSoon, { passive: true });
       window.addEventListener('orientationchange', v214PillFadeSoon, { passive: true });
@@ -21112,6 +21124,24 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     } catch (e) {}
   })();
   try { v214InitPills(); } catch (e) {}
+
+  // =====================================================================
+  //  v215 · 게임 화면을 열 때(.gpicks가 display:none → 보임) 페이드·스냅 상태를 다시 계산해요.
+  //   showGameView는 v193이 이미 한 번 감싸 두었으니 그 바깥을 감싸요(체인 유지).
+  // =====================================================================
+  (function v215HookGpicks() {
+    try {
+      if (window.__v215GpHook || typeof showGameView !== 'function') return;
+      window.__v215GpHook = 1;
+      var _v215ShowGameView = showGameView;
+      showGameView = function () {
+        var r = _v215ShowGameView.apply(this, arguments);
+        try { v214PillFadeSoon(); setTimeout(v214PillFadeAll, 260); } catch (e) {}
+        return r;
+      };
+    } catch (e) {}
+  })();
+  try { v215HookGpicks(); } catch (e) {}
   // =====================================================================
   //  v194 · 하단 5탭(홈 · 식단 · 게임 · 운동 · 내기록) · 게임 허브 ✕ · 테마 color-scheme 동기화
   // =====================================================================
