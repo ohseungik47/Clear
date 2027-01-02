@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>qa lang</title><script>
+var q=new URLSearchParams(location.search), l=q.get('l')||'ko', to=q.get('to')||'about.html';
+try{localStorage.setItem('brainfit_lang',l);localStorage.setItem('ttoryeot_lang',l);localStorage.setItem('mindgarden_theme',q.get('theme')||'light');}catch(e){}
+location.replace('./'+to);
+</script>
