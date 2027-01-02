@@ -432,7 +432,7 @@
         var a = tabAudit(W, order[i][0]);
         a.text = visText(W).slice(0, opts.maxText || 2600);
         window.QA.probe[key].tabs[order[i][0]] = a;
-        if (order[i][0] === 'games') { W.eval("try{ closeGames(); }catch(e){}"); await sleep(250); }
+        if (order[i][0] === 'games' && !opts.hold) { W.eval("try{ closeGames(); }catch(e){}"); await sleep(250); }
       }
       ck('probe ' + key + ': 0 console/page errors', (W.__errs || []).length === 0 && window.__qerr.length === 0, JSON.stringify((W.__errs || []).slice(0, 3)) + ' ' + window.__qerr.slice(0, 3).join('|'));
       window.QA.probe[key].errs = (W.__errs || []).slice(0, 3).concat(window.__qerr.slice(0, 3));
@@ -450,14 +450,14 @@
   (async function(){
     try {
       var ids = (qs.get('only') || DEFS.map(function(d){return d.key;}).join(',')).split(',').filter(Boolean);
-      var tab = qs.get('tab') || '';
+      var tab = qs.get('tab') || ''; var hold = qs.get('hold') === '1';
       window.QA.total = ids.length;
       for (var i = 0; i < ids.length; i++) {
         var id = ids[i];
         var def = DEFS.filter(function(d){return d.key===id;})[0];
         if (!SCEN[id] || !def) { ck('unknown scenario ' + id, false); continue; }
         window.QA.status = 'running ' + id;
-        try { await SCEN[id]({ tab: tab }); } catch (e) { ck('[' + id + '] harness exception', false, String((e && e.stack) || e).slice(0, 500)); }
+        try { await SCEN[id]({ tab: tab, hold: hold }); } catch (e) { ck('[' + id + '] harness exception', false, String((e && e.stack) || e).slice(0, 500)); }
         window.QA.done++;
         await sleep(80);
       }
