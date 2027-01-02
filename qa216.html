@@ -3616,9 +3616,39 @@
     window.QA.scen['digit'] = { p1: P1, p3: P3, p4: P4, times: times, bad: bad };
   }
 
+  // ---------- smoke-dark: same 10-game quick smoke on dark theme (v216 brief) ----------
+  async function smokeDarkScen(){
+    window.__qerr.length = 0;
+    var W = await loadFrame({ id: 'smoke-dark', theme: 'dark', w: 390, h: 844, ls: baseLs({ mindgarden_theme: 'dark' }), boot: 1700 });
+    var d = W.document;
+    W.eval("openGames();"); await sleep(420);
+    var hub = J(W, "(function(){ var cards=document.querySelectorAll('#hubGrid [data-game]'); var ids=Array.prototype.map.call(cards,function(c){return c.getAttribute('data-game');}); return { n:cards.length, ids:ids, hub: document.getElementById('gamesHub').classList.contains('active'), th: document.documentElement.getAttribute('data-theme') }; })()");
+    ck('smoke-dark: dark theme hub opens with exactly 10 game cards (data-theme dark)', hub && hub.n === 10 && hub.hub === true && hub.th === 'dark' && hub.ids.join(',') === 'memory,touch,digits,diff,stroop,seq,words,calc,trail,pattern', JSON.stringify(hub));
+    var G = HUB10; var res = [];
+    for (var i = 0; i < G.length; i++) {
+      var id = G[i];
+      W.eval("(function(){ var c=document.querySelector('#hubGrid [data-game=\"" + id + "\"]'); if (c) c.click(); else openGame('" + id + "'); })()");
+      await sleep(360);
+      var o = J(W, "(function(){ var gs=document.getElementById('gameScreen'); var back=gs.querySelector('.gs-bar .gs-back'); var x=gs.querySelector('.gs-bar .x-close'); var xr=x?x.getBoundingClientRect():null; return { open:gs.classList.contains('open'), dg:gs.getAttribute('data-g'), cur:curGame, alt: document.getElementById('gameAlt').children.length, mem: document.querySelectorAll('#memoryGrid .mcard').length, back: !!back, xs: xr ? (Math.round(xr.width)+'x'+Math.round(xr.height)) : '' }; })()");
+      var sc = scanScope(W, d.getElementById('gameScreen'), id);
+      ck('smoke-dark [' + id + '] launches → data-g=' + id + ' · control rendered · 44px ✕ · AA contrast (min ' + sc.min + ':1, ' + sc.low.length + ' low, ' + sc.tight.length + ' tight) · 0 overflow',
+        o && o.open === true && o.dg === id && o.cur === id && (id === 'memory' ? o.mem >= 8 : o.alt >= 1) && o.back === true && o.xs === '44x44' && sc.low.length === 0 && sc.tight.length === 0 && sc.min >= 4.8 && sc.overflow === 0 && !sc.bad,
+        JSON.stringify({ o: o, sc: scanStr(sc).slice(0, 160) }).slice(0, 300));
+      W.eval("(function(){ var bk=document.querySelector('#gameScreen .gs-bar .gs-back'); if (bk) bk.click(); })()"); await sleep(250);
+      W.eval("try{ clearGameTimers(); }catch(e){}");
+      res.push(id + ':' + sc.min);
+    }
+    W.eval("(function(){ var x=document.querySelector('#gameScreen .gs-bar .x-close'); if (x) x.click(); })()"); await sleep(250);
+    var closed = J(W, "({ open: document.getElementById('gameScreen').classList.contains('open'), ok: typeof render === 'function' })");
+    ck('smoke-dark: ✕ closes game screen back to app (overlay closed, app alive)', closed && closed.open === false && closed.ok === true, JSON.stringify(closed));
+    ck('smoke-dark: 0 console/page errors through all 10 games [' + res.join(' · ') + ']', (W.__errs || []).length === 0 && window.__qerr.length === 0, JSON.stringify((W.__errs || []).slice(0, 3)) + window.__qerr.slice(0, 3).join('|'));
+    window.QA.scen['smoke-dark'] = res;
+  }
+
   SCEN['gpicks'] = gpicksScen;
   SCEN['fade320'] = fade320Scen;
   SCEN['digit'] = digitScen;
+  SCEN['smoke-dark'] = smokeDarkScen;
   SCEN['exf390'] = exf390Scen;
   SCEN['hs320'] = hs320Scen;
   ['ko', 'en', 'zh', 'ja', 'es', 'pt', 'fr', 'de', 'ru', 'hi'].forEach(function (lg) { SCEN['leak-' + lg] = function () { return leakScen(lg); }; });
@@ -3650,7 +3680,7 @@
 
   (async function(){
     try {
-      var defaultIds = L10.map(function (l) { return 'lang-' + l; }).concat(['land', 'modl', 'kb', 'abp', 'lmk', 'chips', 'prof', 'lbx', 'arn', 'prt', 'pill', 'aname', 'num', 'fade320', 'digit', 'gpicks', 'exf390', 'hs320', 'vp', 'a11y', 'stack', 'touch', 'perf', 'core', 'regress', 'smoke-light']);
+      var defaultIds = L10.map(function (l) { return 'lang-' + l; }).concat(['land', 'modl', 'kb', 'abp', 'lmk', 'chips', 'prof', 'lbx', 'arn', 'prt', 'pill', 'aname', 'num', 'fade320', 'digit', 'gpicks', 'exf390', 'hs320', 'vp', 'a11y', 'stack', 'touch', 'perf', 'core', 'regress', 'smoke-light', 'smoke-dark']);
       var onlyParam = qs.get('only');
       var ids = (onlyParam || defaultIds.join(',')).split(',').filter(Boolean);
       window.QA.total = ids.length;
