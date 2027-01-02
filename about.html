@@ -217,12 +217,16 @@
   footer a.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   footer a.primary:hover { background: var(--accent-deep); border-color: var(--accent-deep); }
   footer small { display: block; opacity: 1; }
-  /* v113: 인쇄(print) — 다크 모드 설정과 관계없이 흰 종이에 검은 글씨로 읽히게 해요. */
+  /* v113: 인쇄(print) — 다크 모드 설정과 관계없이 흰 종이에 검은 글씨로 읽히게 해요.
+     v213: @page 여백 · 숨긴 언어 블록 명시 · 링크는 주소까지 읽히게 밑줄 유지 */
+  @page { margin: 14mm; }
   @media print {
     html, body { background: #FFFFFF !important; color: #000000 !important; }
+    body { line-height: 1.6; }
     body * { color: #000000 !important; background: transparent !important; box-shadow: none !important; text-shadow: none !important; border-color: #999999 !important; }
     .wrap { max-width: none; padding: 0; }
     .skip-link, .lang-sw, .cta { display: none !important; }
+    .lang-block[hidden] { display: none !important; }
     .hero, section.card, .notice { border: 1px solid #999999 !important; break-inside: avoid; }
     .hero h2::before, section.card h2::before { display: none !important; }
     a { text-decoration: underline !important; }
@@ -737,6 +741,8 @@
     var TITLES = {"en": "About Pecan — Evidence-Based Brain Health Guide", "zh": "关于Pecan — 基于证据的脑健康指南", "hi": "Pecan के बारे में — साक्ष्य-आधारित मस्तिष्क स्वास्थ्य आदतों की मार्गदर्शिका", "es": "Acerca de Pecan — Guía de hábitos para la salud cerebral basada en evidencia", "fr": "À propos de Pecan — Guide des habitudes pour la santé cérébrale fondé sur des données scientifiques", "pt": "Sobre o Pecan — Guia de hábitos para a saúde cerebral baseado em evidências", "ru": "О Pecan — научно обоснованное руководство по привычкам для здоровья мозга", "de": "Über Pecan — Evidenzbasierter Ratgeber zur Gehirngesundheit", "ja": "Pecanについて — 根拠に基づく脳の健康習慣ガイド", "ko": "피칸 소개 — 근거 기반 뇌 건강 습관 가이드"};
     var HTML_LANG = {"en": "en", "zh": "zh-CN", "hi": "hi", "es": "es", "fr": "fr", "pt": "pt", "ru": "ru", "de": "de", "ja": "ja", "ko": "ko"};
     var SKIP = {"en": "Skip to main content", "zh": "跳到主要内容", "hi": "मुख्य सामग्री पर जाएँ", "es": "Saltar al contenido principal", "fr": "Aller au contenu principal", "pt": "Pular para o conteúdo principal", "ru": "Перейти к основному содержимому", "de": "Zum Hauptinhalt springen", "ja": "メインコンテンツへスキップ", "ko": "본문으로 건너뛰기"};
+    /* v213: 언어 선택기의 이름(aria-label)도 화면 언어에 맞춰 바꿔요 */
+    var LANG_LBL = {"en": "Select language", "zh": "选择语言", "hi": "भाषा चुनें", "es": "Seleccionar idioma", "fr": "Choisir la langue", "pt": "Selecionar idioma", "ru": "Выбор языка", "de": "Sprache auswählen", "ja": "言語を選択", "ko": "언어 선택"};
     var lang = 'ko';
     try { var v = localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY); if (LANGS.indexOf(v) >= 0) lang = v; } catch (e) {}
     function apply(l) {
@@ -748,6 +754,8 @@
       document.querySelectorAll('.lang-sw button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.l === l)); });
       var sk = document.querySelector('.skip-link');
       if (sk) { sk.textContent = SKIP[l] || SKIP.en; var mid = mainIdFor(l); if (mid) sk.setAttribute('href', '#' + mid); }
+      var lsw = document.querySelector('.lang-sw');
+      if (lsw) lsw.setAttribute('aria-label', LANG_LBL[l] || LANG_LBL.en);
     }
     document.querySelectorAll('.lang-sw button').forEach(function (b) {
       b.addEventListener('click', function () { lang = b.dataset.l; try { localStorage.setItem(KEY, lang); localStorage.setItem(LEGACY_KEY, lang); } catch (e) {} apply(lang); });

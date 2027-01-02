@@ -9145,18 +9145,24 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
      ===================================================================== */
   .lb-none-chips { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; max-width: 100%; }
   .lb-none-chips-lbl { flex: 0 0 100%; font-size: 11.5px; font-weight: 800; line-height: 1.3; color: var(--ink-muted); word-break: keep-all; overflow-wrap: anywhere; }
+  .lb-none-chips-more { flex: 0 0 100%; font-size: 12px; font-weight: 800; line-height: 1.3; color: var(--ink-muted); text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
   .lb-chip-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; max-width: 100%; padding: 7px 12px 7px 9px; border-radius: 999px; border: 1px dashed color-mix(in srgb, var(--mint) 55%, var(--line)); background: color-mix(in srgb, var(--surface) 88%, var(--bg)); color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 800; line-height: 1.25; cursor: pointer; word-break: keep-all; overflow-wrap: anywhere; }
   .lb-chip-btn:active { transform: scale(.96); }
   .lb-chip-btn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
   .lb-chip-ico { flex: none; width: 18px; height: 18px; display: grid; place-items: center; color: var(--exercise); }
   .lb-chip-ico svg { width: 17px; height: 17px; }
   .lb-chip-tx { min-width: 0; }
+  /* v213: 320×568 큰 글자에서 칩 이름이 단어 중간에서 끊기던 문제(예: de 'Abwechs/elnd verbind/n')를 고쳐요 —
+     아이콘을 숨겨 글자 폭을 넓히고, 칩 폭을 글자 내용에 맞춰(flex: 1 1 auto) 단어가 통째로 들어가게 해요.
+     '외 N가지' 개수는 칩 아래 한 줄로 또렷하게 보여주고, 그만큼 위 여백·간격을 살짝 줄여 한 화면을 유지해요. */
   @media (max-height: 640px) {
     html.fs-large .lb-sheet .lb-none-chips { flex-wrap: nowrap; gap: 3px; width: 100%; }
     html.fs-large .lb-sheet .lb-none-chips-lbl { display: none; }
-    html.fs-large .lb-sheet .lb-chip-btn { flex: 1 1 0; min-width: 0; gap: 3px; padding: 2px 4px; font-size: 10.5px; line-height: 1.15; justify-content: center; }
-    html.fs-large .lb-sheet .lb-chip-ico { width: 12px; height: 12px; }
-    html.fs-large .lb-sheet .lb-chip-ico svg { width: 12px; height: 12px; }
+    html.fs-large .lb-sheet .lb-chip-btn { flex: 1 1 auto; min-width: auto; gap: 0; padding: 2px 4px; font-size: 10.5px; line-height: 1.15; justify-content: center; overflow-wrap: normal; }
+    html.fs-large .lb-sheet .lb-none-chips .lb-chip-ico { display: none; }
+    html.fs-large .lb-sheet .lb-none-chips-more { font-size: 10.5px; line-height: 1.2; }
+    html.fs-large .lb-sheet .lb-empty.lb-none.has-more { gap: 1px; padding: 3px 8px 3px; }
+    html.fs-large .lb-sheet .lb-empty.lb-none.has-more .lb-none-game { min-height: 24px; padding: 1px 9px 1px 5px; }
   }
 </style>
 <script>
@@ -15889,7 +15895,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v212', 'Pecan v212', 'Pecan v212') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v213', 'Pecan v213', 'Pecan v213') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
@@ -20123,15 +20129,18 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         const ogList = ogm ? ((Array.isArray(LB_STATE.other.list) && LB_STATE.other.list.length ? LB_STATE.other.list : [og]).filter(id => id && id !== g && GAME_META[id] && GAME_ICON[id]).slice(0, 3)) : [];
         const ogChips = ogList.length >= 2 ? ogList.map(id => { const cm = GAME_META[id]; const cn = L(cm.ko, cm.en, cm.zh); return '<button type="button" class="lb-chip-btn" data-lb-chip="' + esc(id) + '" aria-label="' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ': ' + cn) + '" onclick="lbSelectGame(\'' + id + '\')"><span class="lb-chip-ico" aria-hidden="true">' + (GAME_ICON[id] || '') + '</span><span class="lb-chip-tx">' + esc(cn) + '</span></button>'; }).join('') : '';
         const ogMore = ogChips && ogN > ogList.length ? L(' 외 {n}가지', ' +{n} more', ' 另有 {n} 项').replace('{n}', String(ogN - ogList.length)) : '';
-        body.innerHTML = '<div class="lb-empty lb-none">' +
+        // v213: 3가지를 넘는 다른 활성 게임이 있으면 '외 N가지'를 화면에도 보여줘요(칩 아래 한 줄 · #lbSr 낭독과 같은 문구)
+        const ogMoreV = ogMore ? ogMore.replace(/^\s+/, '') : '';
+        const ogMoreHtml = ogMoreV ? '<span class="lb-none-chips-more" data-lb-more="' + String(ogN - ogList.length) + '" aria-hidden="true">' + esc(ogMoreV) + '</span>' : '';
+        body.innerHTML = '<div class="lb-empty lb-none' + (ogMoreHtml ? ' has-more' : '') + '">' +
           '<div class="lb-none-game"><span class="lb-none-ico" aria-hidden="true">' + (GAME_ICON[g] || '') + '</span><span class="lb-none-name">' + esc(L(gmE.ko, gmE.en, gmE.zh)) + '</span></div>' +
           '<b>' + esc(L('아직 이 게임의 기록이 없어요', 'No scores for this game yet', '这个游戏还没有成绩')) + '</b>' +
           '<p>' + esc(L('첫 번째 기록의 주인공이 되어 보세요!', 'Be the first to set a record!', '快来成为第一个留下记录的人吧！')) + '</p>' +
           '<button type="button" class="lb-btn primary lb-none-cta" data-lb-play="' + esc(g) + '" onclick="lbPlay(\'' + g + '\')">' + esc(L('▶ 도전하기', '▶ Play now', '▶ 立即挑战')) + '</button>' +
-          (ogChips ? '<div class="lb-none-chips" role="group" data-lb-count="' + ogN + '" aria-label="' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏')) + '"><span class="lb-none-chips-lbl" aria-hidden="true">' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏')) + '</span>' + ogChips + '</div>'
+          (ogChips ? '<div class="lb-none-chips" role="group" data-lb-count="' + ogN + '" aria-label="' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏')) + '"><span class="lb-none-chips-lbl" aria-hidden="true">' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏')) + '</span>' + ogChips + '</div>' + ogMoreHtml
             : (ogm ? '<button type="button" class="lb-none-other" data-lb-other="' + esc(og) + '" data-lb-count="' + ogN + '" aria-label="' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ': ' + ogName) + '" onclick="lbSelectGame(\'' + og + '\')">' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ' · ' + ogName) + ' →</button>' : '')) +
           '</div>';
-        lbAnnounce(L('아직 이 게임의 기록이 없어요', 'No scores for this game yet', '这个游戏还没有成绩') + '. ' + L('첫 번째 기록의 주인공이 되어 보세요!', 'Be the first to set a record!', '快来成为第一个留下记录的人吧！') + (ogm ? '. ' + L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ' · ' + (ogChips ? ogList.map(id => { const om = GAME_META[id]; return L(om.ko, om.en, om.zh); }).join(', ') + ogMore : ogName) : ''));
+        lbAnnounce(L('아직 이 게임의 기록이 없어요', 'No scores for this game yet', '这个游戏还没有成绩') + '. ' + L('첫 번째 기록의 주인공이 되어 보세요!', 'Be the first to set a record!', '快来成为第一个留下记录的人吧！') + (ogm ? ' ' + L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ' · ' + (ogChips ? ogList.map(id => { const om = GAME_META[id]; return L(om.ko, om.en, om.zh); }).join(', ') + ogMore : ogName) : ''));
         return;
       }
       lbAnnounce('');

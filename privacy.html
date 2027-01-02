@@ -146,10 +146,11 @@
   .back-links a:hover { background: var(--surface-2); }
   .back-links a:first-child { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   .back-links a:first-child:hover { background: var(--accent-deep); border-color: var(--accent-deep); }
-  /* v113: 인쇄(print) — 흰 종이에 검은 글씨로 읽히게 해요. */
+  /* v113: 인쇄(print) — 흰 종이에 검은 글씨로 읽히게 해요. (v213: @page 여백 · 숨긴 언어 블록 명시) */
+  @page { margin: 14mm; }
   @media print {
     html, body { background: #FFFFFF !important; color: #000000 !important; }
-    body { max-width: none; padding: 0; }
+    body { max-width: none; padding: 0; line-height: 155%; }
     body * { color: #000000 !important; background: transparent !important; box-shadow: none !important; text-shadow: none !important; border-color: #999999 !important; }
     .skip-link, .topbar, .lang-sw, .back-links { display: none !important; }
     main.lang-block { border: 1px solid #999999 !important; padding: 0 !important; }
@@ -462,6 +463,8 @@
     var TITLES = {"en": "Pecan Privacy Policy", "zh": "Pecan隐私政策", "hi": "Pecan गोपनीयता नीति", "es": "Política de privacidad de Pecan", "fr": "Politique de confidentialité de Pecan", "pt": "Política de privacidade do Pecan", "ru": "Политика конфиденциальности Pecan", "de": "Datenschutzerklärung von Pecan", "ja": "Pecan プライバシーポリシー", "ko": "피칸 개인정보처리방침"};
     var HTML_LANG = {"en": "en", "zh": "zh-CN", "hi": "hi", "es": "es", "fr": "fr", "pt": "pt", "ru": "ru", "de": "de", "ja": "ja", "ko": "ko"};
     var SKIP = {"en": "Skip to main content", "zh": "跳到主要内容", "hi": "मुख्य सामग्री पर जाएँ", "es": "Saltar al contenido principal", "fr": "Aller au contenu principal", "pt": "Pular para o conteúdo principal", "ru": "Перейти к основному содержимому", "de": "Zum Hauptinhalt springen", "ja": "メインコンテンツへスキップ", "ko": "본문으로 건너뛰기"};
+    /* v213: 언어 선택기의 이름(aria-label)도 화면 언어에 맞춰 바꿔요 */
+    var LANG_LBL = {"en": "Select language", "zh": "选择语言", "hi": "भाषा चुनें", "es": "Seleccionar idioma", "fr": "Choisir la langue", "pt": "Selecionar idioma", "ru": "Выбор языка", "de": "Sprache auswählen", "ja": "言語を選択", "ko": "언어 선택"};
     var lang = 'ko';
     try { var v = localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY); if (LANGS.indexOf(v) >= 0) lang = v; } catch (e) {}
     function apply(l) {
@@ -473,6 +476,8 @@
       document.querySelectorAll('.lang-sw button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.l === l)); });
       var sk = document.querySelector('.skip-link');
       if (sk) { sk.textContent = SKIP[l] || SKIP.en; var mid = mainIdFor(l); if (mid) sk.setAttribute('href', '#' + mid); }
+      var lsw = document.querySelector('.lang-sw');
+      if (lsw) lsw.setAttribute('aria-label', LANG_LBL[l] || LANG_LBL.en);
     }
     document.querySelectorAll('.lang-sw button').forEach(function (b) {
       b.addEventListener('click', function () { lang = b.dataset.l; try { localStorage.setItem(KEY, lang); localStorage.setItem(LEGACY_KEY, lang); } catch (e) {} apply(lang); });
