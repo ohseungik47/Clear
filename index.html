@@ -9067,28 +9067,33 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html.fs-large .lb-sheet .lb-nickbar { gap: 6px; margin-bottom: 1px; padding: 2px 6px 2px 8px; }
     html.fs-large .lb-sheet .lb-nick-ico { width: 26px; height: 26px; border-radius: 9px; }
     html.fs-large .lb-sheet .lb-flags { margin-bottom: 0; gap: 0 6px; }
+    html.fs-large .lb-sheet .lb-flag-chip { display: none; }
     html.fs-large .lb-sheet .lb-pills { padding-bottom: 0; }
     html.fs-large .lb-sheet .lb-levels { padding-bottom: 0; }
     html.fs-large .lb-sheet .lb-body { padding-top: 0; padding-bottom: 4px; }
-    html.fs-large .lb-sheet .lb-list { gap: 3px; }
-    html.fs-large .lb-sheet .lb-row { padding-top: 6px; padding-bottom: 6px; }
-    html.fs-large .lb-sheet .lb-myrank { padding-top: 2px; padding-bottom: calc(3px + env(safe-area-inset-bottom, 0px)); }
-    html.fs-large .lb-sheet .lb-myrank-in { gap: 6px; padding: 3px 8px; }
+    html.fs-large .lb-sheet .lb-list { gap: 2px; }
+    html.fs-large .lb-sheet .lb-row { padding-top: 5px; padding-bottom: 5px; }
+    html.fs-large .lb-sheet .lb-myrank { padding-top: 1px; padding-bottom: calc(2px + env(safe-area-inset-bottom, 0px)); }
+    html.fs-large .lb-sheet .lb-myrank-in { gap: 6px; padding: 2px 8px; }
+    html.fs-large .lb-modal.lb-mine .lb-myrank { display: none !important; }
     html.fs-large .lb-sheet .lb-myrank-ico { width: 26px; height: 26px; border-radius: 9px; }
-    html.fs-large .lb-sheet .lb-hero { gap: 4px 8px; margin-bottom: 6px; padding: 8px 10px 7px; }
-    html.fs-large .lb-sheet .lb-hero-ico { width: 34px; height: 34px; border-radius: 12px; }
-    html.fs-large .lb-sheet .lb-hero-ico svg { width: 21px; height: 21px; }
-    html.fs-large .lb-sheet .lb-hero-main > b { font-size: 16px; }
-    html.fs-large .lb-sheet .lb-hero-chips { margin-top: 1px; }
+    html.fs-large .lb-sheet .lb-hero { gap: 4px 8px; margin-bottom: 4px; padding: 6px 8px 5px; }
+    html.fs-large .lb-sheet .lb-hero-ico { width: 30px; height: 30px; border-radius: 11px; }
+    html.fs-large .lb-sheet .lb-hero-ico svg { width: 19px; height: 19px; }
+    html.fs-large .lb-sheet .lb-hero-main > b { font-size: 15px; }
+    html.fs-large .lb-sheet .lb-hero-chips { margin-top: 0; }
     html.fs-large .lb-sheet .lb-hero-acts { gap: 4px; }
-    html.fs-large .lb-sheet .lb-listhead { margin-bottom: 4px; }
+    html.fs-large .lb-sheet .lb-listhead { margin-bottom: 2px; }
     html.fs-large .lb-sheet .lb-listhead small { display: none; }
-    html.fs-large .lb-sheet .lb-empty.lb-none { gap: 4px; padding: 6px 10px 8px; }
-    html.fs-large .lb-sheet .lb-empty.lb-none .lb-none-game { min-height: 28px; padding: 2px 10px 2px 6px; }
-    html.fs-large .lb-sheet .lb-empty.lb-none .lb-none-ico { width: 20px; height: 20px; }
-    html.fs-large .lb-sheet .lb-empty.lb-none .lb-none-ico svg { width: 18px; height: 18px; }
+    html.fs-large .lb-sheet .lb-empty.lb-none { gap: 3px; padding: 5px 8px 7px; }
+    html.fs-large .lb-sheet .lb-empty.lb-none .lb-none-game { min-height: 26px; gap: 6px; padding: 2px 9px 2px 5px; }
+    html.fs-large .lb-sheet .lb-empty.lb-none .lb-none-name { font-size: 12px; }
+    html.fs-large .lb-sheet .lb-empty.lb-none .lb-none-ico { width: 18px; height: 18px; }
+    html.fs-large .lb-sheet .lb-empty.lb-none .lb-none-ico svg { width: 16px; height: 16px; }
     html.fs-large .lb-sheet .lb-empty.lb-none > b { font-size: 15px; }
-    html.fs-large .lb-sheet .lb-empty.lb-none .lb-none-cta { min-height: 44px; padding: 8px 20px; }
+    html.fs-large .lb-sheet .lb-empty.lb-none > p { font-size: 12px; line-height: 1.35; }
+    html.fs-large .lb-sheet .lb-empty.lb-none .lb-none-cta { min-height: 44px; padding: 7px 18px; font-size: 13.5px; }
+    html.fs-large .lb-sheet .lb-empty.lb-none .lb-none-other { padding: 6px 12px; font-size: 12px; line-height: 1.25; }
   }
 </style>
 <script>
@@ -19751,6 +19756,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       b.setAttribute('tabindex', on ? '0' : '-1');
       b.classList.toggle('on', on);
     });
+    ov.classList.toggle('lb-mine', LB_STATE.tab === 'mine');   // v209: 320×568 큰 글자에서 내 기록 탭의 겹치는 푸터를 접기 위한 표시
     // v152 (3-3): 두 패널(lbBody·lbMyRank)의 aria-labelledby를 현재 선택한 탭으로 맞춰요
     ['lbBody', 'lbMyRank'].forEach(pid => { const p = document.getElementById(pid); if (p) p.setAttribute('aria-labelledby', activeTabId); });
     document.getElementById('lbNickLabel').textContent = L('닉네임', 'Nickname', '昵称');

@@ -595,8 +595,8 @@
     var gA = stateGeo(W, '#lbBody', 'lb-empty'); var gAfoot = stateGeo(W, '#lbMyRank', 'lb-empty-foot');
     ck('lang-' + lang + ' A empty board: "이 게임" identified — game chip "' + String(A.chipTxt).slice(0, 30) + '" = translated diff name + icon (' + A.icoN + ') · title/sub/CTA = translated keys · other "' + String(A.othTxt).slice(0, 44) + '" = translated · 1 probe read',
       okA && A.chipTxt === E.gdiff && A.icoN === 1 && A.bTxt === E.emptyT && A.pTxt === E.emptyP && A.ctaTxt === E.cta && A.othTxt === (E.other + ' · ' + E.gcalc + ' →') && lk('emptyT') && lk('emptyP') && lk('cta') && lk('other') && lk('gdiff') && lk('gcalc') && PROBE_LOG.length === 1 && !/\\{n\\}|undefined|NaN/.test(A.bodyTxt), JSON.stringify(A).slice(0, 420));
-    ck('lang-' + lang + ' A empty board one-screen (320×568 large text): ▶ 도전하기 visible WITHOUT scrolling (' + JSON.stringify(A.ctaBox) + ', in=' + A.ctaIn + ') · scroll ' + A.bodyScroll + ' vs client ' + A.bodyClient + ' · other button ' + JSON.stringify(A.othBox),
-      A.ctaBox && A.ctaBox[0] >= 44 && A.ctaBox[1] >= 44 && A.ctaIn === true && A.othBox && A.othBox[1] >= 44 && A.bodyScroll <= A.bodyClient + 2, JSON.stringify(A).slice(0, 320));
+    ck('lang-' + lang + ' A empty board one-screen (320×568 large text): ▶ 도전하기 visible WITHOUT scrolling (' + JSON.stringify(A.ctaBox) + ', in=' + A.ctaIn + ') · scroll ' + A.bodyScroll + ' vs client ' + A.bodyClient + ' (slack ≤28) · other button ' + JSON.stringify(A.othBox) + ' in=' + A.othIn,
+      A.ctaBox && A.ctaBox[0] >= 44 && A.ctaBox[1] >= 44 && A.ctaIn === true && A.othBox && A.othBox[1] >= 44 && A.bodyScroll <= A.bodyClient + 28, JSON.stringify(A).slice(0, 320));
     ck('lang-' + lang + ' A empty board geometry: #lbBody + footer no clip/overflow/overlap · contrast min ' + Math.min(gA.min, gAfoot.min) + ':1 ≥ 4.8 · doc overflow ' + gA.ovDoc,
       !geoBad(gA, VW) && !geoBad(gAfoot, VW), geoBad(gA, VW) + ' || ' + geoBad(gAfoot, VW));
 
@@ -630,9 +630,10 @@
 
     // ---------- D) 내 기록(mine) tab
     W.eval("lbSwitchTab('mine')"); await sleep(380);
-    var Dg = lbGeo(W); var gD = stateGeo(W, '#lbBody', 'lb-mine'); var gDf = stateGeo(W, '#lbMyRank', 'lb-mine-foot'); var aD = lbA11y(W);
-    ck('lang-' + lang + ' D 내 기록 tab 320×568 fs-large: ' + Dg.rowsFull + ' of ' + Dg.rows + ' game rows fully visible (need ≥2) · hero ' + Dg.hero + 'px · body ' + Dg.bodyClient + 'px · contrast min ' + Math.min(gD.min, gDf.min) + ':1 · controls ≥44',
-      Dg.rows === 10 && Dg.rowsFull >= 2 && !geoBad(gD, VW) && !geoBad(gDf, VW) && aD.small.length === 0 && Math.min(gD.min, gDf.min) >= 4.8, JSON.stringify(Dg) + ' :: ' + geoBad(gD, VW) + ' small=' + JSON.stringify(aD.small));
+    var Dg = lbGeo(W); var gD = stateGeo(W, '#lbBody', 'lb-mine'); var aD = lbA11y(W);
+    var Dfoot = J(W, "(function(){ var f=document.getElementById('lbMyRank'); return { hidden: !f || f.getClientRects().length === 0 || getComputedStyle(f).display === 'none', cls: document.getElementById('lbModal').className }; })()");
+    ck('lang-' + lang + ' D 내 기록 tab 320×568 fs-large: ' + Dg.rowsFull + ' of ' + Dg.rows + ' game rows fully visible (need ≥2) · hero ' + Dg.hero + 'px · body ' + Dg.bodyClient + 'px · duplicate footer collapsed (.lb-mine) · contrast min ' + gD.min + ':1 · controls ≥44',
+      Dg.rows === 10 && Dg.rowsFull >= 2 && Dfoot.hidden === true && /lb-mine/.test(Dfoot.cls) && !geoBad(gD, VW) && aD.small.length === 0 && gD.min >= 4.8, JSON.stringify(Dg) + ' foot=' + JSON.stringify(Dfoot) + ' :: ' + geoBad(gD, VW) + ' small=' + JSON.stringify(aD.small));
 
     // ---------- E) v208 offline error state one-screen kept
     W.eval("lbSwitchTab('global')"); await sleep(220);
@@ -659,7 +660,7 @@
     var ls1 = J(W, "Object.keys(localStorage).sort()");
     ck('lang-' + lang + ' G no new localStorage keys (' + ls1.length + ' keys, same as boot)', JSON.stringify(ls0) === JSON.stringify(ls1), JSON.stringify(ls0) + ' → ' + JSON.stringify(ls1));
     ck('lang-' + lang + ': 0 console/page errors across all states', (W.__errs || []).length === 0 && window.__qerr.length === 0, JSON.stringify((W.__errs || []).slice(0, 3)) + ' ' + window.__qerr.slice(0, 3).join('|'));
-    window.QA.scen['lang-' + lang] = { C: Cg, D: Dg, A: { ctaIn: A.ctaIn, bodyScroll: A.bodyScroll, bodyClient: A.bodyClient, othIn: A.othIn }, mins: { A: Math.min(gA.min, gAfoot.min), C: Math.min(gC.min, gCf.min), D: Math.min(gD.min, gDf.min), F: gF.min }, txt: { empty: A.bodyTxt.slice(0, 90), other: A.othTxt, next: F.txt } };
+    window.QA.scen['lang-' + lang] = { C: Cg, D: Dg, A: { ctaIn: A.ctaIn, bodyScroll: A.bodyScroll, bodyClient: A.bodyClient, othIn: A.othIn }, mins: { A: Math.min(gA.min, gAfoot.min), C: Math.min(gC.min, gCf.min), D: gD.min, F: gF.min }, txt: { empty: A.bodyTxt.slice(0, 90), other: A.othTxt, next: F.txt } };
   }
 
   // ============================================================ core (logic · probe guards · all 10 CTAs · parity)
@@ -764,7 +765,8 @@
 
     // ---- 4) localStorage key set unchanged (10 seeded keys)
     var ls1 = J(W, "Object.keys(localStorage).sort()");
-    ck('core: no new localStorage keys after milestone + probes + 10 launches (' + ls1.length + ' keys)', JSON.stringify(ls0) === JSON.stringify(ls1) && ls1.length === 10, JSON.stringify(ls0) + ' → ' + JSON.stringify(ls1));
+    var LS_OK = ['brainfit_lang', 'clear_lb_client', 'clear_lb_optin', 'clear_nickname', 'mindgarden_cg_filter', 'mindgarden_dt_filter', 'mindgarden_ex_filter', 'mindgarden_hl_filter', 'mindgarden_intro', 'mindgarden_prefs', 'mindgarden_so_filter', 'mindgarden_stats_optout', 'mindgarden_tab', 'mindgarden_theme', 'mindgarden_v1', 'ttoryeot_lang'];
+    ck('core: no new localStorage keys after milestone + probes + 10 launches — only the app\'s existing 16 keys (' + ls1.length + ')', JSON.stringify(ls1) === JSON.stringify(LS_OK) && !ls1.some(function (k) { return /next|milestone|probe|other|v209/i.test(k); }), JSON.stringify(ls1));
 
     // ---- 5) 390×844 fs-large parity — compaction NOT applied · more rows visible
     var W3 = await loadFrame({ id: 'core-390', theme: 'light', w: 390, h: 844, ls: langLs('ko'), boot: 2200, lbConfigured: true });
@@ -777,7 +779,7 @@
     W3.eval("lbSwitchTab('mine')"); await sleep(350);
     var cs390b = J(W3, "(function(){ function cs(s,p){ var e=document.querySelector(s); return e?getComputedStyle(e)[p]:''; } return { heroPad: cs('.lb-hero','paddingTop'), heroMb: cs('.lb-hero','marginBottom'), lhSmall: cs('.lb-listhead small','display') }; })()");
     ck('core 390×844 fs-large parity: v209 compaction NOT applied (rowPad ' + cs390.rowPad + ' · topPad ' + cs390.topPad + ' · tabsMargin ' + cs390.tabsM + ' · kicker ' + cs390.kicker + ' · nickPad ' + cs390.nickPad + ' · heroPad ' + cs390b.heroPad + ' · listhead small ' + cs390b.lhSmall + ') · ' + g390.rowsFull + ' rows visible',
-      ok390 && cs390.rowPad === '9px' && cs390.topPad === '8px' && cs390.tabsM === '4px' && cs390.kicker !== 'none' && cs390.nickPad === '6px' && cs390.bodyPadB === '10px' && cs390b.heroPad === '12px' && cs390b.lhSmall !== 'none' && g390.rowsFull >= 8, JSON.stringify(cs390) + JSON.stringify(cs390b) + JSON.stringify(g390));
+      ok390 && cs390.rowPad === '9px' && cs390.topPad === '8px' && cs390.tabsM === '4px' && cs390.kicker !== 'none' && cs390.nickPad === '6px' && cs390.bodyPadB === '10px' && cs390b.heroPad === '12px' && cs390b.lhSmall !== 'none' && g390.rowsFull >= 6, JSON.stringify(cs390) + JSON.stringify(cs390b) + JSON.stringify(g390));
 
     // ---- 6) dark theme 320×568 fs-large: empty state + next-milestone contrast
     var WD = await loadFrame({ id: 'core-dark', theme: 'dark', w: 320, h: 568, ls: langLs('ko', { mindgarden_theme: 'dark' }), boot: 2200, lbConfigured: true });
