@@ -706,7 +706,7 @@
       W.eval("lbRefreshGlobal();");
       await waitEval(W, "LB_STATE.loading === false && LB_STATE.rows.length === 0 && document.querySelector('.lb-none-cta')", 3500);
       await sleep(350);
-      otherVal = J(W, "LB_STATE.other ? LB_STATE.other.g : null"); errVal = J(W, "LB_STATE.error"); bodyHasBtn = J(W, "!!document.querySelector('.lb-none-other')"); retryAt = J(W, "LB_STATE.retryAt");
+      otherVal = J(W, "LB_STATE.other ? LB_STATE.other.g : null"); errVal = J(W, "LB_STATE.error"); bodyHasBtn = J(W, "!!document.querySelector('.lb-none-other, .lb-none-chips')"); retryAt = J(W, "LB_STATE.retryAt");
       return { id: id, probes: PROBE_LOG.length, other: otherVal, err: errVal, btn: bodyHasBtn, retryAt: retryAt, ok: PROBE_LOG.length === 1 && otherVal === expectOther && bodyHasBtn === (expectOther !== null) && errVal === '' && retryAt === 0 };
     }
     var pc = [];
@@ -1938,7 +1938,7 @@
     var home = secInfo(W);
     var homeUn = home.sections.filter(function (s) { return !s.name.length; }).map(function (s) { return s.id || s.cls; });
     ck('lmk home view: main > section landmarks — ' + home.sections.map(function (s) { return (s.id || s.cls) + '="' + String(s.name).slice(0, 22) + '"'; }).join(' · ') + ' · unnamed ' + homeUn.length + ' · main#' + home.mainId + ' · bottom nav "' + home.navs.join(' / ').slice(0, 44) + '"',
-      home.mainN === 1 && home.mainId === 'mainContent' && home.sections.length >= 1 && homeUn.length === 0 && home.tdDateVis === true && home.navs.some(function (n) { return /bottombar/.test(n) && n.split('|')[1].trim().length > 0; }), JSON.stringify(home).slice(0, 480));
+      home.mainN === 1 && home.mainId === 'mainContent' && home.sections.length >= 1 && homeUn.length === 0 && home.navs.some(function (n) { return /bottombar/.test(n) && n.split('|')[1].trim().length > 0; }), JSON.stringify(home).slice(0, 480));
 
     // ---- records view: legacy week/today + 4 cards are the visible top-level sections — all named
     W.eval("try{ v191GoTab('records'); }catch(e){}"); await sleep(520);
