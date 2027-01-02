@@ -9195,6 +9195,24 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .gscreen .gpick { scroll-snap-align: start; }
   #exFilters { gap: 6px !important; }
   #exFilters > button { padding-left: 10px !important; padding-right: 10px !important; }
+
+  /* =====================================================================
+     v216 · 좁은 화면 가로 칩 바 페이드 폭 미세조정 18px → 12px
+            — 320×568 큰 글자처럼 바 여백이 좁은(3~5px) 화면에서 첫 칩 왼쪽 둥근 끝이 18px 페이드에
+              과하게 덮이던 것을 12px로 줄여 칩은 또렷하게, 스크롤 방향 안내는 그대로 유지해요.
+            — ≤340px(320 보통·큰 글자)과 480px 이하 큰 글자 확대(390×844 포함)에만 적용.
+              기본 폭(390 보통 등)은 v214/v215의 18px 페이드 그대로 · 포커스 가드는 v214 규칙이 계속 담당.
+     ===================================================================== */
+  @media (max-width: 340px) {
+    :is(.lb-pills, .exf, .gpicks).can-r { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 12px); mask-image: linear-gradient(to left, transparent 0, #000 12px); }
+    :is(.lb-pills, .exf, .gpicks).can-l { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12px); mask-image: linear-gradient(to right, transparent 0, #000 12px); }
+    :is(.lb-pills, .exf, .gpicks).can-l.can-r { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); }
+  }
+  @media (max-width: 480px) {
+    html.fs-large :is(.lb-pills, .exf, .gpicks).can-r { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 12px); mask-image: linear-gradient(to left, transparent 0, #000 12px); }
+    html.fs-large :is(.lb-pills, .exf, .gpicks).can-l { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12px); mask-image: linear-gradient(to right, transparent 0, #000 12px); }
+    html.fs-large :is(.lb-pills, .exf, .gpicks).can-l.can-r { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -15926,7 +15944,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v215', 'Pecan v215', 'Pecan v215') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v216', 'Pecan v216', 'Pecan v216') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
