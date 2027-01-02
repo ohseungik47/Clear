@@ -2927,8 +2927,8 @@
     ck('aname gamesHub region → #hubTitle inline span in h2 "' + HUB.txt + '" · gameScreen dialog labelling kept (aria-labelledby "' + HUB.dialogLb + '")', hubOk, JSON.stringify(HUB).slice(0, 420));
     if (!hubOk) bad.push('hub ' + JSON.stringify(HUB).slice(0, 220));
     W.eval("openGame('memory')"); await sleep(520);
-    var GV = J(W, "(function(){ var gv=document.getElementById('gameView'); var gl=document.getElementById('gameLabelText'); var gs=document.getElementById('gsTitle'); return { gvLb: gv.getAttribute('aria-labelledby'), gvTag: gl?gl.tagName:'', gvTxt: gl?String(gl.textContent||'').trim():'', gsTag: gs?gs.tagName:'', gsInTitle: !!(gs&&gs.parentElement&&String(gs.parentElement.className).indexOf('gs-title')>=0) }; })()");
-    ck('aname game view: #gameView labelled by span #gameLabelText ("' + GV.gvTxt + '") · .gs-title dialog label #gsTitle kept (' + GV.gsTag + ')', GV.gvLb === 'gameLabelText' && GV.gvTag === 'SPAN' && GV.gvTxt.length > 0 && GV.gsTag === 'SPAN' && GV.gsInTitle === true, JSON.stringify(GV));
+    var GV = J(W, "(function(){ var gv=document.getElementById('gameView'); var gl=document.getElementById('gameLabelText'); var gs=document.getElementById('gsTitle'); return { gvLb: gv.getAttribute('aria-labelledby'), gvTag: gl?gl.tagName:'', gvTxt: gl?String(gl.textContent||'').trim():'', gsTag: gs?gs.tagName:'', gsIsTitle: !!(gs&&String(gs.className).indexOf('gs-title')>=0) }; })()");
+    ck('aname game view: #gameView labelled by span #gameLabelText ("' + GV.gvTxt + '") · .gs-title dialog label #gsTitle kept (' + GV.gsTag + ')', GV.gvLb === 'gameLabelText' && GV.gvTag === 'SPAN' && GV.gvTxt.length > 0 && GV.gsTag === 'SPAN' && GV.gsIsTitle === true, JSON.stringify(GV));
     if (!(GV.gvLb === 'gameLabelText' && GV.gvTag === 'SPAN')) bad.push('gv ' + JSON.stringify(GV));
     W.eval("try{ closeGames(); }catch(e){}"); await sleep(360);
     // leaderboard dialog labelling kept as v211 (aria-labelledby → #lbTitle h2, text 순위표)
