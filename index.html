@@ -9010,6 +9010,21 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .sheet-fold > summary:focus-visible { outline-color: var(--focus-ring); }
   .v191-tile:focus-visible, .v192-card:focus-visible, .v192-cta:focus-visible, .v192-agecard:focus-visible, .v191-seg-btn:focus-visible, .v192-row:focus-visible, .exf > button:focus-visible { outline-color: var(--focus-ring); }
   .mcard:focus-visible .mcard-inner, .gscreen .mcard:focus-visible .mcard-inner { box-shadow: 0 0 0 3px var(--focus-ring) !important; }
+
+  /* =====================================================================
+     v207 · 순위표 온라인 복구 · 429 Retry-After 대기 · 첫 사용 빈 상태 마감
+     ===================================================================== */
+  /* ① 순위표 오류 화면: 대기 안내 줄 · 대기 중 잠긴 다시 시도 버튼(중복 탭 방지) */
+  .lb-empty .lb-wait { margin: -2px 0 2px; font-size: 12.5px; font-weight: 800; color: var(--ink); }
+  .lb-btn[disabled], .lb-btn[aria-disabled="true"] { opacity: .55; cursor: default; }
+  /* ② 다크: 맞춤 코스 첫 버튼(흰 글씨) — 도메인 색 55% 혼합은 4.54~4.75:1로 4.8:1 미만 → 44% 혼합(최소 6.4:1) */
+  :root[data-theme="dark"] .crs-item:first-child .crs-go { background: color-mix(in srgb, var(--pc) 44%, #000) !important; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .crs-item:first-child .crs-go { background: color-mix(in srgb, var(--pc) 44%, #000) !important; } }
+  /* ③ 첫 사용 빈 상태 안내 — 최근 7일 흐름 · 이번 주 기록 */
+  .v195-spark-hint { margin: 3px 0 0; font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--ink-muted); text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+  .v195-spark-hint[hidden] { display: none !important; }
+  .week-empty { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); color: var(--ink); font-size: 12.5px; font-weight: 600; line-height: 1.5; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+  .week-empty[hidden] { display: none !important; }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -9041,7 +9056,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '175';};
+    window.__i18nV=function(x){return '176';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -10459,7 +10474,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       const blob = new Blob([raw], { type: 'application/json;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url; a.download = 'clear-recovery-backup-' + realTodayKey() + '.json';
+      a.href = url; a.download = 'pecan-recovery-backup-' + realTodayKey() + '.json';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 1500);
       toast(L('백업 파일을 내려받았어요', 'Backup file downloaded'));
@@ -10971,6 +10986,12 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         grid.appendChild(cell);
       });
     });
+    // v207: 이번 주 기록이 하나도 없으면 빈 격자만 남기지 않고 첫 행동을 안내해요
+    let we = document.getElementById('weekEmpty');
+    if (!we) { we = document.createElement('p'); we.id = 'weekEmpty'; we.className = 'week-empty'; grid.parentNode.insertBefore(we, grid.nextSibling); }
+    const wkAny = weekDates.some(d => { const e = store[dateKey(d)]; return e && hasActivity(e); });
+    we.hidden = wkAny;
+    setText(we, wkAny ? '' : L('이번 주는 아직 기록이 없어요. 오늘 한 가지부터 남겨보세요.', 'No records yet this week. Start with one small check today.', '本周还没有记录。今天先记下一项吧。'));
   }
 
   function updateExercise(delta) {
@@ -15230,7 +15251,11 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const next = NAMES.find(n => !done[n[0]]);
     const heroBase = icoEmoji(pct >= 100 ? L('오늘 목표를 모두 채웠어요 🎉', "You’ve hit all of today’s goals 🎉") : pct >= 60 ? L('거의 다 왔어요, 조금만 더!', 'Almost there — just a bit more!') : pct > 0 ? L('좋은 시작이에요. 이어서 해볼까요?', 'Good start. Want to keep going?') : hi + L(' — 오늘 첫 기록을 남겨볼까요?', ' — shall we log your first activity today?'));
     setHtml(document.getElementById('heroMsg'), heroBase + (pct < 100 && next ? ' <button type="button" class="hero-go" onclick="goCat(\'' + next[0] + '\')">' + icoEmoji(next[1]) + ' ›</button>' : ''));
-    if (pct >= 100 && lastPct >= 0 && lastPct < 100) { toast(L('오늘 목표를 모두 채웠어요 🎉', "You’ve hit all of today’s goals 🎉")); confetti(); }
+    // v207: 홈 링(0/4) 기준 축하(v207Complete)와 겹치지 않게 — 1.5초 안에 이미 축하했으면 건너뛰어요
+    if (pct >= 100 && lastPct >= 0 && lastPct < 100 && !(window.__v207CeleRecently && window.__v207CeleRecently())) {
+      window.__v207CeleAt = Date.now();
+      toast(L('오늘 목표를 모두 채웠어요 🎉', "You’ve hit all of today’s goals 🎉")); confetti();
+    }
     lastPct = pct;
     renderWeekStats();
     renderChallenge();
@@ -15718,7 +15743,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v206', 'Pecan v206', 'Pecan v206') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v207', 'Pecan v207', 'Pecan v207') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
@@ -15860,13 +15885,13 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (Object.keys(ex.bench).length) localStorage.setItem('mindgarden_bench', JSON.stringify(ex.bench)); else localStorage.removeItem('mindgarden_bench');
     } catch (e) {}
   }
-  // v124: 백업 파일 내려받기 — 파일 이름에 실제 오늘 날짜를 붙여 여러 번 받아도 구분되게 해요 (clear-backup-YYYY-MM-DD.json)
+  // v124: 백업 파일 내려받기 — 파일 이름에 실제 오늘 날짜를 붙여 여러 번 받아도 구분되게 해요 (v207: pecan-backup-YYYY-MM-DD.json)
   function backupJsonText() {
     let out;
     try { out = Object.assign({}, store, { _backup: backupExtras() }); } catch (e) { out = store; }
     return JSON.stringify(out);
   }
-  function backupFileName() { return 'clear-backup-' + realTodayKey() + '.json'; }
+  function backupFileName() { return 'pecan-backup-' + realTodayKey() + '.json'; }
   // v174: 설정 대청소 — 붙여넣기 칸·복원 버튼을 없애고, 백업 파일을 고르면 버튼 안 2단계 확인(한 번 더 누르면 바뀌어요)으로 복원해요.
   //       백업 파일 형식(backupJsonText)은 그대로라 예전에 받아 둔 백업 파일도 그대로 복원돼요.
   // v204: 안내가 생기면 설정 시트(.sheet-card) 안에서 안내가 보이도록 최소만 스크롤해요 — 320×568 큰 글자(de·ru·en·hi)에서
@@ -17085,7 +17110,10 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (pct > 0) { g.beginPath(); g.arc(540, 700, 250, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct / 100); g.stroke(); }
     g.fillStyle = '#F8FAFF'; g.font = '700 170px ' + CF_SERIF; cardFitText(g, pct + '%', 745);
     g.font = '400 40px ' + CF_SANS; g.fillStyle = '#B9C2DC'; cardFitText(g, L('오늘의 달성도', "Today’s Progress"), 830);
-    g.fillStyle = '#FCD34D'; g.font = '700 54px ' + CF_SANS; cardFitText(g, L('🔥 연속 ' + streak + '일', '🔥 ' + streak + '-day streak', '🔥 连续 ' + streak + ' 天'), 1080);
+    // v207: 아직 기록이 없는 첫 사용자에게는 '연속 0일' 대신 시작 문구를 보여줘요
+    g.fillStyle = '#FCD34D'; g.font = '700 54px ' + CF_SANS; cardFitText(g, streak > 0
+      ? L('🔥 연속 ' + streak + '일', '🔥 ' + streak + '-day streak', '🔥 连续 ' + streak + ' 天')
+      : L('오늘부터 시작', 'Start today', '从今天开始'), 1080);
     g.fillStyle = '#F8FAFF'; g.font = '400 42px ' + CF_SANS;
     cardFitText(g, (lang === 'en'
       ? MONTH_SHORT[todayD.getMonth()] + ' ' + todayD.getDate() + ' · Exercise ' + (e.exercise || 0) + ' min · Cognitive ' + (e.cognitive || []).length + ((e.cognitive || []).length === 1 ? ' time' : ' times')
@@ -17135,7 +17163,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function downloadCardBlob(b) {
     try {
       const a = document.createElement('a'), u = URL.createObjectURL(b);
-      a.href = u; a.download = 'clear.png'; document.body.appendChild(a); a.click(); a.remove();
+      a.href = u; a.download = 'pecan.png'; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => { try { URL.revokeObjectURL(u); } catch (e) {} }, 4000);
       toast(L('이미지를 저장했어요', 'Image saved'));
       return true;
@@ -17158,7 +17186,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const b = await cardBlob(c);
     if (!b) return;
     try {
-      const f = (typeof File === 'function') ? new File([b], 'clear.png', { type: 'image/png' }) : null;
+      const f = (typeof File === 'function') ? new File([b], 'pecan.png', { type: 'image/png' }) : null;
       if (f && navigator.share && navigator.canShare && navigator.canShare({ files: [f] })) {
         await navigator.share({ files: [f], title: L('피칸', 'Pecan') });
         return;
@@ -19059,7 +19087,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         // v130: 서버가 응답(HTTP 응답)했을 때만 스로틀 한도를 확정해요 — fetch가 거부된 네트워크 오류는 한도 미소모
         lbThrottleTake(g);
         delete _lbInflight[g];
-        return { ok: t.res.ok, status: t.res.status };
+        // v207: 429면 Retry-After 대기 ms도 함께 돌려줘요(앱은 친절한 대기 문구만 보여줍니다)
+        const retryMs = (!t.res.ok && t.res.status === 429) ? lbParseRetryAfter(lbHeader(t.res, 'Retry-After')) : 0;
+        return { ok: t.res.ok, status: t.res.status, retryMs: retryMs };
       }, err => {
         // 네트워크 오류·시간 초과: 한도를 소모하지 않고 예약만 풀어 곧바로 다시 시도할 수 있게 해요
         delete _lbInflight[g];
@@ -19131,7 +19161,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       };
       return lbFetch(tableUrl + '?' + baseQs + '&limit=' + fetchLim, { headers: lbHeaders() }).then(r => {
         const res = r.res;
-        if (!res.ok) { r.stop(); throw new Error('http_' + res.status); }
+        if (!res.ok) { r.stop(); throw lbHttpError(res.status, res); }
         return r.json();
       }).then(rows => {
         // v206: HTTP 200이어도 JSON 배열이 아니면(서버 오류 페이지·프록시 응답 등) '기록 없음'으로 조용히 넘기지 않고
@@ -19144,7 +19174,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         return lbFetch(tableUrl + '?' + baseQs, { headers: lbHeaders({ Range: fetchLim + '-' + (fetchLim * 2 - 1) }) })
           .then(r2 => {
             const res2 = r2.res;
-            if (!res2.ok && res2.status !== 206) { r2.stop(); throw new Error('http_' + res2.status); }
+            if (!res2.ok && res2.status !== 206) { r2.stop(); throw lbHttpError(res2.status, res2); }
             // v115: 2차 Range 응답의 Content-Range를 확인해요. 시작이 요청 위치(fetchLim)와 다르면
             //       서버가 Range를 무시하거나 다른 구간을 준 것이므로 새 행으로 받지 않아요(null).
             //       헤더가 없거나 해석할 수 없으면 dedupe(addRows)가 겹치는 행을 흡수해요.
@@ -19180,7 +19210,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         headers: lbHeaders({ Prefer: 'count=exact', Range: '0-' + (LB_RANK_SCAN_MAX - 1) })
       }).then(r => {
         const res = r.res;
-        if (!res.ok && res.status !== 206) { r.stop(); throw new Error('http_' + res.status); }
+        if (!res.ok && res.status !== 206) { r.stop(); throw lbHttpError(res.status, res); }
         const cr = (res.headers && res.headers.get) ? (res.headers.get('Content-Range') || '') : '';
         const mm = cr.match(/\/(\d+)\s*$/);
         // v116: Content-Range가 없거나 해석 불가면 정확하다고 판단하지 않아요(exact:false)
@@ -19275,8 +19305,78 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   // =====================================================================
   // 순위표 UI (전체 / 내 기록 · 12개 게임 필 · Top 50 · 내 순위 고정 카드)
   // =====================================================================
-  const LB_STATE = { tab: 'mine', game: 'memory', mode: 'normal', loading: false, error: '', rows: [], myRank: null, rankErr: false, nickEdit: false };
+  // v207: retryAt = 서버가 429 Retry-After로 요청한 대기 종료 시각(ms) · 대기 중에는 새 요청을 보내지 않아요
+  const LB_STATE = { tab: 'mine', game: 'memory', mode: 'normal', loading: false, error: '', rows: [], myRank: null, rankErr: false, nickEdit: false, retryAt: 0 };
   let lbReqSeq = 0;
+  let lbRetryTimer = null, lbLastOnlineAt = 0;
+  // v207: 429 Retry-After 헤더(초 숫자 또는 HTTP 날짜) → 대기 ms. 1~300초로 자르고, 해석할 수 없으면 0
+  function lbParseRetryAfter(v) {
+    const s = String(v == null ? '' : v).trim();
+    if (!s) return 0;
+    if (/^\d+$/.test(s)) { const n = Number(s); return (isFinite(n) && n > 0) ? Math.min(300, n) * 1000 : 0; }
+    const t = Date.parse(s);
+    if (!isFinite(t)) return 0;
+    const d = t - Date.now();
+    return d > 0 ? Math.min(300000, d) : 0;
+  }
+  function lbHeader(res, name) { try { return (res && res.headers && res.headers.get) ? (res.headers.get(name) || '') : ''; } catch (e) { return ''; } }
+  // v207: HTTP 오류에 상태 코드와(429면) Retry-After 대기 ms를 실어 던져요 — 화면에는 원시 코드가 아니라 친절한 문구만 보여줍니다
+  function lbHttpError(status, res) {
+    const e = new Error('http_' + status);
+    e.status = status;
+    e.retryMs = status === 429 ? lbParseRetryAfter(lbHeader(res, 'Retry-After')) : 0;
+    return e;
+  }
+  function lbRetryWaitMs() { return Math.max(0, (LB_STATE.retryAt || 0) - Date.now()); }
+  function lbWaitText(secs) { return L('약 {n}초 후에 다시 시도할 수 있어요', 'You can try again in about {n}s', '约 {n} 秒后可重试').replace('{n}', () => String(secs)); }
+  function lbRetryBtnText(secs) {
+    return secs > 0 ? L('{n}초 후 다시 시도', 'Retry in {n}s', '{n} 秒后重试').replace('{n}', () => String(secs)) : L('다시 시도', 'Try again', '重试');
+  }
+  function lbIsOffline() { return typeof navigator !== 'undefined' && navigator.onLine === false; }
+  // v207: 대기 중에는 버튼 글자만 제자리에서 줄여요(포커스·스크롤 유지). 대기가 끝나면 다시 그려 버튼을 살려요
+  function lbStopRetryTicker() { if (lbRetryTimer) { clearInterval(lbRetryTimer); lbRetryTimer = null; } }
+  function lbStartRetryTicker() {
+    if (lbRetryTimer) return;
+    lbRetryTimer = setInterval(function () {
+      const ov = document.getElementById('lbModal');
+      if (!ov || !ov.classList.contains('open')) { lbStopRetryTicker(); return; }
+      const rem = lbRetryWaitMs();
+      if (rem <= 0) {
+        lbStopRetryTicker();
+        if (LB_STATE.error || LB_STATE.rankErr) lbRerender(function () { renderLbBody(); renderLbFooter(); });
+        return;
+      }
+      const secs = Math.ceil(rem / 1000);
+      const note = document.getElementById('lbWaitNote'); if (note) note.textContent = lbWaitText(secs);
+      const fw = document.getElementById('lbFootWait'); if (fw) fw.textContent = lbWaitText(secs);
+      document.querySelectorAll('#lbModal [data-lb-retry]').forEach(function (b) { b.textContent = lbRetryBtnText(secs); });
+    }, 500);
+  }
+  // v207: 다시 시도 버튼 — 로딩 중 중복 탭과 Retry-After 대기 중 요청을 모두 막아요
+  function lbRetryNow() {
+    const ov = document.getElementById('lbModal');
+    if (!ov || !ov.classList.contains('open')) return;
+    if (LB_STATE.tab !== 'global' || !lbIsConfigured()) return;
+    if (LB_STATE.loading) return;
+    if (lbRetryWaitMs() > 0) return;
+    lbRefreshGlobal();
+  }
+  // v207: 인터넷이 돌아오면 — 순위표가 열려 있고 오류(목록·내 순위·오프라인) 상태일 때만 한 번만 조용히 다시 불러와요
+  function lbOnOnline() {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const ov = document.getElementById('lbModal');
+    if (!ov || !ov.classList.contains('open')) return;
+    if (LB_STATE.tab !== 'global' || !lbIsConfigured()) return;
+    if (!LB_STATE.error && !LB_STATE.rankErr) return;
+    if (LB_STATE.loading) return;
+    if (lbRetryWaitMs() > 0) return;
+    const now = Date.now();
+    if (now - lbLastOnlineAt < 1500) return;   // online 이벤트가 연달아 와도 한 번만
+    lbLastOnlineAt = now;
+    toast(L('인터넷 연결이 돌아와 순위표를 다시 불러왔어요', 'Back online — reloading the leaderboard', '网络已恢复，正在重新加载排行榜'));
+    lbRefreshGlobal();
+  }
+  try { window.addEventListener('online', function () { try { lbOnOnline(); } catch (e) {} }); } catch (e) {}
 
   function lbCurMode() { return lbNormMode(LB_STATE.game, LB_STATE.mode); }
   function lbMemoryBest(mode) { try { return JSON.parse(localStorage.getItem('mindgarden_best_' + mode)); } catch (e) { return null; } }
@@ -19457,6 +19557,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const ov = document.getElementById('lbModal');
     if (ov) ov.classList.remove('open');
     lbReqSeq++;
+    lbStopRetryTicker();   // v207: 대기 카운트다운 정지
     LB_STATE.nickEdit = false;
     const gs = document.getElementById('gameScreen');
     document.body.style.overflow = (gs && gs.classList.contains('open')) || document.querySelector('.intro') ? 'hidden' : '';
@@ -19508,6 +19609,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         lbRefreshGlobal();
       } else if (res && res.reason === 'throttled') {
         toast(L('잠시 후 다시 시도해 주세요', 'Please try again in a moment', '请稍后再试'));
+      } else if (res && res.retryMs > 0) {
+        // v207: 429 Retry-After — 서버가 요청한 대기 시간을 친절하게 알려줘요 (상태 코드 노출 없음)
+        toast(lbWaitText(Math.ceil(res.retryMs / 1000)));
       } else {
         toast(L('등록하지 못했어요. 잠시 후 다시 시도해 주세요', "Couldn’t submit — try again later", '提交失败，请稍后再试'));
       }
@@ -19663,6 +19767,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function lbRefreshGlobal() {
     const seq = ++lbReqSeq;
     const g = LB_STATE.game, m = lbCurMode();
+    // v207: 서버가 429 Retry-After로 요청한 대기 시간이 남았으면 요청을 보내지 않고 대기 안내만 보여줘요
+    if (lbRetryWaitMs() > 0) {
+      LB_STATE.loading = false; LB_STATE.rows = []; LB_STATE.myRank = null; LB_STATE.rankErr = false;
+      LB_STATE.error = LB_STATE.error || 'http_429';
+      lbRerender(() => { renderLbBody(); renderLbFooter(); });
+      lbStartRetryTicker();
+      return;
+    }
     LB_STATE.loading = true; LB_STATE.error = ''; LB_STATE.rows = []; LB_STATE.myRank = null; LB_STATE.rankErr = false;
     lbRerender(() => { renderLbBody(); renderLbFooter(); });
     fetchTop(g, m, 50).then(rows => {
@@ -19674,23 +19786,30 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         if (!key || seen.has(key)) return;
         seen.add(key); list.push(r);
       });
-      LB_STATE.rows = list; LB_STATE.loading = false;
+      LB_STATE.rows = list; LB_STATE.loading = false; LB_STATE.retryAt = 0;   // v207: 성공하면 대기 해제
       lbRerender(() => { renderLbBody(); renderLbFooter(); });
       const best = lbBestForCh(g, m);
       if (best && lbIsSubmitted(g, m, best.s)) {
         return fetchMyRank(g, m, best.s, getClientId()).then(rk => {
           if (seq !== lbReqSeq) return;
-          LB_STATE.myRank = rk; LB_STATE.rankErr = false; lbRerender(renderLbFooter);
-        }).catch(() => {
+          LB_STATE.myRank = rk; LB_STATE.rankErr = false; LB_STATE.retryAt = 0; lbRerender(renderLbFooter);
+        }).catch(err => {
           if (seq !== lbReqSeq) return;
           // v206: 목록은 떴는데 내 순위만 못 불러온 경우 — '등록 후 표시돼요'로 잘못 안내하지 않고 다시 시도 버튼을 보여줘요
+          // v207: 429 Retry-After가 있으면 그 시간만큼 기다렸다가 다시 시도하게 해요
+          if (err && err.retryMs > 0) LB_STATE.retryAt = Date.now() + err.retryMs;
           LB_STATE.rankErr = true; lbRerender(renderLbFooter);
+          if (lbRetryWaitMs() > 0) lbStartRetryTicker();
         });
       }
     }).catch(err => {
       if (seq !== lbReqSeq) return;
-      LB_STATE.loading = false; LB_STATE.rankErr = false; LB_STATE.error = String((err && err.message) || 'error');
+      LB_STATE.loading = false; LB_STATE.rankErr = false;
+      // v207: 429 대기 · 오프라인(중간에 끊긴 네트워크 오류 포함)을 구분해 친절한 화면으로 보여줘요
+      LB_STATE.error = (err && err.retryMs > 0) ? 'http_429' : (lbIsOffline() && err && err.message !== 'offline' ? 'offline' : String((err && err.message) || 'error'));
+      if (err && err.retryMs > 0) LB_STATE.retryAt = Date.now() + err.retryMs;
       lbRerender(() => { renderLbBody(); renderLbFooter(); });
+      if (lbRetryWaitMs() > 0) lbStartRetryTicker();
     });
   }
 
@@ -19717,7 +19836,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         return;
       }
       if (LB_STATE.error) {
-        body.innerHTML = '<div class="lb-empty"><div class="lb-empty-ico" aria-hidden="true">⚠️</div><b>' + esc(L('순위표를 불러오지 못했어요', "Couldn’t load the leaderboard", '无法加载排行榜')) + '</b><p>' + esc(L('잠시 후 다시 시도해 주세요', 'Please try again in a moment', '请稍后再试')) + '</p><button type="button" class="lb-btn" onclick="lbRefreshGlobal()">' + esc(L('다시 시도', 'Try again', '重试')) + '</button></div>';
+        // v207: 오프라인·429 대기를 구분해 안내 — 원시 상태 코드는 보여주지 않아요
+        const off = LB_STATE.error === 'offline';
+        const waitS = Math.ceil(lbRetryWaitMs() / 1000);
+        const ttl = off ? L('인터넷에 연결되어 있지 않아요', "You’re offline", '当前没有网络连接') : L('순위표를 불러오지 못했어요', "Couldn’t load the leaderboard", '无法加载排行榜');
+        const sub = off ? L('연결되면 자동으로 다시 불러와요', 'It will reload automatically when you’re back online', '网络恢复后会自动重新加载') : L('잠시 후 다시 시도해 주세요', 'Please try again in a moment', '请稍后再试');
+        body.innerHTML = '<div class="lb-empty"><div class="lb-empty-ico" aria-hidden="true">⚠️</div><b>' + esc(ttl) + '</b><p>' + esc(sub) + '</p>' +
+          (waitS > 0 ? '<p class="lb-wait" id="lbWaitNote">' + esc(lbWaitText(waitS)) + '</p>' : '') +
+          '<button type="button" class="lb-btn" data-lb-retry="1" onclick="lbRetryNow()"' + (waitS > 0 ? ' disabled aria-disabled="true"' : '') + '>' + esc(lbRetryBtnText(waitS)) + '</button></div>';
         return;
       }
       if (!LB_STATE.rows.length) {
@@ -19811,6 +19937,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         return;
       }
       const rk = LB_STATE.myRank;
+      const waitS = Math.ceil(lbRetryWaitMs() / 1000);
       if (best && rk) {
         foot.innerHTML = '<div class="lb-myrank-in">' +
           '<span class="lb-myrank-ico" aria-hidden="true">' + ciIcon('medal') + '</span>' +
@@ -19819,10 +19946,18 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '</div>';
       } else if (best && LB_STATE.rankErr) {
         // v206: 내 순위 조회 실패(타임아웃·오프라인·오류 응답) — 이미 등록된 기록이 '등록 후 표시돼요'로 보이지 않게 재시도 버튼을 보여줘요
+        // v207: 429 Retry-After 대기면 남은 시간을 보여주고 버튼을 잠가요
         foot.innerHTML = '<div class="lb-myrank-in">' +
           '<span class="lb-myrank-ico" aria-hidden="true">' + ciIcon('medal') + '</span>' +
-          '<div class="lb-myrank-txt"><small>' + esc(L('내 순위', 'My rank', '我的排名') + ' · ' + nick) + '</small><b>' + esc(L('잠시 후 다시 시도해 주세요', 'Please try again in a moment', '请稍后再试')) + '</b></div>' +
-          '<button type="button" class="lb-btn" onclick="lbRefreshGlobal()">' + esc(L('다시 시도', 'Try again', '重试')) + '</button>' +
+          '<div class="lb-myrank-txt"><small>' + esc(L('내 순위', 'My rank', '我的排名') + ' · ' + nick) + '</small><b' + (waitS > 0 ? ' id="lbFootWait"' : '') + '>' + esc(waitS > 0 ? lbWaitText(waitS) : L('잠시 후 다시 시도해 주세요', 'Please try again in a moment', '请稍后再试')) + '</b></div>' +
+          '<button type="button" class="lb-btn" data-lb-retry="1" onclick="lbRetryNow()"' + (waitS > 0 ? ' disabled aria-disabled="true"' : '') + '>' + esc(lbRetryBtnText(waitS)) + '</button>' +
+        '</div>';
+      } else if (best && LB_STATE.error) {
+        // v207: 목록을 못 불러온 상태(오프라인·오류·대기) — '등록 후 표시돼요'+'지금 등록'으로 잘못 안내하지 않고 다시 시도만 보여줘요
+        foot.innerHTML = '<div class="lb-myrank-in">' +
+          '<span class="lb-myrank-ico" aria-hidden="true">' + ciIcon('medal') + '</span>' +
+          '<div class="lb-myrank-txt"><small>' + esc(L('내 순위', 'My rank', '我的排名') + ' · ' + nick) + '</small><b' + (waitS > 0 ? ' id="lbFootWait"' : '') + '>' + esc(LB_STATE.error === 'offline' ? L('인터넷에 연결되어 있지 않아요', "You’re offline", '当前没有网络连接') : (waitS > 0 ? lbWaitText(waitS) : L('잠시 후 다시 시도해 주세요', 'Please try again in a moment', '请稍后再试'))) + '</b></div>' +
+          '<button type="button" class="lb-btn" data-lb-retry="1" onclick="lbRetryNow()"' + (waitS > 0 ? ' disabled aria-disabled="true"' : '') + '>' + esc(lbRetryBtnText(waitS)) + '</button>' +
         '</div>';
       } else if (best) {
         foot.innerHTML = '<div class="lb-myrank-in">' +
@@ -20708,7 +20843,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       var spark = document.createElement('div'); spark.className = 'v195-spark';
       spark.innerHTML = '<div class="v195-spark-head"><span>' + L('최근 7일', 'Last 7 days', '最近7天') + '</span></div>' +
         '<svg id="v195SparkSvg" class="v195-spark-svg" viewBox="0 0 320 56" preserveAspectRatio="none" role="img"></svg>' +
-        '<div class="v195-spark-days" id="v195SparkDays" aria-hidden="true"></div>';
+        '<div class="v195-spark-days" id="v195SparkDays" aria-hidden="true"></div>' +
+        '<p class="v195-spark-hint" id="v195SparkHint" hidden></p>';
       hero.appendChild(spark);
     }
 
@@ -20775,6 +20911,12 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (days) days.innerHTML = wk.map(function (x, k) { return '<span' + (k === 6 ? ' class="today"' : '') + '>' + labels[k] + '</span>'; }).join('');
       var total = vals.reduce(function (a, b) { return a + b; }, 0);
       svg.setAttribute('aria-label', L('최근 7일 완료 추이', 'Last 7 days progress', '最近7天完成趋势') + ' · ' + total + '/28');
+      // v207: 첫 사용(7일 모두 0)에는 밑줄만 남기지 않고 첫 행동을 안내해요 — 기록이 생기면 바로 숨겨요
+      var hint = document.getElementById('v195SparkHint');
+      if (hint) {
+        hint.hidden = !allZero;
+        setText(hint, allZero ? L('이번 주 첫 기록을 남기면 여기에 흐름이 그려져요', 'Log your first check this week and your flow will appear here', '本周留下第一次记录后，这里会显示变化趋势') : '');
+      }
     }
 
     function v195RenderAge() {
@@ -20898,6 +21040,37 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     try { v198RecDom(); } catch (e) {}
     try { v198Wrap(); } catch (e) {}
     try { v198RenderRec(); } catch (e) {}
+  })();
+
+  // =====================================================================
+  //  v207 · 오늘 체크 100% 축하 — 홈 히어로 링(0/4 → 4/4)이 처음 100%에 닿을 때만
+  //   · 첫 렌더·날짜 변경·이미 4/4로 시작한 경우에는 울리지 않아요
+  //   · renderHero()의 기존 축하(5영역 평균 100%)와 1.5초 안에 겹치면 한 번만 울려요
+  //   · confetti()는 reduceMotion()(쉬운 화면 · prefers-reduced-motion)에서 움직이지 않고 토스트만 보여요
+  // =====================================================================
+  (function v207Complete() {
+    var lastDoneN = -1, lastDay = '';
+    function dayKeyNow() { try { todayKey(); return dateKey(todayD); } catch (e) { return ''; } }
+    window.__v207CeleRecently = function () { return Date.now() - (window.__v207CeleAt || 0) < 1500; };
+    function celebrate() {
+      if (window.__v207CeleRecently()) return;
+      window.__v207CeleAt = Date.now();
+      try { toast(L('오늘 목표를 모두 채웠어요 🎉', "You’ve hit all of today’s goals 🎉")); } catch (e) {}
+      try { confetti(); } catch (e2) {}
+    }
+    function check() {
+      if (!document.getElementById('v192HeroDone')) return;
+      var st; try { st = v192State(); } catch (e) { return; }
+      var k = dayKeyNow();
+      if (k !== lastDay) { lastDay = k; lastDoneN = st.doneN; return; }
+      var prev = lastDoneN; lastDoneN = st.doneN;
+      if (st.doneN >= 4 && prev >= 0 && prev < 4) celebrate();
+    }
+    try {
+      var orig = v192Render;
+      v192Render = function () { orig(); try { check(); } catch (e) {} };
+      check();
+    } catch (e) {}
   })();
 </script>
 </body>
