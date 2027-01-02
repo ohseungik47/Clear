@@ -380,12 +380,39 @@
     walk(d.body);
     return out.join(' | ').replace(/\s*\|\s*(\|\s*)+/g, ' | ');
   }
+  function v207Tight(W, scope, maxRatio){
+    var d = W.document, out = [];
+    var tw = d.createTreeWalker(scope, 4, null, false), tn;
+    while ((tn = tw.nextNode())) {
+      var txt = (tn.nodeValue || '').replace(/\s+/g, ' ').trim();
+      if (!txt) continue;
+      var pe = tn.parentElement; if (!pe) continue;
+      if (/^(SCRIPT|STYLE|NOSCRIPT|OPTION|TITLE)$/.test(pe.tagName)) continue;
+      if (pe.closest && pe.closest('.sr-only, .visually-hidden, .lg-sr, [aria-hidden="true"]')) continue;
+      var cs = W.getComputedStyle(pe);
+      if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) === 0) continue;
+      if (pe.closest('button[disabled], [disabled], [aria-disabled="true"], .mcard.ruled')) continue;
+      var rects = pe.getClientRects(); if (!rects || !rects.length) continue;
+      var r0 = pe.getBoundingClientRect(); if (r0.width < 1 || r0.height < 1) continue;
+      var hid = false, a = pe; while (a && a !== d.body) { if (a.hidden) { hid = true; break; } a = a.parentElement; } if (hid) continue;
+      var fg = v200ParseColor(cs.color); if (!fg) continue;
+      var bg = v200EffBg(W, pe);
+      if (fg.a < 1) fg = v200Blend(fg, bg);
+      var ratio = v200Ratio(fg, bg);
+      if (ratio < maxRatio) out.push({ el: v200Desc(pe), txt: txt.slice(0, 24), ratio: Math.round(ratio * 100) / 100, fg: cs.color, bg: v200RGB(bg), fs: cs.fontSize, fw: cs.fontWeight });
+    }
+    out.sort(function (a, b) { return a.ratio - b.ratio; });
+    var seen = {}, ded = [];
+    out.forEach(function (x) { var k = x.el + '|' + x.txt; if (!seen[k]) { seen[k] = 1; ded.push(x); } });
+    return ded.slice(0, 12);
+  }
   function tabAudit(W, label){
     var d = W.document;
     var c = v200ContrastScan(W, d.body, label);
+    var tight = v207Tight(W, d.body, 4.8);
     var a = (typeof a11yScan === 'function') ? a11yScan(W, d.body, label) : { unnamed: [], small: [] };
     return {
-      overflow: v200Overflow(W), badText: v200BadText(d.body), min: c.min, low: c.low.slice(0, 6),
+      overflow: v200Overflow(W), badText: v200BadText(d.body), min: c.min, low: c.low.slice(0, 6), tight: tight,
       unnamed: a.unnamed.slice(0, 6), small: a.small.slice(0, 8), view: d.body.dataset.view || '',
       scrollH: Math.round(Math.max(d.documentElement.scrollHeight, d.body.scrollHeight))
     };
@@ -405,6 +432,7 @@
         var a = tabAudit(W, order[i][0]);
         a.text = visText(W).slice(0, opts.maxText || 2600);
         window.QA.probe[key].tabs[order[i][0]] = a;
+        if (order[i][0] === 'games') { W.eval("try{ closeGames(); }catch(e){}"); await sleep(250); }
       }
       ck('probe ' + key + ': 0 console/page errors', (W.__errs || []).length === 0 && window.__qerr.length === 0, JSON.stringify((W.__errs || []).slice(0, 3)) + ' ' + window.__qerr.slice(0, 3).join('|'));
       window.QA.probe[key].errs = (W.__errs || []).slice(0, 3).concat(window.__qerr.slice(0, 3));
