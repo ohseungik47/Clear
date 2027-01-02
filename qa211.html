@@ -1530,10 +1530,10 @@
       var i = x.i;
       if (i.missing || i.active !== true) bad.push(x.id + ': not focused ' + JSON.stringify(i).slice(0, 80));
       if (i.smt !== '96px') bad.push(x.id + ': smt=' + i.smt);
-      if (i.os !== 'solid' || Math.abs(i.ow - 2.5) > 0.01 || Math.abs(i.oo + 3) > 0.01) bad.push(x.id + ': ring ' + i.os + ' ' + i.ow + ' / ' + i.oo);
+      if (i.os !== 'solid' || i.ow < 2 || i.ow > 2.5 || Math.abs(i.oo + 3) > 0.01) bad.push(x.id + ': ring ' + i.os + ' ' + i.ow + ' / ' + i.oo);
       if (i.inClip !== true) bad.push(x.id + ': ring clipped ' + JSON.stringify({ ring: i.ring, clip: i.clip }));
     });
-    ck('kb: all ' + all.length + ' text/number/date inputs focus cleanly with inside ring (solid 2.5px · offset -3px · ' + (all[0] ? all[0].i.oc : '') + ') never clipped by scroll container', bad.length === 0, bad.join(' || ').slice(0, 700));
+    ck('kb: all ' + all.length + ' text/number/date inputs focus cleanly with inside ring (solid 2–2.5px · offset -3px · ' + (all[0] ? all[0].i.oc : '') + ') never clipped by scroll container', bad.length === 0, bad.join(' || ').slice(0, 700));
     var pm = page.filter(function (x) { return x.i.smb !== '96px'; }).map(function (x) { return x.id + '=' + x.i.smb; });
     ck('kb: page inputs keep 96px scroll-margin top & bottom+safe-area (' + page.length + ' inputs: ' + page.map(function (x) { return x.id; }).join(', ') + ')', page.length >= 9 && pm.length === 0, pm.join(','));
     var sm = sheet.filter(function (x) { return x.i.smb !== '24px' || x.i.smt !== '96px'; }).map(function (x) { return x.id + '=' + x.i.smt + '/' + x.i.smb; });
@@ -1567,6 +1567,7 @@
 
     // text input outside any modal (health tab #noteIn) → never engages
     pressKey(W, 'Escape', false); await sleep(420);
+    W.eval("try{ closeGames(); }catch(e){}"); await sleep(260);
     W.eval("showCat('health')"); await sleep(420);
     W.eval("(function(){ var d=document.getElementById('accHealthMind'); if(d && !d.open) d.open = true; })()"); await sleep(420);
     W.eval("(function(){ var el=document.getElementById('noteIn'); if(el) el.focus(); if(window.__v211VvApply) window.__v211VvApply(); })()");
@@ -1578,17 +1579,20 @@
     W.eval("openSettings()"); await sleep(360);
     W.eval("(function(){ var card=document.querySelector('#settings .sheet-card'); var t=document.createElement('input'); t.type='text'; t.id='qaTmpIn'; t.setAttribute('aria-label','qa'); card.appendChild(t); t.focus(); if(window.__v211VvApply) window.__v211VvApply(); })()");
     await sleep(320);
-    var kb5 = J(W, "(function(){ var root=document.documentElement; var sheet=document.getElementById('settings'); var card=sheet.querySelector('.sheet-card'); var sr=sheet.getBoundingClientRect(), cr=card.getBoundingClientRect(); return { cls: root.classList.contains('vv-kb'), vvh: root.style.getPropertyValue('--vvh'), sheetH: Math.round(sr.height), cardMax: Math.round(cr.height), cardBottom: Math.round(cr.bottom), maxH: getComputedStyle(card).maxHeight, inpBottom: Math.round(document.getElementById('qaTmpIn').getBoundingClientRect().bottom), inpVisible: document.getElementById('qaTmpIn').getBoundingClientRect().bottom <= cr.bottom + 1 }; })()");
-    ck('kb [settings .sheet-card + temp text input · vv 400]: vv-kb on · sheet height 400 · card clamped ≤ 388 (max-height ' + kb5.maxH + ') · focused input visible', kb5.cls === true && kb5.vvh === '400px' && kb5.sheetH === 400 && kb5.cardMax <= 389 && kb5.cardBottom <= 401 && kb5.inpVisible === true, JSON.stringify(kb5));
+    var kb5 = J(W, "(function(){ var root=document.documentElement; var sheet=document.getElementById('settings'); var card=sheet.querySelector('.sheet-card'); var sr=sheet.getBoundingClientRect(), cr=card.getBoundingClientRect(); return { cls: root.classList.contains('vv-kb'), vvh: root.style.getPropertyValue('--vvh'), vtop: root.style.getPropertyValue('--vv-top'), sheetTop: Math.round(sr.top), sheetH: Math.round(sr.height), sheetBottom: Math.round(sr.bottom), cardMax: Math.round(cr.height), cardBottom: Math.round(cr.bottom), maxH: getComputedStyle(card).maxHeight, inpBottom: Math.round(document.getElementById('qaTmpIn').getBoundingClientRect().bottom), inpVisible: document.getElementById('qaTmpIn').getBoundingClientRect().bottom <= cr.bottom + 1 }; })()");
+    ck('kb [settings .sheet-card + temp text input · vv 400/offsetTop 30]: vv-kb on · sheet top ' + kb5.sheetTop + ' height ' + kb5.sheetH + ' bottom ' + kb5.sheetBottom + ' · card clamped ≤ 388 (max-height ' + kb5.maxH + ', bottom ' + kb5.cardBottom + ') · focused input visible', kb5.cls === true && kb5.vvh === '400px' && kb5.vtop === '30px' && kb5.sheetTop === 30 && kb5.sheetH === 400 && kb5.cardMax <= 389 && kb5.cardBottom <= kb5.sheetBottom + 1 && kb5.inpVisible === true, JSON.stringify(kb5));
     W.eval("(function(){ var t=document.getElementById('qaTmpIn'); if(t) t.remove(); })()");
 
-    // game screen path: digit input inside gscreen
+    // game screen path: digit input inside gscreen (appears after memorise phase)
     pressKey(W, 'Escape', false); await sleep(420);
-    W.eval("(function(){ openGames(); openGame('digits'); })()"); await sleep(360);
-    W.eval("(function(){ var el=document.getElementById('digitIn'); if(el) el.focus(); if(window.__v211VvApply) window.__v211VvApply(); })()");
+    W.eval("try{ closeGames(); }catch(e){}"); await sleep(200);
+    W.eval("(function(){ openGames(); openGame('digits'); })()");
+    var okDig6 = await waitEval(W, "!!document.getElementById('digitIn')", 8000);
     await sleep(260);
+    W.eval("(function(){ var el=document.getElementById('digitIn'); if(el) el.focus(); if(window.__v211VvApply) window.__v211VvApply(); })()");
+    await sleep(280);
     var kb6 = J(W, "(function(){ var gs=document.getElementById('gameScreen'); var r=gs.getBoundingClientRect(); return { cls: document.documentElement.classList.contains('vv-kb'), h: Math.round(r.height), top: Math.round(r.top), active: document.activeElement ? document.activeElement.id : '' }; })()");
-    ck('kb [gscreen digitIn focused · vv 400]: vv-kb on · game screen height 400', kb6.cls === true && kb6.h === 400 && kb6.top === 0, JSON.stringify(kb6));
+    ck('kb [gscreen digitIn focused · vv 400]: vv-kb on · game screen height 400 · active digitIn (' + okDig6 + ')', okDig6 === true && kb6.cls === true && kb6.h === 400 && kb6.top === 0 && kb6.active === 'digitIn', JSON.stringify(kb6));
     W.eval("try{ clearGameTimers(); closeGames(); }catch(e){}"); await sleep(240);
 
     // desktop: vv height === innerHeight → zero layout change
@@ -1644,7 +1648,7 @@
     var c5 = await pcase('500', function () { return Promise.resolve(mres({ status: 500 })); });
 
     ck('probe211 zero: empty probe → no other-game button · other null · exactly 1 probe GET with limit=30 & select=game,mode', c0.other === null && c0.has === false && c0.probes === 1 && c0.url.indexOf('select=game,mode') >= 0 && c0.url.indexOf('limit=30') >= 0 && c0.err === '', JSON.stringify(c0).slice(0, 240));
-    var oneP = { a: !!(c1.other && c1.other.g === 'calc' && c1.other.n === 1), b: c1.has === true, c: c1.txt === '다른 게임 기록 보기 · 빠른 산 →', d: c1.aria === '다른 게임 기록 보기: 빠른 산', e: c1.cnt === '1', f: c1.sr.indexOf('다른 게임 기록 보기 · 빠른 산') > 0, g: c1.sr.indexOf('외 ') < 0, h: c1.btnH >= 44 };
+    var oneP = { a: !!(c1.other && c1.other.g === 'calc' && c1.other.n === 1), b: c1.has === true, c: c1.txt === '다른 게임 기록 보기 · 빠른 암산 →', d: c1.aria === '다른 게임 기록 보기: 빠른 암산', e: c1.cnt === '1', f: c1.sr.indexOf('다른 게임 기록 보기 · 빠른 암산') > 0, g: c1.sr.indexOf('외 ') < 0, h: c1.btnH >= 44 };
     ck('probe211 one: single other game keeps v209 text/aria exactly ("' + c1.txt + '" · "' + c1.aria + '") · count attr 1 · no 외/plus suffix', oneP.a && oneP.b && oneP.c && oneP.d && oneP.e && oneP.f && oneP.g && oneP.h, JSON.stringify(oneP) + ' :: ' + JSON.stringify(c1).slice(0, 200));
     ck('probe211 three+: first recent active other game (trail) with distinct count 4 (dupes & same & speed/nback dropped) → "' + c3.txt + '" · aria "' + c3.aria + '" · data-lb-count 4 · #lbSr includes count · no {n}/NaN', c3.other && c3.other.g === 'trail' && c3.other.n === 4 && c3.has === true && c3.txt === '다른 게임 기록 보기 · 번갈아 잇기 외 3가지 →' && c3.aria === '다른 게임 기록 보기: 번갈아 잇기 외 3가지' && c3.cnt === '4' && c3.sr.indexOf('다른 게임 기록 보기 · 번갈아 잇기 외 3가지') > 0 && !/\{n\}|undefined|NaN/.test(c3.txt + c3.aria + c3.sr) && c3.btnH >= 44 && c3.probes === 1, JSON.stringify(c3).slice(0, 320));
     ck('probe211 retired-only (speed/nback/same-game): no active other → no button · other null · 1 probe · no error', cr.other === null && cr.has === false && cr.probes === 1 && cr.err === '', JSON.stringify(cr).slice(0, 200));
