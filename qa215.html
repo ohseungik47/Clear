@@ -3173,6 +3173,59 @@
     window.QA.scen['gpicks'] = { bad: bad };
   }
 
+  // ---------- hs320: every horizontal scroller at 320 / 390 large text must be a fade-covered chip bar ----------
+  function hSc(W){
+    return J(W, "(function(){ var out=[]; var all=document.querySelectorAll('body *'); for (var i=0;i<all.length;i++){ var e=all[i]; if (e.getClientRects().length===0) continue; var cs=getComputedStyle(e); if (cs.visibility==='hidden' || cs.display==='none') continue; var ox=cs.overflowX; if (ox!=='auto' && ox!=='scroll') continue; if (e.scrollWidth <= e.clientWidth+1) continue; var cl=String(e.getAttribute('class')||''); out.push({ id:e.id||'', cls:cl.slice(0,60), tag:e.tagName, sw:e.scrollWidth, cw:e.clientWidth, max:e.scrollWidth-e.clientWidth, canL:e.classList.contains('can-l'), canR:e.classList.contains('can-r'), mask:(function(){ var mi=(cs.maskImage&&cs.maskImage!=='none')?cs.maskImage:(cs.webkitMaskImage||'none'); return mi==='none'?'none':(mi.indexOf('calc(100%')>=0?'both':(mi.indexOf('to left')>=0?'right':(mi.indexOf('to right')>=0?'left':'other')))); })() }); } return out; })()");
+  }
+  async function hs320Scen(){
+    window.__qerr.length = 0;
+    var bad = [], rows = [];
+    var cases = [['ko', 320, 568, 0], ['en', 320, 568, 0], ['de', 320, 568, 0], ['ru', 320, 568, 0], ['ko', 320, 568, 1], ['de', 320, 568, 1], ['en', 390, 844, 1], ['ko', 390, 844, 1]];
+    for (var ci = 0; ci < cases.length; ci++) {
+      var lang = cases[ci][0], w = cases[ci][1], h = cases[ci][2], fs = cases[ci][3];
+      var tag = lang + '-' + w + (fs ? '-fs' : '');
+      var W = await loadFrame({ id: 'hs-' + tag, theme: 'light', w: w, h: h, ls: langLs(lang, { mindgarden_theme: 'light', mindgarden_prefs: JSON.stringify({ fs: fs }) }), boot: 2300, lbConfigured: true });
+      installMock209(W); setOnLine(W, true);
+      FKM.top = function () { return Promise.resolve(mres({ json: ROWS12 })); };
+      FKM.rank = function () { return Promise.resolve(RANK_OK()); };
+      FKM.probe = function () { return Promise.resolve(mres({ json: [] })); };
+      var views = [['home', "showCat('home')"], ['exercise', "v191GoTab('exercise')"], ['diet', "v191GoTab('diet')"], ['social', "showCat('social')"], ['cognitive', "showCat('cognitive')"], ['health', "v191GoTab('health')"], ['records', "v191GoTab('records')"]];
+      var found = [];
+      for (var vi = 0; vi < views.length; vi++) {
+        W.eval("try{ " + views[vi][1] + "; }catch(e){}");
+        await sleep(480);
+        var hs = hSc(W) || [];
+        hs.forEach(function (x) { x.view = views[vi][0]; found.push(x); });
+      }
+      W.eval("try{ showCat('home'); }catch(e){} try{ openGames(); }catch(e){} try{ openGame('stroop'); }catch(e){}");
+      await sleep(820);
+      var hsg = hSc(W) || []; hsg.forEach(function (x) { x.view = 'gamescreen'; found.push(x); });
+      W.eval("try{ clearGameTimers(); closeGames(); }catch(e){}"); await sleep(220);
+      W.eval("try{ openSettings(); }catch(e){}"); await sleep(640);
+      var hss = hSc(W) || []; hss.forEach(function (x) { x.view = 'settings'; found.push(x); });
+      W.eval("try{ closeSettings(); }catch(e){}"); await sleep(120);
+      W.eval("try{ openGames(); openLeaderboard('diff','global'); }catch(e){}");
+      await waitEval(W, "LB_STATE.loading === false && LB_STATE.rows.length === 12", 5000);
+      await sleep(560);
+      var hsl = hSc(W) || []; hsl.forEach(function (x) { x.view = 'leaderboard'; found.push(x); });
+      W.eval("try{ closeLeaderboard(); closeGames(); }catch(e){}"); await sleep(160);
+
+      var summary = found.map(function (x) { return x.view + ':' + (x.id || x.cls.split(' ')[0]) + ' ' + x.sw + '/' + x.cw + '(+' + x.max + ')' + ' ' + (x.canL ? 'L' : '') + (x.canR ? 'R' : '-') + ' ' + x.mask; });
+      rows.push(tag + ' → ' + (summary.length ? summary.join(' | ') : 'no horizontal scroller'));
+      found.forEach(function (x) {
+        var cl = ' ' + x.cls + ' ';
+        var covered = cl.indexOf(' exf ') >= 0 || cl.indexOf(' gpicks ') >= 0 || cl.indexOf(' lb-pills ') >= 0;
+        // an overflowing covered bar must carry the correct surviving-side class + mask at rest (scrollLeft 0 → can-r)
+        var okState = covered && (x.canR === true || x.canL === true) && x.mask !== 'none';
+        if (!covered || !okState) bad.push(tag + ' ' + x.view + ' ' + (x.id || x.cls) + ' → ' + JSON.stringify(x).slice(0, 200));
+      });
+      if ((W.__errs || []).length) bad.push(tag + ' errs ' + JSON.stringify((W.__errs || []).slice(0, 2)));
+    }
+    ck('hs320: every horizontal scroller at 320×568 (normal + large text), 390×844 large text and the leaderboard is a fade-covered chip bar (.exf · .gpicks · .lb-pills) with a live mask — ' + rows.length + ' frames', bad.length === 0, bad.slice(0, 4).join(' || ').slice(0, 900));
+    ck('hs320: 0 console/page errors', window.__qerr.length === 0, JSON.stringify(window.__qerr.slice(0, 3)));
+    window.QA.scen['hs320'] = { rows: rows, bad: bad.slice(0, 8) };
+  }
+
   // ---------- exf390: #exFilters 390×844 ko — 5 chips fit one row (v215 trim) · other bars/langs keep v214 fade ----------
   async function exf390Scen(){
     window.__qerr.length = 0;
@@ -3332,6 +3385,7 @@
 
   SCEN['gpicks'] = gpicksScen;
   SCEN['exf390'] = exf390Scen;
+  SCEN['hs320'] = hs320Scen;
   ['ko', 'en', 'zh', 'ja', 'es', 'pt', 'fr', 'de', 'ru', 'hi'].forEach(function (lg) { SCEN['leak-' + lg] = function () { return leakScen(lg); }; });
 
   L10.forEach(function (lang) { SCEN['lang-' + lang] = function () { return langScen(lang); }; });
@@ -3361,7 +3415,7 @@
 
   (async function(){
     try {
-      var defaultIds = L10.map(function (l) { return 'lang-' + l; }).concat(['land', 'modl', 'kb', 'abp', 'lmk', 'chips', 'prof', 'lbx', 'arn', 'prt', 'pill', 'aname', 'num', 'gpicks', 'exf390', 'vp', 'a11y', 'stack', 'touch', 'perf', 'core', 'regress', 'smoke-light']);
+      var defaultIds = L10.map(function (l) { return 'lang-' + l; }).concat(['land', 'modl', 'kb', 'abp', 'lmk', 'chips', 'prof', 'lbx', 'arn', 'prt', 'pill', 'aname', 'num', 'gpicks', 'exf390', 'hs320', 'vp', 'a11y', 'stack', 'touch', 'perf', 'core', 'regress', 'smoke-light']);
       var onlyParam = qs.get('only');
       var ids = (onlyParam || defaultIds.join(',')).split(',').filter(Boolean);
       window.QA.total = ids.length;
