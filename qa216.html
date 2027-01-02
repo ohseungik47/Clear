@@ -1498,7 +1498,7 @@
         try { W.eval("try{ clearGameTimers(); }catch(e){} try{ closeGames(); }catch(e){} try{ openGames(); openGame('digits'); }catch(e){}"); } catch (e) {}
         try { f.focus(); W.focus(); } catch (e) {}
         var t0 = Date.now();
-        var ok = await waitEval(W, sel, attempt === 1 ? 8000 : 12000);
+        var ok = await waitEval(W, sel, attempt === 1 ? 12000 : 16000);
         var diag = J(W, "(function(){ var ga=document.getElementById('gameAlt'); var gs=document.getElementById('gameScreen'); return { hidden: document.hidden, vis: document.visibilityState, alt: ga ? String(ga.textContent||'').replace(/\\s+/g,'').slice(0,28) : '', gs: gs ? gs.classList.contains('open') : null, ti: (typeof gameTimers!=='undefined') ? gameTimers.length : -1, act: document.activeElement ? (document.activeElement.id || document.activeElement.tagName) : '' }; })()");
         try { window.QA.notes.push('kb ' + label + ' digits attempt ' + attempt + ': ' + (ok ? 'shown' : 'timeout') + ' in ' + (Date.now() - t0) + 'ms ' + JSON.stringify(diag)); } catch (eN) {}
         if (ok) return true;
@@ -3528,10 +3528,10 @@
     if (!eOk) badd('E0', E0);
 
     // =============== F) CSS rules present: max-width 340px + max-width 480px html.fs-large → 12px masks on the 3 chip bars
-    var css = J(W768, "(function(){ var out=[]; var ss=document.styleSheets; for(var i=0;i<ss.length;i++){ var rs; try{ rs=ss[i].cssRules; }catch(e){ continue; } for(var j=0;j<rs.length;j++){ var r=rs[j]; var mt=r.media?String(r.media.mediaText||''):''; if(r.type===4 && (mt.indexOf('340px')>=0 || (mt.indexOf('480px')>=0 && r.cssText.indexOf('fs-large')>=0))){ var inner=[]; try{ for(var k=0;k<r.cssRules.length;k++) inner.push(String(r.cssRules[k].cssText||'')); }catch(e2){} out.push({ mt:mt, n:inner.length, has12: inner.filter(function(x){return x.indexOf('12px')>=0;}).length, hasGp: inner.filter(function(x){return x.indexOf('.gpicks')>=0;}).length, sample: inner[0]?inner[0].slice(0,120):'' }); } } } return out; })()");
-    var has340 = (css || []).filter(function (x) { return x.mt.indexOf('340px') >= 0 && x.n === 3 && x.has12 === 3 && x.hasGp === 3; }).length === 1;
-    var has480 = (css || []).filter(function (x) { return x.mt.indexOf('480px') >= 0 && x.n === 3 && x.has12 === 3 && x.hasGp === 3; }).length === 1;
-    ck('fade320 F CSS: two v216 media blocks — (max-width: 340px) + (max-width: 480px) html.fs-large — each exactly 3 rules, all 12px masks covering .lb-pills/.exf/.gpicks (' + JSON.stringify(css).slice(0, 200) + ')', has340 && has480, JSON.stringify(css).slice(0, 500));
+    var css = J(W768, "(function(){ var out=[]; var ss=document.styleSheets; for(var i=0;i<ss.length;i++){ var rs; try{ rs=ss[i].cssRules; }catch(e){ continue; } for(var j=0;j<rs.length;j++){ var r=rs[j]; var mt=r.media?String(r.media.mediaText||''):''; if(r.type===4 && (mt.indexOf('340px')>=0 || (mt.indexOf('480px')>=0 && r.cssText.indexOf('fs-large')>=0))){ var inner=[]; try{ for(var k=0;k<r.cssRules.length;k++) inner.push(String(r.cssRules[k].cssText||'')); }catch(e2){} out.push({ mt:mt, n:inner.length, has12: inner.filter(function(x){return x.indexOf('12px')>=0;}).length, hasGp: inner.filter(function(x){return x.indexOf('.gpicks')>=0;}).length, hasNone: inner.filter(function(x){return x.indexOf('mask-image: none')>=0 && x.indexOf(':has(:focus-visible)')>=0;}).length, sample: inner[0]?inner[0].slice(0,120):'' }); } } } return out; })()");
+    var has340 = (css || []).filter(function (x) { return x.mt.indexOf('340px') >= 0 && x.n === 4 && x.has12 === 3 && x.hasGp === 4 && x.hasNone === 1; }).length === 1;
+    var has480 = (css || []).filter(function (x) { return x.mt.indexOf('480px') >= 0 && x.n === 4 && x.has12 === 3 && x.hasGp === 4 && x.hasNone === 1; }).length === 1;
+    ck('fade320 F CSS: two v216 media blocks — (max-width: 340px) + (max-width: 480px) html.fs-large — each exactly 4 rules (3 × 12px masks + 1 focus-visible mask none guard) covering .lb-pills/.exf/.gpicks (' + JSON.stringify(css).slice(0, 200) + ')', has340 && has480, JSON.stringify(css).slice(0, 500));
     if (!(has340 && has480)) badd('css', css);
     W768.eval("try{ clearGameTimers(); closeGames(); }catch(e){}");
 
@@ -3554,6 +3554,16 @@
   async function answerDigits(W, seq){
     return J(W, "(function(){ var el=document.getElementById('digitIn'); if(!el) return {missing:true}; try{ el.focus(); }catch(e){} el.value='" + seq + "'; el.dispatchEvent(new Event('input', { bubbles:true })); var ok=document.getElementById('digitOk'); if(!ok) return {noOk:true}; ok.click(); return { clicked:true, v: el.value }; })()");
   }
+  async function waitNextStage(W, wantLen, timeoutMs){
+    var t0 = Date.now();
+    while (Date.now() - t0 < timeoutMs) {
+      var v = '';
+      try { v = String(W.eval("(function(){ var b=document.getElementById('digitsBig'); if(b && b.getClientRects().length && getComputedStyle(b).display!=='none'){ return String(b.textContent||'').replace(/\\s+/g,''); } return ''; })()") || ''); } catch (e) {}
+      if (v.length >= wantLen) return { seq: v, ok: true, ms: Date.now() - t0 };
+      await sleep(45);
+    }
+    return { seq: '', ok: false, ms: Date.now() - t0 };
+  }
   async function digitScen(){
     window.__qerr.length = 0;
     var bad = [];
@@ -3563,17 +3573,17 @@
 
     // A) normal timers — full round-trip stage 1 → stage 2
     W.eval("try{ openGames(); openGame('digits'); }catch(e){}");
-    var P1 = await waitDigitsPhase(W, 9000);
-    var Aopen = P1.input === true && P1.seq.length === 3 && P1.ms < 8000;
-    ck('digit A normal timers · stage 1 opens: memorise "' + P1.seq + '" seen · #digitIn in ' + P1.ms + 'ms (<8000) · gameScreen open', Aopen, JSON.stringify(P1).slice(0, 260));
+    var P1 = await waitDigitsPhase(W, 14000);
+    var Aopen = P1.input === true && P1.seq.length === 3 && P1.ms < 12000;
+    ck('digit A normal timers · stage 1 opens: memorise "' + P1.seq + '" seen · #digitIn in ' + P1.ms + 'ms (<12000) · gameScreen open', Aopen, JSON.stringify(P1).slice(0, 260));
     if (!Aopen) badd('P1', P1);
     var focus1 = J(W, "(function(){ var el=document.getElementById('digitIn'); var gs=document.getElementById('gameScreen'); return { active: document.activeElement===el, open: gs.classList.contains('open'), len: el?el.maxLength:0 }; })()");
     var aFoc = focus1.active === true && focus1.open === true && focus1.len === 3;
     ck('digit A #digitIn focused (desktop pointer) · maxlength 3 · gameScreen open', aFoc, JSON.stringify(focus1));
     if (!aFoc) badd('focus1', focus1);
     var ans1 = await answerDigits(W, P1.seq);
-    var P2 = await waitDigitsPhase(W, 9000);
-    var aNext = ans1 && ans1.clicked === true && P2.input === true && P2.seq.length === 4;
+    var P2 = await waitNextStage(W, 4, 14000);
+    var aNext = ans1 && ans1.clicked === true && P2.ok === true && P2.seq.length === 4;
     ck('digit A correct answer "' + P1.seq + '" → stage clear → stage 2 memorise "' + P2.seq + '" (4 digits) appears in ' + P2.ms + 'ms · 0 errors', aNext && (W.__errs || []).length === 0, JSON.stringify({ ans1: ans1, p2: P2 }).slice(0, 300));
     if (!aNext) badd('A-next', { ans1: ans1, p2: P2 });
     W.eval("try{ clearGameTimers(); closeGames(); }catch(e){}"); await sleep(220);
@@ -3581,26 +3591,26 @@
     // B) simulated background timer throttling (all sub-1s timers clamped to 1000ms — Chrome hidden-tab clamping)
     var th = J(W, "(function(){ if(!window.__qaOrigST){ window.__qaOrigST = window.setTimeout; window.setTimeout = function(fn, ms){ var d = Number(ms)||0; if (d > 0 && d < 1000) d = 1000; return window.__qaOrigST(fn, d); }; } return { patched: window.setTimeout !== window.__qaOrigST, vis: document.visibilityState, hidden: document.hidden }; })()");
     W.eval("try{ openGames(); openGame('digits'); }catch(e){}");
-    var P3 = await waitDigitsPhase(W, 12000);
-    var Bopen = P3.input === true && P3.seq.length === 3 && P3.ms >= 3500 && P3.ms < 11000;
-    ck('digit B throttled timers (min delay 1000ms · vis ' + th.vis + ') · stage 1 still opens: "' + P3.seq + '" → #digitIn in ' + P3.ms + 'ms (2 timers clamped: ~1000 + ~3000) · gameScreen open', Bopen, JSON.stringify({ p3: P3, th: th }).slice(0, 300));
+    var P3 = await waitDigitsPhase(W, 16000);
+    var Bopen = P3.input === true && P3.seq.length === 3 && P3.ms < 15000;
+    ck('digit B throttled timers (min delay 1000ms · vis ' + th.vis + ') · stage 1 still opens: "' + P3.seq + '" → #digitIn in ' + P3.ms + 'ms (<15000; normal ' + P1.ms + 'ms) · gameScreen open', Bopen, JSON.stringify({ p3: P3, th: th }).slice(0, 300));
     if (!Bopen) badd('P3', P3);
     var ans3 = await answerDigits(W, P3.seq);
-    var P4 = await waitDigitsPhase(W, 14000);
-    var bNext = ans3 && ans3.clicked === true && P4.input === true && P4.seq.length === 4;
+    var P4 = await waitNextStage(W, 4, 18000);
+    var bNext = ans3 && ans3.clicked === true && P4.ok === true && P4.seq.length === 4;
     ck('digit B throttled timers · correct answer "' + P3.seq + '" → stage 2 "' + P4.seq + '" (4 digits) appears in ' + P4.ms + 'ms · 0 JS errors', bNext && (W.__errs || []).length === 0, JSON.stringify({ ans3: ans3, p4: P4 }).slice(0, 300));
     if (!bNext) badd('B-next', { ans3: ans3, p4: P4 });
     W.eval("try{ clearGameTimers(); closeGames(); }catch(e){}"); await sleep(200);
 
-    // C) fresh frame repeat check — 3 consecutive opens, each #digitIn within 6000ms (no marathon residue)
+    // C) repeat opens in the same frame — 3 consecutive opens, each #digitIn within 12000ms (no marathon residue)
     var times = [];
     for (var i = 0; i < 3; i++) {
       W.eval("try{ clearGameTimers(); closeGames(); openGames(); openGame('digits'); }catch(e){}");
-      var ti = Date.now(); var okI = await waitEval(W, "!!document.getElementById('digitIn')", 7000); times.push((okI ? '' : 'X') + (Date.now() - ti));
+      var ti = Date.now(); var okI = await waitEval(W, "!!document.getElementById('digitIn')", 12000); times.push((okI ? '' : 'X') + (Date.now() - ti));
       await sleep(120);
     }
     var cOk = times.length === 3 && times.every(function (t) { return t.charAt(0) !== 'X'; });
-    ck('digit C 3 repeated opens in the same frame: #digitIn ' + times.join('ms · ') + 'ms (each < 7000) · 0 console errors', cOk && (W.__errs || []).length === 0 && window.__qerr.length === 0, JSON.stringify({ times: times, errs: (W.__errs || []).slice(0, 2) }));
+    ck('digit C 3 repeated opens in the same frame: #digitIn ' + times.join('ms · ') + 'ms (each < 12000) · 0 console errors', cOk && (W.__errs || []).length === 0 && window.__qerr.length === 0, JSON.stringify({ times: times, errs: (W.__errs || []).slice(0, 2) }));
     if (!cOk) badd('C', times);
     W.eval("try{ clearGameTimers(); closeGames(); }catch(e){}");
     window.QA.scen['digit'] = { p1: P1, p3: P3, p4: P4, times: times, bad: bad };

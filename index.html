@@ -9201,17 +9201,21 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
             — 320×568 큰 글자처럼 바 여백이 좁은(3~5px) 화면에서 첫 칩 왼쪽 둥근 끝이 18px 페이드에
               과하게 덮이던 것을 12px로 줄여 칩은 또렷하게, 스크롤 방향 안내는 그대로 유지해요.
             — ≤340px(320 보통·큰 글자)과 480px 이하 큰 글자 확대(390×844 포함)에만 적용.
-              기본 폭(390 보통 등)은 v214/v215의 18px 페이드 그대로 · 포커스 가드는 v214 규칙이 계속 담당.
+              기본 폭(390 보통 등)은 v214/v215의 18px 페이드 그대로.
+            — 같은 명시도(0,2,0)·더 뒤 규칙이 v214 :has(:focus-visible) 가드를 덮지 않도록
+              두 미디어 블록 안에 포커스 가드(mask none)를 함께 둠(480 블록은 html.fs-large 명시도 (0,3,1) 유지).
      ===================================================================== */
   @media (max-width: 340px) {
     :is(.lb-pills, .exf, .gpicks).can-r { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 12px); mask-image: linear-gradient(to left, transparent 0, #000 12px); }
     :is(.lb-pills, .exf, .gpicks).can-l { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12px); mask-image: linear-gradient(to right, transparent 0, #000 12px); }
     :is(.lb-pills, .exf, .gpicks).can-l.can-r { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); }
+    :is(.lb-pills, .exf, .gpicks):has(:focus-visible) { -webkit-mask-image: none; mask-image: none; }
   }
   @media (max-width: 480px) {
     html.fs-large :is(.lb-pills, .exf, .gpicks).can-r { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 12px); mask-image: linear-gradient(to left, transparent 0, #000 12px); }
     html.fs-large :is(.lb-pills, .exf, .gpicks).can-l { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12px); mask-image: linear-gradient(to right, transparent 0, #000 12px); }
     html.fs-large :is(.lb-pills, .exf, .gpicks).can-l.can-r { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%); }
+    html.fs-large :is(.lb-pills, .exf, .gpicks):has(:focus-visible) { -webkit-mask-image: none; mask-image: none; }
   }
 </style>
 <script>
