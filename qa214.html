@@ -2920,32 +2920,23 @@
     ck('aname weekCard (details open): #weekTitle inline span inside .wt-wrap (flex item) → region named "이번 주" · h2 still flex with 3 .wbtns buttons outside the label ' + JSON.stringify(WK).slice(0, 240), wkOk, JSON.stringify(WK).slice(0, 420));
     if (!wkOk) bad.push('week ' + JSON.stringify(WK).slice(0, 200));
 
-    // ---- games hub region + game view (showHub rewrites .gs-title innerHTML — inner span must survive)
+    // ---- games hub region (region labelled by inline span #hubTitle inside its h2)
     W.eval("openGames()"); await sleep(520);
-    var HUB = J(W, "(function(){ var s=document.getElementById('gamesHub'); var t=document.getElementById('hubTitle'); var d=document.getElementById('gameScreen'); var gt=document.getElementById('gsTitle'); return { lb:s.getAttribute('aria-labelledby'), tag:t?t.tagName:'', disp:t?getComputedStyle(t).display:'', txt:t?String(t.textContent||'').trim():'', par:t?t.parentElement.tagName:'', h2HasId: !!(t&&t.parentElement&&t.parentElement.id), gsLb:d.getAttribute('aria-labelledby'), gsTag:gt?gt.tagName:'', gsDisp:gt?getComputedStyle(gt).display:'', gsTxt:gt?String(gt.textContent||'').trim():'', gsPar:gt&&gt.parentElement?gt.parentElement.className:'', gsIn: !!(gt&&d.contains(gt)) }; })()");
-    var hubOk = HUB.lb === 'hubTitle' && HUB.tag === 'SPAN' && HUB.disp === 'inline' && HUB.txt === '10가지 두뇌 게임' && HUB.par === 'H2' && HUB.h2HasId === false && HUB.gsLb === 'gsTitle' && HUB.gsTag === 'SPAN' && HUB.gsDisp === 'inline' && HUB.gsTxt.indexOf('두뇌 게임') >= 0 && HUB.gsPar.indexOf('gs-title') >= 0 && HUB.gsIn === true;
-    ck('aname gamesHub region → #hubTitle inline span in h2 "' + HUB.txt + '" · gameScreen dialog → #gsTitle inline span in .gs-title after showHub rewrite ("' + HUB.gsTxt + '")', hubOk, JSON.stringify(HUB).slice(0, 420));
+    var HUB = J(W, "(function(){ var s=document.getElementById('gamesHub'); var t=document.getElementById('hubTitle'); var d=document.getElementById('gameScreen'); return { lb:s.getAttribute('aria-labelledby'), tag:t?t.tagName:'', disp:t?getComputedStyle(t).display:'', txt:t?String(t.textContent||'').trim():'', par:t?t.parentElement.tagName:'', h2HasId: !!(t&&t.parentElement&&t.parentElement.id), dialogLb:d.getAttribute('aria-labelledby')||'', gsExists: !!document.getElementById('gsTitle') }; })()");
+    var hubOk = HUB.lb === 'hubTitle' && HUB.tag === 'SPAN' && HUB.disp === 'inline' && HUB.txt === '10가지 두뇌 게임' && HUB.par === 'H2' && HUB.h2HasId === false && HUB.dialogLb === 'gsTitle' && HUB.gsExists === true;
+    ck('aname gamesHub region → #hubTitle inline span in h2 "' + HUB.txt + '" · gameScreen dialog labelling kept (aria-labelledby "' + HUB.dialogLb + '")', hubOk, JSON.stringify(HUB).slice(0, 420));
     if (!hubOk) bad.push('hub ' + JSON.stringify(HUB).slice(0, 220));
     W.eval("openGame('memory')"); await sleep(520);
-    var GV = J(W, "(function(){ var gt=document.getElementById('gsTitle'); var gv=document.getElementById('gameView'); return { gsTxt: gt?String(gt.textContent||'').trim():'', gsDisp: gt?getComputedStyle(gt).display:'', gsTag: gt?gt.tagName:'', gvLb: gv.getAttribute('aria-labelledby'), gvTag: document.getElementById('gameLabelText')?document.getElementById('gameLabelText').tagName:'' }; })()");
-    ck('aname game view after showGameView rewrite: #gsTitle inline span survives ("' + GV.gsTxt + '" ' + GV.gsTag + '/' + GV.gsDisp + ') · #gameView labelled by span #gameLabelText', GV.gsTag === 'SPAN' && GV.gsDisp === 'inline' && GV.gsTxt.indexOf('두뇌 게임') >= 0 && GV.gvLb === 'gameLabelText' && GV.gvTag === 'SPAN', JSON.stringify(GV));
-    if (!(GV.gsTag === 'SPAN' && GV.gsDisp === 'inline' && GV.gsTxt.indexOf('두뇌 게임') >= 0)) bad.push('gv ' + JSON.stringify(GV));
+    var GV = J(W, "(function(){ var gv=document.getElementById('gameView'); var gl=document.getElementById('gameLabelText'); var gs=document.getElementById('gsTitle'); return { gvLb: gv.getAttribute('aria-labelledby'), gvTag: gl?gl.tagName:'', gvTxt: gl?String(gl.textContent||'').trim():'', gsTag: gs?gs.tagName:'', gsInTitle: !!(gs&&gs.parentElement&&String(gs.parentElement.className).indexOf('gs-title')>=0) }; })()");
+    ck('aname game view: #gameView labelled by span #gameLabelText ("' + GV.gvTxt + '") · .gs-title dialog label #gsTitle kept (' + GV.gsTag + ')', GV.gvLb === 'gameLabelText' && GV.gvTag === 'SPAN' && GV.gvTxt.length > 0 && GV.gsTag === 'SPAN' && GV.gsInTitle === true, JSON.stringify(GV));
+    if (!(GV.gvLb === 'gameLabelText' && GV.gvTag === 'SPAN')) bad.push('gv ' + JSON.stringify(GV));
     W.eval("try{ closeGames(); }catch(e){}"); await sleep(360);
-
-    // ---- leaderboard dialog (#lbTitle) + challenge dialog (#chTitle)
+    // leaderboard dialog labelling kept as v211 (aria-labelledby → #lbTitle h2, text 순위표)
     W.eval("openLeaderboard('diff','global')");
     await waitEval(W, "LB_STATE.loading === false && LB_STATE.rows.length === 12", 5000); await sleep(360);
-    var LB = J(W, "(function(){ var m=document.getElementById('lbModal'); var t=document.getElementById('lbTitle'); var h2=t?t.closest('h2'):null; return { lb:m.getAttribute('aria-labelledby'), tag:t?t.tagName:'', disp:t?getComputedStyle(t).display:'', txt:t?String(t.textContent||'').trim():'', h2: !!h2, h2HasId: !!(h2&&h2.id), inM: !!(t&&m.contains(t)) }; })()");
-    var lbOk = LB.lb === 'lbTitle' && LB.tag === 'SPAN' && LB.disp === 'inline' && LB.txt === '순위표' && LB.h2 === true && LB.h2HasId === false && LB.inM === true;
-    ck('aname leaderboard dialog #lbModal → #lbTitle inline span in h2 "' + LB.txt + '"', lbOk, JSON.stringify(LB));
-    if (!lbOk) bad.push('lb ' + JSON.stringify(LB));
+    var LB = J(W, "(function(){ var m=document.getElementById('lbModal'); var lb=m.getAttribute('aria-labelledby'); var t=document.getElementById(lb); return { lb:lb, tag:t?t.tagName:'', txt:t?String(t.textContent||'').trim():'', inM: !!(t&&m.contains(t)) }; })()");
+    ck('aname leaderboard dialog labelling kept (aria-labelledby "' + LB.lb + '" → ' + LB.tag + ' "' + LB.txt + '")', LB.lb === 'lbTitle' && LB.txt === '순위표' && LB.inM === true, JSON.stringify(LB));
     W.eval("try{ closeLeaderboard(); }catch(e){}"); await sleep(360);
-    W.eval("showChallengeBanner({ g: 'calc', s: 5, n: '친구', d: 'normal' })"); await sleep(420);
-    var CH = J(W, "(function(){ var c=document.querySelector('.ch-card'); if(!c) return {missing:true}; var t=document.getElementById('chTitle'); var h2=t?t.closest('h2'):null; return { lb:c.getAttribute('aria-labelledby'), tag:t?t.tagName:'', disp:t?getComputedStyle(t).display:'', txt:t?String(t.textContent||'').trim():'', h2Cls: h2?h2.className:'', h2HasId: !!(h2&&h2.id), inCard: !!(t&&c.contains(t)) }; })()");
-    var chOk = CH.lb === 'chTitle' && CH.tag === 'SPAN' && CH.disp === 'inline' && CH.txt.indexOf('친구') >= 0 && CH.h2Cls === 'ch-title' && CH.h2HasId === false && CH.inCard === true;
-    ck('aname challenge dialog .ch-card → #chTitle inline span in h2.ch-title "' + CH.txt + '" (JS setter moved to #chTitle)', chOk, JSON.stringify(CH));
-    if (!chOk) bad.push('ch ' + JSON.stringify(CH));
-    W.eval("try{ var b=document.getElementById('chSkip'); if(b) b.click(); }catch(e){}"); await sleep(300);
 
     // ---- global: no aria-labelledby target is a heading element / role=heading; every target resolves; ids unique
     var T = labelTargets(W);

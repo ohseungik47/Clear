@@ -12268,7 +12268,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const headKey = backTxt + '\u0001' + titleHtml;
     if (headKey !== gsHeadCache) {
       if (backEl) backEl.textContent = backTxt;
-      if (titleEl) titleEl.innerHTML = '<span id="gsTitle">' + titleHtml + '</span>';
+      if (titleEl) titleEl.innerHTML = titleHtml;
       gsHeadCache = headKey;
     }
     const gsHub = document.getElementById('gameScreen'); if (gsHub) { gsHub.scrollTop = 0; gsHub.removeAttribute('data-g'); }
@@ -12282,7 +12282,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (!hub || !view) return;
     hub.classList.remove('active'); view.classList.add('active');
     document.querySelector('#gameScreen .gs-back').textContent = L('← 게임 목록', '← All games');
-    document.querySelector('#gameScreen .gs-title').innerHTML = '<span id="gsTitle">' + icoEmoji(L('🎮 두뇌 게임', '🎮 Brain Games')) + '</span>';
+    document.querySelector('#gameScreen .gs-title').innerHTML = icoEmoji(L('🎮 두뇌 게임', '🎮 Brain Games'));
     gsHeadCache = '';
     fitGsTitleSoon();
     const gsV = document.getElementById('gameScreen'); if (gsV) gsV.scrollTop = 0;
@@ -14799,7 +14799,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const ov = document.createElement('div');
     ov.id = 'gameScreen'; ov.className = 'gscreen';
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-labelledby', 'gsTitle');
-    ov.innerHTML = '<div class="gs-bar"><button type="button" class="gs-back" onclick="gsBack()">' + L('← 닫기', '← Close') + '</button><span class="gs-title"><span id="gsTitle">' + icoEmoji(L('🧠 두뇌 게임', '🧠 Brain Games')) + '</span></span><button type="button" class="gs-sfx" id="gsSfxBtn" aria-label="' + L('효과음 켜짐 (누르면 끄기)', 'Sound on (tap to turn off)', '音效开启（点击关闭）') + '" onclick="toggleSfx()">' + ciIcon('sound') + '</button></div>' +
+    ov.innerHTML = '<div class="gs-bar"><button type="button" class="gs-back" onclick="gsBack()">' + L('← 닫기', '← Close') + '</button><span class="gs-title" id="gsTitle">' + icoEmoji(L('🧠 두뇌 게임', '🧠 Brain Games')) + '</span><button type="button" class="gs-sfx" id="gsSfxBtn" aria-label="' + L('효과음 켜짐 (누르면 끄기)', 'Sound on (tap to turn off)', '音效开启（点击关闭）') + '" onclick="toggleSfx()">' + ciIcon('sound') + '</button></div>' +
       '<div class="gs-body">' +
         '<div id="gamesHub" class="active" role="region" aria-labelledby="hubTitle"><div class="hub-head"><span class="hub-kicker"><span class="hk-dot" aria-hidden="true"></span>' + L('피칸 플레이룸', 'Pecan Playroom', 'Pecan游戏室') + '</span><h2><span id="hubTitle">' + L('10가지 두뇌 게임', '10 Brain Games', '10种脑力游戏') + '</span></h2><p>' + L('매일 몇 분씩 즐기며 기억력·집중력·처리 속도를 깨워보세요. 게임을 끝내면 오늘의 인지활동에 자동으로 기록돼요.', 'Spend a few minutes a day to wake up your memory, focus, and processing speed. Finishing any game logs it in today’s cognitive activity.') + '</p><div class="hub-actions"><button type="button" class="hub-lb-btn" onclick="openLeaderboard()" data-en="🏆 Leaderboard" data-zh="🏆 排行榜">' + icoEmoji(L('🏆 순위표', '🏆 Leaderboard', '🏆 排行榜')) + '</button></div><div class="hub-prog" id="hubProg"></div><div class="hub-bench" id="hubBench" hidden></div></div><button type="button" class="hub-spot" id="hubSpot" hidden></button><div class="hub-grid" id="hubGrid"></div></div>' +
         '<div id="gameView" role="region" aria-labelledby="gameLabelText"></div>' +
@@ -19066,7 +19066,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '<i class="ch-orb o1" aria-hidden="true"></i><i class="ch-orb o2" aria-hidden="true"></i>' +
         '<span class="ch-kicker"><span class="ch-kicker-txt"></span></span>' +
         '<div class="ch-duel" aria-hidden="true"><span class="ch-sword">' + ciIcon('challenge') + '</span><i class="ch-ring"></i><i class="ch-ring r2"></i></div>' +
-        '<h2 class="ch-title"><span id="chTitle"></span></h2>' +
+        '<h2 class="ch-title" id="chTitle"></h2>' +
         '<p class="ch-game"><span class="ch-game-ico" aria-hidden="true"></span><span class="ch-game-txt"></span></p>' +
         '<div class="ch-target"><small class="ch-target-k"></small><b class="ch-target-v"></b></div>' +
         '<div class="ch-meta" hidden></div>' +
@@ -19078,7 +19078,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const q = s => ov.querySelector(s);
     q('.ch-kicker-txt').innerHTML = icoEmoji(L('⚔️ 친구 도전장', '⚔️ Friend Challenge', '⚔️ 好友挑战书'));
     const fname = ch.n || L('친구', 'A friend', '一位朋友');
-    q('#chTitle').textContent = L('{n}님의 도전장!', "{n}’s Challenge!", '{n}的挑战书！').replace('{n}', () => fname);
+    q('.ch-title').textContent = L('{n}님의 도전장!', "{n}’s Challenge!", '{n}的挑战书！').replace('{n}', () => fname);
     q('.ch-game-ico').innerHTML = GAME_ICON[ch.g] || '';
     q('.ch-game-txt').textContent = L(meta.ko, meta.en, meta.zh) + (ch.d ? ' · ' + chDiffLabel(ch.d) : '');
     q('.ch-target-k').textContent = L('목표', 'Goal', '目标');
@@ -19681,7 +19681,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     ov.innerHTML =
       '<div class="lb-sheet">' +
         '<div class="lb-top">' +
-          '<div class="lb-titles"><span class="lb-kicker" id="lbKicker"></span><h2><span id="lbTitle"></span></h2></div>' +
+          '<div class="lb-titles"><span class="lb-kicker" id="lbKicker"></span><h2 id="lbTitle"></h2></div>' +
           '<button type="button" class="lb-x" id="lbClose" aria-label="' + esc(L('닫기', 'Close', '关闭')) + '">✕</button>' +
         '</div>' +
         '<div class="lb-tabs" role="tablist">' +
