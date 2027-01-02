@@ -9025,6 +9025,19 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .v195-spark-hint[hidden] { display: none !important; }
   .week-empty { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); color: var(--ink); font-size: 12.5px; font-weight: 600; line-height: 1.5; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
   .week-empty[hidden] { display: none !important; }
+  /* =====================================================================
+     v208 · 10개국어 320×568 큰 글자 QA 마감 — 순위표 오류·429 대기 화면 한 화면에 들어오게
+     · 320×568 + 큰 글자에서 순위표 머리(깃발·자동 등록 줄 · 게임 선택 줄)가 높이를 차지해
+       오류 안내·대기 카운트다운·다시 시도 버튼이 #lbBody 스크롤 아래로 밀렸어요(독일어 실측 291px vs 144px)
+     · 오류·대기 상태(.lb-modal.lb-err)일 때만, 짧은 화면(max-height: 640px) + 큰 글자에서
+       두 줄과 장식 경고 아이콘을 접어 안내 전체가 한 화면에 들어와요 — 정상 목록·내 기록 탭·다른 화면은 그대로
+     ===================================================================== */
+  @media (max-height: 640px) {
+    html.fs-large .lb-modal.lb-err .lb-flags,
+    html.fs-large .lb-modal.lb-err .lb-pills { display: none !important; }
+    html.fs-large .lb-modal.lb-err .lb-empty { padding-top: 12px; padding-bottom: 12px; gap: 5px; }
+    html.fs-large .lb-modal.lb-err .lb-empty-ico { display: none; }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -11311,15 +11324,11 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     seq: L('작업 기억·순서 기억', 'Working memory & sequence memory'),
     words: L('기억력(지연 회상)', 'Memory (delayed recall)'),
     calc: L('처리 속도·계산력', 'Processing speed & mental math'),
-    speed: L('처리 속도·주변 시야 (ACTIVE 연구의 처리속도 훈련에서 착안)', 'Processing speed & peripheral vision (inspired by ACTIVE trial speed training)', '处理速度·周边视野（借鉴ACTIVE研究的处理速度训练）'),
     trail: L('전환 능력·집행 기능 (트레일 메이킹 검사 B형에서 착안)', 'Task switching & executive function (inspired by Trail Making Test B)', '转换能力·执行功能（借鉴连线测验B型）'),
-    nback: L('작업 기억·갱신 (N-백 과제에서 착안)', 'Working memory & updating (inspired by the N-back task)', '工作记忆·更新（借鉴N-back任务）'),
     pattern: L('시공간 기억·주의력 (Corsi 블록·Memory Matrix 과제에서 착안)', 'Visual-spatial memory & attention (inspired by Corsi blocks & Memory Matrix)', '视空间记忆·注意力（借鉴Corsi积木与Memory Matrix任务）')
   };
   const GAME_NOTE = {
-    speed: L('ACTIVE 연구(Edwards et al., 2017): 처리속도(UFOV) 훈련군은 10년 뒤 치매 위험이 약 29% 낮았어요. 이 게임은 그 과제를 본떠 만든 연습이며, 질병을 치료하거나 예방한다고 보장하지 않아요.', 'ACTIVE trial (Edwards et al., 2017): the speed-of-processing (UFOV) group had about 29% lower dementia risk 10 years later. This game is a practice exercise inspired by that task and does not claim to treat or prevent disease.', 'ACTIVE研究（Edwards et al., 2017）：处理速度（UFOV）训练组10年后痴呆风险约低29%。本游戏是借鉴该任务的练习，不保证治疗或预防疾病的效果。'),
     trail: L('트레일 메이킹 검사 B형은 숫자와 문자를 번갈아 잇는 실행기능·전환 과제예요. 이 게임은 그 과제를 본떠 만든 연습이며, 질병을 치료하거나 예방한다고 보장하지 않아요.', 'Trail Making Test Part B is an executive function task that involves alternating between numbers and letters. This game is an exercise inspired by that task. It is not intended to treat or prevent any disease.', '连线测验B型是交替连接数字与文字的执行功能·转换任务。本游戏是借鉴该任务的练习，不保证治疗或预防疾病的效果。'),
-    nback: L('N-백 과제는 작업 기억(정보를 잠깐 붙잡고 계속 갱신하는 능력) 훈련의 대표 과제예요. Soveri 등(2017)의 메타분석은 N-백 훈련이 작업 기억 수행을 다소 향상시켰지만(d≈0.24), 효과는 주로 훈련한 과제 자체에 집중됐다고 보고했어요. 이 게임은 그 과제를 본떠 만든 연습이며, 질병을 치료하거나 예방한다고 보장하지 않아요.', 'The N-back task is a classic working-memory drill — holding information in mind and updating it moment to moment. A meta-analysis by Soveri et al. (2017) found small-to-medium gains in working-memory performance (d≈0.24), mostly specific to the trained task itself. This game is a practice exercise inspired by that task and does not claim to treat or prevent disease.', 'N-back任务是工作记忆（短暂保持并不断更新信息的能力）训练的经典任务。Soveri等（2017）的元分析显示N-back训练对工作记忆表现有小幅提升（d≈0.24），但效果主要集中在受训任务本身。本游戏是借鉴该任务的练习，不保证治疗或预防疾病。'),
     pattern: L('잠깐 빛나는 칸의 위치와 개수를 기억해 그대로 재현하는 시공간 작업 기억 과제예요. 신경심리학에서 널리 쓰는 Corsi 블록 따라하기 검사와 Lumosity의 Memory Matrix 같은 과제에서 착안했어요. 이 게임은 연습용이며, 질병을 치료하거나 예방한다고 보장하지 않아요.', 'A visual-spatial working-memory task: remember which tiles flashed and reproduce the pattern. It is inspired by classic tasks like the Corsi block-tapping test used in neuropsychology and Lumosity’s Memory Matrix. This game is for practice and does not claim to treat or prevent disease.', '这是一项视空间工作记忆任务：记住短暂亮起的格子并原样重现。灵感来自神经心理学常用的Corsi积木点击测验，以及Lumosity的Memory Matrix等任务。本游戏仅供练习，不保证治疗或预防疾病。')
   };
 
@@ -11842,7 +11851,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     // v80: 익명 게임 통계 (게임 id · 난이도/스테이지 · 숫자 점수만)
     try {
       if (chMetric) {
-        const gm = curGame === 'memory' ? (chMetric.d || 'normal') : (['diff', 'stroop', 'calc', 'speed', 'nback', 'pattern'].indexOf(curGame) >= 0 ? 'stage' + chMetric.s : 'single');
+        const gm = curGame === 'memory' ? (chMetric.d || 'normal') : (['diff', 'stroop', 'calc', 'pattern'].indexOf(curGame) >= 0 ? 'stage' + chMetric.s : 'single');
         trackEvent('game_finish', { target: curGame, meta: gm, score: chMetric.s });
       }
     } catch (e) {}
@@ -15743,7 +15752,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v207', 'Pecan v207', 'Pecan v207') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v208', 'Pecan v208', 'Pecan v208') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
@@ -19816,6 +19825,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function renderLbBody() {
     const body = document.getElementById('lbBody');
     if (!body) return;
+    // v208: 오류·429 대기 화면에서만 순위표 머리의 장식 줄(깃발·게임 선택)을 접어 320×568 큰 글자에서도 안내·버튼이 스크롤 없이 한 화면에 들어오게 해요(CSS @media max-height:640px + html.fs-large)
+    { const ovE = document.getElementById('lbModal'); if (ovE) ovE.classList.toggle('lb-err', !!(LB_STATE.error && LB_STATE.tab === 'global')); }
     const g = LB_STATE.game, m = lbCurMode();
     if (LB_STATE.tab === 'global') {
       if (!lbIsConfigured()) {
@@ -21065,6 +21076,68 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (k !== lastDay) { lastDay = k; lastDoneN = st.doneN; return; }
       var prev = lastDoneN; lastDoneN = st.doneN;
       if (st.doneN >= 4 && prev >= 0 && prev < 4) celebrate();
+    }
+    try {
+      var orig = v192Render;
+      v192Render = function () { orig(); try { check(); } catch (e) {} };
+      check();
+    } catch (e) {}
+  })();
+
+  // =====================================================================
+  //  v208 · 연속 기록 마일스톤 축하 — 3·7·14·30·50·100일 고리에 처음 닿을 때만
+  //   · 오늘 보기에서 '오늘의 첫 기록'이 생겨 연속 기록이 직전보다 늘며 마일스톤에 닿았을 때만 울려요
+  //     (첫 렌더 · 앱을 다시 열었을 때 · 날짜 이동 중에는 울리지 않아요)
+  //   · 한 번 울린 마일스톤은 같은 날 다시 울리지 않아요(메모리 + sessionStorage만 사용 —
+  //     localStorage 키 · 백업 스키마 변화 0, 문구는 기존 번역 키 '{n}일 연속으로 챙기고 계세요!' 재사용)
+  //   · 100% 완료 축하(v207Complete)와 같은 동작에서 겹치면 완료 토스트가 사라진 뒤 이어서 보여 줘요
+  //   · confetti()는 reduceMotion()(쉬운 화면 · prefers-reduced-motion)에서 움직이지 않고 토스트만 보여요
+  // =====================================================================
+  (function v208Streak() {
+    var MS = [3, 7, 14, 30, 50, 100];
+    var SS_KEY = 'mg_v208_ms';
+    var armed = false, lastDay = '', lastStreak = 0, lastAct = false, seenDay = '', seen = {}, timer = null;
+    function loadSeen(rt) {
+      if (seenDay === rt) return;
+      seenDay = rt; seen = {};
+      try {
+        var p = JSON.parse(sessionStorage.getItem(SS_KEY) || 'null');
+        if (p && p.d === rt && p.m && p.m.length) for (var i = 0; i < p.m.length; i++) seen[p.m[i]] = 1;
+      } catch (e) {}
+    }
+    function saveSeen() {
+      try { sessionStorage.setItem(SS_KEY, JSON.stringify({ d: seenDay, m: Object.keys(seen).map(Number) })); } catch (e) {}
+    }
+    function fire(n) {
+      window.__v208MsAt = Date.now(); window.__v208MsLast = n;
+      try { toast('🎉 ' + L(n + '일 연속으로 챙기고 계세요!', n + '-day streak — keep it going!', '已连续坚持 ' + n + ' 天，继续保持！')); } catch (e) {}
+      try { confetti(); } catch (e2) {}
+    }
+    function check() {
+      var rt; try { rt = realTodayKey(); } catch (e0) { return; }
+      var streak; try { streak = computeStreak(); } catch (e1) { return; }
+      var act; try { act = hasActivity(store[rt]); } catch (e1b) { return; }
+      var off = 0; try { off = dayOffset || 0; } catch (e2) {}
+      loadSeen(rt);
+      var prevStreak = lastStreak, prevAct = lastAct;
+      if (!armed) { armed = true; lastDay = rt; lastStreak = streak; lastAct = act; return; }
+      if (rt !== lastDay) { lastDay = rt; lastStreak = streak; lastAct = act; return; }   // 자정 경계: 기준만 다시 잡아요
+      lastStreak = streak; lastAct = act;
+      if (off !== 0) return;                 // 날짜 이동 중에는 울리지 않아요
+      if (!act || prevAct) return;           // 오늘 첫 기록이 생기는 순간에만
+      var hit = 0;
+      for (var i = 0; i < MS.length; i++) { if (MS[i] <= streak && MS[i] > prevStreak) hit = MS[i]; }
+      if (!hit || seen[hit]) return;
+      seen[hit] = 1; saveSeen();
+      var recent = false; try { recent = !!(window.__v207CeleRecently && window.__v207CeleRecently()); } catch (e4) {}
+      if (recent) {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(function () {
+          timer = null;
+          try { if ((dayOffset || 0) !== 0 || realTodayKey() !== rt) return; } catch (e5) { return; }
+          fire(hit);
+        }, 2700);
+      } else fire(hit);
     }
     try {
       var orig = v192Render;
