@@ -9110,6 +9110,32 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .wrap { padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px) + var(--nav-h, 70px)); }
   .sheet.open ~ .toast, .sheet.closing ~ .toast, .intro ~ .toast, .lang-gate ~ .toast { z-index: 96; }
   a[href], summary, label, [role="button"], [onclick] { touch-action: manipulation; }
+
+  /* =====================================================================
+     v211 · 랜드마크·건너뛰기 링크 · 모바일 키보드(visualViewport) · 입력 포커스 여백
+     ① 본문으로 건너뛰기 링크 — 평소에는 화면 위쪽 밖에 있다가 키보드 포커스가 닿으면 왼쪽 위에 나타나요
+     ② <main id="mainContent"> 랜드마크 — 스킵 링크가 본문으로 바로 이동(탭 1번 절약), 페이지 전체엔 포커스 링을 그리지 않아요
+     ③ 입력칸은 스티키 헤더(.sheet-head)와 하단 탭 바에 가리지 않도록 scroll-margin을 미리 확보해요
+     ④ 가상 키보드가 visualViewport를 줄이면 html.vv-kb에서 시트·순위표·게임 화면을 --vvh 높이에 맞춰요(데스크톱 변화 0)
+     ⑤ 입력칸 포커스 링은 스크롤 컨테이너 안에서도 잘리지 않게 안쪽(outline-offset:-3px)에 그려요
+     ===================================================================== */
+  .skip-link { position: fixed; top: 10px; left: 12px; z-index: 200; display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px; border-radius: 12px; background: #2563EB; color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 800; text-decoration: none; box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .45); transform: translateY(calc(-100% - 24px)); transition: transform .16s ease; }
+  .skip-link:focus, .skip-link:focus-visible { transform: translateY(0); outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+  #mainContent:focus, #mainContent:focus-visible { outline: none; }
+  input, textarea, select { scroll-margin-top: 96px; scroll-margin-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  .sheet-card input, .sheet-card textarea, .sheet-card select, .lb-sheet input, .lb-sheet textarea, .lb-sheet select { scroll-margin-top: 96px; scroll-margin-bottom: 24px; }
+  html.vv-kb .sheet, html.vv-kb .lb-modal { top: var(--vv-top, 0px); bottom: auto; height: var(--vvh, 100vh); }
+  html.vv-kb .sheet-card { max-height: calc(var(--vvh, 100vh) - 12px) !important; }
+  html.vv-kb .lb-sheet { height: calc(var(--vvh, 100vh) - 8px); max-height: calc(var(--vvh, 100vh) - 8px); }
+  html.vv-kb .gscreen { top: var(--vv-top, 0px); bottom: auto; height: var(--vvh, 100vh); }
+  .sheet-card input:focus, .sheet-card textarea:focus, .sheet-card select:focus,
+  .lb-sheet input:focus, .lb-sheet textarea:focus, .lb-sheet select:focus,
+  .gscreen input:focus, .gscreen textarea:focus, .gscreen select:focus,
+  .wrap input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+  .wrap textarea:focus {
+    outline: 2.5px solid var(--focus-ring) !important;
+    outline-offset: -3px !important;
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -9141,7 +9167,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     var l=localStorage.getItem('brainfit_lang')||localStorage.getItem('ttoryeot_lang');
     if(['zh','ja','es','pt','fr','de','ru','hi'].indexOf(l)<0)return;
     document.documentElement.lang=(l==='zh'?'zh-CN':l==='pt'?'pt-BR':l);
-    window.__i18nV=function(x){return '177';};
+    window.__i18nV=function(x){return '178';};
     var src='./i18n/'+l+'.js?v='+window.__i18nV(l);
     var pre=document.createElement('link');pre.rel='preload';pre.as='script';pre.href=src;document.head.appendChild(pre);
     document.write('<script src="'+src+'"><\/script>');
@@ -9149,7 +9175,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 </script>
 </head>
 <body>
-  <div class="wrap">
+  <a class="skip-link" href="#mainContent" data-en="Skip to main content" data-zh="跳到主要内容">본문으로 건너뛰기</a>
+  <main class="wrap" id="mainContent" tabindex="-1">
     <header>
       <div class="brand-lockup">
         <img class="brand-logo" src="./icon-64.png" alt="" width="56" height="56" decoding="async">
@@ -9292,7 +9319,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       <p class="app-disc" data-en="Pecan helps you track your daily habits. It is not intended for medical diagnosis or treatment, and it does not guarantee the prevention or treatment of any disease." data-zh="Pecan是生活习惯记录小助手，不用于医学诊断或治疗，也不保证预防或治疗任何疾病。">피칸은 생활 습관 기록 도우미예요. 의학적 진단·치료 목적이 아니며 어떤 질병의 예방·치료를 보장하지 않아요.</p>
     </footer>
     <div id="armSr" class="sr-only" role="status" aria-live="polite"></div>
-  </div>
+  </main>
 
 
 <script>
@@ -14709,8 +14736,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const box = document.querySelector('.game-box');
     const ov = document.createElement('div');
     ov.id = 'gameScreen'; ov.className = 'gscreen';
-    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', L('두뇌 게임', 'Brain Games'));
-    ov.innerHTML = '<div class="gs-bar"><button type="button" class="gs-back" onclick="gsBack()">' + L('← 닫기', '← Close') + '</button><span class="gs-title">' + icoEmoji(L('🧠 두뇌 게임', '🧠 Brain Games')) + '</span><button type="button" class="gs-sfx" id="gsSfxBtn" aria-label="' + L('효과음 켜짐 (누르면 끄기)', 'Sound on (tap to turn off)', '音效开启（点击关闭）') + '" onclick="toggleSfx()">' + ciIcon('sound') + '</button></div>' +
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-labelledby', 'gsTitle');
+    ov.innerHTML = '<div class="gs-bar"><button type="button" class="gs-back" onclick="gsBack()">' + L('← 닫기', '← Close') + '</button><span class="gs-title" id="gsTitle">' + icoEmoji(L('🧠 두뇌 게임', '🧠 Brain Games')) + '</span><button type="button" class="gs-sfx" id="gsSfxBtn" aria-label="' + L('효과음 켜짐 (누르면 끄기)', 'Sound on (tap to turn off)', '音效开启（点击关闭）') + '" onclick="toggleSfx()">' + ciIcon('sound') + '</button></div>' +
       '<div class="gs-body">' +
         '<div id="gamesHub" class="active" role="region" aria-labelledby="hubTitle"><div class="hub-head"><span class="hub-kicker"><span class="hk-dot" aria-hidden="true"></span>' + L('피칸 플레이룸', 'Pecan Playroom', 'Pecan游戏室') + '</span><h2 id="hubTitle">' + L('10가지 두뇌 게임', '10 Brain Games', '10种脑力游戏') + '</h2><p>' + L('매일 몇 분씩 즐기며 기억력·집중력·처리 속도를 깨워보세요. 게임을 끝내면 오늘의 인지활동에 자동으로 기록돼요.', 'Spend a few minutes a day to wake up your memory, focus, and processing speed. Finishing any game logs it in today’s cognitive activity.') + '</p><div class="hub-actions"><button type="button" class="hub-lb-btn" onclick="openLeaderboard()" data-en="🏆 Leaderboard" data-zh="🏆 排行榜">' + icoEmoji(L('🏆 순위표', '🏆 Leaderboard', '🏆 排行榜')) + '</button></div><div class="hub-prog" id="hubProg"></div><div class="hub-bench" id="hubBench" hidden></div></div><button type="button" class="hub-spot" id="hubSpot" hidden></button><div class="hub-grid" id="hubGrid"></div></div>' +
         '<div id="gameView" role="region" aria-labelledby="gameLabelText"></div>' +
@@ -15203,7 +15230,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     }
     const sh = document.createElement('div');
     sh.id = 'brainSheet'; sh.className = 'sheet';
-    sh.innerHTML = '<div class="sheet-card"><h3>' + icoEmoji(L('🧠 뇌 건강 점검', '🧠 Brain Health Check', '🧠 脑健康检查')) + '</h3>' +
+    sh.setAttribute('aria-labelledby', 'brainTitle');
+    sh.innerHTML = '<div class="sheet-card"><h3 id="brainTitle">' + icoEmoji(L('🧠 뇌 건강 점검', '🧠 Brain Health Check', '🧠 脑健康检查')) + '</h3>' +
       '<p class="sheet-p">' + L('해당되는 것만 체크하세요. 최근 7일 기록과 함께 뇌 건강 점수와 오늘의 5분 처방을 만들어요. 진단이 아니에요.', "Select only the items that apply to you. Along with your activity records from the past 7 days, they will be used to generate your brain health score and today’s 5-minute plan. This is not a medical diagnosis.", '只勾选符合的项目。结合最近7天的记录，生成大脑健康评分和今天的5分钟处方。这不是诊断。') + '</p>' +
       '<div class="bs-grid">' + BRISK.map(x => '<label class="bs-item" data-bs="' + x.id + '"><input type="checkbox" data-bid="' + x.id + '"><span class="bs-ico" aria-hidden="true">' + icoEmoji(x.ico) + '</span><span>' + x.q + '</span></label>').join('') + '</div>' +
       '<div class="bs-preview"><span class="bs-score" id="bsScore">--</span><div><span class="bs-grade" id="bsGrade"></span><p id="bsMsg"></p></div></div>' +
@@ -15800,8 +15828,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     document.querySelector('footer').insertAdjacentHTML('afterbegin', '<button type="button" onclick="openSettings()">' + icoEmoji(L('⚙️ 설정·백업', '⚙️ Settings & Backup')) + '</button> ');
     const ov = document.createElement('div');
     ov.id = 'settings'; ov.className = 'sheet';
+    ov.setAttribute('aria-labelledby', 'setTitle');
     // v174: 설정 시트 대청소 — 화면(모드·글자 크기·쉬운 화면·효과음) + 언어(접힘) + 백업(저장/불러오기) + 전체 초기화 + 푸터(버전·소개·개인정보)만 남겼어요.
-    ov.innerHTML = '<div class="sheet-card set-card"><h3>' + L('설정', 'Settings') + '</h3>' +
+    ov.innerHTML = '<div class="sheet-card set-card"><h3 id="setTitle">' + L('설정', 'Settings') + '</h3>' +
       '<p class="sheet-p set-lede">' + L('기록은 이 기기에만 저장돼요. 폰을 바꾸거나 앱을 지우기 전에 백업해두세요.', 'Records are stored only on this device. Back them up before switching phones or deleting the app.') + '</p>' +
       '<div class="set-group">' +
         '<div class="set-row"><span class="set-k">' + L('화면 모드', 'Display mode') + '</span>' +
@@ -15826,7 +15855,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v210', 'Pecan v210', 'Pecan v210') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v211', 'Pecan v211', 'Pecan v211') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
@@ -16222,16 +16251,18 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '<div class="hcard" id="breathCard"><b>' + icoEmoji(L('🧘 1분 호흡', '🧘 1-Minute Breathing')) + '</b><p>' + L('4초 들이쉬고 6초 내쉬기를 6번 반복해요. 마음을 가라앉히는 데 도움이 돼요.', 'Breathe in for 4 seconds and out for 6 seconds, 6 times. A simple way to calm your mind.') + '</p><button type="button" class="sheet-btn" onclick="openBreath()">' + L('시작하기', 'Start') + '</button><small id="breathState"></small></div>');
     const risk = document.createElement('div');
     risk.id = 'riskSheet'; risk.className = 'sheet';
+    risk.setAttribute('aria-labelledby', 'riskTitle');
     const STAGES = [
       ['early', L('초년기', 'Early life') + L(' (어린 시절~청년)', ' (childhood–youth)')],
       ['mid', L('중년기', 'Midlife') + L(' (약 45~65세)', ' (about 45–65)')],
       ['late', L('노년기', 'Later life') + L(' (65세 이후)', ' (65+)')]
     ];
-    risk.innerHTML = '<div class="sheet-card"><h3>' + icoEmoji(L('🧭 내 위험요인 점검', '🧭 My Risk Check')) + '</h3><p class="sheet-p">' + L('치매 위험요인 14가지(랜싯 위원회 2024) 중 해당하는 것만 체크하세요. 진단이 아니라, 생활 속에서 먼저 챙길 것을 찾는 점검이에요.', "Select only the risk factors that apply to you from the 14 identified by the 2024 Lancet Commission. This is not a diagnosis. It is a self-check to help you identify which areas to focus on first in your daily life.") + '</p>' + STAGES.map(([key, label]) => '<div class="rk-h">' + label + '</div>' + RISKS.map((r, i) => r[2] === key ? '<label class="rk"><input type="checkbox" data-r="' + i + '"> <span><b>' + r[0] + ' ' + r[1] + '</b><br>' + r[4] + '</span></label>' : '').join('')).join('') + '<button type="button" class="sheet-btn" style="margin-top:14px" onclick="showRisk()">' + L('결과 보기', 'See results') + '</button><div id="riskOut"></div></div>';
+    risk.innerHTML = '<div class="sheet-card"><h3 id="riskTitle">' + icoEmoji(L('🧭 내 위험요인 점검', '🧭 My Risk Check')) + '</h3><p class="sheet-p">' + L('치매 위험요인 14가지(랜싯 위원회 2024) 중 해당하는 것만 체크하세요. 진단이 아니라, 생활 속에서 먼저 챙길 것을 찾는 점검이에요.', "Select only the risk factors that apply to you from the 14 identified by the 2024 Lancet Commission. This is not a diagnosis. It is a self-check to help you identify which areas to focus on first in your daily life.") + '</p>' + STAGES.map(([key, label]) => '<div class="rk-h">' + label + '</div>' + RISKS.map((r, i) => r[2] === key ? '<label class="rk"><input type="checkbox" data-r="' + i + '"> <span><b>' + r[0] + ' ' + r[1] + '</b><br>' + r[4] + '</span></label>' : '').join('')).join('') + '<button type="button" class="sheet-btn" style="margin-top:14px" onclick="showRisk()">' + L('결과 보기', 'See results') + '</button><div id="riskOut"></div></div>';
     document.body.appendChild(risk);
     const br = document.createElement('div');
     br.id = 'breathSheet'; br.className = 'sheet';
-    br.innerHTML = '<div class="sheet-card breath-card"><h3>' + icoEmoji(L('🧘 1분 호흡', '🧘 1-Minute Breathing')) + '</h3><div class="breath"></div><div class="breath-t"></div></div>';
+    br.setAttribute('aria-labelledby', 'breathTitle');
+    br.innerHTML = '<div class="sheet-card breath-card"><h3 id="breathTitle">' + icoEmoji(L('🧘 1분 호흡', '🧘 1-Minute Breathing')) + '</h3><div class="breath"></div><div class="breath-t"></div></div>';
     document.body.appendChild(br);
     applyPrefs();
   }
@@ -16300,7 +16331,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   function buildMonth() {
     const o = document.createElement('div');
     o.id = 'monthSheet'; o.className = 'sheet';
-    o.innerHTML = '<div class="sheet-card"><h3>' + L('월간 기록', 'Monthly Record') + '</h3><div id="monthBody"></div></div>';
+    o.setAttribute('aria-labelledby', 'monthTitle');
+    o.innerHTML = '<div class="sheet-card"><h3 id="monthTitle">' + L('월간 기록', 'Monthly Record') + '</h3><div id="monthBody"></div></div>';
     document.body.appendChild(o);
   }
   function closeMonth() { shutSheet(document.getElementById('monthSheet')); }
@@ -16420,7 +16452,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     document.getElementById('dtLogBox').insertAdjacentHTML('afterend', '<p class="dhint" id="dietHint"></p>');
     const o = document.createElement('div');
     o.id = 'routSheet'; o.className = 'sheet';
-    o.innerHTML = '<div class="sheet-card"><h3>' + L('5분 따라하기', '5-Minute Follow-Along') + '</h3><p class="sheet-p">' + L('무리하지 말고 어지러우면 바로 멈추세요. 균형 동작은 벽이나 의자를 잡고 하세요.', "Don’t overdo it — stop right away if you feel dizzy. Hold a wall or chair for balance moves.") + '</p><div id="routBody"></div><p class="sr-only" id="routSr" role="status" aria-live="polite" aria-atomic="true"></p></div>';
+    o.setAttribute('aria-labelledby', 'routTitle');
+    o.innerHTML = '<div class="sheet-card"><h3 id="routTitle">' + L('5분 따라하기', '5-Minute Follow-Along') + '</h3><p class="sheet-p">' + L('무리하지 말고 어지러우면 바로 멈추세요. 균형 동작은 벽이나 의자를 잡고 하세요.', "Don’t overdo it — stop right away if you feel dizzy. Hold a wall or chair for balance moves.") + '</p><div id="routBody"></div><p class="sr-only" id="routSr" role="status" aria-live="polite" aria-atomic="true"></p></div>';
     document.body.appendChild(o);
   }
   function renderChallenge() {
@@ -16966,6 +16999,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     let sh = document.getElementById('rpSheet');
     if (!sh) {
       sh = document.createElement('div'); sh.id = 'rpSheet'; sh.className = 'sheet';
+      sh.setAttribute('aria-labelledby', 'rpTitle');
       sh.innerHTML = '<div class="sheet-card"><h3 id="rpTitle"></h3><p class="sheet-p" id="rpHint"></p>' +
         '<textarea id="rpText" class="rp-text" readonly rows="12"></textarea>' +
         '<button type="button" class="sheet-btn" id="rpCopy"></button>' +
@@ -17048,7 +17082,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     document.getElementById('homeQuick').insertAdjacentHTML('afterend', '<button type="button" class="bd-btn" id="bdBtn"></button>');
     const o = document.createElement('div');
     o.id = 'badgeSheet'; o.className = 'sheet';
-    o.innerHTML = '<div class="sheet-card"><h3>' + icoEmoji(L('🏆 배지 도감', '🏆 Badge Collection')) + '</h3><div id="bdList"></div></div>';
+    o.setAttribute('aria-labelledby', 'badgeTitle');
+    o.innerHTML = '<div class="sheet-card"><h3 id="badgeTitle">' + icoEmoji(L('🏆 배지 도감', '🏆 Badge Collection')) + '</h3><div id="bdList"></div></div>';
     document.body.appendChild(o);
     document.getElementById('bdBtn').onclick = () => { renderBadges(); o.classList.add('open'); };
     renderBadges();
@@ -17384,7 +17419,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const o = document.createElement('div');
     o.id = 'guideSheet'; o.className = 'sheet';
     const intRow = (b, s, on, badge) => '<div class="gd-introw' + (on ? ' on' : '') + '"><b>' + b + '</b><span>' + s + '</span>' + (badge ? '<em>' + badge + '</em>' : '') + '</div>';
-    o.innerHTML = '<div class="sheet-card"><h3>' + icoEmoji(L('📘 운동 가이드', '📘 Exercise Guide', '📘 运动指南')) + '</h3>' +
+    o.setAttribute('aria-labelledby', 'guideTitle');
+    o.innerHTML = '<div class="sheet-card"><h3 id="guideTitle">' + icoEmoji(L('📘 운동 가이드', '📘 Exercise Guide', '📘 运动指南')) + '</h3>' +
       '<p class="sheet-p">' + L('WHO는 성인에게 주 150~300분 중강도 유산소와 주 2일 이상 근력운동을, 65세 이상에게는 주 3일 이상 균형·기능 운동을 함께 권해요. WHO 2019 치매 위험 감소 지침도 신체활동을 권장해요.', 'WHO recommends 150–300 minutes of moderate aerobic activity and muscle strengthening on 2+ days a week for adults, plus balance and functional training on 3+ days for adults 65+. The 2019 WHO guideline on reducing dementia risk also recommends physical activity.', 'WHO建议成人每周进行150~300分钟中等强度有氧运动并每周至少2天力量训练；65岁以上还应每周至少3天进行平衡和功能训练。WHO 2019痴呆风险降低指南也推荐身体活动。') + '</p>' +
       '<div class="rk-card"><h4><span>💬 ' + L('말하기 테스트 · 강도 기준', 'Talk Test · Intensity Guide', '说话测试 · 强度标准') + '</span></h4>' +
         intRow(L('가볍게', 'Light', '轻松'), L('노래를 부를 수 있을 정도', 'You can still sing', '还能唱歌'), false) +
@@ -17531,7 +17567,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (box) box.insertAdjacentHTML('afterend', '<button type="button" class="tm gd" id="soGuideBtn" onclick="openSocialGuide()">' + L('📘 사회활동 가이드 · 연결 아이디어', '📘 Social Guide · Connection Ideas', '📘 社交活动指南 · 建立联系的小建议') + '</button>');
     const o = document.createElement('div');
     o.id = 'soGuideSheet'; o.className = 'sheet';
-    o.innerHTML = '<div class="sheet-card"><h3>' + icoEmoji(L('📘 사회활동 가이드', '📘 Social Activity Guide', '📘 社交活动指南')) + '</h3>' +
+    o.setAttribute('aria-labelledby', 'soGuideTitle');
+    o.innerHTML = '<div class="sheet-card"><h3 id="soGuideTitle">' + icoEmoji(L('📘 사회활동 가이드', '📘 Social Activity Guide', '📘 社交活动指南')) + '</h3>' +
       '<p class="sheet-p">' + L('사회적 고립은 2024년 Lancet Commission이 꼽은 14가지 조절 가능한 치매 위험요인 중 하나예요. 사회적 접촉이 드물면 치매 위험이 더 높았고(RR 1.57), 가족·친구와의 주간 교류, 모임 활동, 외롭지 않다는 느낌은 인지기능 저하를 늦추는 것과 연관됐어요.',
         'Social isolation is one of the 14 modifiable dementia risk factors identified by the 2024 Lancet Commission. Less frequent social contact was linked to higher dementia risk (RR 1.57), while weekly contact with family and friends, group activities, and not feeling lonely were linked to slower cognitive decline.',
         '社会孤立是2024年《柳叶刀》委员会列出的14项可干预痴呆危险因素之一。社交接触较少与更高的痴呆风险相关（RR 1.57），而每周与亲友交流、参加社交聚会以及不感到孤独与认知衰退更慢相关。') + '</p>' +
@@ -17669,7 +17706,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (box) box.insertAdjacentHTML('afterend', '<button type="button" class="tm gd" id="cgGuideBtn" onclick="openCognitiveGuide()">' + L('📘 인지활동 가이드 · 두뇌 키우기', '📘 Cognitive Activity Guide · Keep Your Mind Active', '📘 认知活动指南 · 养护大脑') + '</button>');
     const o = document.createElement('div');
     o.id = 'cgGuideSheet'; o.className = 'sheet';
-    o.innerHTML = '<div class="sheet-card"><h3>' + icoEmoji(L('📘 인지활동 가이드', '📘 Cognitive Activity Guide', '📘 认知活动指南')) + '</h3>' +
+    o.setAttribute('aria-labelledby', 'cgGuideTitle');
+    o.innerHTML = '<div class="sheet-card"><h3 id="cgGuideTitle">' + icoEmoji(L('📘 인지활동 가이드', '📘 Cognitive Activity Guide', '📘 认知活动指南')) + '</h3>' +
       '<p class="sheet-p">' + L('인지 자극 활동은 새로운 연결을 만들고 인지 예비능을 키워요. 2024년 Lancet Commission은 중·노년기의 인지 자극 활동을 치매 위험을 낮추는 생활 습관으로 꼽았고, 27개 연구에서 평생에 걸친 인지 예비능은 초기(HR 0.82)·중년기(HR 0.91)·노년기(HR 0.81) 모두에서 보호와 연관됐어요.',
         'Cognitively stimulating activities may support new neural connections and cognitive reserve. The 2024 Lancet Commission identified mid- and late-life cognitive stimulation as a lifestyle habit associated with lower dementia risk. Across 27 studies, cognitive reserve throughout life was associated with lower risk in early life (HR 0.82), midlife (HR 0.91), and late life (HR 0.81).',
         '认知刺激活动有助于建立新的神经连接并增强认知储备。2024年《柳叶刀》委员会将中老年期的认知刺激活动列为降低痴呆风险的生活习惯；27项研究显示，贯穿一生的认知储备与早年（HR 0.82）、中年期（HR 0.91）和老年期（HR 0.81）较低的痴呆风险相关。') + '</p>' +
@@ -17827,7 +17865,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (anchor) anchor.insertAdjacentHTML('afterend', '<button type="button" class="tm gd" id="dtGuideBtn" onclick="openDietGuide()">' + L('📘 식단 가이드 · MIND 밥상', '📘 Diet Guide · MIND Plate', '📘 饮食指南 · MIND餐桌') + '</button>');
     const o = document.createElement('div');
     o.id = 'dtGuideSheet'; o.className = 'sheet';
-    o.innerHTML = '<div class="sheet-card"><h3>' + icoEmoji(L('📘 식단 가이드', '📘 Diet Guide', '📘 饮食指南')) + '</h3>' +
+    o.setAttribute('aria-labelledby', 'dtGuideTitle');
+    o.innerHTML = '<div class="sheet-card"><h3 id="dtGuideTitle">' + icoEmoji(L('📘 식단 가이드', '📘 Diet Guide', '📘 饮食指南')) + '</h3>' +
       '<p class="sheet-p">' + L('MIND 식단은 지중해식·DASH 식단을 뇌 건강에 맞게 다듬은 패턴이에요. 채소·베리·통곡물·콩·견과·올리브유·등푸른 생선·닭고기를 챙기고, 초가공식품·당·튀김·가공육·버터를 줄이는 것이 핵심이에요. Pecan의 4-필러는 와인 항목을 빼고 술을 권하지 않는 방식으로 정리했어요.',
         'The MIND diet is a brain-healthy blend of the Mediterranean and DASH patterns: eat greens, berries, whole grains, beans, nuts, olive oil, oily fish, and poultry, and limit ultra-processed food, sugar, fried food, processed meat, and butter. Pecan’s 4 pillars omit the wine component and do not recommend alcohol.',
         'MIND饮食是在地中海饮食和DASH饮食基础上为大脑健康调整的饮食模式：多吃蔬菜、浆果、全谷物、豆类、坚果、橄榄油、富含Omega-3的鱼类和鸡肉，少吃超加工食品、糖、油炸食品、加工肉和黄油。Pecan的四大支柱去掉了葡萄酒一项，不建议饮酒。') + '</p>' +
@@ -17958,7 +17997,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (anchor) anchor.insertAdjacentHTML('afterend', '<button type="button" class="tm gd" id="hlGuideBtn" onclick="openHealthGuide()">' + L('📘 건강 가이드 · 4-필러와 BMI 기준', '📘 Health Guide · 4 Pillars & BMI', '📘 健康指南 · 四大支柱与BMI') + '</button>');
     const o = document.createElement('div');
     o.id = 'hlGuideSheet'; o.className = 'sheet';
-    o.innerHTML = '<div class="sheet-card"><h3>' + icoEmoji(L('📘 건강 가이드', '📘 Health Guide', '📘 健康指南')) + '</h3>' +
+    o.setAttribute('aria-labelledby', 'hlGuideTitle');
+    o.innerHTML = '<div class="sheet-card"><h3 id="hlGuideTitle">' + icoEmoji(L('📘 건강 가이드', '📘 Health Guide', '📘 健康指南')) + '</h3>' +
       '<p class="sheet-p">' + L('수면·혈압·청력·시력·마음·정기검진 — 조절할 수 있는 요인을 매일 조금씩 챙기는 4-필러예요. 연구마다 결과와 한계가 다르기 때문에 확인된 사실과 아직 확정되지 않은 점을 함께 정리했어요. 참고 정보이며 진단이 아니에요.', 'Sleep, blood pressure, hearing, vision, mood, and checkups — four pillars for looking after modifiable factors a little each day. Because studies differ in findings and limits, we present what is established alongside what is not yet settled. This is general information, not a diagnosis.', '睡眠、血压、听力、视力、心理健康和定期体检——四大支柱每天帮您逐步管理这些可干预因素。由于各研究结果和局限不同，我们把已确认的事实和尚未确定的部分一并整理。仅供参考，不是诊断。') + '</p>' +
       '<div class="rk-card hl-nuance"><h4><span>⚖️ ' + L('솔직한 균형: BMI·체중과 치매 위험', 'A Balanced View: BMI, Weight & Dementia Risk', '理性看待：BMI、体重与痴呆风险') + '</span></h4>' +
         '<p>' + L('Lancet Commission 2024는 중년기의 비만(BMI 30 이상)을 조절 가능한 14가지 치매 위험요인 중 하나로 꼽았어요. 하지만 체중과 치매의 관계는 단순하지 않아요. 중년기의 비만은 위험과 연관되지만, 65세 이상에서는 마른 체형이나 체중 감소가 근감소증·영양 부족의 신호일 수 있어 무리한 체중 감량을 권하지 않아요.', 'The 2024 Lancet Commission lists midlife obesity (BMI 30 or higher) as one of 14 modifiable dementia risk factors. Yet the link between weight and dementia is not simple: midlife obesity is linked to risk, while at 65+ a lean build or weight loss can signal muscle loss or poor nutrition — so we do not encourage aggressive weight loss.', '《柳叶刀》委员会2024将中年期肥胖（BMI 30以上）列为14项可干预痴呆危险因素之一。但体重与痴呆的关系并不简单：中年期肥胖与风险相关，而65岁以上人群偏瘦或体重下降可能是肌少症或营养不良的信号，因此不建议过度减重。') + '</p>' +
@@ -18089,9 +18129,21 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       if (!el.hasAttribute('role')) el.setAttribute('role', 'dialog');
       el.setAttribute('aria-modal', 'true');
       if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby')) {
+        // v211: 보이는 제목(h2/h3/h4)에 id를 붙여 aria-labelledby로 연결해요 — 제목 문구를 aria-label로 복제하지 않아요
         const h = el.querySelector('h2, h3, h4');
         const t = h ? String(h.textContent || '').replace(/\s+/g, ' ').trim() : '';
-        el.setAttribute('aria-label', (t || L('대화상자', 'Dialog', '对话框')).slice(0, 80));
+        if (h && t) {
+          let hid = h.id;
+          if (!hid) {
+            hid = (el.id || 'dlg') + 'Title';
+            let k = 2;
+            while (document.getElementById(hid) && document.getElementById(hid) !== h) hid = (el.id || 'dlg') + 'Title' + (k++);
+            h.id = hid;
+          }
+          el.setAttribute('aria-labelledby', hid);
+        } else {
+          el.setAttribute('aria-label', (t || L('대화상자', 'Dialog', '对话框')).slice(0, 80));
+        }
       }
       if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
     };
@@ -18132,7 +18184,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       // v210: 대화상자가 하나도 없을 때 focusin/Tab 핸들러가 DOM을 훑지 않게 본문 클래스로 표시
       try { document.body.classList.toggle('modal-open', !!top); } catch (eM) {}
       document.querySelectorAll(SEL_OPEN).forEach(x => { if (x !== top) x.setAttribute('inert', ''); else x.removeAttribute('inert'); });
-      const bgEls = [document.querySelector('.wrap'), document.querySelector('.bottombar') || document.querySelector('nav.tabs'), document.getElementById('swUpdate')];
+      const bgEls = [document.querySelector('.skip-link'), document.querySelector('.wrap'), document.querySelector('.bottombar') || document.querySelector('nav.tabs'), document.getElementById('swUpdate')];
       bgEls.forEach(x => { if (!x || x === top) return; if (top) x.setAttribute('inert', ''); else x.removeAttribute('inert'); });
       // v116: 모달이 열려 있는 동안 보류한 새 버전 안내 바는 모달이 닫히면 표시해요
       if (!top && window.__swUpdatePending && !document.getElementById('swUpdate')) { window.__swUpdatePending = false; try { showSwUpdate(); } catch (e) {} }
@@ -19901,23 +19953,30 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   // v209: 이 게임 전 세계 순위표가 비어 있을 때, 다른 게임에 기록이 있는지 가볍게 한 번만 살펴봐요(읽기 1회 · 실패는 조용히 무시)
   //   · 성공해도 지금 보고 있는 화면일 때만(같은 요청 순번 · 전 세계 탭 · 같은 게임 · 여전히 빈 목록 · 오류 없음) 안내를 붙여요
   //   · 오프라인이거나 429 대기 중이면 보내지 않고, 응답이 늦게 와도 화면이 바뀌었으면 버려요
+  // v211: 최근 30줄(limit=30)에서 퇴역(speed·nback)을 뺀 '다른 활성 게임'을 중복 없이 세어요 —
+  //   가장 최근 기록의 게임을 버튼 대상으로 삼고, 2가지 이상이면 n(가짓수)에 담아 '외 N가지'로 함께 알려요 (요청은 여전히 읽기 1회)
   function lbProbeOther(seq, g) {
     try {
       if (!lbIsConfigured()) return;
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       if (lbRetryWaitMs() > 0) return;
-      const url = lbBaseUrl() + '/rest/v1/' + encodeURIComponent(CLEAR_LB_CONFIG.table) + '?select=game,mode&order=created_at.desc&limit=6';
+      const url = lbBaseUrl() + '/rest/v1/' + encodeURIComponent(CLEAR_LB_CONFIG.table) + '?select=game,mode&order=created_at.desc&limit=30';
       lbFetch(url, { headers: lbHeaders() }).then(r => {
         if (!r.res.ok) { r.stop(); return null; }
         return r.json();
       }).then(rows => {
         if (!Array.isArray(rows)) return;
         let found = null;
+        const others = Object.create(null);
         for (let i = 0; i < rows.length; i++) {
           const id = rows[i] && rows[i].game;
-          if (id && id !== g && GAME_META[id] && CH_META[id] && !isRetiredGame(id)) { found = { g: id, mode: String(rows[i].mode || '') }; break; }
+          if (!id || id === g || !GAME_META[id] || !CH_META[id] || isRetiredGame(id)) continue;
+          if (others[id]) continue;
+          others[id] = 1;
+          if (!found) found = { g: id, mode: String(rows[i].mode || ''), n: 0 };
         }
         if (!found) return;
+        found.n = Object.keys(others).length;
         if (seq !== lbReqSeq) return;
         if (LB_STATE.tab !== 'global' || LB_STATE.error || LB_STATE.loading || LB_STATE.rows.length || LB_STATE.game !== g) return;
         LB_STATE.other = found;
@@ -20019,14 +20078,17 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         const gmE = GAME_META[g];
         const og = (LB_STATE.other && LB_STATE.other.g && LB_STATE.other.g !== g && GAME_META[LB_STATE.other.g]) ? LB_STATE.other.g : '';
         const ogm = og ? GAME_META[og] : null;
+        // v211: 다른 활성 게임이 2가지 이상이면 '외 N가지'로 함께 알려요 (1가지면 기존 문구 그대로)
+        const ogN = (ogm && LB_STATE.other && Number(LB_STATE.other.n) > 1) ? Math.min(9, Math.floor(Number(LB_STATE.other.n))) : 1;
+        const ogName = ogm ? (L(ogm.ko, ogm.en, ogm.zh) + (ogN > 1 ? L(' 외 {n}가지', ' +{n} more', ' 另有 {n} 项').replace('{n}', String(ogN - 1)) : '')) : '';
         body.innerHTML = '<div class="lb-empty lb-none">' +
           '<div class="lb-none-game"><span class="lb-none-ico" aria-hidden="true">' + (GAME_ICON[g] || '') + '</span><span class="lb-none-name">' + esc(L(gmE.ko, gmE.en, gmE.zh)) + '</span></div>' +
           '<b>' + esc(L('아직 이 게임의 기록이 없어요', 'No scores for this game yet', '这个游戏还没有成绩')) + '</b>' +
           '<p>' + esc(L('첫 번째 기록의 주인공이 되어 보세요!', 'Be the first to set a record!', '快来成为第一个留下记录的人吧！')) + '</p>' +
           '<button type="button" class="lb-btn primary lb-none-cta" data-lb-play="' + esc(g) + '" onclick="lbPlay(\'' + g + '\')">' + esc(L('▶ 도전하기', '▶ Play now', '▶ 立即挑战')) + '</button>' +
-          (ogm ? '<button type="button" class="lb-none-other" data-lb-other="' + esc(og) + '" aria-label="' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ': ' + L(ogm.ko, ogm.en, ogm.zh)) + '" onclick="lbSelectGame(\'' + og + '\')">' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ' · ' + L(ogm.ko, ogm.en, ogm.zh)) + ' →</button>' : '') +
+          (ogm ? '<button type="button" class="lb-none-other" data-lb-other="' + esc(og) + '" data-lb-count="' + ogN + '" aria-label="' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ': ' + ogName) + '" onclick="lbSelectGame(\'' + og + '\')">' + esc(L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ' · ' + ogName) + ' →</button>' : '') +
           '</div>';
-        lbAnnounce(L('아직 이 게임의 기록이 없어요', 'No scores for this game yet', '这个游戏还没有成绩') + '. ' + L('첫 번째 기록의 주인공이 되어 보세요!', 'Be the first to set a record!', '快来成为第一个留下记录的人吧！') + (ogm ? '. ' + L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ' · ' + L(ogm.ko, ogm.en, ogm.zh) : ''));
+        lbAnnounce(L('아직 이 게임의 기록이 없어요', 'No scores for this game yet', '这个游戏还没有成绩') + '. ' + L('첫 번째 기록의 주인공이 되어 보세요!', 'Be the first to set a record!', '快来成为第一个留下记录的人吧！') + (ogm ? '. ' + L('다른 게임 기록 보기', 'See other games', '查看其他游戏') + ' · ' + ogName : ''));
         return;
       }
       lbAnnounce('');
@@ -21331,6 +21393,66 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       v192Render = function () { orig(); try { check(); } catch (e) {} };
       check();
     } catch (e) {}
+  })();
+
+  // =====================================================================
+  //  v211 · 모바일 가상 키보드(visualViewport) 대응 — 시트·순위표·게임 화면이 키보드 위에 머물게
+  //   · 텍스트/숫자 입력칸에 포커스가 있고 '열린 시트·모달 안'일 때만, visualViewport 높이가
+  //     레이아웃 뷰포트(innerHeight)보다 80px 넘게 줄면(가상 키보드) html.vv-kb + --vvh/--vv-top을 적용해요
+  //   · 데스크톱·키보드 없는 리사이즈에서는 vv.height === innerHeight라 아무 것도 바꾸지 않아요(점프 0)
+  //   · 리스너는 resize·focusin·focusout만, rAF로 합쳐 이벤트 폭주를 막아요 (localStorage 키 추가 0)
+  // =====================================================================
+  (function v211Keyboard() {
+    var root = document.documentElement, raf = 0, bootVv = window.visualViewport;
+    // v211 스킵 링크: 해시(#mainContent)를 주소에 남기지 않고 본문(<main>)으로 포커스·스크롤을 옮겨요
+    var skipA = document.querySelector('.skip-link');
+    if (skipA) skipA.addEventListener('click', function (ev) {
+      var m = document.getElementById('mainContent');
+      if (!m) return;
+      ev.preventDefault();
+      try { m.focus({ preventScroll: true }); } catch (e0) { try { m.focus(); } catch (e1) {} }
+      try { m.scrollIntoView({ behavior: (typeof window.scrollBehavior === 'function' ? window.scrollBehavior() : 'auto'), block: 'start' }); } catch (e2) { try { window.scrollTo(0, 0); } catch (e3) {} }
+    });
+    if (!bootVv || !bootVv.addEventListener) return;
+    function textInputInModal() {
+      var ae = document.activeElement;
+      if (!ae) return null;
+      var tag = ae.tagName;
+      var t = (ae.getAttribute && ae.getAttribute('type')) || '';
+      var isText = tag === 'TEXTAREA' || ae.isContentEditable === true || (tag === 'INPUT' && !/^(checkbox|radio|file|button|submit|reset|image|range|color|hidden)$/i.test(t || 'text'));
+      if (!isText) return null;
+      return (ae.closest && ae.closest('.sheet.open, .lb-modal.open, .gscreen.open')) ? ae : null;
+    }
+    function apply() {
+      raf = 0;
+      try {
+        var vv = window.visualViewport || bootVv;
+        var ae = textInputInModal();
+        var vh = window.innerHeight || root.clientHeight || 0;
+        var vvH = (vv && vv.height) || vh;
+        var shrunk = !!ae && vh > 0 && (vh - vvH) > 80;
+        if (shrunk) {
+          root.classList.add('vv-kb');
+          root.style.setProperty('--vvh', Math.round(vvH) + 'px');
+          root.style.setProperty('--vv-top', Math.max(0, Math.round((vv && vv.offsetTop) || 0)) + 'px');
+          try { ae.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e1) {}
+        } else if (root.classList.contains('vv-kb')) {
+          root.classList.remove('vv-kb');
+          root.style.removeProperty('--vvh');
+          root.style.removeProperty('--vv-top');
+        }
+      } catch (e) {}
+    }
+    function schedule() {
+      if (raf) return;
+      raf = (window.requestAnimationFrame ? window.requestAnimationFrame(apply) : setTimeout(apply, 16));
+    }
+    bootVv.addEventListener('resize', schedule);
+    bootVv.addEventListener('scroll', schedule);
+    document.addEventListener('focusin', schedule, true);
+    document.addEventListener('focusout', function () { try { setTimeout(schedule, 0); } catch (e) {} }, true);
+    window.addEventListener('resize', schedule);
+    window.__v211VvApply = apply;
   })();
 </script>
 </body>
