@@ -2992,7 +2992,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .exp-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .exp-ico { flex: none; width: 22px; height: 22px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; line-height: 1; background: color-mix(in srgb, var(--pc) 16%, transparent); }
   .exp-name { min-width: 0; font-size: 12px; font-weight: 800; color: var(--ink); letter-spacing: -.01em; line-height: 1.22; word-break: keep-all; overflow-wrap: anywhere; }
-  .exp-val { display: flex; align-items: baseline; gap: 1px; margin: 6px 0 5px; font-size: 11.5px; font-weight: 700; color: var(--ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .exp-val { display: flex; align-items: baseline; gap: 0; margin: 6px 0 5px; font-size: 11.5px; font-weight: 700; color: var(--ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .exp-val b { font-size: 19px; font-weight: 800; line-height: 1; color: var(--pc); letter-spacing: -.02em; }
   .exp-bar { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--line) 78%, transparent); overflow: hidden; }
   .exp-bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, color-mix(in srgb, var(--pc) 76%, #fff), var(--pc)); transition: width .55s cubic-bezier(.2,.8,.2,1); }
@@ -7740,7 +7740,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   .exp-ico .li { width: 15px; height: 15px; display: block; }
   .exp-item { padding: 10px 12px 10px !important; }
   .exp-val { letter-spacing: -.01em; }
-  .exp-val > span { margin-left: 2px; }
+  .exp-val > span { margin-left: 0; }
 
   /* ---------- ③ 게임 허브: 한국어 단어 중간 줄바꿈 금지 ---------- */
   html[lang="ko"] .gscreen .hub-kicker,
@@ -9164,6 +9164,28 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     html.fs-large .lb-sheet .lb-empty.lb-none.has-more { gap: 1px; padding: 2px 8px 1px; }
     html.fs-large .lb-sheet .lb-empty.lb-none.has-more .lb-none-game { min-height: 24px; padding: 1px 9px 1px 5px; }
   }
+
+  /* =====================================================================
+     v214 · ① 가로 알약 바(.lb-pills · .exf) 스크롤 페이드 힌트 + 알약 스냅
+            ② 4-필러 타일 수치 표기 '180/150분' — 값/목표를 붙여 써요(내기록 0/5 · 홈 90/150분과 같은 결)
+     ===================================================================== */
+  /* ①-1 알약 스냅 — .exf(v193)와 같은 scroll-snap proximity를 순위표 게임 알약(.lb-pills)에도.
+         760px 이상에서는 .lb-pills가 줄바꿈(flex-wrap: wrap)으로 펼쳐져 스크롤이 없으니 스냅을 꺼요. */
+  .lb-pills { scroll-snap-type: x proximity; scroll-padding-inline: 18px; }
+  .lb-pill { scroll-snap-align: start; }
+  @media (min-width: 760px) { .lb-pills { scroll-snap-type: none; } }
+  /* ①-2 스크롤 페이드 힌트 — JS(v214PillFade)가 '아직 넘치는 쪽'에만 can-l / can-r를 붙여요.
+         가장자리 18px만 부드럽게 사라져 '더 있다'를 알리고, 끝까지 스크롤하면 그쪽 페이드는 사라져요.
+         넘침이 없으면(넓은 화면·알약이 다 들어감) 마스크 자체가 없어요. 온전히 보이는 알약 글자는 가리지 않아요.
+         키보드 포커스(:focus-visible)가 안에 있으면 페이드를 꺼 포커스 링(outline-offset 2px)을 온전히 보여줘요. */
+  :is(.lb-pills, .exf).can-r { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 18px); mask-image: linear-gradient(to left, transparent 0, #000 18px); }
+  :is(.lb-pills, .exf).can-l { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px); mask-image: linear-gradient(to right, transparent 0, #000 18px); }
+  :is(.lb-pills, .exf).can-l.can-r { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); }
+  :is(.lb-pills, .exf):has(:focus-visible) { -webkit-mask-image: none; mask-image: none; }
+  /* ② 4-필러 타일 값/목표 간격 — flex gap 1px + span margin-left 2px가 '180 /150분'처럼 한쪽에만 띄어 쓰던 것을
+        붙여 쓰기('180/150분')로. 홈 '90/150분' · 내기록 '0/5'와 같은 표기예요. */
+  .exp-val { gap: 0; }
+  .exp-val > span { margin-left: 0; }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -9216,7 +9238,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     <p class="streak" id="streakText"></p>
 
     <section class="week" id="weekCard" aria-labelledby="weekTitle">
-      <h2><span id="weekTitle" data-en="This week" data-zh="本周">이번 주</span></h2>
+      <h2><span class="wt-wrap"><span id="weekTitle" data-en="This week" data-zh="本周">이번 주</span></span></h2>
       <div class="week-grid" id="weekGrid"></div>
     </section>
 
@@ -13468,7 +13490,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       return '<span class="rdr-leg" data-d="' + dm.id + '" aria-label="' + fingerDomainName(dm.id) + ' ' + st.cur[dm.id] + '% ' + arrow + 'p"><i aria-hidden="true">' + dm.ic + '</i><b>' + st.cur[dm.id] + '%</b><small>' + arrow + 'p</small></span>';
     }).join('');
     setHtml(box, '<div class="rdr-head"><div class="rdr-titles"><span class="rdr-kicker">' + L('FINGER · 5대 영역 균형', 'FINGER · 5-domain balance', 'FINGER · 五大领域均衡') + '</span>' +
-      '<h2 id="rdrTitle">' + L('이번 주 뇌 건강 레이더', 'This Week’s Brain Health Radar', '本周脑健康雷达') + '</h2>' +
+      '<h2><span id="rdrTitle">' + L('이번 주 뇌 건강 레이더', 'This Week’s Brain Health Radar', '本周脑健康雷达') + '</span></h2>' +
       '<p class="rdr-sub">' + L('최근 7일 동안 다섯 영역을 얼마나 고르게 챙겼는지 보여드려요', 'See how evenly you have covered all five areas over the past 7 days', '为您展示最近7天在五大领域中的习惯分布是否均衡。') + '</p></div>' +
       '<div class="rdr-delta' + dcls + '"><small>' + L('지난주 대비', 'vs last week', '较上周') + '</small><b>' + dtxt + '</b></div></div>' +
       fingerRadarSvg(st) +
@@ -13527,7 +13549,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '<button type="button" class="crs-go" onclick="courseGo(\'' + id + '\')">' + L(c.bko, c.ben, c.bzh) + '</button></div>';
     }).join('');
     setHtml(box, '<div class="crs-head"><div class="crs-titles"><span class="crs-kicker">' + L('FINGER · 맞춤 코스', 'FINGER · Tailored Routine', 'FINGER · 定制课程') + '</span>' +
-      '<h2 id="crsTitle">' + L('오늘의 5분 맞춤 코스', 'Today’s 5-Minute Tailored Routine', '今天的5分钟定制课程') + '</h2>' +
+      '<h2><span id="crsTitle">' + L('오늘의 5분 맞춤 코스', 'Today’s 5-Minute Tailored Routine', '今天的5分钟定制课程') + '</span></h2>' +
       '<p class="crs-sub">' + (st.cur.logged === 0
         ? L('아직 이번 주 기록이 없어요. 기본 코스로 시작해 보세요', 'No records yet this week — start with the basic routine', '本周还没有记录，先从基础课程开始吧')
         : L('이번 주 가장 적게 챙긴 3개 영역을 골랐어요', 'We picked the 3 areas you focused on least this week', '已找出本周投入最少的3个领域')) +
@@ -13645,7 +13667,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     rx.insertAdjacentHTML('afterend',
       '<section class="rdr" id="radarCard" aria-labelledby="rdrTitle"><div id="radarBody"></div></section>' +
       '<section class="crs" id="courseCard" aria-labelledby="crsTitle"><div id="courseBody"></div></section>' +
-      '<section class="plg" id="pledgeCard" aria-labelledby="plgTitle"><div class="plg-head"><div class="plg-titles"><span class="plg-kicker">' + icoEmoji(L('🌱 오늘 하루, 나와의 약속', '🌱 Today’s Promise to Myself', '🌱 今天，与自己立下约定')) + '</span><h2 id="plgTitle">' + L('작은 약속 하나면 충분해요', 'One small promise is enough', '一个小约定就够了') + '</h2><p class="plg-sub">' + L('오늘 지키고 싶은 약속 하나를 골라보세요', 'Pick one gentle promise to keep today', '选一个今天想守住的小约定吧') + '</p></div></div><div id="plgBody"></div><p class="plg-foot">' + L('약속은 이 기기에만 저장돼요.', 'Promises are saved only on this device.', '约定只保存在这台设备上。') + '</p></section>');
+      '<section class="plg" id="pledgeCard" aria-labelledby="plgTitle"><div class="plg-head"><div class="plg-titles"><span class="plg-kicker">' + icoEmoji(L('🌱 오늘 하루, 나와의 약속', '🌱 Today’s Promise to Myself', '🌱 今天，与自己立下约定')) + '</span><h2><span id="plgTitle">' + L('작은 약속 하나면 충분해요', 'One small promise is enough', '一个小约定就够了') + '</span></h2><p class="plg-sub">' + L('오늘 지키고 싶은 약속 하나를 골라보세요', 'Pick one gentle promise to keep today', '选一个今天想守住的小约定吧') + '</p></div></div><div id="plgBody"></div><p class="plg-foot">' + L('약속은 이 기기에만 저장돼요.', 'Promises are saved only on this device.', '约定只保存在这台设备上。') + '</p></section>');
     loadPledge();
     renderHomeFinger();
   }
@@ -14777,9 +14799,9 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const ov = document.createElement('div');
     ov.id = 'gameScreen'; ov.className = 'gscreen';
     ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-labelledby', 'gsTitle');
-    ov.innerHTML = '<div class="gs-bar"><button type="button" class="gs-back" onclick="gsBack()">' + L('← 닫기', '← Close') + '</button><span class="gs-title" id="gsTitle">' + icoEmoji(L('🧠 두뇌 게임', '🧠 Brain Games')) + '</span><button type="button" class="gs-sfx" id="gsSfxBtn" aria-label="' + L('효과음 켜짐 (누르면 끄기)', 'Sound on (tap to turn off)', '音效开启（点击关闭）') + '" onclick="toggleSfx()">' + ciIcon('sound') + '</button></div>' +
+    ov.innerHTML = '<div class="gs-bar"><button type="button" class="gs-back" onclick="gsBack()">' + L('← 닫기', '← Close') + '</button><span class="gs-title"><span id="gsTitle">' + icoEmoji(L('🧠 두뇌 게임', '🧠 Brain Games')) + '</span></span><button type="button" class="gs-sfx" id="gsSfxBtn" aria-label="' + L('효과음 켜짐 (누르면 끄기)', 'Sound on (tap to turn off)', '音效开启（点击关闭）') + '" onclick="toggleSfx()">' + ciIcon('sound') + '</button></div>' +
       '<div class="gs-body">' +
-        '<div id="gamesHub" class="active" role="region" aria-labelledby="hubTitle"><div class="hub-head"><span class="hub-kicker"><span class="hk-dot" aria-hidden="true"></span>' + L('피칸 플레이룸', 'Pecan Playroom', 'Pecan游戏室') + '</span><h2 id="hubTitle">' + L('10가지 두뇌 게임', '10 Brain Games', '10种脑力游戏') + '</h2><p>' + L('매일 몇 분씩 즐기며 기억력·집중력·처리 속도를 깨워보세요. 게임을 끝내면 오늘의 인지활동에 자동으로 기록돼요.', 'Spend a few minutes a day to wake up your memory, focus, and processing speed. Finishing any game logs it in today’s cognitive activity.') + '</p><div class="hub-actions"><button type="button" class="hub-lb-btn" onclick="openLeaderboard()" data-en="🏆 Leaderboard" data-zh="🏆 排行榜">' + icoEmoji(L('🏆 순위표', '🏆 Leaderboard', '🏆 排行榜')) + '</button></div><div class="hub-prog" id="hubProg"></div><div class="hub-bench" id="hubBench" hidden></div></div><button type="button" class="hub-spot" id="hubSpot" hidden></button><div class="hub-grid" id="hubGrid"></div></div>' +
+        '<div id="gamesHub" class="active" role="region" aria-labelledby="hubTitle"><div class="hub-head"><span class="hub-kicker"><span class="hk-dot" aria-hidden="true"></span>' + L('피칸 플레이룸', 'Pecan Playroom', 'Pecan游戏室') + '</span><h2><span id="hubTitle">' + L('10가지 두뇌 게임', '10 Brain Games', '10种脑力游戏') + '</span></h2><p>' + L('매일 몇 분씩 즐기며 기억력·집중력·처리 속도를 깨워보세요. 게임을 끝내면 오늘의 인지활동에 자동으로 기록돼요.', 'Spend a few minutes a day to wake up your memory, focus, and processing speed. Finishing any game logs it in today’s cognitive activity.') + '</p><div class="hub-actions"><button type="button" class="hub-lb-btn" onclick="openLeaderboard()" data-en="🏆 Leaderboard" data-zh="🏆 排行榜">' + icoEmoji(L('🏆 순위표', '🏆 Leaderboard', '🏆 排行榜')) + '</button></div><div class="hub-prog" id="hubProg"></div><div class="hub-bench" id="hubBench" hidden></div></div><button type="button" class="hub-spot" id="hubSpot" hidden></button><div class="hub-grid" id="hubGrid"></div></div>' +
         '<div id="gameView" role="region" aria-labelledby="gameLabelText"></div>' +
         '<div id="gameSrFb" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>' +
       '</div>';
@@ -15243,7 +15265,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const hq = document.getElementById('homeQuick');
     if (hq) hq.insertAdjacentHTML('afterend',
       '<section class="rx" id="rxCard" aria-labelledby="rxTitle">' +
-        '<div class="rx-head"><div class="rx-titles"><span class="rx-kicker">' + L('뇌 건강 · 매일 5분', 'Brain health · 5 min a day', '脑健康 · 每天5分钟') + '</span><h2 id="rxTitle">' + L('오늘의 5분 처방', "Today’s 5-Minute Plan", '今天的5分钟处方') + '</h2></div>' +
+        '<div class="rx-head"><div class="rx-titles"><span class="rx-kicker">' + L('뇌 건강 · 매일 5분', 'Brain health · 5 min a day', '脑健康 · 每天5分钟') + '</span><h2><span id="rxTitle">' + L('오늘의 5분 처방', "Today’s 5-Minute Plan", '今天的5分钟处方') + '</span></h2></div>' +
         '<button type="button" class="rx-more" onclick="goCat(\'health\')">' + L('리포트', 'Report', '报告') + ' ›</button></div>' +
         '<div class="rx-top"><div id="rxScore"></div><div class="rx-list" id="rxList"></div></div>' +
         '<div class="rx-foot"><span class="rx-total" id="rxTotal"></span><span class="rx-total" id="rxDone"></span></div>' +
@@ -15895,7 +15917,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v213', 'Pecan v213', 'Pecan v213') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v214', 'Pecan v214', 'Pecan v214') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +
@@ -18813,6 +18835,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     try { v191OnShow(c); } catch (e) {}
     try { if (typeof v192OnShow === 'function') v192OnShow(c); } catch (e) {}
     if (['home', 'exercise', 'diet', 'social', 'cognitive', 'health'].indexOf(c) >= 0) trackEvent('tab_view', { target: c });
+    try { if (typeof v214PillFadeSoon === 'function') v214PillFadeSoon(); } catch (e) {}
   }
 
   // ---- v58: 글로벌 근거 · Lancet Commission 2024 14가지 예방 체크 카드 ----
@@ -19043,7 +19066,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
         '<i class="ch-orb o1" aria-hidden="true"></i><i class="ch-orb o2" aria-hidden="true"></i>' +
         '<span class="ch-kicker"><span class="ch-kicker-txt"></span></span>' +
         '<div class="ch-duel" aria-hidden="true"><span class="ch-sword">' + ciIcon('challenge') + '</span><i class="ch-ring"></i><i class="ch-ring r2"></i></div>' +
-        '<h2 class="ch-title" id="chTitle"></h2>' +
+        '<h2 class="ch-title"><span id="chTitle"></span></h2>' +
         '<p class="ch-game"><span class="ch-game-ico" aria-hidden="true"></span><span class="ch-game-txt"></span></p>' +
         '<div class="ch-target"><small class="ch-target-k"></small><b class="ch-target-v"></b></div>' +
         '<div class="ch-meta" hidden></div>' +
@@ -19055,7 +19078,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const q = s => ov.querySelector(s);
     q('.ch-kicker-txt').innerHTML = icoEmoji(L('⚔️ 친구 도전장', '⚔️ Friend Challenge', '⚔️ 好友挑战书'));
     const fname = ch.n || L('친구', 'A friend', '一位朋友');
-    q('.ch-title').textContent = L('{n}님의 도전장!', "{n}’s Challenge!", '{n}的挑战书！').replace('{n}', () => fname);
+    q('#chTitle').textContent = L('{n}님의 도전장!', "{n}’s Challenge!", '{n}的挑战书！').replace('{n}', () => fname);
     q('.ch-game-ico').innerHTML = GAME_ICON[ch.g] || '';
     q('.ch-game-txt').textContent = L(meta.ko, meta.en, meta.zh) + (ch.d ? ' · ' + chDiffLabel(ch.d) : '');
     q('.ch-target-k').textContent = L('목표', 'Goal', '目标');
@@ -19658,7 +19681,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     ov.innerHTML =
       '<div class="lb-sheet">' +
         '<div class="lb-top">' +
-          '<div class="lb-titles"><span class="lb-kicker" id="lbKicker"></span><h2 id="lbTitle"></h2></div>' +
+          '<div class="lb-titles"><span class="lb-kicker" id="lbKicker"></span><h2><span id="lbTitle"></span></h2></div>' +
           '<button type="button" class="lb-x" id="lbClose" aria-label="' + esc(L('닫기', 'Close', '关闭')) + '">✕</button>' +
         '</div>' +
         '<div class="lb-tabs" role="tablist">' +
@@ -19921,6 +19944,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       const on = id === LB_STATE.game;
       return '<button type="button" class="lb-pill' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-g="' + id + '" onclick="lbSelectGame(\'' + id + '\')">' + esc(L(m.ko, m.en, m.zh)) + '</button>';
     }).join('');
+    try { if (typeof v214PillFadeSoon === 'function') v214PillFadeSoon(); } catch (e) {}
     const lv = document.getElementById('lbLevels');
     const isMem = !!CH_META[LB_STATE.game].level;
     lv.hidden = !isMem;
@@ -21051,6 +21075,46 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
   try { v193InitPillarIcons(); } catch (e) {}
   try { v193InitChips(); v193RevealActiveChips(false); } catch (e) {}
+
+  // =====================================================================
+  //  v214 · 가로 알약 바(.lb-pills · .exf) 스크롤 페이드 힌트
+  //   · 넘치는 쪽 가장자리에만 can-l / can-r → 가장자리 18px 마스크 페이드, 끝에 닿으면 그쪽은 사라져요
+  //   · 넘침이 없으면(넓은 화면·알약이 다 들어감) 아무 클래스도 붙지 않아요
+  //   · 포커스가 안에 있으면(:focus-visible) CSS가 마스크를 꺼 포커스 링을 온전히 보여줘요
+  // =====================================================================
+  function v214PillFade(box) {
+    if (!box || !box.classList) return;
+    if (!box.classList.contains('lb-pills') && !box.classList.contains('exf')) return;
+    var sw = box.scrollWidth, cw = box.clientWidth, sl = box.scrollLeft;
+    var scrollable = (sw - cw) > 1;
+    box.classList.toggle('can-l', scrollable && sl > 1);
+    box.classList.toggle('can-r', scrollable && (sl + cw) < (sw - 1));
+  }
+  function v214PillFadeAll() {
+    try { var all = document.querySelectorAll('.lb-pills, .exf'); for (var i = 0; i < all.length; i++) v214PillFade(all[i]); } catch (e) {}
+  }
+  var __v214FadeT = 0;
+  function v214PillFadeSoon() {
+    try { if (__v214FadeT) clearTimeout(__v214FadeT); } catch (e) {}
+    __v214FadeT = setTimeout(function () { __v214FadeT = 0; v214PillFadeAll(); }, 60);
+  }
+  (function v214InitPills() {
+    try {
+      if (window.__v214PillInit) return;
+      window.__v214PillInit = 1;
+      document.addEventListener('scroll', function (ev) {
+        var t = ev.target;
+        if (t && t.classList && (t.classList.contains('lb-pills') || t.classList.contains('exf'))) v214PillFade(t);
+      }, true);
+      window.addEventListener('resize', v214PillFadeSoon, { passive: true });
+      window.addEventListener('orientationchange', v214PillFadeSoon, { passive: true });
+      v214PillFadeSoon();
+      setTimeout(v214PillFadeAll, 320);
+      setTimeout(v214PillFadeAll, 1200);
+      try { if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(function () { v214PillFadeAll(); }); } catch (eF) {}
+    } catch (e) {}
+  })();
+  try { v214InitPills(); } catch (e) {}
   // =====================================================================
   //  v194 · 하단 5탭(홈 · 식단 · 게임 · 운동 · 내기록) · 게임 허브 ✕ · 테마 color-scheme 동기화
   // =====================================================================
