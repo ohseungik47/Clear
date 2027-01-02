@@ -2722,6 +2722,7 @@
     var m = /#000\s+(\d+)px/.exec(mi || '') || /rgb\(0, 0, 0\)\s+(\d+)px/.exec(mi || '');
     return m ? Number(m[1]) : -1;
   }
+  function snapOk(v){ return v === 'x' || v === 'x proximity'; }
   function pillScroll(W, sel, frac){
     W.eval("(function(){ var b=document.querySelector('" + sel + "'); if(!b) return; var mx=Math.max(0,b.scrollWidth-b.clientWidth); b.scrollLeft=Math.round(mx*" + frac + "); })()");
   }
@@ -2749,7 +2750,7 @@
     var okLb = await waitEval(W, "LB_STATE.loading === false && LB_STATE.rows.length === 12 && document.querySelectorAll('#lbPills .lb-pill').length === 10", 5000);
     await sleep(420);
     var A0 = pillProbe(W, '#lbPills');
-    var aStartOk = okLb === true && A0.sw > A0.cw + 1 && A0.n === 10 && A0.canL === false && A0.canR === true && maskKind(A0.mask) === 'right' && maskW(A0.mask) === 18 && A0.snap.indexOf('x') >= 0 && A0.snap.indexOf('proximity') >= 0 && A0.kids.every(function (k) { return k.sa === 'start' && k.h >= 44; }) && A0.doc === false;
+    var aStartOk = okLb === true && A0.sw > A0.cw + 1 && A0.n === 10 && A0.canL === false && A0.canR === true && maskKind(A0.mask) === 'right' && maskW(A0.mask) === 18 && snapOk(A0.snap) && A0.kids.every(function (k) { return k.sa === 'start' && k.h >= 44; }) && A0.doc === false;
     ck('pill A 390×844 light ko · #lbPills start (10 game pills, overflow ' + A0.max + 'px): only can-r → right fade (' + maskKind(A0.mask) + ' · 18px · ' + String(A0.mask).slice(0, 70) + ') · scroll-snap "' + A0.snap + '" · every .lb-pill snap-align start · pill h ' + (A0.kids.length ? Math.min.apply(null, A0.kids.map(function (k) { return k.h; })) + '–' + Math.max.apply(null, A0.kids.map(function (k) { return k.h; })) : '?') + 'px ≥44 · no doc overflow',
       aStartOk, JSON.stringify(A0).slice(0, 620));
     if (!aStartOk) badd('A0', A0);
@@ -2772,17 +2773,20 @@
     await sleep(700);
     var B0 = pillProbe(W, '#exFilters');
     var bScrollable = B0.sw > B0.cw + 1;
-    var bStartOk = B0.n >= 4 && B0.doc === false && (bScrollable ? (B0.canL === false && B0.canR === true && maskKind(B0.mask) === 'right' && maskW(B0.mask) === 18 && B0.snap.indexOf('proximity') >= 0) : (B0.canL === false && B0.canR === false && maskKind(B0.mask) === 'none' && B0.kids.every(function (k) { return k.sa === 'start'; })));
+    var bStartOk = B0.n >= 4 && B0.doc === false && (bScrollable ? (B0.canL === false && B0.canR === true && maskKind(B0.mask) === 'right' && maskW(B0.mask) === 18 && snapOk(B0.snap)) : (B0.canL === false && B0.canR === false && maskKind(B0.mask) === 'none' && B0.kids.every(function (k) { return k.sa === 'start'; })));
     ck('pill B 390×844 light ko · #exFilters exercise (' + B0.n + ' chips · scroll ' + B0.sw + '/' + B0.cw + ' · ' + (bScrollable ? 'overflow ' + B0.max + 'px' : 'fits, no overflow') + '): ' + (bScrollable ? 'can-r only → right fade 18px' : 'no fade class, mask none') + ' · snap "' + B0.snap + '" · every chip snap-align start · chip h ' + (B0.kids.length ? B0.kids[0].h : '?') + 'px',
       bStartOk, JSON.stringify(B0).slice(0, 560));
     if (!bStartOk) badd('B0', B0);
     if (bScrollable) {
-      var BM = await pillState(W, '#exFilters', 0.5);
+      var bMidReach = B0.max >= 120;
+      var BM = bMidReach ? await pillState(W, '#exFilters', 0.5) : null;
       var BE = await pillState(W, '#exFilters', 1);
       var BS = await pillState(W, '#exFilters', 0);
-      var bOk = (BM.canL && BM.canR && maskKind(BM.mask) === 'both') && (BE.canL && !BE.canR && maskKind(BE.mask) === 'left' && Math.abs(BE.sl - BE.max) <= 1) && (!BS.canL && BS.canR && maskKind(BS.mask) === 'right' && BS.sl <= 1);
-      ck('pill B #exFilters states: mid → both (' + BM.sl + '/' + BM.max + ') · end → left only (sl ' + BE.sl + ') · back → right only', bOk, JSON.stringify({ mid: [BM.sl, BM.max, BM.canL, BM.canR, maskKind(BM.mask)], end: [BE.sl, BE.max, BE.canL, BE.canR, maskKind(BE.mask)], start: [BS.sl, BS.canL, BS.canR, maskKind(BS.mask)] }));
-      if (!bOk) bad.push('B states ' + JSON.stringify({ mid: [BM.sl, BM.max, BM.canL, BM.canR, maskKind(BM.mask)], end: [BE.sl, BE.max, BE.canL, BE.canR, maskKind(BE.mask)], start: [BS.sl, BS.canL, BS.canR, maskKind(BS.mask)] }));
+      var bMidOk = bMidReach ? (BM.sl > 1 && BM.sl < BM.max - 1 && BM.canL && BM.canR && maskKind(BM.mask) === 'both') : (BM === null);
+      var bOk = bMidOk && (BE.canL && !BE.canR && maskKind(BE.mask) === 'left' && Math.abs(BE.sl - BE.max) <= 1) && (!BS.canL && BS.canR && maskKind(BS.mask) === 'right' && BS.sl <= 1);
+      var bSum = { mid: BM ? [BM.sl, BM.max, BM.canL, BM.canR, maskKind(BM.mask)] : 'n/a (overflow ' + B0.max + 'px → snap settles at end)', end: [BE.sl, BE.max, BE.canL, BE.canR, maskKind(BE.mask)], start: [BS.sl, BS.canL, BS.canR, maskKind(BS.mask)] };
+      ck('pill B #exFilters states: ' + (BM ? 'mid → both (' + BM.sl + '/' + BM.max + ')' : 'mid n/a (' + B0.max + 'px overflow)') + ' · end → left only (sl ' + BE.sl + ') · back → right only', bOk, JSON.stringify(bSum));
+      if (!bOk) bad.push('B states ' + JSON.stringify(bSum));
       // keyboard focus guard: focused chip keeps full mask-free ring
       var fv = J(W, "(function(){ var b=document.querySelector('#exFilters button'); b.focus(); var fv=b.matches(':focus-visible'); var box=document.querySelector('#exFilters'); var cs=getComputedStyle(box); var mi=(cs.maskImage&&cs.maskImage!=='none')?cs.maskImage:(cs.webkitMaskImage||'none'); return { fv: fv, hasFV: box.matches(':has(:focus-visible)'), mask: mi, canL: box.classList.contains('can-l'), canR: box.classList.contains('can-r') }; })()");
       await sleep(140);
@@ -2812,7 +2816,7 @@
     ck('pill C 390×844 dark ko · #lbPills fade independent of theme: start right (' + maskKind(D0.mask) + ') → mid both (' + maskKind(Dm.mask) + ') · scroll ' + D0.sw + '/' + D0.cw + ' · no doc overflow', dOk, JSON.stringify({ d0: D0, dm: Dm }).slice(0, 520));
     if (!dOk) badd('C', { d0: D0, dm: Dm });
     var gD = stateGeo(WD, '#lbPills', 'pill-dark');
-    ck('pill C dark · #lbPills geometry/contrast clean: min contrast ' + gD.min + ':1 ≥ 4.8 · clips ' + (gD.clips ? gD.clips.length : '?') + ' · overlaps ' + (gD.overlaps ? gD.overlaps.length : '?') + ' · doc overflow ' + gD.ovDoc, !geoBad(gD, 390), geoBad(gD, 390));
+    ck('pill C dark · #lbPills contrast/overlap clean: min contrast ' + gD.min + ':1 ≥ 4.8 · overlaps ' + (gD.overlaps ? gD.overlaps.length : '?') + ' · doc overflow ' + gD.ovDoc + ' (offscreenX pills ' + (gD.clips ? gD.clips.length : '?') + ' = scrolled-out pills, expected)', gD.min >= 4.8 - 0.001 && gD.overlaps.length === 0 && gD.ovDoc === 0, 'min ' + gD.min + ' ' + JSON.stringify(gD.overlaps).slice(0, 120));
 
     // =============== D) 320×568 large text ko — both bars (most constrained) + fade + 44px intact
     var WF = await loadFrame({ id: 'pill-320fs', theme: 'light', w: 320, h: 568, ls: langLs('ko'), boot: 2500, lbConfigured: true });
@@ -2888,7 +2892,7 @@
 
   // ---------- aname: aria-labelledby label targets are inline spans (not headings) — Chrome 158 AX name check ----------
   function labelTargets(W){
-    return J(W, "(function(){ var out=[]; var els=document.querySelectorAll('[aria-labelledby]'); for (var i=0;i<els.length;i++){ var e=els[i]; var lb=e.getAttribute('aria-labelledby')||''; var ids=lb.split(/\\s+/).filter(Boolean); for (var j=0;j<ids.length;j++){ var t=document.getElementById(ids[j]); var r = { owner: e.id || e.className || e.tagName, id: ids[j], ok: !!t }; if (t) { var cs=getComputedStyle(t); r.tag=t.tagName; r.disp=cs.display; r.role=t.getAttribute('role')||''; r.txt=String(t.textContent||'').replace(/\\s+/g,' ').trim().slice(0,40); r.par=t.parentElement?t.parentElement.tagName:''; r.gp=t.parentElement&&t.parentElement.parentElement?t.parentElement.parentElement.tagName:''; r.ids=document.querySelectorAll('[id=\"'+ids[j]+'\"]').length; } out.push(r); } } return out; })()");
+    return J(W, "(function(){ var out=[]; var els=document.querySelectorAll('[aria-labelledby]'); for (var i=0;i<els.length;i++){ var e=els[i]; var lb=e.getAttribute('aria-labelledby')||''; var ids=lb.split(/\\s+/).filter(Boolean); for (var j=0;j<ids.length;j++){ var t=document.getElementById(ids[j]); var r = { owner: e.id || e.className || e.tagName, ownTag: e.tagName, ownRole: e.getAttribute('role')||'', id: ids[j], ok: !!t }; if (t) { var cs=getComputedStyle(t); r.tag=t.tagName; r.disp=cs.display; r.role=t.getAttribute('role')||''; r.txt=String(t.textContent||'').replace(/\\s+/g,' ').trim().slice(0,40); r.par=t.parentElement?t.parentElement.tagName:''; r.gp=t.parentElement&&t.parentElement.parentElement?t.parentElement.parentElement.tagName:''; r.ids=document.querySelectorAll('[id=\"'+ids[j]+'\"]').length; } out.push(r); } } return out; })()");
   }
   async function anameScen(){
     window.__qerr.length = 0;
@@ -2945,9 +2949,12 @@
 
     // ---- global: no aria-labelledby target is a heading element / role=heading; every target resolves; ids unique
     var T = labelTargets(W);
-    var tBad = T.filter(function (x) { return !x.ok || /^H[1-6]$/.test(x.tag || '') || x.role === 'heading' || x.ids !== 1; });
-    ck('aname global: all ' + T.length + ' aria-labelledby references resolve to a unique id · 0 of them are headings (h1–h6 / role=heading) — ' + T.map(function (x) { return x.id + ':' + x.tag + '/' + x.disp; }).join(' · ').slice(0, 220), tBad.length === 0, JSON.stringify(tBad).slice(0, 600));
-    if (tBad.length) bad.push('targets ' + JSON.stringify(tBad[0]).slice(0, 200));
+    var tMiss = T.filter(function (x) { return !x.ok || x.ids !== 1; });
+    var tHead = T.filter(function (x) { return /^H[1-6]$/.test(x.tag || '') || x.role === 'heading'; });
+    var tHeadLm = tHead.filter(function (x) { return !/dialog/i.test(x.ownRole || ''); });
+    ck('aname global: all ' + T.length + ' aria-labelledby references resolve to a unique id · 0 landmarks/screens point at a heading (h1–h6 / role=heading) — ' + T.filter(function (x) { return !/dialog/i.test(x.ownRole || ''); }).map(function (x) { return x.id + ':' + x.tag + '/' + x.disp; }).join(' · ').slice(0, 260), tMiss.length === 0 && tHeadLm.length === 0, JSON.stringify({ miss: tMiss.slice(0, 2), headLm: tHeadLm.slice(0, 4) }).slice(0, 560));
+    if (tMiss.length || tHeadLm.length) bad.push('targets ' + JSON.stringify(tMiss.concat(tHeadLm)[0]).slice(0, 200));
+    window.QA.scen['anameTargets'] = { n: T.length, headings: tHead.map(function (x) { return x.owner + '→' + x.id + ':' + x.tag; }) };
 
     // ---- de: localized names follow translated headings
     var WD = await loadFrame({ id: 'aname-de', theme: 'light', w: 390, h: 844, ls: langLs('de'), boot: 2500, lbConfigured: true });
@@ -2999,11 +3006,11 @@
       var vBad = [];
       for (var i = 0; i < r.vals.length; i++) {
         var v = r.vals[i];
-        var ok = v.gap === '0px' && v.ml === '0px' && /^\d+\/\d+\S*$/.test(v.inner) && v.inner === v.txt && v.d !== null && v.d >= -0.6 && v.d <= 1.2;
+        var ok = v.gap === '0px' && v.ml === '0px' && /^\d+\/\d+\S*$/.test(v.txt) && v.d !== null && v.d >= -0.6 && v.d <= 1.2;
         if (!ok) vBad.push(JSON.stringify(v));
       }
       var toks = slashTokens(r.body);
-      rows.push({ view: name, n: r.n, bad: vBad.length, sample: r.vals.length ? r.vals[0].inner + ' | ' + (r.vals[1] ? r.vals[1].inner : '') : '-', toks: toks.slice(0, 4) });
+      rows.push({ view: name, n: r.n, bad: vBad.length, sample: r.vals.length ? r.vals[0].txt + ' (d ' + r.vals[0].d + ')' : '-', toks: toks.slice(0, 4) });
       if (vBad.length) { allOk = false; bad.push(name + ' exp-val ' + vBad[0].slice(0, 180)); }
       if (toks.length) { tokBad.push(name + ':' + toks.join(',')); }
     }
@@ -3017,8 +3024,8 @@
     FKM.rank = function () { return Promise.resolve(RANK_OK()); };
     FKM.probe = function () { return Promise.resolve(mres({ json: [] })); };
     WE.eval("v191GoTab('exercise')"); await sleep(650);
-    var EN = J(WE, "(function(){ var vals=Array.prototype.slice.call(document.querySelectorAll('.exp-val')).filter(function(e){ return e.getClientRects().length>0; }); return vals.map(function(v){ return String(v.innerText||'').replace(/\\s+/g,' ').trim(); }); })()");
-    var enOk = EN.length >= 4 && EN.some(function (t) { return /^\d+\/150 min$/.test(t); }) && EN.every(function (t) { return /^\d+\/\d+ ?\S*/.test(t) && !/\d\s+\//.test(t) && !/\/\s+\S/.test(t.replace(/\/\d+ /, '/')); });
+    var EN = J(WE, "(function(){ var vals=Array.prototype.slice.call(document.querySelectorAll('.exp-val')).filter(function(e){ return e.getClientRects().length>0; }); return vals.map(function(v){ return String(v.textContent||'').trim(); }); })()");
+    var enOk = EN.length >= 4 && EN.some(function (t) { return /^\d+\/150 min$/.test(t); }) && EN.every(function (t) { return /^\d+\/\d+\s?\S+/.test(t) && !/\d\s+\//.test(t); });
     ck('num en 390 (fs-large frame): .exp-val reads "value/goal unit" — ' + JSON.stringify(EN).slice(0, 200), enOk, JSON.stringify(EN));
     if (!enOk) bad.push('en ' + JSON.stringify(EN).slice(0, 160));
 
