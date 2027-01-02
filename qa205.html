@@ -272,10 +272,16 @@
   window.__qerr = [];
   var TEXTS = null;
   var THEME = qs.get('theme') || 'light';
+  var V205_MARK = "L('피칸 v205'";
   async function text(file){
     if (TEXTS) return TEXTS;
-    // v205: ALWAYS fetch with ?raw= (a plain ./index.html is answered from the service-worker cache = stale v204 shell in this profile)
-    //       + 25s abort timeout and 4 retries — the remote Chrome link occasionally drops a 1.9MB fetch (net::ERR_FAILED)
+    // 1) The current SW cache (mindgarden-v205) holds the exact v205 shell → fast and immune to the remote-Chrome 1.9MB network flake.
+    //    Validate it is really v205 (footer marker + dayScore guard) so a stale v204 cache can never be tested by mistake.
+    try {
+      var r0 = await fetch('./index.html', { cache: 'no-store' });
+      if (r0.ok) { var t0 = await r0.text(); if (t0 && t0.indexOf(V205_MARK) >= 0 && t0.indexOf('return isFinite(sc) ? Math.max(0, Math.min(1, sc)) : 0;') >= 0) { TEXTS = t0; return t0; } }
+    } catch (e00) {}
+    // 2) Network with ?raw= (bypasses SW cache) · 25s abort timeout + 4 retries
     var last = null;
     for (var i = 0; i < 4; i++) {
       var ac = null, tm = null;
@@ -284,7 +290,7 @@
         var p = fetch('./index.html?raw=' + Date.now(), ac ? { cache:'no-store', signal: ac.signal } : { cache:'no-store' });
         if (ac) tm = setTimeout(function () { try { ac.abort(); } catch (e1) {} }, 25000);
         var r = await p;
-        if (r.ok) { var t = await r.text(); if (t && t.length > 500000) { TEXTS = t; return t; } last = new Error('short body ' + (t ? t.length : 0)); } else last = new Error('status ' + r.status);
+        if (r.ok) { var t = await r.text(); if (t && t.indexOf(V205_MARK) >= 0) { TEXTS = t; return t; } last = new Error('not v205 / short body ' + (t ? t.length : 0)); } else last = new Error('status ' + r.status);
       } catch (e) { last = e; }
       if (tm) { clearTimeout(tm); tm = null; }
       await sleep(700);
