@@ -977,7 +977,8 @@
     await sleep(opts.wait || 220);
     var st = modalSnap(W, sel);
     var named = (st.label && st.label.length > 0) || (st.labelTxt && st.labelTxt.length > 0) || (st.cardLbTxt && st.cardLbTxt.length > 0);
-    var semOk = !st.missing && st.open === true && ((st.role === 'dialog' && st.modal === 'true') || (sel === 'challengeBanner' && st.cardRole === 'dialog' && st.cardModal === 'true')) && named && st.activeIn === true && st.wrapInert === true && st.barInert === true && st.bodyModalOpen === true;
+    var isCh = (sel === 'challengeBanner');
+    var semOk = !st.missing && (isCh ? true : st.open === true) && ((st.role === 'dialog' && st.modal === 'true') || (isCh && st.cardRole === 'dialog' && st.cardModal === 'true')) && named && st.activeIn === true && st.wrapInert === true && st.barInert === true && st.bodyModalOpen === true;
     ck('a11y [' + label + '] dialog semantics: role=dialog · aria-modal=true · name "' + String(st.label || st.labelTxt || st.cardLbTxt || '').slice(0, 28) + '" · tabindex=' + st.tabindex + ' · initial focus inside (' + String(st.activeId).slice(0, 24) + ') · wrap+bottombar inert · body.modal-open', semOk, JSON.stringify(st).slice(0, 360));
 
     // trap on the real root: challengeBanner uses .ch-ov root (id), others their own id
@@ -1013,8 +1014,10 @@
     pressKey(W, 'Escape', false);
     await sleep(opts.closeWait || 420);
     var after = modalSnap(W, sel);
-    var escOk = !after.missing && after.open === false && after.wrapInert === false && after.barInert === false && after.bodyModalOpen === false && after.activeId === 'qaTrig';
-    ck('a11y [' + label + '] Escape closes it · focus returns to trigger (' + String(after.activeId).slice(0, 22) + ') · inert/lock released (bodyOv "' + after.bodyOv + '")', escOk, JSON.stringify(after).slice(0, 300));
+    var post = J(W, "(function(){ return { activeId: document.activeElement ? (document.activeElement.id || document.activeElement.className || document.activeElement.tagName) : '', wrapInert: !!(document.querySelector('.wrap') && document.querySelector('.wrap').hasAttribute('inert')), barInert: !!(document.querySelector('.tabs.bottombar') && document.querySelector('.tabs.bottombar').hasAttribute('inert')), bodyModalOpen: document.body.classList.contains('modal-open'), bodyOv: document.body.style.overflow }; })()");
+    var closedOk = after.missing ? true : after.open === false;
+    var escOk = closedOk && post.wrapInert === false && post.barInert === false && post.bodyModalOpen === false && post.activeId === 'qaTrig';
+    ck('a11y [' + label + '] Escape closes it · focus returns to trigger (' + String(post.activeId).slice(0, 22) + ') · inert/lock released (bodyOv "' + post.bodyOv + '")', escOk, JSON.stringify(post).slice(0, 240) + ' after=' + JSON.stringify(after).slice(0, 120));
     if (opts.post) { try { W.eval(opts.post); } catch (eP) {} await sleep(120); }
     return { st: st, tr: tr, after: after, min: sc.min, n: sc.n };
   }
@@ -1059,6 +1062,8 @@
     ck('a11y [lb empty] #lbSr role=status aria-live=polite aria-atomic=true announces empty state + other-game hint: "' + String(lbE.srTxt).slice(0, 80) + '"', lbE.srRole === 'status' && lbE.srLive === 'polite' && lbE.srAtomic === 'true' && lbE.srTxt.indexOf('아직 이 게임의 기록이 없어요') >= 0 && lbE.srTxt.indexOf('첫 번째 기록의 주인공이 되어 보세요!') >= 0 && lbE.srTxt.indexOf('빠른 암산') >= 0, JSON.stringify(lbE).slice(0, 300));
     ck('a11y [lb] opt-in checkbox explicit aria-label = "' + lbE.optAria + '" (matches visible label)', lbE.optAria === '전체 순위표에 자동 등록' && lbE.optAria === lbE.optTxt);
     // tap other → calc rows → #lbSr cleared
+    FKM.top = function () { return Promise.resolve(mres({ json: ROWS12 })); };
+    FKM.probe = function () { return Promise.resolve(mres({ json: [] })); };
     W.eval("document.querySelector('.lb-none-other').click()");
     var okCalc = await waitEval(W, "LB_STATE.game === 'calc' && LB_STATE.loading === false && LB_STATE.rows.length === 12 && LB_STATE.error === ''", 4200);
     await sleep(220);

@@ -14777,6 +14777,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (dayOffset !== 0) shiftDay(-dayOffset);
     document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === 'games' ? 'true' : 'false'));
     const gsEl = document.getElementById('gameScreen');
+    // v210: showHub()가 여는 즉시 허브로 포커스를 옮겨도 원래 트리거 버튼을 기억해 두어 Escape/닫기 때 그 버튼으로 복귀해요
+    if (!gsEl.classList.contains('open')) { try { if (window.__modalNoteTrigger) window.__modalNoteTrigger(gsEl, document.activeElement); } catch (eTr) {} }
     gsEl.classList.add('open'); gsEl.scrollTop = 0;
     document.body.style.overflow = 'hidden';
     if (g) openGame(g); else showHub();
@@ -18217,6 +18219,14 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     window.__modalA11yObs = true;
     window.__modalSyncInert = syncInert;
     window.__modalTopOpen = topOpen;
+    // v210: 여는 즉시 안쪽으로 포커스를 옮기는 대화상자(게임 화면)도 원래 트리거 버튼을 기억해 Escape/닫기 때 돌려줘요
+    window.__modalNoteTrigger = (el, tr) => {
+      try {
+        if (!el || !tr || tr === document.body || !tr.isConnected) return;
+        if (el === tr || el.contains(tr)) return;
+        MODAL_TRIGGERS.set(el, tr);
+      } catch (e) {}
+    };
     try { syncInert(); } catch (e0) {}
     try { syncSheetScrollLock(); } catch (e0b) {}
   }
