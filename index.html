@@ -12268,7 +12268,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     const headKey = backTxt + '\u0001' + titleHtml;
     if (headKey !== gsHeadCache) {
       if (backEl) backEl.textContent = backTxt;
-      if (titleEl) titleEl.innerHTML = titleHtml;
+      if (titleEl) titleEl.innerHTML = '<span id="gsTitle">' + titleHtml + '</span>';
       gsHeadCache = headKey;
     }
     const gsHub = document.getElementById('gameScreen'); if (gsHub) { gsHub.scrollTop = 0; gsHub.removeAttribute('data-g'); }
@@ -12282,7 +12282,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
     if (!hub || !view) return;
     hub.classList.remove('active'); view.classList.add('active');
     document.querySelector('#gameScreen .gs-back').textContent = L('← 게임 목록', '← All games');
-    document.querySelector('#gameScreen .gs-title').innerHTML = icoEmoji(L('🎮 두뇌 게임', '🎮 Brain Games'));
+    document.querySelector('#gameScreen .gs-title').innerHTML = '<span id="gsTitle">' + icoEmoji(L('🎮 두뇌 게임', '🎮 Brain Games')) + '</span>';
     gsHeadCache = '';
     fitGsTitleSoon();
     const gsV = document.getElementById('gameScreen'); if (gsV) gsV.scrollTop = 0;
