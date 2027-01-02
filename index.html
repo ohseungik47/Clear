@@ -9167,7 +9167,8 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
 
   /* =====================================================================
      v214 · ① 가로 알약 바(.lb-pills · .exf) 스크롤 페이드 힌트 + 알약 스냅
-            ② 4-필러 타일 수치 표기 '180/150분' — 값/목표를 붙여 써요(내기록 0/5 · 홈 90/150분과 같은 결)
+            ② 4-필러 타일 수치 표기 '180/150분' — 아래(base) .exp-val gap 1px → 0 · .exp-val > span margin-left 2px → 0으로
+               고쳐 값/목표를 붙여 써요(내기록 0/5 · 홈 90/150분과 같은 결)
      ===================================================================== */
   /* ①-1 알약 스냅 — .exf(v193)와 같은 scroll-snap proximity를 순위표 게임 알약(.lb-pills)에도.
          760px 이상에서는 .lb-pills가 줄바꿈(flex-wrap: wrap)으로 펼쳐져 스크롤이 없으니 스냅을 꺼요. */
@@ -9182,10 +9183,6 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
   :is(.lb-pills, .exf).can-l { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px); mask-image: linear-gradient(to right, transparent 0, #000 18px); }
   :is(.lb-pills, .exf).can-l.can-r { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); }
   :is(.lb-pills, .exf):has(:focus-visible) { -webkit-mask-image: none; mask-image: none; }
-  /* ② 4-필러 타일 값/목표 간격 — flex gap 1px + span margin-left 2px가 '180 /150분'처럼 한쪽에만 띄어 쓰던 것을
-        붙여 쓰기('180/150분')로. 홈 '90/150분' · 내기록 '0/5'와 같은 표기예요. */
-  .exp-val { gap: 0; }
-  .exp-val > span { margin-left: 0; }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
