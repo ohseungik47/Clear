@@ -9229,6 +9229,28 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
      ===================================================================== */
   #dtFilters, #cgFilters, #hlFilters { gap: 6px !important; }
   #dtFilters > button, #cgFilters > button, #hlFilters > button { padding-left: 7px !important; padding-right: 7px !important; }
+
+  /* =====================================================================
+     v218 · 큰 글자(fs-large · zoom 1.12) 좁은 화면(≤480px)에서 외국어 낱말이 중간에서 끊기던 문제 정리
+            (ko 는 keep-all 로 이미 0건 — de·fr·es·pt 에서 폭이 모자라 overflow-wrap:anywhere 가 낱말을 쪼갰어요)
+            — 390×844 큰 글자 실측: de "Antioxidanti|en" · fr "légumineuse|s" · es "ultraprocesa|dos" · pt "agachament|o"
+              · 허브 de "Verarbeitungsges|chwindigkeit" · 설정 fr "automati|que" · 기록 fr "tranquillemen|t"
+            ① 필러 카드(.exp-top): 아이콘 위·이름 아래로 세로 배치 → 이름 칸이 타일 전체 폭(≈114px)을 받아요
+            ② 체크 타일(.exg-grid): 1열 → "Vorsorgeuntersuchung" 같은 긴 낱말도 한 줄에 들어가요
+            ③ 게임 허브(.hub-grid): 1열 → 독일어 합성어·프랑스어 긴 이름이 카드 폭 안에 들어가요
+            ④ 설정 행(#settings .set-row): 라벨 아래로 조작부(.tsel)를 내려 버튼이 3열 폭(≈104px)을 받아요
+            ⑤ 맞춤 코스(.crs-txt): 버튼을 다음 줄로 내려 본문이 한 줄 전체 폭을 받아요
+            — 일반 모드·쉬운 화면·320/360/768/1280 레이아웃과 글자 크기·터치 44px·대비는 그대로예요.
+     ===================================================================== */
+  @media (max-width: 480px) {
+    html.fs-large .exp-top { flex-direction: column; align-items: flex-start; gap: 4px; }
+    html.fs-large .exg-grid { grid-template-columns: 1fr !important; }
+    html.fs-large .hub-grid { grid-template-columns: 1fr !important; }
+    html.fs-large #settings .set-row { flex-wrap: wrap; }
+    html.fs-large #settings .set-row .tsel { flex: 1 1 100%; }
+    html.fs-large #settings .set-k { width: auto; }
+    html.fs-large .crs-txt { flex: 1 1 calc(100% - 48px); }
+  }
 </style>
 <script>
   /* v147: 저장된 화면 모드(다크·고대비·큰 글자·쉬운 화면)를 첫 페인트 전에 html에 먼저 적용해요 — 새로고침 때 기본(라이트) 화면이 한 프레임 깜빡이는 현상 방지.
@@ -15960,7 +15982,7 @@ if(loaded)go();else window.addEventListener("load",go);})();</script>
       '</div>' +
       '<button type="button" class="set-reset" id="resetAllBtn" onclick="resetAllAsk()">' + L('전체 초기화', 'Reset all', '全部重置') + '</button>' +
       '<div class="set-links">' +
-        '<span class="set-ver">' + L('피칸 v217', 'Pecan v217', 'Pecan v217') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
+        '<span class="set-ver">' + L('피칸 v218', 'Pecan v218', 'Pecan v218') + '</span><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="about" href="./about.html" target="_blank" rel="noopener noreferrer">' + L('소개', 'About', '关于') + '</a><span class="set-dot" aria-hidden="true">·</span>' +
         '<a class="sheet-link doc-link" data-doc="privacy" href="./privacy.html" target="_blank" rel="noopener noreferrer">' + L('개인정보', 'Privacy', '隐私') + '</a>' +
       '</div>' +

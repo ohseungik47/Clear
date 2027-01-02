@@ -272,7 +272,7 @@
 
   window.__qerr = [];
   var TEXTS = null;
-  var V208_MARK = "L('피칸 v217'";
+  var V208_MARK = "L('피칸 v218'";
   var V208_M2 = "lb-none-chips";
   var V208_M3 = "class=\"skip-link\"";
   function ck(name, cond, info){
@@ -317,13 +317,13 @@
         TEXTS = tn; window.QA.notes.push('index via network (' + (Date.now() - t0) + 'ms)'); return tn;
       } catch (eN) {}
       try {
-        var c = await caches.open('mindgarden-v217');
+        var c = await caches.open('mindgarden-v218');
         var hit = await c.match('./index.html');
-        if (hit) { var tc = await hit.text(); if (ok(tc)) { TEXTS = tc; window.QA.notes.push('index via SW cache mindgarden-v217 (' + (Date.now() - t0) + 'ms)'); return tc; } }
+        if (hit) { var tc = await hit.text(); if (ok(tc)) { TEXTS = tc; window.QA.notes.push('index via SW cache mindgarden-v218 (' + (Date.now() - t0) + 'ms)'); return tc; } }
       } catch (eC) {}
       await sleep(1200);
     }
-    throw new Error('index v217 unavailable (network + SW cache)');
+    throw new Error('index v218 unavailable (network + SW cache)');
   }
   function xform(t, os){
     var si = t.indexOf('<style'), se = t.indexOf('</style>', si);
