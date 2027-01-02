@@ -3267,7 +3267,7 @@
     FKM.rank = function () { return Promise.resolve(RANK_OK()); };
     FKM.probe = function () { return Promise.resolve(mres({ json: [] })); };
     var meta = J(W, "({ lang: document.documentElement.lang || document.body.getAttribute('lang') || '', htmlLang: document.documentElement.getAttribute('lang') || '', fs: document.documentElement.classList.contains('fs-large'), theme: document.documentElement.getAttribute('data-theme') || '', vw: window.innerWidth, vh: window.innerHeight })");
-    ck('leak-' + lang + ': 390×844 frame (' + theme + ' · normal text) — html[lang]=' + meta.htmlLang + ' · fs-large ' + meta.fs + ' · ' + meta.vw + '×' + meta.vh, meta.vw === 390 && meta.vh === 844 && meta.fs === false && (lang === 'ko' || meta.htmlLang === lang), JSON.stringify(meta).slice(0, 220));
+    ck('leak-' + lang + ': 390×844 frame (' + theme + ' · normal text) — html[lang]=' + meta.htmlLang + ' · data-theme=' + meta.theme + ' · fs-large ' + meta.fs + ' · ' + meta.vw + '×' + meta.vh, meta.vw === 390 && meta.vh === 844 && meta.fs === false && meta.theme === theme && (lang === 'ko' || meta.htmlLang.indexOf(lang) === 0), JSON.stringify(meta).slice(0, 220));
     var regexSanity = J(W, "'a  b'.replace(/\\s+/g,' ') === 'a b' && /\\bClear\\b/.test('Stage Clear!') === true && /\\{[a-z]+\\}/.test('{n}') === true");
     ck('leak-' + lang + ': harness regex escaping sanity (\\s · \\b · \\{n\\})', regexSanity === true, String(regexSanity));
 
